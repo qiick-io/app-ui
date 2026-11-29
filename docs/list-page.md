@@ -15,19 +15,20 @@ A cell that holds several items (the largest tables, the packages blocking an up
 Every list page filters through **one compact filter bar**, the `filter-bar` item (`FilterBar`). No wrapping rows of buttons, no segmented control per filter, no second toolbar: a filter is a field in the bar's menu, whatever the product or the language.
 
 ```
-[ Unresolved 14 ][ Assigned to me 3 ][ New in 24h 5 ]                     row 1, optional
-[ 🔍 Search exceptions…                    ][ ≡ Filters 3 ][ 🕒 Last 24 hours ][ ▥ ]   row 2, one line
-Status: All ×   Assignee: Ada Lovelace ×   Environment: production ×   Clear all      only while filters are active
+[ Unresolved 9 ▾ ][ 🔍 Search exceptions…              ][ ≡ Filters 3 ][ 🕒 Last 24 hours ][ ▥ ]   one row
+Assignee: Ada Lovelace ×   Environment: production ×   Where: Request, Job ×   Clear all      only while filters are active
 ```
 
-- **Row 1, saved views** (`views`, optional): product-defined tabs with counts, `InboxSavedViews` of the [inbox list](optional/inbox-list.md). They scroll sideways on phones.
-- **Row 2, one line, never wrapping**:
-    - the **search** on the left, growing to fill the row (`search`, `onSearchChange`, debounced server search);
+- **One row of controls in a fixed order**, set by the component (products cannot reorder it): views dropdown (only when the product defines views) → search (the only element that grows) → Filters → time range (optional) → columns / view menu (optional). It never wraps. Every filter is a field of the Filters menu: no standalone filter controls (toggles, facets, segmented controls) beside it. The page's primary actions stay in the page header, never in the bar.
+- The controls:
+    - the **saved views** dropdown first (`views`, `activeViewId`): product-defined views (`FilterBarView`: label, `href`, count). The trigger shows the active view and its count ("Unresolved 9 ▾"); the menu lists every view with its count. When the filters match no view (edited by hand), it reads **Custom**;
+    - the **search**, growing to fill the row (`search`, `onSearchChange`, debounced server search);
     - **Filters** (outline, `ListFilter` icon, a badge with the active count): a popover with a searchable list of fields; picking a field opens its values (searchable), with Back to the field list. Types: `select` (one of; `defaultValue` is never a chip), `multiSelect`, `user` (avatars), `boolean` (toggles from the field list), `text`, `numberRange`, `dateRange`. Options come with the definition or from `loadOptions(search)` for long lists;
     - **one time range dropdown** (`timeRange`): the product's presets (1h, 6h, 24h, 7d, 14d, 30d) and a **Custom range** with the calendar (`withTime` adds times). Never a segmented control of presets;
-    - the **view menu** (`viewMenu`, optional), last: an icon `DropdownMenu` for columns or density.
+    - the **view menu** (`viewMenu`, optional), last: a `DropdownMenu` with a text label ("Columns") for columns or density.
+- **Text labels, never icon-only views or filters**: these controls have no universal icons, and a tooltip is not an accessible name on touch or for the keyboard (WCAG 2.5.3, 4.1.2).
 - **Chips**: each active filter is a removable chip ("Assignee: Ada Lovelace ×") on its own line, only while there are any, followed by **Clear all**. Removing a chip puts the filter back to its default.
-- **Phones (< 640px)**: the row is search, Filters and the view menu; Filters opens a **bottom sheet** with every field and the time range (same two steps), Clear all and Done. Chips scroll sideways.
+- **Narrow bars (< 640px wide, measured on the bar, so a card counts too)**: the time range moves into the Filters menu as its first field, so the row is views, search and Filters. **Phones (< 640px viewport)**: Filters opens a **bottom sheet** with every field and the time range (same two steps), Clear all and Done. Nothing in the row scrolls sideways; the chips do.
 - **Selection**: while rows are selected the row becomes the [selection bar](#selection-bar) (`selectedCount`, `onClearSelection`, `bulkActions`).
 - Keyboard and screen readers: the field and value lists are `Command` listboxes (arrows, Enter, type to search); every step moves focus to its first control; closing returns focus to Filters; chip remove buttons are named "Remove filter Assignee: Ada Lovelace"; the active count is announced on Filters. Strings come from the `filterBar.*` locale keys.
 
@@ -68,6 +69,8 @@ const visit = useFilterBarVisit({
 });
 
 <FilterBar
+    views={savedViews}
+    activeViewId={activeSavedViewId}
     search={search}
     onSearchChange={setSearch}
     searchPlaceholder={t('exceptions.search')}

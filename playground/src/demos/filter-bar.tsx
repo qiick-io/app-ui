@@ -2,7 +2,6 @@ import { Columns3, UserX } from 'lucide-react';
 import { useState } from 'react';
 import type { DateRangeValue } from '@/components/admin/date-range-picker';
 import { FilterBar } from '@/components/admin/filter-bar';
-import { InboxSavedViews } from '@/components/inbox-list';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -99,6 +98,8 @@ export default function FilterBarDemo() {
         to: '',
     });
     const [visibleColumns, setVisibleColumns] = useState(COLUMNS);
+    // The demo's views match only the untouched filters; any edit reads "Custom".
+    const [isCustom, setIsCustom] = useState(true);
     const query = new URLSearchParams(
         Object.entries(filterValuesToParams(FILTERS, values)).filter(
             (entry): entry is [string, string] => entry[1] !== null,
@@ -108,15 +109,17 @@ export default function FilterBarDemo() {
     return (
         <div className="grid gap-4">
             <FilterBar
-                views={
-                    <InboxSavedViews views={VIEWS} activeViewId="unresolved" />
-                }
+                views={VIEWS}
+                activeViewId={isCustom ? undefined : 'unresolved'}
                 search={search}
                 onSearchChange={setSearch}
                 searchPlaceholder="Search exceptions…"
                 filters={FILTERS}
                 values={values}
-                onValuesChange={setValues}
+                onValuesChange={(next) => {
+                    setValues(next);
+                    setIsCustom(true);
+                }}
                 timeRange={{
                     presets: PRESETS,
                     value: range,
@@ -132,13 +135,9 @@ export default function FilterBarDemo() {
                 viewMenu={
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                aria-label="Columns"
-                            >
+                            <Button type="button" variant="outline">
                                 <Columns3 aria-hidden="true" />
+                                Columns
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">

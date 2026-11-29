@@ -198,4 +198,43 @@ describe('FilterBar', () => {
             document.activeElement,
         );
     });
+
+    it('shows the active saved view with its count, and Custom once filters are edited', () => {
+        const views = [
+            { id: 'unresolved', label: 'Unresolved', href: '/?', count: 9 },
+            {
+                id: 'mine',
+                label: 'Assigned to me',
+                href: '/?assigned=me',
+                count: 2,
+            },
+        ];
+        const { rerender } = render(
+            <FilterBar
+                views={views}
+                activeViewId="unresolved"
+                search=""
+                onSearchChange={vi.fn()}
+                searchPlaceholder="Search exceptions"
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'Unresolved 9, Saved views' })
+                .textContent,
+        ).toBe('Unresolved9');
+
+        rerender(
+            <FilterBar
+                views={views}
+                search=""
+                onSearchChange={vi.fn()}
+                searchPlaceholder="Search exceptions"
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'Custom, Saved views' }),
+        ).toBeTruthy();
+    });
 });
