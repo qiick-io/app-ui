@@ -184,3 +184,13 @@ test('a repo counts as linked when an organisation project lists it', () => {
     ]);
     assert.equal(titlesByRepository.get('externa-bruno'), undefined);
 });
+
+test('F41 reports an advisory list it could not read instead of passing it', () => {
+    const state = conformingState();
+
+    state.publishedAdvisories = null;
+    assert.match(
+        findSettingsViolations(state, standard).join('\n'),
+        /F41 the published advisories are not readable/,
+    );
+});

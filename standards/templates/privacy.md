@@ -35,7 +35,7 @@ What the product does out of the box (Art. 25):
 
 ## Export and erasure
 
-- **Export** (GDPR Art. 15 and 20): <!-- the screen or `<app>:export-personal-data` command --> returns one JSON document (UTF-8, RFC 3339 UTC timestamps) with an object per package, from each package's `Exporter`. Secrets (password and token hashes, keys) are left out.
+- **Export:** <!-- the screen or `<app>:export-personal-data` command --> returns one JSON document (UTF-8, RFC 3339 UTC timestamps) with an object per package, from each package's `Exporter`. Secrets (password and token hashes, keys) are left out. Each store is marked `provided` (data the person gave, processed on consent or contract: what portability, Art. 20, covers) or `observed` (logs, derived data: only access, Art. 15, covers it); the operator decides what to disclose for each request.
 - **Erasure:** <!-- the screen or command; what is kept afterwards (anonymised activity log) and why -->
 
 ## Telemetry

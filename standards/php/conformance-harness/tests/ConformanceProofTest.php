@@ -469,6 +469,74 @@ YAML);
         rmdir(dirname($directory));
     });
 
+    it('C26 reads the top-level version, not a comment', function (): void {
+        GreenSchema::migrate();
+        $path = harnessBasePath().'/openapi-comment.yaml';
+        file_put_contents($path, "# openapi: 3.1.0\nopenapi: 3.0.3\ninfo:\n  title: old\n  version: 0\npaths: {}\n");
+
+        expect(fn () => c26RunnerFor('openapi-comment.yaml')->run(c26Check()))
+            ->toThrow(RuntimeException::class, '3.1');
+
+        unlink($path);
+    });
+
+    it('C26 honours operation servers and checks the exact base route', function (): void {
+        GreenSchema::migrate();
+        $path = harnessBasePath().'/openapi-overrides.yaml';
+        file_put_contents($path, <<<'YAML'
+openapi: 3.1.0
+info:
+  title: server overrides
+  version: 0
+servers:
+  - url: /elsewhere
+paths:
+  /users:
+    get:
+      operationId: listUsers
+      servers:
+        - url: /api/v1
+  /api/v1:
+    get:
+      operationId: apiIndex
+      servers:
+        - url: /
+YAML);
+
+        Illuminate\Support\Facades\Route::get('api/v1/users', fn () => null)->name('users.index');
+
+        expect(fn () => c26RunnerFor('openapi-overrides.yaml')->run(c26Check()))
+            ->toThrow(RuntimeException::class, 'GET /api/v1');
+
+        Illuminate\Support\Facades\Route::get('api/v1', fn () => null)->name('api.index');
+        c26RunnerFor('openapi-overrides.yaml')->run(c26Check());
+
+        unlink($path);
+    });
+
+    it('C26 reads the file of the API version under test', function (): void {
+        GreenSchema::migrate();
+        $directory = harnessBasePath().'/resources/openapi';
+        @mkdir($directory, 0777, true);
+        file_put_contents($directory.'/harness-v1.yaml', "openapi: 3.1.0\ninfo:\n  title: v1\n  version: 0\npaths:\n  /api/v1/users:\n    get:\n      operationId: listUsersV1\n");
+        file_put_contents($directory.'/harness-v2.yaml', "openapi: 3.1.0\ninfo:\n  title: v2\n  version: 0\npaths:\n  /api/v2/users:\n    get:\n      operationId: listUsersV2\n");
+
+        Illuminate\Support\Facades\Route::get('api/v2/users', fn () => null)->name('users.v2.index');
+
+        try {
+            (new ConformanceRunner(
+                harnessBasePath(),
+                new ConformanceHooks(['openApiPath' => 'missing-on-purpose.yaml', 'apiPrefix' => 'api/v2'], []),
+                new SchemaInspector(),
+            ))->run(c26Check());
+            expect(true)->toBeTrue();
+        } finally {
+            array_map('unlink', glob($directory.'/*') ?: []);
+            rmdir($directory);
+            rmdir(dirname($directory));
+        }
+    });
+
     it('C26 goes red when a parent path is only a substring of a documented child', function (): void {
         GreenSchema::migrate();
         $path = harnessBasePath().'/openapi-substring.yaml';

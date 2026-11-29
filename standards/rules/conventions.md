@@ -42,10 +42,13 @@ With a `conventions` object in `qiick-standards.json`, `app-ui-drift / standards
                 "decision": "knowledge/decisions/2026-11-24-fleet-conventions",
                 "review_by": "2027-05-01"
             }
-        }
+        },
+        "adopted": ["F36", "F41"]
     }
 }
 ```
+
+`adopted` lists the **staged** conventions (F36–F45, added on 2026-11-29) the repo has taken on: their findings fail the check. A staged convention the repo has not listed only warns until 2027-03-01, then fails like any other, so a standards pin bump never fails on a convention it did not set out to adopt. A repo adopts each one in the PR that makes it pass.
 
 A divergence skips its check. It fails when it lacks a field, when `review_by` has passed, and when the check would pass without it (remove it). Checks marked _package_ run with `"package": true`, the others in apps too (source under `app/`, schedule in `routes/console.php` or `bootstrap/app.php`).
 

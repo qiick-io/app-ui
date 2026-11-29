@@ -554,12 +554,14 @@ final class ConformanceRunner
     {
         $path = $this->hooks->string('openApiPath', 'storage/api-docs/api-docs.json')
             ?? 'storage/api-docs/api-docs.json';
+        $apiPrefix = trim($this->hooks->apiPrefix(), '/');
+        // F27 / F39: the versioned file of the API version under test (`api/v2` reads `*-v2.yaml`).
+        $apiVersion = preg_match('#(?:^|/)v(\d+)$#', $apiPrefix, $versionMatch) === 1 ? $versionMatch[1] : '\d+';
         $candidates = [
             $this->basePath.'/'.$path,
-            // F27 / F39: the versioned files under resources/openapi/.
             ...array_filter(
                 glob($this->basePath.'/resources/openapi/*-v[0-9]*') ?: [],
-                fn (string $candidate): bool => preg_match('/-v\d+\.(?:ya?ml|json)$/', $candidate) === 1,
+                fn (string $candidate): bool => preg_match('/-v'.$apiVersion.'\.(?:ya?ml|json)$/', $candidate) === 1,
             ),
             $this->basePath.'/openapi.yaml',
             $this->basePath.'/openapi.yml',
@@ -581,14 +583,14 @@ final class ConformanceRunner
             throw new \RuntimeException('OpenAPI document not found; set conformance.openApiPath.');
         }
 
-        // F39: an explicit 3.1.x declaration; 3.0, Swagger 2.0 and a missing version are all red.
-        if (preg_match('/["\']?\bopenapi["\']?\s*:\s*["\']?3\.1\.\d+/', $content) !== 1) {
+        $document = $this->parseOpenApiDocument($content);
+
+        // F39: the top-level `openapi` value is 3.1.x; 3.0, Swagger 2.0, a missing version or one in a comment are red.
+        if (preg_match('/^3\.1\.\d+$/', $this->openApiDocumentVersion($content, $document)) !== 1) {
             throw new \RuntimeException('OpenAPI version must be 3.1.x (declare a divergence for 3.0.x).');
         }
 
-        $document = $this->parseOpenApiDocument($content);
         $documentedPairs = $this->openApiPathMethodPairs($document);
-        $apiPrefix = trim($this->hooks->apiPrefix(), '/');
         $missing = [];
 
         foreach (Route::getRoutes() as $route) {
@@ -635,7 +637,8 @@ final class ConformanceRunner
         foreach ($this->openApiOperationVariants($document) as $variantKeys) {
             $isUnderApiPrefix = array_filter(
                 $variantKeys,
-                fn (string $pairKey): bool => str_starts_with(explode(' ', $pairKey, 2)[1], '/'.$apiPrefix.'/'),
+                fn (string $pairKey): bool => in_array(explode(' ', $pairKey, 2)[1], ['/'.$apiPrefix], true)
+                    || str_starts_with(explode(' ', $pairKey, 2)[1], '/'.$apiPrefix.'/'),
             ) !== [];
             $isServed = array_filter($variantKeys, fn (string $pairKey): bool => isset($servedPairs[$pairKey])) !== [];
 
@@ -1442,7 +1445,6 @@ final class ConformanceRunner
      */
     private function openApiOperationVariants(array $document): array
     {
-        $serverPrefixes = $this->openApiServerPathPrefixes($document);
         $operations = [];
 
         foreach (is_array($document['paths'] ?? null) ? $document['paths'] : [] as $path => $pathItem) {
@@ -1455,14 +1457,35 @@ final class ConformanceRunner
                     continue;
                 }
 
+                // The closest `servers` wins: the operation's, then the path item's, then the document's.
+                $servers = (is_array($operation) ? ($operation['servers'] ?? null) : null)
+                    ?? $pathItem['servers']
+                    ?? $document['servers']
+                    ?? [];
+
                 $operations[] = array_map(
                     fn (string $prefix): string => strtoupper($method).' '.$this->normalizeOpenApiPath($prefix.$path),
-                    $serverPrefixes,
+                    $this->openApiServerPathPrefixes(['servers' => $servers]),
                 );
             }
         }
 
         return $operations;
+    }
+
+    /**
+     * The document's top-level `openapi` value: parsed when the parser kept it,
+     * else read from the unindented YAML key, never from a comment or a nested value.
+     *
+     * @param  array<string, mixed>  $document
+     */
+    private function openApiDocumentVersion(string $content, array $document): string
+    {
+        if (is_string($document['openapi'] ?? null)) {
+            return $document['openapi'];
+        }
+
+        return preg_match('/^openapi:[ \t]*["\']?([^"\'\s#]+)/m', $content, $match) === 1 ? $match[1] : '';
     }
 
     /**

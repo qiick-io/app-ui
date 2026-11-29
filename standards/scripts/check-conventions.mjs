@@ -25,6 +25,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+    attestationStepKinds,
+    hasWorkflowEventValue,
+} from './check-fleet-security.mjs';
+
 const standardsRoot = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
     '..',
@@ -35,6 +40,26 @@ export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
 );
+
+/**
+ * Conventions added on 2026-11-29 that a repo adopts one by one: until it
+ * lists an id in `conventions.adopted`, or until the date below, their
+ * findings are warnings, so a standards pin bump never fails on a convention
+ * the bump did not set out to adopt.
+ */
+const STAGED_CONVENTION_IDS = new Set([
+    'F36',
+    'F37',
+    'F38',
+    'F39',
+    'F40',
+    'F41',
+    'F42',
+    'F43',
+    'F44',
+    'F45',
+]);
+const STAGED_CONVENTIONS_ENFORCED_FROM = '2027-03-01';
 
 /** Static properties a framework or library reads as configuration, never written at runtime. */
 const FRAMEWORK_STATIC_PROPERTIES = new Set(['$wrap', '$objectClasses']);
@@ -100,6 +125,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  *     scheduleFiles: { path: string, text: string }[],
  *     hasUi: boolean,
  *     today?: string,
+ *     isAlignmentReport?: boolean,
  * }} RepoSnapshot
  */
 
@@ -800,15 +826,15 @@ export const CONVENTION_CHECKS = [
     },
     {
         id: 'F37',
-        title: 'GDPR records, privacy by default and export (before 1.0)',
+        title: 'GDPR records, privacy by default and export (before the first stable release)',
         appliesTo: ['package', 'app'],
         run: (repo) => findGdprViolations(repo),
     },
     {
         id: 'F38',
-        title: 'Cyber Resilience Act support period and updates (before 1.0)',
+        title: 'Cyber Resilience Act support period and updates (before the first stable release)',
         appliesTo: ['package', 'app'],
-        run: (repo) => findCyberResilienceViolations(repo.root),
+        run: (repo) => findCyberResilienceViolations(repo),
     },
     {
         id: 'F39',
@@ -818,7 +844,7 @@ export const CONVENTION_CHECKS = [
     },
     {
         id: 'F40',
-        title: 'accessibility and AI transparency statements (before 1.0)',
+        title: 'accessibility and AI transparency statements (before the first stable release)',
         appliesTo: ['app'],
         run: (repo) => findStatementViolations(repo),
     },
@@ -845,7 +871,7 @@ export const CONVENTION_CHECKS = [
     },
     {
         id: 'F43',
-        title: 'governance files and the OpenSSF Best Practices badge',
+        title: 'governance files',
         appliesTo: ['package', 'app'],
         run: (repo) => findGovernanceViolations(repo.root),
     },
@@ -929,17 +955,14 @@ function findAsvsRegisterViolations(root) {
     let isRegisterTable = false;
 
     for (const [index, line] of register.split(/\r?\n/).entries()) {
-        const row = line.trim();
-        if (!row.startsWith('|')) {
+        const cells = line.trim().startsWith('|')
+            ? markdownTableCells(line)
+            : null;
+        if (cells === null) {
             isRegisterTable = false;
             continue;
         }
 
-        const cells = row
-            .slice(1)
-            .replace(/\|$/, '')
-            .split(/(?<!\\)\|/)
-            .map((cell) => cell.trim());
         if (cells.join('|') === header.join('|')) {
             isRegisterTable = true;
             continue;
@@ -1013,14 +1036,45 @@ export function releasedVersions(changelogText) {
 }
 
 /**
- * Whether the CHANGELOG has a stable release: the gate of the drill (F22)
- * and of the rules required before a product 1.0 (F37, F38, F40).
+ * Whether the CHANGELOG has a stable release, the fleet's definition: any
+ * version without a pre-release suffix (`0.8.0` counts, `1.0.0-beta.1` does
+ * not). The gate of the drill (F22).
  * @param {string} root
  */
 function hasStableRelease(root) {
     return releasedVersions(readText(root, 'CHANGELOG.md') ?? '').some(
         (version) => /^\d+\.\d+\.\d+$/.test(version),
     );
+}
+
+/**
+ * Whether the rules required before the first stable release (F37, F38,
+ * F40) apply: once there is one, and always in the `--all` report, so a
+ * repo sees them before its first stable release.
+ * @param {RepoSnapshot} repo
+ */
+function isLegalGateOpen(repo) {
+    return repo.isAlignmentReport === true || hasStableRelease(repo.root);
+}
+
+/**
+ * The cells of a GitHub Markdown table row: the outer pipes are optional
+ * and an escaped `\\|` stays inside its cell. Null for a line that is not a row.
+ * @param {string} line
+ * @returns {string[] | null}
+ */
+function markdownTableCells(line) {
+    const row = line.trim();
+
+    if (!row.includes('|')) {
+        return null;
+    }
+
+    return row
+        .replace(/^\|/, '')
+        .replace(/(?<!\\)\|$/, '')
+        .split(/(?<!\\)\|/)
+        .map((cell) => cell.trim());
 }
 
 /**
@@ -1909,7 +1963,7 @@ export function findSupplyChainViolations(repo) {
     if (
         /docker\/build-push-action@/.test(workflows) &&
         /push:\s*(?:true|\$\{\{)/.test(workflows) &&
-        !/actions\/attest(?:-build-provenance)?@/.test(workflows)
+        !attestationStepKinds(workflows).includes('provenance')
     ) {
         errors.push(
             'a workflow pushes a Docker image without `actions/attest-build-provenance` (or `actions/attest`).',
@@ -2045,38 +2099,120 @@ export function findPublicApiViolations(repo) {
 }
 
 /**
- * F36: the release workflow calls `release-sbom.yml` and grants it the
- * permissions to attest; a reusable workflow cannot grant them itself.
+ * The jobs of a block-style workflow, each with its own lines.
+ * @param {string} workflow
+ * @returns {{ name: string, text: string }[]}
+ */
+function workflowJobs(workflow) {
+    const jobsBlock =
+        workflow.match(/^jobs:[ \t]*\n((?:(?: {2,}[^\n]*)?\n?)*)/m)?.[1] ?? '';
+
+    return jobsBlock
+        .split(/^(?= {2}[\w-]+:[ \t]*$)/m)
+        .filter((text) => /^ {2}[\w-]+:/.test(text))
+        .map((text) => ({ name: text.match(/^ {2}([\w-]+):/)[1], text }));
+}
+
+/**
+ * The `permissions:` written at an indent (`''` for the workflow, four
+ * spaces for a job): `write-all` / `read-all` as given, a mapping as an
+ * object, null when there is none.
+ * @param {string} text
+ * @param {string} indent
+ * @returns {string | Record<string, string> | null}
+ */
+function permissionsAt(text, indent) {
+    const match = text.match(
+        new RegExp(
+            `^${indent}permissions:[ \\t]*([\\w-]*)[ \\t]*(?:#[^\\n]*)?\\n((?:^${indent} {2,}[^\\n]*\\n?)*)`,
+            'm',
+        ),
+    );
+
+    if (match === null) {
+        return null;
+    }
+
+    if (match[1] !== '') {
+        return match[1];
+    }
+
+    return Object.fromEntries(
+        [...match[2].matchAll(/^\s+([\w-]+):\s*([\w-]+)/gm)].map(
+            ([, scope, access]) => [scope, access],
+        ),
+    );
+}
+
+/** The permissions the `release-sbom.yml` caller job must grant (F36). */
+const RELEASE_SBOM_PERMISSIONS = ['contents', 'id-token', 'attestations'];
+
+/**
+ * F36: the exact job that calls `release-sbom.yml` runs on `release:
+ * published` and grants `contents`, `id-token` and `attestations: write`
+ * (its own `permissions`, else the workflow's); a reusable workflow cannot
+ * raise them, and a grant on a sibling job does not reach it.
  * @param {string} root
  */
 export function findReleaseProvenanceViolations(root) {
-    const callers = listFiles(path.join(root, '.github/workflows'), /\.ya?ml$/)
-        .map((workflowPath) => fs.readFileSync(workflowPath, 'utf8'))
-        .filter((workflow) =>
-            /uses:\s*(?:qiick-io\/app-ui\/|\.\/)\.github\/workflows\/release-sbom\.yml/.test(
-                workflow,
-            ),
-        );
+    /** @type {string[]} */
+    const errors = [];
+    let callerCount = 0;
 
-    if (callers.length === 0) {
-        return [
-            'no workflow calls release-sbom.yml on `release: published` (SBOM and provenance).',
-        ];
+    for (const workflowPath of listFiles(
+        path.join(root, '.github/workflows'),
+        /\.ya?ml$/,
+    )) {
+        const workflow = fs.readFileSync(workflowPath, 'utf8');
+        const relativePath = path.relative(root, workflowPath);
+
+        for (const job of workflowJobs(workflow)) {
+            if (
+                !/^ {4}uses:\s*(?:qiick-io\/app-ui\/|\.\/)\.github\/workflows\/release-sbom\.yml/m.test(
+                    job.text,
+                )
+            ) {
+                continue;
+            }
+
+            callerCount += 1;
+
+            if (
+                !hasWorkflowEventValue(
+                    workflow,
+                    'release',
+                    'types',
+                    'published',
+                )
+            ) {
+                errors.push(
+                    `${relativePath}: job \`${job.name}\` calls release-sbom.yml, but the workflow does not run on \`release: types: [published]\`.`,
+                );
+            }
+
+            const permissions =
+                permissionsAt(job.text, '    ') ?? permissionsAt(workflow, '');
+            const missing = RELEASE_SBOM_PERMISSIONS.filter(
+                (scope) =>
+                    permissions !== 'write-all' &&
+                    (typeof permissions !== 'object' ||
+                        permissions === null ||
+                        permissions[scope] !== 'write'),
+            );
+
+            if (missing.length > 0) {
+                errors.push(
+                    `${relativePath}: job \`${job.name}\` must grant ${missing.map((scope) => `\`${scope}: write\``).join(', ')} to release-sbom.yml.`,
+                );
+            }
+        }
     }
 
-    return ['id-token', 'attestations']
-        .filter(
-            (permission) =>
-                !callers.some((workflow) =>
-                    new RegExp(`^\\s*${permission}:\\s*write\\b`, 'm').test(
-                        workflow,
-                    ),
-                ),
-        )
-        .map(
-            (permission) =>
-                `the workflow that calls release-sbom.yml does not grant \`${permission}: write\`.`,
-        );
+    return callerCount === 0
+        ? [
+              'no workflow calls release-sbom.yml on `release: published` (SBOM and provenance).',
+          ]
+        : errors;
 }
 
 /**
@@ -2086,7 +2222,7 @@ export function findReleaseProvenanceViolations(root) {
  * @param {RepoSnapshot} repo
  */
 export function findGdprViolations(repo) {
-    if (!hasStableRelease(repo.root)) {
+    if (!isLegalGateOpen(repo)) {
         return [];
     }
 
@@ -2116,30 +2252,69 @@ export function findGdprViolations(repo) {
 }
 
 /**
- * F38, once the CHANGELOG has a stable release: `SECURITY.md` dates the
- * support of every line and says how security updates ship.
- * @param {string} root
+ * F38, once the CHANGELOG has a stable release: every supported row of
+ * `SECURITY.md`'s **Supported versions** table has a real end date, and a
+ * **Security updates** section says how fixes ship.
+ * @param {RepoSnapshot} repo
  */
-export function findCyberResilienceViolations(root) {
-    const policy = readSecurityPolicy(root);
+export function findCyberResilienceViolations(repo) {
+    const policy = readSecurityPolicy(repo.root);
 
-    if (policy === null || !hasStableRelease(root)) {
+    if (policy === null || !isLegalGateOpen(repo)) {
         return [];
     }
 
     const supportedVersions =
         policy.split(/^#+ Supported versions$/im)[1]?.split(/^#+ /m)[0] ?? '';
+    const isCalendarDate = (text) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+        new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
+    const supportedRows = supportedVersions
+        .split('\n')
+        .map(markdownTableCells)
+        .filter((cells) => cells !== null && /^yes\b/i.test(cells[1] ?? ''));
 
     return [
-        ...(/\d{4}-\d{2}-\d{2}/.test(supportedVersions)
-            ? []
-            : [
-                  'SECURITY.md: "Supported versions" gives no end date (YYYY-MM-DD) for the supported lines.',
-              ]),
+        ...(supportedRows.length === 0
+            ? [
+                  'SECURITY.md: "Supported versions" has no supported row (a table row whose second column starts with "Yes").',
+              ]
+            : []),
+        ...supportedRows
+            .filter((cells) => !cells.some(isCalendarDate))
+            .map(
+                (cells) =>
+                    `SECURITY.md: supported line "${cells[0]}" has no valid end date (YYYY-MM-DD).`,
+            ),
         ...(/^#+ Security updates$/im.test(policy)
             ? []
             : ['SECURITY.md: no "Security updates" section.']),
     ];
+}
+
+/**
+ * The top-level `openapi` version of a document: JSON parsed, YAML read
+ * from its unindented `openapi:` key, so a comment or nested value never
+ * counts.
+ * @param {string} text
+ * @returns {string | null}
+ */
+export function openApiDocumentVersion(text) {
+    if (text.trimStart().startsWith('{')) {
+        try {
+            const version = JSON.parse(text).openapi;
+
+            return typeof version === 'string' ? version : null;
+        } catch {
+            return null;
+        }
+    }
+
+    return (
+        text.match(
+            /^openapi:[ \t]*["']?([^"'\s#]+)["']?[ \t]*(?:#.*)?$/m,
+        )?.[1] ?? null
+    );
 }
 
 /**
@@ -2153,8 +2328,10 @@ export function findOpenApiVersionViolations(root) {
     )
         .filter(
             (openApiPath) =>
-                !/["']?\bopenapi["']?\s*:\s*["']?3\.1\.\d+/.test(
-                    fs.readFileSync(openApiPath, 'utf8'),
+                !/^3\.1\.\d+$/.test(
+                    openApiDocumentVersion(
+                        fs.readFileSync(openApiPath, 'utf8'),
+                    ) ?? '',
                 ),
         )
         .map(
@@ -2173,7 +2350,7 @@ const AI_COMPOSER_PACKAGE = /^(?:laravel\/ai|prism-php\/prism|openai-php\/.+)$/;
  * @param {RepoSnapshot} repo
  */
 export function findStatementViolations(repo) {
-    if (!hasStableRelease(repo.root)) {
+    if (!isLegalGateOpen(repo)) {
         return [];
     }
 
@@ -2232,13 +2409,11 @@ export function findTraceabilityViolations(root) {
         text
             .split('\n')
             .map((line) =>
-                line
-                    .replace(/<!--[\s\S]*?-->/g, '')
-                    .split('|')
-                    .slice(1, -1)
-                    .map((cell) => cell.trim()),
+                markdownTableCells(line.replace(/<!--[\s\S]*?-->/g, '')),
             )
-            .filter((cells) => idPattern.test(cells[0] ?? ''));
+            .filter(
+                (cells) => cells !== null && idPattern.test(cells[0] ?? ''),
+            );
     const expectedIds = rowsOf(
         fs.readFileSync(
             path.join(standardsRoot, 'templates/security-traceability.md'),
@@ -2264,13 +2439,16 @@ export function findTraceabilityViolations(root) {
             errors.push(`${relativePath}: ${id} has no evidence.`);
         }
 
+        // A sensitive gap is tracked in a private advisory, never in a public issue (F19).
         if (
             status === 'Gap' &&
-            !/(?:^|\s)#\d+\b|github\.com\/[^\s)]+\/issues\/\d+/.test(
+            !/(?:^|\s)#\d+\b|github\.com\/[^\s)]+\/issues\/\d+|\bGHSA(?:-[23456789cfghjmpqrvwx]{4}){3}\b|\bprivate advisory\b/i.test(
                 evidence ?? '',
             )
         ) {
-            errors.push(`${relativePath}: ${id} is a Gap without an issue.`);
+            errors.push(
+                `${relativePath}: ${id} is a Gap without an issue or a private advisory reference.`,
+            );
         }
     }
 
@@ -2288,8 +2466,9 @@ export function findTraceabilityViolations(root) {
 }
 
 /**
- * F43: governance, Contributor Covenant 2.1 and contributing files, and the
- * OpenSSF Best Practices badge in the README.
+ * F43: governance, Contributor Covenant 2.1 and contributing files. The
+ * OpenSSF Best Practices badge is review evidence: a link cannot tell a
+ * passing project from one in progress.
  * @param {string} root
  */
 export function findGovernanceViolations(root) {
@@ -2310,13 +2489,6 @@ export function findGovernanceViolations(root) {
         )
             ? ['CODE_OF_CONDUCT.md is not the Contributor Covenant 2.1.']
             : []),
-        ...(/(?:bestpractices\.dev|bestpractices\.coreinfrastructure\.org)\/projects\/\d+/.test(
-            readText(root, 'README.md') ?? '',
-        )
-            ? []
-            : [
-                  'README.md has no OpenSSF Best Practices badge (bestpractices.dev/projects/<id>).',
-              ]),
     ];
 }
 
@@ -2426,6 +2598,8 @@ export function findConventionViolations(
     {
         today = new Date().toISOString().slice(0, 10),
         checks = CONVENTION_CHECKS,
+        warnings = [],
+        isAlignmentReport = false,
     } = {},
 ) {
     if (typeof config.conventions !== 'object' || config.conventions === null) {
@@ -2433,11 +2607,29 @@ export function findConventionViolations(
     }
 
     const divergences = config.conventions.divergences ?? {};
-    const repo = { ...readRepo(targetRoot, config), today };
+    const repo = {
+        ...readRepo(targetRoot, config),
+        today,
+        isAlignmentReport,
+    };
+    const adoptedIds = new Set(config.conventions.adopted ?? []);
+    const isStagedOnly = (id) =>
+        STAGED_CONVENTION_IDS.has(id) &&
+        !isAlignmentReport &&
+        !adoptedIds.has(id) &&
+        today < STAGED_CONVENTIONS_ENFORCED_FROM;
     /** @type {string[]} */
     const errors = findDivergenceErrors(divergences, today).map(
         (error) => `conventions: ${error}`,
     );
+
+    for (const id of adoptedIds) {
+        if (!STAGED_CONVENTION_IDS.has(id)) {
+            errors.push(
+                `conventions: adopted lists ${id}, which is not a staged convention (${[...STAGED_CONVENTION_IDS].join(', ')}).`,
+            );
+        }
+    }
 
     for (const check of checks) {
         if (!check.appliesTo.includes(repo.kind)) {
@@ -2454,7 +2646,7 @@ export function findConventionViolations(
         }
 
         if (!hasDivergence) {
-            errors.push(
+            (isStagedOnly(check.id) ? warnings : errors).push(
                 ...checkErrors.map(
                     (error) =>
                         `conventions ${check.id} (${check.title}): ${error}`,
@@ -2475,6 +2667,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         fs.readFileSync(path.join(targetRoot, 'qiick-standards.json'), 'utf8'),
     );
     // --all runs every check as if the repo had adopted them: the alignment report.
+    const isAlignmentReport = process.argv.includes('--all');
+    /** @type {string[]} */
+    const warnings = [];
     const errors = findConventionViolations(
         targetRoot,
         process.argv.includes('--all')
@@ -2485,7 +2680,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
                   conventions: config.conventions ?? {},
               }
             : config,
+        { warnings, isAlignmentReport },
     );
+
+    for (const warning of warnings) {
+        console.warn(`warning: ${warning}`);
+    }
 
     if (errors.length > 0) {
         console.error(`check-conventions:\n\n${errors.join('\n')}`);

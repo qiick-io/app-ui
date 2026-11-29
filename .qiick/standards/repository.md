@@ -12,8 +12,8 @@ Every qiick repo is configured the same way, so a check name, a label or a merge
     - read the `.env` in use before every `migrate` (which connection, which database), and only ever migrate the database of your own worktree;
     - run `gh` as the maintainer's account (`gh auth status` shows it active) and never as a second account logged in on the machine;
     - no `Co-authored-by` or other attribution trailers (see the git rules).
-- **F43 Governance and OpenSSF Best Practices:** every public repo has `GOVERNANCE.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) and `CONTRIBUTING.md` from `standards/templates/`, and holds the [OpenSSF Best Practices](https://www.bestpractices.dev) **passing** badge in its README (silver is the next goal).
-- **F44 REUSE / SPDX licensing:** every repo has a `REUSE.toml` that gives every file a copyright and an SPDX licence, keeps its licence texts in `LICENSES/`, and passes `reuse lint` in CI through the reusable `reuse.yml`.
+- **F43 Governance and OpenSSF Best Practices:** every public repo has `GOVERNANCE.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) and `CONTRIBUTING.md` from `standards/templates/`, and holds the [OpenSSF Best Practices](https://www.bestpractices.dev) **passing** badge in its README (silver is the next goal); the badge level is checked in review.
+- **F44 REUSE / SPDX licensing:** every repo has a `REUSE.toml` that gives every file a copyright and an SPDX licence (a file's own header wins), annotates every copied upstream file with its own licence, keeps its licence texts in `LICENSES/`, and passes `reuse lint` in CI through the reusable `reuse.yml`.
 - **F45 Reviews and docs:** review comments follow [Conventional Comments](https://conventionalcomments.org) (`praise:`, `nitpick:`, `suggestion:`, `issue:`, `todo:`, `question:`, `thought:`, `chore:`, `note:`, with `(blocking)` or `(non-blocking)`); the `docs/` index (`docs/README.md`) is organised by [Diátaxis](https://diataxis.fr) into **Tutorials**, **How-to guides**, **Reference** and **Explanation**; the `security` commit type is accepted by `pr-title / commitlint`.
 
 - **F46 Periodic cross-review:** every qiick repo gets a read-only review on a daily rotation by the Reviewer bot, run by two different model families, covering code quality, naming, comments, the app-ui standards and security smells; findings go to the coordinator, who opens the issues. The security packages also get a weekly review by a frontier model.
@@ -81,7 +81,7 @@ The maintainer registers the repo at [bestpractices.dev](https://www.bestpractic
 
 **Why.** On 2026-11-29 `CONTRIBUTING.md` was in 11 of 13 repos, `CODE_OF_CONDUCT.md` in 4 and `GOVERNANCE.md` in none, and no repo held the Best Practices badge (11 showed the Scorecard badge, F32, which measures settings, not practices). The badge is the self-assessment customers and package indexes recognise, and most of its passing criteria are things the fleet already does but had never written down in one place.
 
-**Checked by.** F43 in the conventions check: the three files exist, `CODE_OF_CONDUCT.md` names Contributor Covenant version 2.1, and the README links a `bestpractices.dev/projects/<id>` badge.
+**Checked by.** F43 in the conventions check: the three files exist and `CODE_OF_CONDUCT.md` names Contributor Covenant version 2.1. The badge is review evidence: a link cannot tell a passing project from one in progress, so the reviewer opens the project page.
 
 **Exceptions.** A private repository (foruli-core, the marketing sites) needs no badge and no code of conduct; it diverges F43.
 
@@ -89,11 +89,11 @@ The maintainer registers the repo at [bestpractices.dev](https://www.bestpractic
 
 **Rule.** Every repo is [REUSE](https://reuse.software/spec-3.3/) compliant:
 
-- `REUSE.toml` at the root (`standards/templates/REUSE.toml`) annotates every path with `SPDX-FileCopyrightText` and `SPDX-License-Identifier`: the repo's own code under its licence, copied upstream files (shadcn, AI Elements, the Contributor Covenant) under theirs, generated files and fixtures under the repo's licence.
+- `REUSE.toml` at the root (`standards/templates/REUSE.toml`) annotates every path with `SPDX-FileCopyrightText` and `SPDX-License-Identifier`. The catch-all entry uses `precedence = "closest"`, so a file's own SPDX header wins over it; every copied upstream file (shadcn, AI Elements, the Contributor Covenant) gets its own entry or keeps its upstream header, added in the PR that copies it.
 - Every licence used is in `LICENSES/<SPDX id>.txt` (`reuse download --all`); the root `LICENSE` stays for GitHub and Packagist.
-- CI calls the reusable `reuse.yml` (`reuse lint`, `fsfe/reuse-action`), so a new file with no licence fails the pull request.
+- CI calls the reusable `reuse.yml`, which runs `reuse lint` in the REUSE tool's image pinned by digest (`fsfe/reuse-action` builds on a mutable tag).
 
-Per-file `SPDX-License-Identifier` headers are optional: `REUSE.toml` covers them, and a header in a file wins over the toml for that file.
+What `reuse lint` proves: every file has a copyright and a licence, and every licence text is present. What it cannot prove: that the licence is the right one. With the catch-all, a new file without a header is the repo's licence; a copied file that should carry another licence is caught only by review, which is why the copying PR adds its entry.
 
 **Why.** On 2026-11-29 every repo had a `LICENSE` and none had a machine-readable statement of which files it covers. The registry and the starters copy upstream code into products under other licences; without per-path data an SBOM (F33) or a downstream audit cannot tell which licence a file carries.
 

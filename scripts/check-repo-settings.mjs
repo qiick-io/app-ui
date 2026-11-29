@@ -48,7 +48,7 @@ const packageMatrixDocument = readPackageMatrixDocument();
  *     rulesetNames: string[],
  *     actions: Record<string, unknown> | null,
  *     isPrivateVulnerabilityReportingEnabled: boolean | null,
- *     publishedAdvisories?: { ghsa_id: string, cve_id: string | null }[],
+ *     publishedAdvisories: { ghsa_id: string, cve_id: string | null }[] | null, // null: not readable
  *     labels: LabelDefinition[],
  *     projectTitles: string[],
  * }} RepoState
@@ -220,6 +220,12 @@ export function findSettingsViolations(state, standard) {
     }
 
     // F41: a published advisory without a CVE never reaches the scanners that read the CVE list.
+    if (state.publishedAdvisories === null) {
+        violations.push(
+            'F41 the published advisories are not readable (needs admin or security manager access): no CVE check ran.',
+        );
+    }
+
     for (const advisory of state.publishedAdvisories ?? []) {
         if (!advisory.cve_id) {
             violations.push(
@@ -349,11 +355,11 @@ function fetchRepoState(repoName, standard, linkedProjectTitles) {
             ghApi([`${repoPath}/private-vulnerability-reporting`])?.enabled ??
             null,
         labels: ghApi(['--paginate', `${repoPath}/labels?per_page=100`]) ?? [],
-        publishedAdvisories:
-            ghApi([
-                '--paginate',
-                `${repoPath}/security-advisories?state=published&per_page=100`,
-            ]) ?? [],
+        // null (403 / 404) is "could not read", never "no advisories".
+        publishedAdvisories: ghApi([
+            '--paginate',
+            `${repoPath}/security-advisories?state=published&per_page=100`,
+        ]),
         projectTitles: [
             ...new Set([
                 ...(projects?.data?.repository?.projectsV2?.nodes?.map(

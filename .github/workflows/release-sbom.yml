@@ -1,9 +1,14 @@
 # Reusable release inventory and provenance (qiick standards F33, F36):
 # CycloneDX SBOMs for the tagged source, a source archive built from the
 # signed tag, SLSA build provenance for every file attached, and an SBOM
-# attestation binding each inventory to the archive. `gh attestation verify`
-# runs before anything is uploaded, so a release never carries an artefact
-# that cannot be verified.
+# attestation binding each inventory to the archive.
+#
+# Three jobs, each with only what it needs: `inventory` runs the dependency
+# tooling (Composer plugin, npx) with read-only contents and no OIDC token;
+# `attest` only signs the files it downloads; `publish` only writes release
+# assets. `publish` never replaces an asset with other bytes, and verifies
+# the copies it downloads back from the release, so what operators download
+# is what was attested.
 #
 # The caller grants the attestation permissions; a reusable workflow cannot
 # raise them:
@@ -31,14 +36,12 @@ jobs:
     if: github.event_name == 'release' && github.event.action == 'published'
     uses: ./.github/workflows/signed-tag.yml
 
-  attach:
+  inventory:
     needs: signed-tag
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -56,18 +59,18 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/release-sbom"
+          mkdir -p "$RUNNER_TEMP/release-files"
 
           if [[ ! -f composer.lock ]]; then
             # Libraries let consumers resolve dependencies, so inventory this resolution at release time.
             composer update --no-install --no-dev --no-scripts --no-plugins --no-interaction
           fi
 
-          # ponytail: the CLI version is pinned. Lock its tool dependencies if this becomes a build toolchain.
+          # ponytail: the CLI version is pinned, its own dependencies are not; this job holds no write or OIDC permission.
           composer global config --no-plugins allow-plugins.cyclonedx/cyclonedx-php-composer true
           composer global require --no-scripts --no-interaction cyclonedx/cyclonedx-php-composer:6.2.0
           composer CycloneDX:make-sbom --omit=dev --output-reproducible --output-format=JSON \
-            --mc-version="$TAG" --output-file="$RUNNER_TEMP/release-sbom/composer.cdx.json"
+            --mc-version="$TAG" --output-file="$RUNNER_TEMP/release-files/composer.cdx.json"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: hashFiles('package-lock.json', 'npm-shrinkwrap.json') != ''
         with:
@@ -76,69 +79,128 @@ jobs:
       - name: Generate npm SBOM
         if: hashFiles('package-lock.json', 'npm-shrinkwrap.json') != ''
         run: |
-          mkdir -p "$RUNNER_TEMP/release-sbom"
+          mkdir -p "$RUNNER_TEMP/release-files"
           npx --yes --package=@cyclonedx/cyclonedx-npm@7.0.1 cyclonedx-npm \
             --package-lock-only --omit dev --output-reproducible --output-format JSON \
-            --output-file "$RUNNER_TEMP/release-sbom/npm.cdx.json"
+            --output-file "$RUNNER_TEMP/release-files/npm.cdx.json"
       - name: Build the source archive
-        id: archive
         env:
           REPOSITORY: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
           shopt -s nullglob
-          inventories=("$RUNNER_TEMP/release-sbom"/*.cdx.json)
+          inventories=("$RUNNER_TEMP/release-files"/*.cdx.json)
 
           if [[ ${#inventories[@]} == 0 ]]; then
             echo "::error::No Composer manifest or npm lock file found for this release."
             exit 1
           fi
 
-          # The attested subject operators download: the tagged tree, byte for byte reproducible by `git archive`.
+          # The attested subject operators download: the tagged tree, reproducible by `git archive`.
           name="${REPOSITORY#*/}-${TAG}"
-          git archive --format=tar.gz --prefix="$name/" --output="$RUNNER_TEMP/release-sbom/$name.tar.gz" HEAD
-          echo "path=$RUNNER_TEMP/release-sbom/$name.tar.gz" >> "$GITHUB_OUTPUT"
+          git archive --format=tar.gz --prefix="$name/" --output="$RUNNER_TEMP/release-files/$name.tar.gz" HEAD
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release-files/
+          if-no-files-found: error
+          retention-days: 5
+
+  attest:
+    needs: inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release-files
+      - name: Find the archive
+        id: archive
+        run: |
+          archives=(release-files/*.tar.gz)
+          echo "path=${archives[0]}" >> "$GITHUB_OUTPUT"
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: ${{ runner.temp }}/release-sbom/*
+          subject-path: release-files/*
       - name: Attest the Composer SBOM
-        if: hashFiles('composer.json') != ''
+        if: hashFiles('release-files/composer.cdx.json') != ''
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ steps.archive.outputs.path }}
-          sbom-path: ${{ runner.temp }}/release-sbom/composer.cdx.json
+          sbom-path: release-files/composer.cdx.json
       - name: Attest the npm SBOM
-        if: hashFiles('package-lock.json', 'npm-shrinkwrap.json') != ''
+        if: hashFiles('release-files/npm.cdx.json') != ''
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ steps.archive.outputs.path }}
-          sbom-path: ${{ runner.temp }}/release-sbom/npm.cdx.json
-      - name: Verify the attestations
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          ARCHIVE: ${{ steps.archive.outputs.path }}
-        run: |
-          set -euo pipefail
+          sbom-path: release-files/npm.cdx.json
 
-          for file in "$RUNNER_TEMP/release-sbom"/*; do
-            gh attestation verify "$file" --repo "$REPOSITORY"
-          done
-
-          gh attestation verify "$ARCHIVE" --repo "$REPOSITORY" --predicate-type https://cyclonedx.org/bom
-      - name: Attach inventories and the archive to the published release
+  publish:
+    needs: attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release-files
+      - name: Upload the files, never replacing an asset with other bytes
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          assets=$(gh release view --repo "$REPOSITORY" --json assets --jq '.assets[].name' -- "$TAG")
 
-          for file in "$RUNNER_TEMP/release-sbom"/*; do
-            if ! grep -Fxq -- "${file##*/}" <<< "$assets"; then
+          for file in release-files/*; do
+            name="${file##*/}"
+            local_digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            published_digest=$(gh api "repos/$REPOSITORY/releases/tags/$TAG" \
+              --jq ".assets[] | select(.name == \"$name\") | .digest")
+
+            if [[ -z "$published_digest" ]]; then
               gh release upload --repo "$REPOSITORY" -- "$TAG" "$file"
+            elif [[ "$published_digest" != "$local_digest" ]]; then
+              # A rerun rebuilt different bytes, or someone uploaded another file under this name.
+              echo "::error::$name on the release is $published_digest, this run built $local_digest; delete the asset and rerun."
+              exit 1
             fi
           done
+      - name: Verify what was published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          mkdir published
+
+          for file in release-files/*; do
+            name="${file##*/}"
+            gh release download --repo "$REPOSITORY" --dir published --pattern "$name" -- "$TAG"
+            cmp "$file" "published/$name"
+            gh attestation verify "published/$name" --repo "$REPOSITORY"
+          done
+
+          archives=(published/*.tar.gz)
+          archive="${archives[0]}"
+          cdx_files=(release-files/*.cdx.json)
+          inventories=${#cdx_files[@]}
+          # ponytail: counts SBOM attestations on the archive instead of matching each inventory's content; reproducible CycloneDX output has no serial number to match on.
+          sbom_attestations=$(gh attestation verify "$archive" --repo "$REPOSITORY" \
+            --predicate-type https://cyclonedx.org/bom --format json --jq 'length')
+
+          if (( sbom_attestations < inventories )); then
+            echo "::error::$archive has $sbom_attestations SBOM attestations for $inventories inventories."
+            exit 1
+          fi
