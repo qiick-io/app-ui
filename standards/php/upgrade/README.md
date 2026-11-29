@@ -38,10 +38,10 @@ Found on Excubia production, 2026-11-27; clear-first redesign in app-ui #301 aft
     ```
 
 3. In the **deploy pipeline** (not in `<app>:upgrade`), run `php artisan config:cache` / `optimize` only when the cache will match production boots:
-   - Export `APP_ENV` in the **process environment** (platform env vars, as Laravel Cloud does) before `config:cache`. Do not rely on `APP_ENV` existing only inside `.env` — Laravel may then load `.env.production` during caching and bake the wrong database into the cache.
-   - Keep that same process `APP_ENV` (or `--env=`) for build, cache, and runtime.
-   - After caching, verify the effective target (`php artisan about` / `php artisan env`, or a known per-environment config value).
-   - If you cannot match those inputs, leave the app **uncached** rather than shipping a wrong cache.
+    - Export `APP_ENV` in the **process environment** (platform env vars, as Laravel Cloud does) before `config:cache`. Do not rely on `APP_ENV` existing only inside `.env` — Laravel may then load `.env.production` during caching and bake the wrong database into the cache.
+    - Keep that same process `APP_ENV` (or `--env=`) for build, cache, and runtime.
+    - After caching, verify the effective target (`php artisan about` / `php artisan env`, or a known per-environment config value).
+    - If you cannot match those inputs, leave the app **uncached** rather than shipping a wrong cache.
 4. Cover with Pest (and copy or mirror `standards/php/upgrade/tests/behaviour.php`): clear-then-migrate-then-queue:restart; no `config:cache` inside upgrade; process/CLI target wins over cached env.
 
 ## Pre-bootstrap recovery
