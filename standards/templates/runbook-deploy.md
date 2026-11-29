@@ -6,7 +6,7 @@ Commands in order, and what success looks like after each one (fleet convention 
 
 1. Back up first (`backup.md`): the database and `.env`.
 2. Put the new release in place (`git checkout vX.Y.Z` or the new image) and install its dependencies (`composer install --no-dev --optimize-autoloader`).
-3. Run the upgrade command: `php artisan <app>:upgrade --force` (migrations, package checks, caches, queue restart). It ends with "Upgrade complete". If the previous release left a configuration cache, or this release's build cached config already, the command clears a stale cache and re-runs itself; do not clear `bootstrap/cache/config.php` by hand first.
+3. Run the upgrade command: `php artisan <app>:upgrade --force` (migrations, package checks, caches, queue restart). Success is a **zero exit status** (product output varies, for example "Automated subset done"). A matching build-time config cache is kept through migrate and package checks, then rebuilt on this filesystem; Laravel Cloud does not persist deploy-time cache writes into the running app, so the build must produce the cache that will ship. A stale cache (previous release, moved checkout, or changed `.env`) is cleared and the upgrade re-runs in a fresh process. If Artisan fails to boot on a stale cache before the command runs, delete `bootstrap/cache/config.php` (or set `APP_CONFIG_CACHE` to a non-existent path) and retry.
 4. Check `GET /health/ready` (`200`) and `php artisan excubia:check` (no new failure), then sign in.
 
 ## Rollback

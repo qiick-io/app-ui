@@ -375,7 +375,9 @@ final class UpgradeCommand {
     }
 }`,
             'app/Services/Upgrade/ConfigFingerprintService.php':
-                '<?php class ConfigFingerprintService { public static function current(): string { return ""; } }',
+                fingerprintServiceSource,
+            'app/Services/Upgrade/StaleConfigurationCacheRecovery.php':
+                '<?php class StaleConfigurationCacheRecovery { public const RECOVERY_ENVIRONMENT_VARIABLE = "QIICK_STALE_CONFIG_RECOVERED"; }',
             'config/excubia.php':
                 "<?php return ['config_fingerprint' => ConfigFingerprintService::current()];",
             'docs/beta-readiness.md': '# Beta readiness\n',
@@ -493,7 +495,35 @@ test('the fleet error code registry has one entry per code', () => {
     );
 });
 
-test('F18 checks the product structure', () => {
+/** Minimal ConfigFingerprintService body that satisfies the F35 shape check. */
+const fingerprintServiceSource = `<?php
+class ConfigFingerprintService {
+    public static function current(): string {
+        $context = hash_init('sha256');
+        hash_update($context, base_path());
+        hash_update($context, '.env');
+        new RecursiveDirectoryIterator(base_path('config'));
+        hash_update($context, 'composer.lock');
+        return hash_final($context);
+    }
+}`;
+
+const fingerprintProductBase = {
+    'docs/beta-readiness.md': '# Beta\n',
+    '.env.example': 'DB_CONNECTION=sqlite\n',
+    'phpunit.xml':
+        '<phpunit><php><env name="DB_DATABASE" value=":memory:"/></php></phpunit>',
+    'app/Services/Upgrade/ConfigFingerprintService.php':
+        fingerprintServiceSource,
+    'app/Services/Upgrade/StaleConfigurationCacheRecovery.php':
+        '<?php class StaleConfigurationCacheRecovery { public const RECOVERY_ENVIRONMENT_VARIABLE = "QIICK_STALE_CONFIG_RECOVERED"; }',
+    'config/excubia.php':
+        "<?php return ['config_fingerprint' => ConfigFingerprintService::current()];",
+    'app/Console/Commands/InstallCommand.php':
+        "<?php final class InstallCommand { protected $signature = 'excubia:install'; }",
+};
+
+test('F18 checks the product structure without the fingerprint rules', () => {
     const root = makeRepo(
         {
             '.env.example':
@@ -512,23 +542,14 @@ test('F18 checks the product structure', () => {
     assert.match(errors, /no `excubia:install` command/);
     assert.match(errors, /`excubia_app`, the app's one database/);
     assert.match(errors, /phpunit\.xml does not pin DB_DATABASE/);
-    assert.match(errors, /no `ConfigFingerprintService`/);
-    assert.match(errors, /no `config_fingerprint` key/);
+    assert.match(errors, /conventions F35 .*ConfigFingerprintService/);
+    assert.doesNotMatch(errors, /conventions F18 .*ConfigFingerprintService/);
 });
 
-test('F18 accepts an upgrade that fingerprints and clears a stale config cache', () => {
+test('F35 accepts a trait-based upgrade recovery', () => {
     const root = makeRepo(
         {
-            'docs/beta-readiness.md': '# Beta\n',
-            '.env.example': 'DB_CONNECTION=sqlite\n',
-            'phpunit.xml':
-                '<phpunit><php><env name="DB_DATABASE" value=":memory:"/></php></phpunit>',
-            'app/Services/Upgrade/ConfigFingerprintService.php':
-                '<?php class ConfigFingerprintService { public static function current(): string { return ""; } }',
-            'config/excubia.php':
-                "<?php return ['config_fingerprint' => ConfigFingerprintService::current()];",
-            'app/Console/Commands/InstallCommand.php':
-                "<?php final class InstallCommand { protected $signature = 'excubia:install'; }",
+            ...fingerprintProductBase,
             'app/Console/Commands/UpgradeCommand.php': `<?php
 use App\\Traits\\HandlesStaleConfigurationCacheTrait;
 final class UpgradeCommand {
@@ -543,27 +564,139 @@ final class UpgradeCommand {
         },
         'qiick/excubia-app',
     );
-    const f18Errors = findConventionViolations(
+    const f35Errors = findConventionViolations(
         root,
         { app: true, conventions: {} },
         { today: '2026-11-24' },
-    ).filter((error) => error.startsWith('conventions F18 '));
+    ).filter((error) => error.startsWith('conventions F35 '));
 
-    assert.deepEqual(f18Errors, []);
+    assert.deepEqual(f35Errors, []);
 });
 
-test('F18 flags an upgrade that ignores a stale config cache', () => {
+test('F35 accepts the inline fingerprint / clear / process shape', () => {
     const root = makeRepo(
         {
-            'docs/beta-readiness.md': '# Beta\n',
-            '.env.example': 'DB_CONNECTION=sqlite\n',
-            'phpunit.xml':
-                '<phpunit><php><env name="DB_DATABASE" value=":memory:"/></php></phpunit>',
+            ...fingerprintProductBase,
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+final class UpgradeCommand {
+    protected $signature = 'excubia:upgrade {--force}';
+    public function handle() {
+        if ($this->laravel->configurationIsCached() && ! ConfigFingerprintService::matches(config('excubia.config_fingerprint'))) {
+            $this->call('config:clear');
+            Process::env(['QIICK_STALE_CONFIG_RECOVERED' => '1'])->run([PHP_BINARY, 'artisan', 'excubia:upgrade']);
+        }
+    }
+}`,
+        },
+        'qiick/excubia-app',
+    );
+    const f35Errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).filter((error) => error.startsWith('conventions F35 '));
+
+    assert.deepEqual(f35Errors, []);
+});
+
+test('F35 rejects the legacy abort-on-cache refusal', () => {
+    const root = makeRepo(
+        {
+            ...fingerprintProductBase,
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+final class UpgradeCommand {
+    protected $signature = 'excubia:upgrade';
+    public function handle() {
+        if ($this->laravel->configurationIsCached()) {
+            $this->error('The configuration is cached by the previous release');
+            return self::FAILURE;
+        }
+    }
+}`,
+        },
+        'qiick/excubia-app',
+    );
+    const errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).join('\n');
+
+    assert.match(errors, /still aborts on a cached configuration/);
+});
+
+test('F35 rejects an empty fingerprint service, literal config, and unused trait import', () => {
+    const root = makeRepo(
+        {
+            ...fingerprintProductBase,
             'app/Services/Upgrade/ConfigFingerprintService.php':
                 '<?php class ConfigFingerprintService {}',
             'config/excubia.php': "<?php return ['config_fingerprint' => 'x'];",
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+use App\\Traits\\HandlesStaleConfigurationCacheTrait;
+final class UpgradeCommand {
+    protected $signature = 'excubia:upgrade';
+    public function handle() { $this->call('migrate'); }
+}`,
+        },
+        'qiick/excubia-app',
+    );
+    const errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).join('\n');
+
+    assert.match(errors, /must hash config PHP files/);
+    assert.match(errors, /must call ConfigFingerprintService::current/);
+    assert.match(
+        errors,
+        /imports HandlesStaleConfigurationCacheTrait but never calls/,
+    );
+});
+
+test('F35 divergence does not skip other F18 violations', () => {
+    const root = makeRepo(
+        {
+            '.env.example': 'DB_CONNECTION=sqlite\n',
+            'phpunit.xml':
+                '<phpunit><php><env name="DB_DATABASE" value=":memory:"/></php></phpunit>',
             'app/Console/Commands/InstallCommand.php':
                 "<?php final class InstallCommand { protected $signature = 'excubia:install'; }",
+            'app/Console/Commands/UpgradeCommand.php':
+                "<?php final class UpgradeCommand { protected $signature = 'excubia:upgrade'; }",
+        },
+        'qiick/excubia-app',
+    );
+    const errors = findConventionViolations(
+        root,
+        {
+            app: true,
+            conventions: {
+                divergences: {
+                    F35: {
+                        reason: 'No config:cache in deploy yet',
+                        decision:
+                            'docs/decisions/2026-11-29-no-config-cache.md',
+                        review_by: '2027-01-01',
+                    },
+                },
+            },
+        },
+        { today: '2026-11-24' },
+    ).join('\n');
+
+    assert.doesNotMatch(errors, /conventions F35 /);
+    assert.match(
+        errors,
+        /conventions F18 .*docs\/beta-readiness\.md is missing/,
+    );
+});
+
+test('F35 flags an upgrade that ignores a stale config cache', () => {
+    const root = makeRepo(
+        {
+            ...fingerprintProductBase,
             'app/Console/Commands/UpgradeCommand.php':
                 "<?php final class UpgradeCommand { protected $signature = 'excubia:upgrade'; public function handle() { $this->call('migrate'); } }",
         },

@@ -32,7 +32,7 @@ const standardsRoot = path.join(
 
 /** Every convention id, including the security checks in check-fleet-security.mjs. */
 export const CONVENTION_IDS = Array.from(
-    { length: 34 },
+    { length: 35 },
     (_unused, index) => `F${index + 1}`,
 );
 
@@ -680,9 +680,16 @@ export const CONVENTION_CHECKS = [
     },
     {
         id: 'F18',
-        title: 'the same product structure (install, upgrade, config fingerprint)',
+        title: 'the same product structure',
         appliesTo: ['app'],
         run: (repo) => findProductStructureViolations(repo),
+    },
+    {
+        id: 'F35',
+        title: 'upgrade configuration-cache fingerprint',
+        appliesTo: ['app'],
+        run: (repo) =>
+            findUpgradeConfigFingerprintViolations(repo, findCommands(repo)),
     },
     {
         id: 'F19',
@@ -1070,15 +1077,13 @@ export function findUnpinnedWorkflowReferences(root) {
 }
 
 /**
- * F18: beta checklist, installer and upgrade commands, config-cache fingerprint,
- * local database rules.
+ * F18: beta checklist, installer and upgrade commands, local database rules.
  * @param {RepoSnapshot} repo
  */
 export function findProductStructureViolations(repo) {
     /** @type {string[]} */
     const errors = [];
-    const commands = findCommands(repo);
-    const commandNames = commands.map((command) => command.name);
+    const commandNames = findCommands(repo).map((command) => command.name);
 
     if (readText(repo.root, 'docs/beta-readiness.md') === null) {
         errors.push(
@@ -1091,8 +1096,6 @@ export function findProductStructureViolations(repo) {
             errors.push(`no \`${repo.shortName}:${verb}\` command.`);
         }
     }
-
-    errors.push(...findUpgradeConfigFingerprintViolations(repo, commands));
 
     const environmentExample = readText(repo.root, '.env.example');
     const databaseName = repo.repoName.replace(/-/g, '_');
@@ -1124,32 +1127,55 @@ export function findProductStructureViolations(repo) {
 }
 
 /**
- * F18 (upgrade robustness): release fingerprint so `<app>:upgrade` survives a
- * build-time configuration cache (Laravel Cloud, Docker, Forge `optimize`).
- * Shared helper: `standards/php/upgrade/`.
+ * F35 (upgrade robustness): release + deploy-context fingerprint so `<app>:upgrade`
+ * survives a build-time configuration cache (Laravel Cloud, Docker, Forge `optimize`).
+ * Shared helper: `standards/php/upgrade/`. Separately divergible from F18.
  * @param {RepoSnapshot} repo
  * @param {{ name: string, signature: string, file: string, text: string }[]} commands
  */
 export function findUpgradeConfigFingerprintViolations(repo, commands) {
     /** @type {string[]} */
     const errors = [];
-    const hasFingerprintService = repo.sourceFiles.some((file) =>
-        /ConfigFingerprintService/.test(file.path),
+    const fingerprintService = repo.sourceFiles.find((file) =>
+        /ConfigFingerprintService\.php$/.test(file.path),
     );
 
-    if (!hasFingerprintService) {
+    if (fingerprintService === undefined) {
         errors.push(
             "no `ConfigFingerprintService` under `app/` (copy standards/php/upgrade/ so `<app>:upgrade` tells this release's config cache from a stale one).",
         );
+    } else {
+        const serviceText = fingerprintService.text;
+        const hashesSources =
+            /hash_init\s*\(\s*['"]sha256['"]\s*\)/.test(serviceText) &&
+            /composer\.lock/.test(serviceText) &&
+            (/config/.test(serviceText) ||
+                /RecursiveDirectoryIterator/.test(serviceText));
+        const hashesDeployContext =
+            /base_path/.test(serviceText) && /\.env/.test(serviceText);
+
+        if (!hashesSources || !hashesDeployContext) {
+            errors.push(
+                `\`${fingerprintService.path}\`: ConfigFingerprintService::current() must hash config PHP files, composer.lock, base_path and .env (copy standards/php/upgrade/).`,
+            );
+        }
     }
 
-    const hasFingerprintConfig = repo.configFiles.some((file) =>
+    const fingerprintConfig = repo.configFiles.find((file) =>
         /['"]config_fingerprint['"]\s*=>/.test(file.text),
     );
 
-    if (!hasFingerprintConfig) {
+    if (fingerprintConfig === undefined) {
         errors.push(
             'no `config_fingerprint` key in `config/` (store `ConfigFingerprintService::current()` when the configuration loads).',
+        );
+    } else if (
+        !/['"]config_fingerprint['"]\s*=>\s*ConfigFingerprintService::current\s*\(/.test(
+            fingerprintConfig.text,
+        )
+    ) {
+        errors.push(
+            `\`${fingerprintConfig.path}\`: config_fingerprint must call ConfigFingerprintService::current(), not a literal.`,
         );
     }
 
@@ -1157,20 +1183,61 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
         (command) => command.name === `${repo.shortName}:upgrade`,
     );
 
-    if (upgradeCommand !== undefined) {
-        const usesTrait = /HandlesStaleConfigurationCacheTrait/.test(
-            upgradeCommand.text,
-        );
-        const clearsStaleCache =
-            /configurationIsCached|isConfigurationCachedByPreviousRelease/.test(
-                upgradeCommand.text,
-            ) &&
-            (/config:clear/.test(upgradeCommand.text) ||
-                /rerunWithoutStaleConfiguration/.test(upgradeCommand.text));
+    if (upgradeCommand === undefined) {
+        return errors;
+    }
 
-        if (!usesTrait && !clearsStaleCache) {
+    const upgradeText = upgradeCommand.text;
+    const refusesWithoutRecovery =
+        /cached by (?:a |the )?previous release/i.test(upgradeText) &&
+        /return\s+(?:self::)?FAILURE/.test(upgradeText) &&
+        !/rerunWithoutStaleConfiguration|Process::/.test(upgradeText);
+
+    if (refusesWithoutRecovery) {
+        errors.push(
+            `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` still aborts on a cached configuration instead of clearing it and re-running (the regression F35 blocks).`,
+        );
+    }
+
+    const usesTrait =
+        /\buse\s+HandlesStaleConfigurationCacheTrait\b/.test(upgradeText) ||
+        /\buse\s+App\\Traits\\HandlesStaleConfigurationCacheTrait\b/.test(
+            upgradeText,
+        );
+    const invokesTraitGuard =
+        /isConfigurationCachedByPreviousRelease\s*\(/.test(upgradeText) &&
+        /rerunWithoutStaleConfiguration\s*\(/.test(upgradeText);
+    const inlineRecovery =
+        /ConfigFingerprintService::(?:current|matches)\s*\(/.test(
+            upgradeText,
+        ) &&
+        /configurationIsCached\s*\(/.test(upgradeText) &&
+        /config:clear/.test(upgradeText) &&
+        /Process::/.test(upgradeText) &&
+        /QIICK_STALE_CONFIG_RECOVERED|stale-config-recovered|isRecoveryAttempt/.test(
+            upgradeText,
+        );
+
+    if (usesTrait && !invokesTraitGuard) {
+        errors.push(
+            `\`${upgradeCommand.file}\`: imports HandlesStaleConfigurationCacheTrait but never calls isConfigurationCachedByPreviousRelease() / rerunWithoutStaleConfiguration().`,
+        );
+    }
+
+    if (!usesTrait && !inlineRecovery) {
+        errors.push(
+            `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` must keep this release's config cache, clear a stale one and re-run in a fresh process (use HandlesStaleConfigurationCacheTrait from standards/php/upgrade/, or the inline fingerprint / clear / Process / recovery-marker shape).`,
+        );
+    }
+
+    if (usesTrait && invokesTraitGuard) {
+        const hasRecoveryHelper = repo.sourceFiles.some((file) =>
+            /StaleConfigurationCacheRecovery\.php$/.test(file.path),
+        );
+
+        if (!hasRecoveryHelper) {
             errors.push(
-                `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` must keep this release's config cache, clear a stale one and re-run in a fresh process (use HandlesStaleConfigurationCacheTrait from standards/php/upgrade/).`,
+                'no `StaleConfigurationCacheRecovery` under `app/` (copy standards/php/upgrade/ with the trait).',
             );
         }
     }
