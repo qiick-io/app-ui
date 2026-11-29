@@ -1,0 +1,173 @@
+import { Columns3, UserX } from 'lucide-react';
+import { useState } from 'react';
+import type { DateRangeValue } from '@/components/admin/date-range-picker';
+import { FilterBar } from '@/components/admin/filter-bar';
+import { InboxSavedViews } from '@/components/inbox-list';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { defaultFilterValues, filterValuesToParams } from '@/lib/filter-bar';
+import type { FilterDefinition, FilterValues } from '@/lib/filter-bar';
+
+const VIEWS = [
+    { id: 'unresolved', label: 'Unresolved', href: '#', count: 14 },
+    { id: 'mine', label: 'Assigned to me', href: '#', count: 3 },
+    { id: 'new', label: 'New in 24h', href: '#', count: 5 },
+];
+
+/** One filter of every type, as a product declares them. */
+const FILTERS: FilterDefinition[] = [
+    {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        defaultValue: 'open',
+        options: [
+            { value: 'open', label: 'Open' },
+            { value: 'resolved', label: 'Resolved' },
+            { value: 'ignored', label: 'Ignored' },
+            { value: 'all', label: 'All' },
+        ],
+    },
+    {
+        key: 'assignee',
+        label: 'Assignee',
+        type: 'user',
+        options: [
+            { value: 'none', label: 'Unassigned', icon: UserX },
+            { value: '1', label: 'Ada Lovelace' },
+            { value: '2', label: 'Grace Hopper' },
+            { value: '3', label: 'Margaret Hamilton' },
+        ],
+    },
+    {
+        key: 'environment',
+        label: 'Environment',
+        type: 'multiSelect',
+        options: ['production', 'staging', 'local'].map((value) => ({
+            value,
+            label: value,
+        })),
+    },
+    {
+        key: 'mine',
+        label: 'Assigned to me',
+        type: 'boolean',
+        param: 'assigned',
+    },
+    {
+        key: 'release',
+        label: 'Release',
+        type: 'text',
+        placeholder: 'v1.4.2',
+    },
+    { key: 'duration', label: 'Duration (ms)', type: 'numberRange', min: 0 },
+    { key: 'firstSeen', label: 'First seen', type: 'dateRange' },
+];
+
+const PRESETS = [
+    { value: '1h', label: 'Last hour' },
+    { value: '6h', label: 'Last 6 hours' },
+    { value: '24h', label: 'Last 24 hours' },
+    { value: '7d', label: 'Last 7 days' },
+    { value: '14d', label: 'Last 14 days' },
+    { value: '30d', label: 'Last 30 days' },
+];
+
+const COLUMNS = ['Context', 'Environment', 'Assignee', 'Last seen'];
+
+/**
+ * The filter bar with saved views, every filter type, the time range and a column menu. The
+ * line under it shows the query string the page would visit.
+ */
+export default function FilterBarDemo() {
+    const [search, setSearch] = useState('');
+    const [values, setValues] = useState<FilterValues>(() => ({
+        ...defaultFilterValues(FILTERS),
+        assignee: ['1'],
+        environment: ['production'],
+        mine: true,
+    }));
+    const [range, setRange] = useState('24h');
+    const [customRange, setCustomRange] = useState<DateRangeValue>({
+        from: '',
+        to: '',
+    });
+    const [visibleColumns, setVisibleColumns] = useState(COLUMNS);
+    const query = new URLSearchParams(
+        Object.entries(filterValuesToParams(FILTERS, values)).filter(
+            (entry): entry is [string, string] => entry[1] !== null,
+        ),
+    ).toString();
+
+    return (
+        <div className="grid gap-4">
+            <FilterBar
+                views={
+                    <InboxSavedViews views={VIEWS} activeViewId="unresolved" />
+                }
+                search={search}
+                onSearchChange={setSearch}
+                searchPlaceholder="Search exceptions…"
+                filters={FILTERS}
+                values={values}
+                onValuesChange={setValues}
+                timeRange={{
+                    presets: PRESETS,
+                    value: range,
+                    customRange,
+                    onPresetChange: setRange,
+                    onCustomRangeChange: (next) => {
+                        setCustomRange(next);
+                        setRange(next.from === '' ? '24h' : 'custom');
+                    },
+                    withTime: true,
+                    max: new Date(),
+                }}
+                viewMenu={
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                aria-label="Columns"
+                            >
+                                <Columns3 aria-hidden="true" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Columns</DropdownMenuLabel>
+                            {COLUMNS.map((column) => (
+                                <DropdownMenuCheckboxItem
+                                    key={column}
+                                    checked={visibleColumns.includes(column)}
+                                    onCheckedChange={(isChecked) =>
+                                        setVisibleColumns((current) =>
+                                            isChecked
+                                                ? [...current, column]
+                                                : current.filter(
+                                                      (item) => item !== column,
+                                                  ),
+                                        )
+                                    }
+                                >
+                                    {column}
+                                </DropdownMenuCheckboxItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                }
+            />
+            <code className="text-xs break-all text-muted-foreground">
+                ?{query}
+                {range === '24h' ? '' : `&range=${range}`}
+            </code>
+        </div>
+    );
+}
