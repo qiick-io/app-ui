@@ -32,7 +32,7 @@ const standardsRoot = path.join(
 
 /** Every convention id, including the security checks in check-fleet-security.mjs. */
 export const CONVENTION_IDS = Array.from(
-    { length: 34 },
+    { length: 35 },
     (_unused, index) => `F${index + 1}`,
 );
 
@@ -685,6 +685,13 @@ export const CONVENTION_CHECKS = [
         run: (repo) => findProductStructureViolations(repo),
     },
     {
+        id: 'F35',
+        title: 'upgrade clear-first configuration cache',
+        appliesTo: ['app'],
+        run: (repo) =>
+            findUpgradeConfigFingerprintViolations(repo, findCommands(repo)),
+    },
+    {
         id: 'F19',
         title: 'a security policy',
         appliesTo: ['package', 'app'],
@@ -1114,6 +1121,278 @@ export function findProductStructureViolations(repo) {
         errors.push(
             'phpunit.xml does not pin DB_DATABASE to :memory: (or a *_testing database): tests could run against the development database.',
         );
+    }
+
+    return errors;
+}
+
+/**
+ * Extract the body of `handle()` with brace counting (not a greedy regex).
+ * @param {string} source
+ */
+export function extractHandleMethodBody(source) {
+    const match = source.match(
+        /function\s+handle\s*\([^)]*\)\s*(?::\s*[\w|\\]+)?\s*\{/,
+    );
+
+    if (match === null || match.index === undefined) {
+        return '';
+    }
+
+    let depth = 0;
+    const start = match.index + match[0].length;
+
+    for (let index = start; index < source.length; index += 1) {
+        const character = source[index];
+
+        if (character === '{') {
+            depth += 1;
+        } else if (character === '}') {
+            if (depth === 0) {
+                return source.slice(start, index);
+            }
+
+            depth -= 1;
+        }
+    }
+
+    return source.slice(start);
+}
+
+/**
+ * F35 handle() wiring rules (mirrored by UpgradeCacheWorkflow::validateHandleWiring).
+ * Upgrade clears cache then runs steps then queue:restart — never rebuilds config:cache.
+ * @param {string} handleBody
+ * @returns {string[]}
+ */
+export function validateUpgradeHandleWiring(handleBody) {
+    /** @type {string[]} */
+    const errors = [];
+    const beginMatch = handleBody.match(
+        /\$this->beginUpgradeWithFreshConfiguration\s*\(/,
+    );
+    const migrateMatch = handleBody.match(
+        /\$this->call\(\s*['"]migrate['"]|Artisan::call\(\s*['"]migrate['"]/,
+    );
+    const queueRestartMatch = handleBody.match(/['"]queue:restart['"]/);
+    const beginPosition = beginMatch?.index;
+    const migratePosition = migrateMatch?.index;
+    const queueRestartPosition = queueRestartMatch?.index;
+
+    if (beginPosition === undefined) {
+        errors.push(
+            'handle() must call beginUpgradeWithFreshConfiguration() before migrate / package checks.',
+        );
+    }
+
+    if (queueRestartPosition === undefined) {
+        errors.push(
+            'handle() must call queue:restart after upgrade steps (caching is left to the deploy pipeline).',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
+        migratePosition !== undefined &&
+        migratePosition < beginPosition
+    ) {
+        errors.push(
+            'handle() must not call migrate before beginUpgradeWithFreshConfiguration().',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
+        queueRestartPosition !== undefined &&
+        queueRestartPosition < beginPosition
+    ) {
+        errors.push(
+            'handle() must call queue:restart after beginUpgradeWithFreshConfiguration().',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
+        !/if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->beginUpgradeWithFreshConfiguration\s*\(\s*\)\s*\)\s*!==\s*null\s*\)\s*(?:\{[^}]*return\s+\$\w+|return\s+\$\w+)/s.test(
+            handleBody,
+        )
+    ) {
+        errors.push(
+            'handle() must return the beginUpgradeWithFreshConfiguration() exit code when it is non-null.',
+        );
+    }
+
+    if (/finishUpgradeConfigurationCache\s*\(/.test(handleBody)) {
+        errors.push(
+            'handle() must not call finishUpgradeConfigurationCache(); upgrade never rebuilds the config cache.',
+        );
+    }
+
+    if (/['"]config:cache['"]/.test(handleBody)) {
+        errors.push(
+            'handle() must not call config:cache; leave caching to the deploy pipeline.',
+        );
+    }
+
+    if (
+        /['"]route:cache['"]|['"]event:cache['"]|['"]view:cache['"]/.test(
+            handleBody,
+        )
+    ) {
+        errors.push(
+            'handle() must not rebuild route/event/view caches; leave caching to the deploy pipeline.',
+        );
+    }
+
+    if (/\$this->call\(\s*['"]optimize['"]/.test(handleBody)) {
+        errors.push(
+            'handle() must not call in-process optimize; leave caching to the deploy pipeline (optimize:clear is fine).',
+        );
+    }
+
+    return errors;
+}
+
+/**
+ * F35 (upgrade robustness): clear-first config cache workflow so `<app>:upgrade`
+ * never trusts a cache it did not build. Shared helper: `standards/php/upgrade/`.
+ * Separately divergible from F18. Behaviour is proved by
+ * `standards/php/upgrade/tests/behaviour.php` (and product Pest tests).
+ * @param {RepoSnapshot} repo
+ * @param {{ name: string, signature: string, file: string, text: string }[]} commands
+ */
+export function findUpgradeConfigFingerprintViolations(repo, commands) {
+    /** @type {string[]} */
+    const errors = [];
+    const requiredFiles = [
+        {
+            pattern: /ConfigurationCache\.php$/,
+            label: 'ConfigurationCache',
+        },
+        {
+            pattern: /UpgradeCacheWorkflow\.php$/,
+            label: 'UpgradeCacheWorkflow',
+        },
+        {
+            pattern: /EnsuresFreshConfigurationForUpgradeTrait\.php$/,
+            label: 'EnsuresFreshConfigurationForUpgradeTrait',
+        },
+    ];
+
+    for (const requiredFile of requiredFiles) {
+        if (
+            !repo.sourceFiles.some((file) =>
+                requiredFile.pattern.test(file.path),
+            )
+        ) {
+            errors.push(
+                `no \`${requiredFile.label}\` under \`app/\` (copy standards/php/upgrade/).`,
+            );
+        }
+    }
+
+    if (
+        repo.sourceFiles.some((file) =>
+            /ChildOutputSanitizer\.php$/.test(file.path),
+        )
+    ) {
+        errors.push(
+            'ChildOutputSanitizer must not be used: never relay child upgrade output; print only the step name and exit status (no child log files).',
+        );
+    }
+
+    const trait = repo.sourceFiles.find((file) =>
+        /EnsuresFreshConfigurationForUpgradeTrait\.php$/.test(file.path),
+    );
+
+    if (trait !== undefined) {
+        if (/ChildOutputSanitizer/.test(trait.text)) {
+            errors.push(
+                `\`${trait.path}\`: must not relay or sanitize child output; print step name and exit status only.`,
+            );
+        }
+
+        if (/file_put_contents|Child log:|qiick-upgrade-/.test(trait.text)) {
+            errors.push(
+                `\`${trait.path}\`: must not write child output to log files.`,
+            );
+        }
+
+        if (
+            !/assertReadyToMigrateWithoutConfigurationCache|configurationIsCached/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must re-check that the worker did not boot from a config cache before migrate.`,
+            );
+        }
+
+        if (
+            !/targetEnvironment|processAppEnvironment|environmentDisagrees/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must resolve the target from CLI --env / process APP_ENV only (never cached config) and refuse disagreement.`,
+            );
+        }
+
+        if (
+            /config:cache|recacheConfiguration|finishUpgradeConfigurationCache|route:cache|event:cache|view:cache/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must not rebuild config/route/event/view caches; leave caching to the deploy pipeline.`,
+            );
+        }
+
+        if (
+            /laravel->environment\(\)/.test(trait.text) &&
+            !/environmentDisagrees|disagreement|cached/.test(trait.text)
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must not use laravel->environment() as the child --env source.`,
+            );
+        }
+    }
+
+    const upgradeCommand = commands.find(
+        (command) => command.name === `${repo.shortName}:upgrade`,
+    );
+
+    if (upgradeCommand === undefined) {
+        return errors;
+    }
+
+    const upgradeText = upgradeCommand.text;
+    const handleBody = extractHandleMethodBody(upgradeText);
+    const composesTrait =
+        /(?:^|\n)\s*use\s+EnsuresFreshConfigurationForUpgradeTrait\s*;/.test(
+            upgradeText,
+        );
+    const importsTraitOnly =
+        /\buse\s+App\\Traits\\EnsuresFreshConfigurationForUpgradeTrait\s*;/.test(
+            upgradeText,
+        ) && !composesTrait;
+
+    if (importsTraitOnly) {
+        errors.push(
+            `\`${upgradeCommand.file}\`: imports EnsuresFreshConfigurationForUpgradeTrait but does not compose it inside the class.`,
+        );
+    }
+
+    if (!composesTrait) {
+        errors.push(
+            `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` must compose EnsuresFreshConfigurationForUpgradeTrait (clear-first cache workflow from standards/php/upgrade/).`,
+        );
+
+        return errors;
+    }
+
+    for (const wiringError of validateUpgradeHandleWiring(handleBody)) {
+        errors.push(`\`${upgradeCommand.file}\`: ${wiringError}`);
     }
 
     return errors;
