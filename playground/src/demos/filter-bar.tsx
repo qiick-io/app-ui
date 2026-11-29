@@ -123,6 +123,7 @@ export default function FilterBarDemo() {
                 timeRange={{
                     presets: PRESETS,
                     value: range,
+                    defaultValue: '24h',
                     customRange,
                     onPresetChange: setRange,
                     onCustomRangeChange: (next) => {
@@ -132,6 +133,7 @@ export default function FilterBarDemo() {
                     withTime: true,
                     max: new Date(),
                 }}
+                viewMenuActiveCount={COLUMNS.length - visibleColumns.length}
                 viewMenu={
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
