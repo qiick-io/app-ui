@@ -556,6 +556,11 @@ final class ConformanceRunner
             ?? 'storage/api-docs/api-docs.json';
         $candidates = [
             $this->basePath.'/'.$path,
+            // F27 / F39: the versioned files under resources/openapi/.
+            ...array_filter(
+                glob($this->basePath.'/resources/openapi/*-v[0-9]*') ?: [],
+                fn (string $candidate): bool => preg_match('/-v\d+\.(?:ya?ml|json)$/', $candidate) === 1,
+            ),
             $this->basePath.'/openapi.yaml',
             $this->basePath.'/openapi.yml',
             $this->basePath.'/openapi.json',
@@ -576,13 +581,8 @@ final class ConformanceRunner
             throw new \RuntimeException('OpenAPI document not found; set conformance.openApiPath.');
         }
 
-        if (preg_match('/openapi:\s*[\'"]?3\.0/', $content) === 1
-            && preg_match('/openapi:\s*[\'"]?3\.1/', $content) !== 1) {
-            throw new \RuntimeException('OpenAPI version must be 3.1.x (declare a divergence for 3.0.x).');
-        }
-
-        if (str_contains($content, '"openapi"') && preg_match('/"openapi"\s*:\s*"3\.0/', $content) === 1
-            && preg_match('/"openapi"\s*:\s*"3\.1/', $content) !== 1) {
+        // F39: an explicit 3.1.x declaration; 3.0, Swagger 2.0 and a missing version are all red.
+        if (preg_match('/["\']?\bopenapi["\']?\s*:\s*["\']?3\.1\.\d+/', $content) !== 1) {
             throw new \RuntimeException('OpenAPI version must be 3.1.x (declare a divergence for 3.0.x).');
         }
 
@@ -617,6 +617,36 @@ final class ConformanceRunner
         if ($missing !== []) {
             throw new \RuntimeException(
                 'OpenAPI missing exact path+method pairs: '.implode(', ', array_slice($missing, 0, 10)),
+            );
+        }
+
+        // F39: the other direction, so a client generated from the file never calls a removed route.
+        $servedPairs = [];
+
+        foreach (Route::getRoutes() as $route) {
+            foreach ($route->methods() as $method) {
+                $servedPairs[strtoupper($method).' '.$this->normalizeOpenApiPath('/'.$route->uri())] = true;
+            }
+        }
+
+        $stale = [];
+
+        // Each operation counts once, under any of its servers prefixes: one served variant is enough.
+        foreach ($this->openApiOperationVariants($document) as $variantKeys) {
+            $isUnderApiPrefix = array_filter(
+                $variantKeys,
+                fn (string $pairKey): bool => str_starts_with(explode(' ', $pairKey, 2)[1], '/'.$apiPrefix.'/'),
+            ) !== [];
+            $isServed = array_filter($variantKeys, fn (string $pairKey): bool => isset($servedPairs[$pairKey])) !== [];
+
+            if ($apiPrefix !== '' && $isUnderApiPrefix && ! $isServed) {
+                $stale[] = end($variantKeys);
+            }
+        }
+
+        if ($stale !== []) {
+            throw new \RuntimeException(
+                'OpenAPI documents operations no route serves: '.implode(', ', array_slice($stale, 0, 10)),
             );
         }
     }
@@ -1393,36 +1423,46 @@ final class ConformanceRunner
      */
     private function openApiPathMethodPairs(array $document): array
     {
-        $serverPrefixes = $this->openApiServerPathPrefixes($document);
         $pairs = [];
-        $paths = $document['paths'] ?? [];
 
-        if (! is_array($paths)) {
-            return $pairs;
-        }
-
-        foreach ($paths as $path => $operations) {
-            if (! is_string($path) || ! is_array($operations)) {
-                continue;
-            }
-
-            foreach ($operations as $method => $operation) {
-                if (! is_string($method) || in_array(strtolower($method), ['parameters', 'summary', 'description', 'servers'], true)) {
-                    continue;
-                }
-
-                if (! is_array($operation) && $operation !== null) {
-                    continue;
-                }
-
-                foreach ($serverPrefixes as $prefix) {
-                    $fullPath = $this->normalizeOpenApiPath($prefix.$path);
-                    $pairs[strtoupper($method).' '.$fullPath] = true;
-                }
+        foreach ($this->openApiOperationVariants($document) as $variantKeys) {
+            foreach ($variantKeys as $pairKey) {
+                $pairs[$pairKey] = true;
             }
         }
 
         return $pairs;
+    }
+
+    /**
+     * Every documented operation with its `METHOD /path` keys, one per servers prefix.
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<list<string>>
+     */
+    private function openApiOperationVariants(array $document): array
+    {
+        $serverPrefixes = $this->openApiServerPathPrefixes($document);
+        $operations = [];
+
+        foreach (is_array($document['paths'] ?? null) ? $document['paths'] : [] as $path => $pathItem) {
+            if (! is_string($path) || ! is_array($pathItem)) {
+                continue;
+            }
+
+            foreach ($pathItem as $method => $operation) {
+                if (! is_string($method) || ! in_array(strtolower($method), ['get', 'put', 'post', 'delete', 'patch', 'head', 'options', 'trace'], true)) {
+                    continue;
+                }
+
+                $operations[] = array_map(
+                    fn (string $prefix): string => strtoupper($method).' '.$this->normalizeOpenApiPath($prefix.$path),
+                    $serverPrefixes,
+                );
+            }
+        }
+
+        return $operations;
     }
 
     /**

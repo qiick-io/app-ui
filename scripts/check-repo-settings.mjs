@@ -2,7 +2,7 @@
 /**
  * Compares the GitHub settings of qiick repos with the fleet standard
  * (`standards/repo-settings.json`, rules in `standards/rules/repository.md`,
- * conventions F15, F16 and F19). Reads through `gh api` as the logged-in account;
+ * conventions F15, F16, F19 and F41). Reads through `gh api` as the logged-in account;
  * changes nothing unless `--fix-labels` is given, which creates or updates the
  * fleet labels (never deletes a repo's own).
  *
@@ -48,6 +48,7 @@ const packageMatrixDocument = readPackageMatrixDocument();
  *     rulesetNames: string[],
  *     actions: Record<string, unknown> | null,
  *     isPrivateVulnerabilityReportingEnabled: boolean | null,
+ *     publishedAdvisories?: { ghsa_id: string, cve_id: string | null }[],
  *     labels: LabelDefinition[],
  *     projectTitles: string[],
  * }} RepoState
@@ -218,6 +219,15 @@ export function findSettingsViolations(state, standard) {
         );
     }
 
+    // F41: a published advisory without a CVE never reaches the scanners that read the CVE list.
+    for (const advisory of state.publishedAdvisories ?? []) {
+        if (!advisory.cve_id) {
+            violations.push(
+                `F41 published advisory ${advisory.ghsa_id} has no CVE ID: request one on the advisory.`,
+            );
+        }
+    }
+
     const labelsByName = new Map(
         state.labels.map((label) => [label.name, label]),
     );
@@ -339,6 +349,11 @@ function fetchRepoState(repoName, standard, linkedProjectTitles) {
             ghApi([`${repoPath}/private-vulnerability-reporting`])?.enabled ??
             null,
         labels: ghApi(['--paginate', `${repoPath}/labels?per_page=100`]) ?? [],
+        publishedAdvisories:
+            ghApi([
+                '--paginate',
+                `${repoPath}/security-advisories?state=published&per_page=100`,
+            ]) ?? [],
         projectTitles: [
             ...new Set([
                 ...(projects?.data?.repository?.projectsV2?.nodes?.map(

@@ -1,3 +1,23 @@
+# Reusable release inventory and provenance (qiick standards F33, F36):
+# CycloneDX SBOMs for the tagged source, a source archive built from the
+# signed tag, SLSA build provenance for every file attached, and an SBOM
+# attestation binding each inventory to the archive. `gh attestation verify`
+# runs before anything is uploaded, so a release never carries an artefact
+# that cannot be verified.
+#
+# The caller grants the attestation permissions; a reusable workflow cannot
+# raise them:
+#
+#   on:
+#     release:
+#       types: [published]
+#   jobs:
+#     release-sbom:
+#       uses: qiick-io/app-ui/.github/workflows/release-sbom.yml@<sha> # vX.Y.Z
+#       permissions:
+#         contents: write
+#         id-token: write
+#         attestations: write
 name: Generate release SBOM
 
 on:
@@ -17,6 +37,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -58,9 +80,9 @@ jobs:
           npx --yes --package=@cyclonedx/cyclonedx-npm@7.0.1 cyclonedx-npm \
             --package-lock-only --omit dev --output-reproducible --output-format JSON \
             --output-file "$RUNNER_TEMP/release-sbom/npm.cdx.json"
-      - name: Attach inventories to the published release
+      - name: Build the source archive
+        id: archive
         env:
-          GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
@@ -73,10 +95,50 @@ jobs:
             exit 1
           fi
 
+          # The attested subject operators download: the tagged tree, byte for byte reproducible by `git archive`.
+          name="${REPOSITORY#*/}-${TAG}"
+          git archive --format=tar.gz --prefix="$name/" --output="$RUNNER_TEMP/release-sbom/$name.tar.gz" HEAD
+          echo "path=$RUNNER_TEMP/release-sbom/$name.tar.gz" >> "$GITHUB_OUTPUT"
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release-sbom/*
+      - name: Attest the Composer SBOM
+        if: hashFiles('composer.json') != ''
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.archive.outputs.path }}
+          sbom-path: ${{ runner.temp }}/release-sbom/composer.cdx.json
+      - name: Attest the npm SBOM
+        if: hashFiles('package-lock.json', 'npm-shrinkwrap.json') != ''
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.archive.outputs.path }}
+          sbom-path: ${{ runner.temp }}/release-sbom/npm.cdx.json
+      - name: Verify the attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ARCHIVE: ${{ steps.archive.outputs.path }}
+        run: |
+          set -euo pipefail
+
+          for file in "$RUNNER_TEMP/release-sbom"/*; do
+            gh attestation verify "$file" --repo "$REPOSITORY"
+          done
+
+          gh attestation verify "$ARCHIVE" --repo "$REPOSITORY" --predicate-type https://cyclonedx.org/bom
+      - name: Attach inventories and the archive to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
           assets=$(gh release view --repo "$REPOSITORY" --json assets --jq '.assets[].name' -- "$TAG")
 
-          for inventory in "${inventories[@]}"; do
-            if ! grep -Fxq -- "${inventory##*/}" <<< "$assets"; then
-              gh release upload --repo "$REPOSITORY" -- "$TAG" "$inventory"
+          for file in "$RUNNER_TEMP/release-sbom"/*; do
+            if ! grep -Fxq -- "${file##*/}" <<< "$assets"; then
+              gh release upload --repo "$REPOSITORY" -- "$TAG" "$file"
             fi
           done

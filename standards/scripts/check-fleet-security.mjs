@@ -231,7 +231,10 @@ export function findFleetSecurityViolations(
             (workflow) =>
                 /^\s*(?:- )?uses: actions\/attest-build-provenance@/m.test(
                     workflow,
-                ) && !/^\s*(?:- )?uses: actions\/attest-sbom@/m.test(workflow),
+                ) &&
+                !/^\s*(?:- )?uses: actions\/attest-sbom@/m.test(workflow) &&
+                // actions/attest makes an SBOM attestation when given `sbom-path` (F36).
+                !/^\s*sbom-path:/m.test(workflow),
         )
     ) {
         errors.push(

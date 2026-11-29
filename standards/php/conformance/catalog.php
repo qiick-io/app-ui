@@ -175,7 +175,7 @@ return [
     [
         'id' => 'C26',
         'tag' => 'file',
-        'description' => 'OpenAPI document exists, declares openapi 3.1.x, and every named api/v1 route appears as an exact path+method pair (honours servers prefix)',
+        'description' => 'OpenAPI document exists (hook path or resources/openapi), declares openapi 3.1.x, every named api/v1 route appears as an exact path+method pair and every documented api/v1 operation has a route (honours servers prefix)',
         'decision' => 'knowledge/decisions/2026-11-20-core-hardening',
     ],
     [

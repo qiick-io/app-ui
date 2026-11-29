@@ -416,6 +416,59 @@ describe('RED fixtures', function (): void {
         unlink($path);
     });
 
+    it('C26 goes red when the document declares no 3.1 version', function (): void {
+        GreenSchema::migrate();
+        $path = harnessBasePath().'/openapi-swagger.yaml';
+        file_put_contents($path, "swagger: '2.0'\ninfo:\n  title: old\n  version: 0\npaths: {}\n");
+
+        expect(fn () => c26RunnerFor('openapi-swagger.yaml')->run(c26Check()))
+            ->toThrow(RuntimeException::class, '3.1');
+
+        unlink($path);
+    });
+
+    it('C26 goes red when a documented operation has no route', function (): void {
+        GreenSchema::migrate();
+        $path = harnessBasePath().'/openapi-stale.yaml';
+        file_put_contents($path, <<<'YAML'
+openapi: 3.1.0
+info:
+  title: stale operation
+  version: 0
+servers:
+  - url: /api/v1
+paths:
+  /users:
+    get:
+      operationId: listUsers
+    delete:
+      operationId: deleteAllUsers
+YAML);
+
+        Illuminate\Support\Facades\Route::get('api/v1/users', fn () => null)->name('users.index');
+
+        expect(fn () => c26RunnerFor('openapi-stale.yaml')->run(c26Check()))
+            ->toThrow(RuntimeException::class, 'DELETE /api/v1/users');
+
+        unlink($path);
+    });
+
+    it('C26 finds the versioned file under resources/openapi', function (): void {
+        GreenSchema::migrate();
+        $directory = harnessBasePath().'/resources/openapi';
+        @mkdir($directory, 0777, true);
+        file_put_contents($directory.'/harness-v1.yaml', "openapi: 3.1.0\ninfo:\n  title: harness\n  version: 0\npaths:\n  /api/v1/users:\n    get:\n      operationId: listUsers\n");
+
+        Illuminate\Support\Facades\Route::get('api/v1/users', fn () => null)->name('users.index');
+
+        c26RunnerFor('missing-on-purpose.yaml')->run(c26Check());
+        expect(true)->toBeTrue();
+
+        unlink($directory.'/harness-v1.yaml');
+        rmdir($directory);
+        rmdir(dirname($directory));
+    });
+
     it('C26 goes red when a parent path is only a substring of a documented child', function (): void {
         GreenSchema::migrate();
         $path = harnessBasePath().'/openapi-substring.yaml';
@@ -1401,3 +1454,24 @@ describe('C76 foreign key indexes', function (): void {
         expect(true)->toBeTrue();
     });
 });
+
+/** A C26 runner reading the OpenAPI file at `$openApiPath` under the harness. */
+function c26RunnerFor(string $openApiPath): ConformanceRunner
+{
+    return new ConformanceRunner(
+        harnessBasePath(),
+        new ConformanceHooks(['openApiPath' => $openApiPath, 'apiPrefix' => 'api/v1'], []),
+        new SchemaInspector(),
+    );
+}
+
+/** @return array{id: string, tag: string, description: string, decision: string} */
+function c26Check(): array
+{
+    return [
+        'id' => 'C26',
+        'tag' => 'file',
+        'description' => 'openapi',
+        'decision' => 'knowledge/decisions/2026-11-20-core-hardening',
+    ];
+}

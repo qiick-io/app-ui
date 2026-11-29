@@ -1,0 +1,32 @@
+# Reusable REUSE / SPDX licensing check (qiick standards F44): every file has
+# a copyright and an SPDX licence, from its header or `REUSE.toml`, and every
+# licence text is in `LICENSES/`. No dependency in the calling repo.
+#
+#   on:
+#     pull_request:
+#     push:
+#       branches: [develop, main]
+#   jobs:
+#     reuse:
+#       uses: qiick-io/app-ui/.github/workflows/reuse.yml@<sha> # vX.Y.Z
+#
+# Check name: `reuse / lint`.
+name: reuse
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+        with:
+          args: lint

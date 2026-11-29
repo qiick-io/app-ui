@@ -1,6 +1,6 @@
 # Security, data and operations
 
-Operations rules F19–F24, F26 and F29–F34 cover vulnerability reporting, secrets, migrations, backups, releases, observability, privacy, incident response and security verification. F25, F27 and F28 are in the conventions rules.
+Operations rules F19–F24, F26, F29–F34, F36–F38 and F40–F42 cover vulnerability reporting, secrets, migrations, backups, releases and their provenance, observability, privacy, the EU regulations a product must meet, incident response and security verification. F25, F27, F28, F35 and F39 are in the conventions rules, F43–F46 in the repository rules.
 
 - **F19 Security policy:** every repo has a `SECURITY.md` (supported versions, how to report, response time) and GitHub private vulnerability reporting switched on, because the policy sends reporters there.
 - **F20 Secrets runbook:** every product has `docs/runbooks/secrets.md`: each secret of `.env.example` and each key file, where it lives, who rotates it, how, what the rotation breaks, and what to do after a leak.
@@ -15,10 +15,16 @@ Operations rules F19–F24, F26 and F29–F34 cover vulnerability reporting, sec
 - **F32 Code scanning:** public `qiick-io` repositories run CodeQL and OpenSSF Scorecard weekly and on pushes to `develop`. They use standard hosted runners, display a Scorecard badge and report to GitHub code scanning. PHP uses PHPStan at max and the existing checks.
 - **F33 Release inventory:** every GitHub release attaches a CycloneDX SBOM. Release artefacts that already carry build provenance also carry an SBOM attestation.
 - **F34 ASVS 5.0 L2:** every product uses `docs/asvs.md` as its security checklist. Record a status and evidence for every OWASP ASVS 5.0.0 Level 1 and Level 2 requirement, including why an item does not apply and which qiick package owns any inherited control.
+- **F36 Build provenance (SLSA):** every repo's GitHub release calls `release-sbom.yml`, which attaches a source archive built from the signed tag with SLSA build provenance and an SBOM attestation (`actions/attest`) and verifies both with `gh attestation verify` before uploading; the caller grants `id-token: write` and `attestations: write`.
+- **F37 GDPR records, privacy by default and export** (_required before a product 1.0_): `docs/privacy.md` also holds the **Records of processing** (GDPR Art. 30) and **Privacy by default** (Art. 25) sections, and a person's data is exported (Art. 15 and 20) by one `<Package>Exporter` per package that mirrors its eraser, run by the product's export orchestrator.
+- **F38 EU Cyber Resilience Act** (_required before a product 1.0_): `SECURITY.md` declares the support period (an end date per supported line) and a **Security updates** section (free, separate security releases, how users are told); every repo attaches an SBOM to its releases (F33, F36) and handles vulnerabilities as F19 and F41 say.
+- **F40 AI Act and accessibility statements** (_required before a product 1.0_): every product publishes `docs/accessibility-statement.md` (EAA / EN 301 549, from the WCAG 2.2 AA checks of the UI rules); a product with AI features also publishes `docs/ai-transparency.md` (EU AI Act Art. 50: what is AI-generated, which provider, what the operator must tell users).
+- **F41 CVE for every advisory:** a published security advisory carries a CVE ID, requested from GitHub (a CNA) on the draft advisory before it is published; `SECURITY.md` says so, and the security-release procedure below has the step.
+- **F42 OWASP API Top 10 and CWE Top 25:** every product keeps `docs/security-traceability.md`, one row per OWASP API Security Top 10 2023 risk and per 2025 CWE Top 25 weakness, with a status and the test or control that covers it.
 
-With a `conventions` object in `qiick-standards.json`, the standards drift check runs the static checks of F19, F20, F22–F24, F26, F29, F30 and F34; `migrations-frozen / migrations-frozen` checks F21; `scripts/check-repo-settings.mjs` in app-ui checks that private vulnerability reporting is on. An exception is a `conventions.divergences` entry like any other convention.
+With a `conventions` object in `qiick-standards.json`, the standards drift check runs the static checks of F19, F20, F22–F24, F26, F29, F30, F34, F36–F38 and F40–F42; the checks of the rules marked _required before a product 1.0_ fail once the CHANGELOG has a stable release, and `--all` lists them before that; `migrations-frozen / migrations-frozen` checks F21; `scripts/check-repo-settings.mjs` in app-ui checks that private vulnerability reporting is on and that every published advisory has a CVE ID (F41). An exception is a `conventions.divergences` entry like any other convention.
 
-<!-- qiick-standards:detail when: writing or changing SECURITY.md, an ASVS assessment, a secret, a runbook, a migration that drops, renames or changes a column or table, a backup, a release tag or release workflow, a dependency or an audit exception, monitoring or health endpoints, or anything that stores or sends personal data -->
+<!-- qiick-standards:detail when: writing or changing SECURITY.md, an ASVS assessment, a security advisory or security release, the privacy page or a data export, an accessibility or AI transparency statement, the security traceability page, a secret, a runbook, a migration that drops, renames or changes a column or table, a backup, a release tag or release workflow, a dependency or an audit exception, monitoring or health endpoints, or anything that stores or sends personal data -->
 
 ## F19 Security policy and private reporting
 
@@ -197,3 +203,125 @@ Record **Met** when evidence covers the entire requirement, **Partial** when evi
 **Mapping F12.** Map the properties and covering tests in a package's `docs/security-checklist.md` to the corresponding ASVS requirement IDs. Confirm the installed version and that the product's runtime configuration and call sites use the tested path. Name the Composer package in the **Owner package** column and link to its versioned F12 row or named test, along with any product evidence. A package entry can support several ASVS rows, and a row can inherit evidence from multiple packages. Keep **Partial** if the inherited evidence covers only part of the product requirement.
 
 **Checked by.** F34 (_app_) in standards drift checks for `docs/asvs.md`, complete and unique Level 1 and Level 2 IDs, a supported status and non-empty evidence in every row, and an issue reference in every Gap row. Use a GitHub issue URL or a local `#123` reference. Review verifies the issue prefix and whether the evidence and scope justify the status.
+
+## F36 Build provenance (SLSA)
+
+**Rule.** Every repo's GitHub release workflow calls the reusable `release-sbom.yml` on `release: published` (F33), with the job permissions `contents: write`, `id-token: write` and `attestations: write`, which a reusable workflow cannot grant itself:
+
+```yaml
+on:
+    release:
+        types: [published]
+
+jobs:
+    release-sbom:
+        uses: qiick-io/app-ui/.github/workflows/release-sbom.yml@<sha> # vX.Y.Z
+        permissions:
+            contents: write
+            id-token: write
+            attestations: write
+```
+
+After the signed tag check (F23) the workflow builds `<repo>-<tag>.tar.gz` with `git archive` from the tag, generates the CycloneDX inventories, and attests with [`actions/attest`](https://github.com/actions/attest): [SLSA build provenance](https://slsa.dev/spec/v1.0/provenance) for the archive and every inventory, and an SBOM attestation that binds each inventory to the archive. It runs `gh attestation verify` on every file before it uploads them to the release, so an attestation that cannot be verified fails the release job instead of shipping. A workflow that publishes something else (a Docker image, F24) attests that artefact the same way in its own job. An operator verifies a download with:
+
+```bash
+gh attestation verify <repo>-vX.Y.Z.tar.gz --repo qiick-io/<repo>
+gh attestation verify <repo>-vX.Y.Z.tar.gz --repo qiick-io/<repo> --predicate-type https://cyclonedx.org/bom
+```
+
+**Why.** On 2026-11-29 no workflow in the fleet attested anything: `release-sbom.yml` attached inventories that nothing tied to the code, and F24 asked for provenance only where an image is pushed. Packagist installs from the tag, so the archive of the signed tag is what a self-hosted operator runs; provenance proves that this repo's workflow built it from that tag, and the SBOM attestation proves which dependencies the inventory belongs to. `actions/attest` is the upstream action for both modes (`attest-build-provenance` v4 and `attest-sbom` are wrappers over it).
+
+**Checked by.** F36 in the conventions check: a workflow calls `release-sbom.yml` and the same file grants `id-token: write` and `attestations: write`. F24 and `fleet-security-check.yml` (F33) accept `actions/attest` next to the older wrappers.
+
+**Exceptions.** A private repository cannot attest on the fleet's GitHub plan; it diverges F36 with that reason.
+
+## F37 GDPR records of processing, privacy by default and data export
+
+_Required before a product 1.0._
+
+**Rule.** `docs/privacy.md` (F29, from `standards/templates/privacy.md`) also has:
+
+- **Records of processing:** the GDPR Art. 30 record the operator, as controller, copies into their own: each processing activity with its purpose, legal basis (Art. 6), categories of people and data, recipients, transfers outside the EEA and the retention. The page describes the product; the operator fills the organisation's own columns.
+- **Privacy by default:** what the product does out of the box (Art. 25): which optional processing is off until the operator turns it on, which fields are optional, the shortest retention the product allows, and that nothing leaves the server unless configured (the telemetry section).
+- **Export and erasure:** the export (GDPR Art. 15 access and Art. 20 portability) next to the erasure: the screen or `<app>:export-personal-data` command, the format (JSON, UTF-8, one object per package) and what is left out and why.
+
+The export **mirrors the erasure contract** (the erasure rules): every package with a `<Package>Eraser` ships `final class Qiick\<Package>\Export\<Package>Exporter` with
+
+```php
+/** @api GDPR Art. 15 / 20 export of one person's data held by this package. */
+public function export(
+    string $userId,
+    string $userPublicId,
+    array $publicIds = [],        // list<string>, the same trust boundary as the eraser's
+    ?string $organisationId = null,
+): array;                         // array<string, list<array<string, scalar|null>>>: store => rows
+```
+
+It resolves from the container without arguments, reads the same stores the eraser writes (the store names of `ErasureReport`), writes nothing, logs nothing personal, decrypts what the person may read, leaves out secrets (password hashes, token hashes, keys) and returns plain JSON-encodable values. The product's export orchestrator calls every exporter, adds its own tables, and returns one document `{"product": …, "exported_at": "<RFC 3339 UTC>", "packages": {"<package>": {…}}}`; the action is audited like the erasure, without the content.
+
+**Why.** On 2026-11-29 only excubia-app had a privacy page, and its export section said "There is no self-service export yet"; the erasers existed in every package (E1–E14) but nothing could answer an access request. An operator must answer one within a month (Art. 12(3)), and must keep a record of processing (Art. 30) that they can only write from what the product tells them. The same per-package shape as the erasers means the same stores are covered by both, and a new store missing from the export shows up next to its eraser.
+
+**Checked by.** F37, once the CHANGELOG has a stable release: _app_ `docs/privacy.md` has **Records of processing** and **Privacy by default**; _package_ a `src/Erasure/*Eraser.php` has a matching `src/Export/*Exporter.php`. The repo's own tests prove what the exporter returns.
+
+**Exceptions.** A package that stores no personal data has no eraser and needs no exporter.
+
+## F38 EU Cyber Resilience Act
+
+_Required before a product 1.0._
+
+**Rule.** Regulation (EU) 2024/2847 (CRA) asks a manufacturer of a product with digital elements to declare how long it gets security updates, to keep an SBOM, to handle vulnerabilities and to ship fixes without delay and free of charge. Each repo:
+
+- **Support period:** the `SECURITY.md` **Supported versions** table gives an end date (`YYYY-MM-DD`) for every supported release line. The maintainer sets it when the line ships, following Art. 13(8) (at least five years, unless the product is expected to be in use for less, with the reason written next to the date), and never shortens it.
+- **Security updates:** a `SECURITY.md` section with that name says that fixes ship as separate security releases (a patch on every supported line, never bundled with features), free of charge, announced in a GitHub security advisory with a CVE ID (F41) and a `Security` CHANGELOG entry, and how operators are told (repository watch on releases and advisories, Dependabot alerts for Composer and npm).
+- **SBOM:** every release attaches a CycloneDX inventory with provenance (F33, F36).
+- **Vulnerability handling:** reports go through private vulnerability reporting (F19), and the security-release procedure (F41) runs from triage to the published advisory. An actively exploited vulnerability or a severe incident is reported as the CRA requires (Art. 14: early warning within 24 hours) once those obligations apply on 2026-09-11; the incident runbook (F30) names who does it.
+
+**Why.** The CRA's reporting obligations apply from 2026-09-11 and its other obligations from 2027-12-11. On 2026-11-29 every `SECURITY.md` listed supported versions without an end date, app-ui and externa-core attached no SBOM, and no page said how fixes reach operators. A product 1.0 is the first release an operator is entitled to rely on for its support period, so the period is declared before it.
+
+**Checked by.** F38, once the CHANGELOG has a stable release: `SECURITY.md` has a date in **Supported versions** and a **Security updates** section. F36 checks the SBOM caller; F19 and F41 the reporting and the CVE.
+
+**Exceptions.** Whether a repo is a product made available in a commercial activity, free and open-source software looked after by an open-source steward (Art. 24, lighter duties), or a component of the products is the maintainer's legal decision, recorded in the repo's `GOVERNANCE.md` (F43). Every repo follows the rule either way, so the products can rely on their components.
+
+## F40 AI Act transparency and accessibility statements
+
+_Required before a product 1.0._
+
+**Rule.** Every product publishes two statements from `standards/templates/`, linked from its README and its UI's help or footer:
+
+- `docs/accessibility-statement.md` (`accessibility-statement.md`): the European Accessibility Act (Directive (EU) 2019/882) and [EN 301 549](https://www.etsi.org/standards/get-standards?search=EN+301+549) V3.2.1, whose web clauses (chapter 9) are WCAG 2.1 AA and which the UI rules exceed with WCAG 2.2 AA. Sections **Conformance status**, **Known limitations** (each with its issue), **How it was tested** (the `ui-quality` axe and contrast checks, browser tests in light and dark, the manual review) and **Feedback** (how to report a barrier and the response time). Reviewed at every minor release.
+- `docs/ai-transparency.md` (`ai-transparency.md`), when the product has AI features (`app/Ai/`, or a Composer requirement on `laravel/ai`, `prism-php/prism` or an `openai-php/*` client): the EU AI Act (Regulation (EU) 2024/1689) Art. 50 transparency obligations. Sections **AI features** (each feature, what it does, the risk category the maintainer assessed), **Providers and data** (the provider the operator configures, what is sent, cross-reference to the privacy page), **How users are told** (the `ai` token set and AI registry components mark AI output; generated text is never presented as written by a person) and **Operator duties** (what the deployer must tell its users, and when human review is required).
+
+**Why.** On 2026-11-29 no product had either statement. The EAA applies to services provided to consumers from 2025-06-28, and the AI Act's Art. 50 transparency obligations from 2026-08-02. The UI rules already prove WCAG 2.2 AA and mark AI output with the `ai` tokens; the statements are what an operator shows a user, a customer or a market surveillance authority, and the operator cannot write them without the product's own account.
+
+**Checked by.** F40 (_app_), once the CHANGELOG has a stable release: `docs/accessibility-statement.md` with its four sections, and with AI features `docs/ai-transparency.md` with its four sections.
+
+**Exceptions.** A product without a UI writes **Conformance status** as "no user interface" and keeps the page, so the operator has the answer in writing.
+
+## F41 CVE for every security advisory
+
+**Rule.** Every fix of a vulnerability follows this procedure, the qiick reading of ISO/IEC 29147 (disclosure) and ISO/IEC 30111 (handling):
+
+1. **Acknowledge** the private report within 72 hours (F19) and agree a disclosure date with the reporter.
+2. **Draft the advisory** on the repo's Security tab from the report: affected and patched versions, severity (CVSS 4.0), the CWE, credit to the reporter.
+3. **Request a CVE** on the draft advisory (**Request CVE**): GitHub is a CVE Numbering Authority for public repositories. The advisory is not published until GitHub has assigned the ID; a finding across several repos gets one CVE per affected package.
+4. **Fix in the advisory's temporary private fork**, with a test that fails without the fix, then merge and release a patch on every supported line (F38) with a `Security` CHANGELOG entry naming the CVE.
+5. **Publish the advisory** with the release, so the CVE, the GitHub Advisory Database and Dependabot alerts reach every operator; tell the reporter.
+6. **Write down** the timeline (report, acknowledgement, fix, release, publication) in the advisory's description, and a severe or actively exploited issue in the incident log (F30).
+
+`SECURITY.md` says that every published advisory carries a CVE ID.
+
+**Why.** On 2026-11-29 the fleet had 11 advisories, all in externa-core, and none of the 6 published ones had a CVE ID. Without one, scanners that read the CVE list (Composer audit sources, distribution trackers, the operator's own tooling) never hear of the fix, and the CRA (F38) expects disclosed vulnerabilities to be identifiable.
+
+**Checked by.** F41 in the conventions check: `SECURITY.md` mentions the CVE. `scripts/check-repo-settings.mjs` in app-ui: every published advisory of the repo has a `cve_id`.
+
+**Exceptions.** An advisory for a vulnerability that never reached a release (found and fixed between two releases) needs no advisory and no CVE; the CHANGELOG `Security` entry is enough.
+
+## F42 OWASP API Security Top 10 and CWE Top 25 traceability
+
+**Rule.** Every product keeps `docs/security-traceability.md` (from `standards/templates/security-traceability.md`) with two tables: one row per [OWASP API Security Top 10 2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) risk (`API1:2023` … `API10:2023`) and one row per weakness of the [2025 CWE Top 25](https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html). Each row has a **Status** (**Covered**, **Partial**, **Not applicable**, **Gap**), the **Evidence** (the test, conformance check, ASVS row (F34) or package control that proves it, or why it does not apply) and, for a Gap, the issue. The page maps; the ASVS register stays the full checklist. A CodeQL alert closed as a false positive or accepted risk names its CWE and the row it belongs to.
+
+**Why.** On 2026-11-29 no product mapped either list, although CodeQL already reports CWE IDs in 11 repos and excubia-app had an ASVS assessment. The two lists are what customers' security questionnaires and API reviews ask about first; one page per product answers them from evidence instead of from memory, and makes a broken object-level authorization (API1, CWE-639) a tracked gap rather than a surprise.
+
+**Checked by.** F42 (_app_): `docs/security-traceability.md` lists every API and CWE ID of the template exactly once, with a supported status and non-empty evidence, and an issue in every Gap row.
+
+**Exceptions.** Memory-safety weaknesses (CWE-787, CWE-125, CWE-416, CWE-120, CWE-121, CWE-122, CWE-476) are **Not applicable** for PHP and TypeScript code with that reason; the row stays.

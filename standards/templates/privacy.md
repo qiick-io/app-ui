@@ -1,6 +1,6 @@
 # Privacy
 
-The personal data this product stores, why, for how long, who else receives it, and how a person's data is exported and erased (fleet convention F29). A PR that adds a column or an outbound call with personal data updates this page.
+The personal data this product stores, why, for how long, who else receives it, and how a person's data is exported and erased (fleet conventions F29 and F37). The operator is the controller; this page is what they copy into their own records. A PR that adds a column or an outbound call with personal data updates this page.
 
 ## Personal data
 
@@ -15,9 +15,27 @@ The personal data this product stores, why, for how long, who else receives it, 
 | ----------------------------- | ------------------------------- | ------------- |
 | Mail provider (`MAIL_MAILER`) | recipient address, mail content | the operator  |
 
+## Records of processing
+
+The product's part of the operator's record of processing (GDPR Art. 30). The operator adds their name, contact, data protection officer and the transfers their own hosting makes.
+
+| Processing activity | Purpose                           | Legal basis (Art. 6)    | People          | Data categories            | Recipients    | Transfers outside the EEA  | Retention                   |
+| ------------------- | --------------------------------- | ----------------------- | --------------- | -------------------------- | ------------- | -------------------------- | --------------------------- |
+| User accounts       | sign-in, access control           | (b) contract            | users           | name, email, password hash | mail provider | as the operator configures | until the account is erased |
+| Security log        | detecting and investigating abuse | (f) legitimate interest | users, visitors | IP address, browser        | none          | none                       | the activity log prune (F9) |
+
+## Privacy by default
+
+What the product does out of the box (Art. 25):
+
+- Optional processing (AI features, outbound webhooks, pushing to an Excubia app) is off until the operator configures it.
+- Only the fields needed to sign in are required; profile fields are optional.
+- Retention uses the shortest period the product allows unless the operator lengthens it.
+- Nothing leaves the server unless the operator configures a destination (see Telemetry).
+
 ## Export and erasure
 
-- **Export:** <!-- the screen or command, and the format -->
+- **Export** (GDPR Art. 15 and 20): <!-- the screen or `<app>:export-personal-data` command --> returns one JSON document (UTF-8, RFC 3339 UTC timestamps) with an object per package, from each package's `Exporter`. Secrets (password and token hashes, keys) are left out.
 - **Erasure:** <!-- the screen or command; what is kept afterwards (anonymised activity log) and why -->
 
 ## Telemetry

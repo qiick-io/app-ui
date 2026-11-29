@@ -32,7 +32,7 @@ const standardsRoot = path.join(
 
 /** Every convention id, including the security checks in check-fleet-security.mjs. */
 export const CONVENTION_IDS = Array.from(
-    { length: 35 },
+    { length: 46 },
     (_unused, index) => `F${index + 1}`,
 );
 
@@ -792,6 +792,97 @@ export const CONVENTION_CHECKS = [
         appliesTo: ['app'],
         run: (repo) => findAsvsRegisterViolations(repo.root),
     },
+    {
+        id: 'F36',
+        title: 'release provenance and SBOM attestation',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findReleaseProvenanceViolations(repo.root),
+    },
+    {
+        id: 'F37',
+        title: 'GDPR records, privacy by default and export (before 1.0)',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findGdprViolations(repo),
+    },
+    {
+        id: 'F38',
+        title: 'Cyber Resilience Act support period and updates (before 1.0)',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findCyberResilienceViolations(repo.root),
+    },
+    {
+        id: 'F39',
+        title: 'OpenAPI 3.1',
+        appliesTo: ['app'],
+        run: (repo) => findOpenApiVersionViolations(repo.root),
+    },
+    {
+        id: 'F40',
+        title: 'accessibility and AI transparency statements (before 1.0)',
+        appliesTo: ['app'],
+        run: (repo) => findStatementViolations(repo),
+    },
+    {
+        id: 'F41',
+        title: 'a CVE for every security advisory',
+        appliesTo: ['package', 'app'],
+        run: (repo) => {
+            const policy = readSecurityPolicy(repo.root);
+
+            // A missing policy is F19's finding, not a second one here.
+            return policy === null || /\bCVE\b/.test(policy)
+                ? []
+                : [
+                      'SECURITY.md does not say that every published advisory carries a CVE ID.',
+                  ];
+        },
+    },
+    {
+        id: 'F42',
+        title: 'OWASP API Top 10 and CWE Top 25 traceability',
+        appliesTo: ['app'],
+        run: (repo) => findTraceabilityViolations(repo.root),
+    },
+    {
+        id: 'F43',
+        title: 'governance files and the OpenSSF Best Practices badge',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findGovernanceViolations(repo.root),
+    },
+    {
+        id: 'F44',
+        title: 'REUSE / SPDX licensing',
+        appliesTo: ['package', 'app'],
+        run: (repo) => [
+            ...(readText(repo.root, 'REUSE.toml') === null
+                ? ['REUSE.toml is missing (standards/templates/REUSE.toml).']
+                : []),
+            ...(/uses:\s*qiick-io\/app-ui\/\.github\/workflows\/reuse\.yml@/.test(
+                readWorkflowsText(repo.root),
+            )
+                ? []
+                : ['no workflow calls the shared reuse.yml (`reuse lint`).']),
+        ],
+    },
+    {
+        id: 'F45',
+        title: 'a Diátaxis docs index',
+        appliesTo: ['package', 'app'],
+        run: (repo) =>
+            fs.existsSync(path.join(repo.root, 'docs'))
+                ? findMissingSections(
+                      repo.root,
+                      'docs/README.md',
+                      [
+                          'Tutorials',
+                          'How-to guides',
+                          'Reference',
+                          'Explanation',
+                      ],
+                      'docs-index.md',
+                  )
+                : [],
+    },
 ];
 
 /**
@@ -918,6 +1009,17 @@ function findAsvsRegisterViolations(root) {
 export function releasedVersions(changelogText) {
     return [...changelogText.matchAll(/^## \[(\d+\.\d+\.\d+[^\]]*)\]/gm)].map(
         (match) => match[1],
+    );
+}
+
+/**
+ * Whether the CHANGELOG has a stable release: the gate of the drill (F22)
+ * and of the rules required before a product 1.0 (F37, F38, F40).
+ * @param {string} root
+ */
+function hasStableRelease(root) {
+    return releasedVersions(readText(root, 'CHANGELOG.md') ?? '').some(
+        (version) => /^\d+\.\d+\.\d+$/.test(version),
     );
 }
 
@@ -1522,13 +1624,22 @@ export function findErrorCodeViolations(repo, registry) {
 }
 
 /**
+ * @param {string} root
+ * @returns {string | null} `SECURITY.md` from the root or `.github/`
+ */
+function readSecurityPolicy(root) {
+    return (
+        readText(root, 'SECURITY.md') ?? readText(root, '.github/SECURITY.md')
+    );
+}
+
+/**
  * F19: `SECURITY.md` at the root or in `.github/`, with the supported
  * versions and the private reporting channel.
  * @param {string} root
  */
 export function findSecurityPolicyViolations(root) {
-    const policy =
-        readText(root, 'SECURITY.md') ?? readText(root, '.github/SECURITY.md');
+    const policy = readSecurityPolicy(root);
 
     if (policy === null) {
         return ['SECURITY.md is missing (standards/templates/SECURITY.md).'];
@@ -1609,11 +1720,7 @@ export function findBackupRunbookViolations(root, today) {
         .map((match) => match[1])
         .sort()
         .pop();
-    const hasStableRelease = releasedVersions(
-        readText(root, 'CHANGELOG.md') ?? '',
-    ).some((version) => /^\d+\.\d+\.\d+$/.test(version));
-
-    if (!hasStableRelease) {
+    if (!hasStableRelease(root)) {
         return errors;
     }
 
@@ -1802,10 +1909,10 @@ export function findSupplyChainViolations(repo) {
     if (
         /docker\/build-push-action@/.test(workflows) &&
         /push:\s*(?:true|\$\{\{)/.test(workflows) &&
-        !/attest-build-provenance@/.test(workflows)
+        !/actions\/attest(?:-build-provenance)?@/.test(workflows)
     ) {
         errors.push(
-            'a workflow pushes a Docker image without `actions/attest-build-provenance`.',
+            'a workflow pushes a Docker image without `actions/attest-build-provenance` (or `actions/attest`).',
         );
     }
 
@@ -1935,6 +2042,282 @@ export function findPublicApiViolations(repo) {
     }
 
     return errors;
+}
+
+/**
+ * F36: the release workflow calls `release-sbom.yml` and grants it the
+ * permissions to attest; a reusable workflow cannot grant them itself.
+ * @param {string} root
+ */
+export function findReleaseProvenanceViolations(root) {
+    const callers = listFiles(path.join(root, '.github/workflows'), /\.ya?ml$/)
+        .map((workflowPath) => fs.readFileSync(workflowPath, 'utf8'))
+        .filter((workflow) =>
+            /uses:\s*(?:qiick-io\/app-ui\/|\.\/)\.github\/workflows\/release-sbom\.yml/.test(
+                workflow,
+            ),
+        );
+
+    if (callers.length === 0) {
+        return [
+            'no workflow calls release-sbom.yml on `release: published` (SBOM and provenance).',
+        ];
+    }
+
+    return ['id-token', 'attestations']
+        .filter(
+            (permission) =>
+                !callers.some((workflow) =>
+                    new RegExp(`^\\s*${permission}:\\s*write\\b`, 'm').test(
+                        workflow,
+                    ),
+                ),
+        )
+        .map(
+            (permission) =>
+                `the workflow that calls release-sbom.yml does not grant \`${permission}: write\`.`,
+        );
+}
+
+/**
+ * F37, once the CHANGELOG has a stable release: the privacy page has the
+ * records of processing and privacy by default; every package eraser has
+ * an exporter of the same name.
+ * @param {RepoSnapshot} repo
+ */
+export function findGdprViolations(repo) {
+    if (!hasStableRelease(repo.root)) {
+        return [];
+    }
+
+    if (repo.kind === 'app') {
+        return findMissingSections(
+            repo.root,
+            'docs/privacy.md',
+            ['Records of processing', 'Privacy by default'],
+            'privacy.md',
+        );
+    }
+
+    const sourcePaths = new Set(repo.sourceFiles.map((file) => file.path));
+
+    return [...sourcePaths]
+        .map((sourcePath) =>
+            /^src\/Erasure\/(\w+)Eraser\.php$/.exec(sourcePath),
+        )
+        .filter((match) => match !== null)
+        .filter(
+            (match) => !sourcePaths.has(`src/Export/${match[1]}Exporter.php`),
+        )
+        .map(
+            (match) =>
+                `${match[0]} has no src/Export/${match[1]}Exporter.php (GDPR Art. 15 / 20 export).`,
+        );
+}
+
+/**
+ * F38, once the CHANGELOG has a stable release: `SECURITY.md` dates the
+ * support of every line and says how security updates ship.
+ * @param {string} root
+ */
+export function findCyberResilienceViolations(root) {
+    const policy = readSecurityPolicy(root);
+
+    if (policy === null || !hasStableRelease(root)) {
+        return [];
+    }
+
+    const supportedVersions =
+        policy.split(/^#+ Supported versions$/im)[1]?.split(/^#+ /m)[0] ?? '';
+
+    return [
+        ...(/\d{4}-\d{2}-\d{2}/.test(supportedVersions)
+            ? []
+            : [
+                  'SECURITY.md: "Supported versions" gives no end date (YYYY-MM-DD) for the supported lines.',
+              ]),
+        ...(/^#+ Security updates$/im.test(policy)
+            ? []
+            : ['SECURITY.md: no "Security updates" section.']),
+    ];
+}
+
+/**
+ * F39: every versioned OpenAPI file declares 3.1.x.
+ * @param {string} root
+ */
+export function findOpenApiVersionViolations(root) {
+    return listFiles(
+        path.join(root, 'resources/openapi'),
+        /-v\d+\.(?:ya?ml|json)$/,
+    )
+        .filter(
+            (openApiPath) =>
+                !/["']?\bopenapi["']?\s*:\s*["']?3\.1\.\d+/.test(
+                    fs.readFileSync(openApiPath, 'utf8'),
+                ),
+        )
+        .map(
+            (openApiPath) =>
+                `${path.relative(root, openApiPath)} does not declare \`openapi: 3.1.x\`.`,
+        );
+}
+
+/** Composer packages that give a product AI features (F40). */
+const AI_COMPOSER_PACKAGE = /^(?:laravel\/ai|prism-php\/prism|openai-php\/.+)$/;
+
+/**
+ * F40, once the CHANGELOG has a stable release: the accessibility
+ * statement, and the AI transparency statement when the product has AI
+ * features.
+ * @param {RepoSnapshot} repo
+ */
+export function findStatementViolations(repo) {
+    if (!hasStableRelease(repo.root)) {
+        return [];
+    }
+
+    const composer = JSON.parse(readText(repo.root, 'composer.json') ?? '{}');
+    const hasAiFeatures =
+        repo.sourceFiles.some((file) => file.path.startsWith('app/Ai/')) ||
+        Object.keys(composer.require ?? {}).some((name) =>
+            AI_COMPOSER_PACKAGE.test(name),
+        );
+
+    return [
+        ...findMissingSections(
+            repo.root,
+            'docs/accessibility-statement.md',
+            [
+                'Conformance status',
+                'Known limitations',
+                'How it was tested',
+                'Feedback',
+            ],
+            'accessibility-statement.md',
+        ),
+        ...(hasAiFeatures
+            ? findMissingSections(
+                  repo.root,
+                  'docs/ai-transparency.md',
+                  [
+                      'AI features',
+                      'Providers and data',
+                      'How users are told',
+                      'Operator duties',
+                  ],
+                  'ai-transparency.md',
+              )
+            : []),
+    ];
+}
+
+/**
+ * F42: one row per OWASP API Top 10 2023 risk and 2025 CWE Top 25 weakness
+ * of the template, each with a status and evidence, and an issue per Gap.
+ * @param {string} root
+ */
+export function findTraceabilityViolations(root) {
+    const relativePath = 'docs/security-traceability.md';
+    const page = readText(root, relativePath);
+
+    if (page === null) {
+        return [
+            `${relativePath} is missing (standards/templates/security-traceability.md).`,
+        ];
+    }
+
+    const idPattern = /^(?:API\d+:2023|CWE-\d+)$/;
+    const rowsOf = (text) =>
+        text
+            .split('\n')
+            .map((line) =>
+                line
+                    .replace(/<!--[\s\S]*?-->/g, '')
+                    .split('|')
+                    .slice(1, -1)
+                    .map((cell) => cell.trim()),
+            )
+            .filter((cells) => idPattern.test(cells[0] ?? ''));
+    const expectedIds = rowsOf(
+        fs.readFileSync(
+            path.join(standardsRoot, 'templates/security-traceability.md'),
+            'utf8',
+        ),
+    ).map((cells) => cells[0]);
+    const rows = rowsOf(page);
+    const statuses = ['Covered', 'Partial', 'Not applicable', 'Gap'];
+    /** @type {string[]} */
+    const errors = [];
+    const countById = new Map();
+
+    for (const [id, , status, evidence] of rows) {
+        countById.set(id, (countById.get(id) ?? 0) + 1);
+
+        if (!statuses.includes(status)) {
+            errors.push(
+                `${relativePath}: ${id} has status "${status ?? ''}" (${statuses.join(', ')}).`,
+            );
+        }
+
+        if (!evidence) {
+            errors.push(`${relativePath}: ${id} has no evidence.`);
+        }
+
+        if (
+            status === 'Gap' &&
+            !/(?:^|\s)#\d+\b|github\.com\/[^\s)]+\/issues\/\d+/.test(
+                evidence ?? '',
+            )
+        ) {
+            errors.push(`${relativePath}: ${id} is a Gap without an issue.`);
+        }
+    }
+
+    for (const id of expectedIds) {
+        const count = countById.get(id) ?? 0;
+
+        if (count !== 1) {
+            errors.push(
+                `${relativePath}: ${id} is listed ${count} times (exactly once).`,
+            );
+        }
+    }
+
+    return errors;
+}
+
+/**
+ * F43: governance, Contributor Covenant 2.1 and contributing files, and the
+ * OpenSSF Best Practices badge in the README.
+ * @param {string} root
+ */
+export function findGovernanceViolations(root) {
+    const readCommunityFile = (name) =>
+        readText(root, name) ??
+        readText(root, `.github/${name}`) ??
+        readText(root, `docs/${name}`);
+    const codeOfConduct = readCommunityFile('CODE_OF_CONDUCT.md');
+
+    return [
+        ...['GOVERNANCE.md', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md']
+            .filter((name) => readCommunityFile(name) === null)
+            .map((name) => `${name} is missing (standards/templates/${name}).`),
+        ...(codeOfConduct !== null &&
+        !(
+            /Contributor Covenant/.test(codeOfConduct) &&
+            /version 2\.1|\/version\/2\/1\//.test(codeOfConduct)
+        )
+            ? ['CODE_OF_CONDUCT.md is not the Contributor Covenant 2.1.']
+            : []),
+        ...(/(?:bestpractices\.dev|bestpractices\.coreinfrastructure\.org)\/projects\/\d+/.test(
+            readText(root, 'README.md') ?? '',
+        )
+            ? []
+            : [
+                  'README.md has no OpenSSF Best Practices badge (bestpractices.dev/projects/<id>).',
+              ]),
+    ];
 }
 
 /**

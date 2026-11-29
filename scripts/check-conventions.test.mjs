@@ -81,8 +81,21 @@ final class DemoServiceProvider {
         '<?php\nbeforeEach(function () {\n    Http::preventStrayRequests();\n    Process::preventStrayProcesses();\n});\n',
     '.github/workflows/release.yml':
         "on:\n  push:\n    tags: ['v*']\njobs:\n  signed-tag:\n    uses: qiick-io/app-ui/.github/workflows/signed-tag.yml@11bd71901bbe5b1630ceea73d27597364c9af683 # v0.14.0\n",
+    '.github/workflows/release-sbom.yml':
+        'on:\n  release:\n    types: [published]\njobs:\n  release-sbom:\n    uses: qiick-io/app-ui/.github/workflows/release-sbom.yml@11bd71901bbe5b1630ceea73d27597364c9af683 # v0.16.0\n    permissions:\n      contents: write\n      id-token: write\n      attestations: write\n',
+    '.github/workflows/reuse.yml':
+        'on: pull_request\njobs:\n  reuse:\n    uses: qiick-io/app-ui/.github/workflows/reuse.yml@11bd71901bbe5b1630ceea73d27597364c9af683 # v0.16.0\n',
     'SECURITY.md':
-        '# Security policy\n\n## Supported versions\n\n1.x\n\n## Reporting a vulnerability\n\nUse GitHub private vulnerability reporting.\n',
+        '# Security policy\n\n## Supported versions\n\n| 1.x | Yes | 2031-11-24 |\n\n## Reporting a vulnerability\n\nUse GitHub private vulnerability reporting.\n\n## Security updates\n\nEvery advisory carries a CVE ID.\n',
+    'GOVERNANCE.md': '# Governance\n',
+    'CODE_OF_CONDUCT.md':
+        '# Contributor Covenant Code of Conduct\n\nAdapted from the Contributor Covenant, version 2.1.\n',
+    'CONTRIBUTING.md': '# Contributing\n',
+    'README.md':
+        '[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/1/badge)](https://www.bestpractices.dev/projects/1)\n',
+    'REUSE.toml': 'version = 1\n',
+    'docs/README.md':
+        '# Documentation\n\n## Tutorials\n\n## How-to guides\n\n## Reference\n\n## Explanation\n',
     'database/migrations/2026_11_24_000000_create_demo_tokens_table.php': `<?php
 Schema::create('demo_tokens', function (Blueprint $table) {
     $table->id();
@@ -93,6 +106,28 @@ Schema::create('demo_tokens', function (Blueprint $table) {
     $table->timestamp('revoked_at')->nullable();
 });`,
 };
+
+/** The files every repo keeps whatever its kind (F36, F43–F45). */
+const sharedRepoFiles = Object.fromEntries(
+    [
+        '.github/workflows/release-sbom.yml',
+        '.github/workflows/reuse.yml',
+        'GOVERNANCE.md',
+        'CODE_OF_CONDUCT.md',
+        'CONTRIBUTING.md',
+        'README.md',
+        'REUSE.toml',
+        'docs/README.md',
+    ].map((relativePath) => [relativePath, conformingPackage[relativePath]]),
+);
+const traceabilityTemplate = fs.readFileSync(
+    new URL('../standards/templates/security-traceability.md', import.meta.url),
+    'utf8',
+);
+const evidencedTraceabilityPage = traceabilityTemplate.replaceAll(
+    /\| Gap +\| [^|]*\|$/gm,
+    '| Covered | `PolicyTest.php` proves it. |',
+);
 
 const adopted = { package: true, conventions: {} };
 const asvsRegisterTemplate = fs.readFileSync(
@@ -409,6 +444,8 @@ final class AppServiceProvider {
             'docs/runbooks/incident.md':
                 '# Incident\n\n## First steps\n\n## After the incident\n',
             'docs/asvs.md': evidencedAsvsRegister,
+            'docs/security-traceability.md': evidencedTraceabilityPage,
+            ...sharedRepoFiles,
         },
         'qiick/excubia-app',
     );
@@ -861,7 +898,7 @@ test('F19 needs a security policy that sends reporters to private reporting', ()
             makeRepo({
                 ...withoutPolicy,
                 '.github/SECURITY.md':
-                    '# Security\n\n## Supported versions\n\n## Reporting a vulnerability\n\nOpen an issue.\n',
+                    '# Security\n\n## Supported versions\n\nUntil 2031-11-24.\n\n## Reporting a vulnerability\n\nOpen an issue.\n\n## Security updates\n\nWith a CVE.\n',
             }),
         ),
         ['F19'],
@@ -1022,4 +1059,104 @@ test('F8 asks a package with foreign keys for a test of their indexes', () => {
         ),
         [],
     );
+});
+
+/** The F36–F45 findings of a repo, one string. */
+function laterConventionErrors(root, config) {
+    return findConventionViolations(root, config, { today: '2026-11-29' })
+        .filter((error) => /^conventions F(?:3[6-9]|4\d) /.test(error))
+        .join('\n');
+}
+
+test('F36-F45: what a stable product without them is told to fix', () => {
+    const root = makeRepo(
+        {
+            'CHANGELOG.md': '# Changelog\n\n## [1.0.0] - 2026-11-01\n',
+            'SECURITY.md': conformingPackage['SECURITY.md'].replace(
+                /2031-11-24|## Security updates\n\nEvery advisory carries a CVE ID\.\n/g,
+                '',
+            ),
+            '.github/workflows/release-sbom.yml': conformingPackage[
+                '.github/workflows/release-sbom.yml'
+            ].replace('      id-token: write\n', ''),
+            'CODE_OF_CONDUCT.md': '# Code of conduct\n\nBe kind.\n',
+            'docs/privacy.md': '# Privacy\n',
+            'docs/security-traceability.md': traceabilityTemplate
+                .replace(/^\| API1:2023 +\|/m, '| API2:2023 |')
+                .replace(/^(\| CWE-79 +\|[^|]*\|) Gap /m, '$1 Done '),
+            'resources/openapi/demo-v1.yaml': 'openapi: 3.0.3\n',
+            'app/Ai/SummaryAgent.php': '<?php final class SummaryAgent {}',
+        },
+        'qiick/demo-app',
+    );
+    const errors = laterConventionErrors(root, { app: true, conventions: {} });
+
+    for (const expected of [
+        /F36 .*does not grant `id-token: write`/,
+        /F37 .*no "Records of processing" section/,
+        /F37 .*no "Privacy by default" section/,
+        /F38 .*gives no end date/,
+        /F38 .*no "Security updates" section/,
+        /F39 .*demo-v1\.yaml does not declare `openapi: 3\.1\.x`/,
+        /F40 .*accessibility-statement\.md is missing/,
+        /F40 .*ai-transparency\.md is missing/,
+        /F41 .*CVE ID/,
+        /F42 .*API1:2023 is listed 0 times/,
+        /F42 .*API2:2023 is listed 2 times/,
+        /F42 .*CWE-79 has status "Done"/,
+        /F42 .*CWE-89 is a Gap without an issue/,
+        /F43 .*GOVERNANCE\.md is missing/,
+        /F43 .*not the Contributor Covenant 2\.1/,
+        /F43 .*no OpenSSF Best Practices badge/,
+        /F44 .*REUSE\.toml is missing/,
+        /F44 .*reuse\.yml/,
+        /F45 .*docs\/README\.md is missing/,
+    ]) {
+        assert.match(errors, expected);
+    }
+});
+
+test('F37, F38 and F40 wait for the first stable release', () => {
+    const root = makeRepo(
+        {
+            'CHANGELOG.md': '# Changelog\n\n## [0.9.0-beta.1] - 2026-11-01\n',
+            'SECURITY.md': '# Security policy\n',
+        },
+        'qiick/demo-app',
+    );
+
+    assert.doesNotMatch(
+        laterConventionErrors(root, { app: true, conventions: {} }),
+        /F3[78] |F40 /,
+    );
+});
+
+test('F37 asks a stable package for an exporter next to each eraser', () => {
+    const root = makeRepo({
+        ...conformingPackage,
+        'src/Erasure/DemoEraser.php': '<?php final class DemoEraser {}',
+    });
+
+    assert.match(
+        laterConventionErrors(root, adopted),
+        /F37 .*src\/Erasure\/DemoEraser\.php has no src\/Export\/DemoExporter\.php/,
+    );
+    assert.deepEqual(
+        brokenIds(
+            makeRepo({
+                ...conformingPackage,
+                'src/Erasure/DemoEraser.php': '<?php final class DemoEraser {}',
+                'src/Export/DemoExporter.php':
+                    '<?php final class DemoExporter {}',
+            }),
+        ),
+        [],
+    );
+});
+
+test('F36 needs a release-sbom caller', () => {
+    const withoutCaller = { ...conformingPackage };
+
+    delete withoutCaller['.github/workflows/release-sbom.yml'];
+    assert.deepEqual(brokenIds(makeRepo(withoutCaller)), ['F36']);
 });

@@ -1,0 +1,20 @@
+# REUSE.toml (fleet convention F44): every file's copyright and licence,
+# machine-readable (https://reuse.software/spec-3.3/). Run `reuse lint`.
+# Keep each licence's text in LICENSES/<SPDX id>.txt (`reuse download --all`).
+version = 1
+
+# Everything this repository's authors wrote, generated files included.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "<year> qiick"
+SPDX-License-Identifier = "MIT"
+
+# The Contributor Covenant text (F43).
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "override"
+SPDX-FileCopyrightText = "Contributor Covenant contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Add one entry per copied upstream source (shadcn/ui, AI Elements, …), with its licence.
