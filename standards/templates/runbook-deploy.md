@@ -15,6 +15,8 @@ Commands in order, and what success looks like after each one (fleet convention 
       Laravel Cloud does not persist deploy-time cache writes into the running app, so the build must still produce the cache that will ship when you do cache. If Artisan fails to boot on a stale cache before upgrade runs, **prefer deleting** `bootstrap/cache/config.php` (or `clear-config-cache.php`) and retry. `APP_CONFIG_CACHE` pointing at a non-existent path is only a temporary bypass: clear or rebuild the real cache path before normal service.
 5. Check `GET /health/ready` (`200`) and `php artisan excubia:check` (no new failure), then sign in.
 
+> **Warning — strict nonce CSP behind Cloudflare.** When `laravel-http-basics` enforces its strict nonce CSP, turn off every Cloudflare feature that injects or rewrites scripts: Rocket Loader, Email Address Obfuscation, Zaraz / auto-injected analytics and Mirage. Otherwise the script tags lose `type="module"` and the nonce, and pages render blank. After the deploy, open the login page and verify its script tags still carry both (Excubia incident, 2026-11-29).
+
 ## Rollback
 
 - **Code only** (the new release broke something, its migrations were expand-only, F21): put the previous release back, `composer install`, `php artisan optimize:clear`, `php artisan queue:restart`. The schema stays; the previous release works with it.
