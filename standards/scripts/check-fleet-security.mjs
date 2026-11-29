@@ -90,7 +90,7 @@ export function checkSecurityTxt(
 }
 
 /** Read an event's list from inline or block-style workflow YAML. */
-function hasWorkflowEventValue(workflow, event, key, value) {
+export function hasWorkflowEventValue(workflow, event, key, value) {
     const mapping = workflow.match(
         new RegExp(`^  ${event}: *\\n((?:^ {4,}[^\\n]*\\n?)*)`, 'm'),
     )?.[1];
@@ -99,6 +99,33 @@ function hasWorkflowEventValue(workflow, event, key, value) {
     )?.[1];
 
     return values?.match(/[\w-]+/g)?.includes(value) ?? false;
+}
+
+/**
+ * The kind of every attestation step in a workflow, read step by step so a
+ * `sbom-path` in one step never counts for another: `actions/attest` makes
+ * provenance unless it is given an SBOM or a custom predicate.
+ * @param {string} workflow
+ * @returns {('provenance' | 'sbom' | 'custom')[]}
+ */
+export function attestationStepKinds(workflow) {
+    return [
+        ...workflow.matchAll(
+            /^( *)- (?:name: [^\n]*\n\1  (?:[\w-]+: [^\n]*\n\1  )*)?uses: actions\/(attest|attest-build-provenance|attest-sbom)@[^\n]*\n((?:\1 {2,}[^\n]*\n?)*)/gm,
+        ),
+    ].map(([, , action, stepRest]) => {
+        if (action === 'attest-build-provenance') {
+            return 'provenance';
+        }
+
+        if (action === 'attest-sbom' || /^\s*sbom-path:/m.test(stepRest)) {
+            return 'sbom';
+        }
+
+        return /^\s*predicate(?:-type|-path)?:/m.test(stepRest)
+            ? 'custom'
+            : 'provenance';
+    });
 }
 
 /**
@@ -227,12 +254,11 @@ export function findFleetSecurityViolations(
     }
 
     if (
-        workflowTexts.some(
-            (workflow) =>
-                /^\s*(?:- )?uses: actions\/attest-build-provenance@/m.test(
-                    workflow,
-                ) && !/^\s*(?:- )?uses: actions\/attest-sbom@/m.test(workflow),
-        )
+        workflowTexts.some((workflow) => {
+            const kinds = attestationStepKinds(workflow);
+
+            return kinds.includes('provenance') && !kinds.includes('sbom');
+        })
     ) {
         errors.push(
             'F33: attest the SBOM for the artefact that already carries build provenance.',

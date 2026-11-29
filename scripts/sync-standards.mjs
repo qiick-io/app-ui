@@ -1334,7 +1334,10 @@ export function syncStandards(
             messages.push(...findPackageMatrixViolations(targetRoot));
         }
 
-        messages.push(...findConventionViolations(targetRoot, config));
+        // Conventions a repo has not adopted yet (F36–F45) warn instead of failing.
+        messages.push(
+            ...findConventionViolations(targetRoot, config, { warnings }),
+        );
 
         if (config.fleetSecurity) {
             const { errors, warnings } = findFleetSecurityViolations(

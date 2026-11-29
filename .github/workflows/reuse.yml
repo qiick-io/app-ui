@@ -1,0 +1,35 @@
+# Reusable REUSE / SPDX licensing check (qiick standards F44): every file has
+# a copyright and an SPDX licence, from its header or `REUSE.toml`, and every
+# licence text is in `LICENSES/`. No dependency in the calling repo.
+#
+#   on:
+#     pull_request:
+#     push:
+#       branches: [develop, main]
+#   jobs:
+#     reuse:
+#       uses: qiick-io/app-ui/.github/workflows/reuse.yml@<sha> # vX.Y.Z
+#
+# Check name: `reuse / lint`.
+name: reuse
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      # The REUSE tool's own image, pinned by digest: fsfe/reuse-action builds on the mutable `fsfe/reuse:6` tag.
+      - name: reuse lint
+        run: |
+          docker run --rm --volume "$PWD:/data" --entrypoint sh \
+            fsfe/reuse:6.3.0@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6 \
+            -c 'git config --global --add safe.directory /data && reuse lint'
