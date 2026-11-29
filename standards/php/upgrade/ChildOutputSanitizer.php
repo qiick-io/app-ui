@@ -5,32 +5,51 @@ declare(strict_types=1);
 namespace App\Services\Upgrade;
 
 /**
- * Line-buffered redaction of child upgrade output so wrapped QueryException / SQLSTATE
- * frames cannot leak SQL bindings into deploy logs across Process output chunks.
+ * Line-oriented allowlist for child upgrade output. Only intentional operator / F2 repair
+ * lines pass; everything else (including SQLSTATE frames and their continuations) is dropped.
+ * No pattern-based "end of diagnostic" heuristic that can reopen on a line starting with "The ".
  *
- * Copy from qiick-io/app-ui `standards/php/upgrade/` with StaleConfigurationCacheRecovery.
+ * Copy from qiick-io/app-ui `standards/php/upgrade/` with UpgradeCacheWorkflow.
  */
 class ChildOutputSanitizer
 {
+    /**
+     * Exact prefixes (after leading whitespace) that may reach deploy logs.
+     *
+     * @var list<string>
+     */
+    public const ALLOWED_PREFIXES = [
+        'Running ',
+        'Fix: ',
+        'Automated ',
+        'Caching ',
+        'The configuration',
+        'Could not remove',
+        'Could not delete',
+        'Failed to rebuild',
+        'Configuration cache',
+        'Upgrade ',
+        'Refusing ',
+        'php artisan ',
+    ];
+
     private string $carry = '';
 
-    private bool $isRedactingDiagnostic = false;
-
     /**
-     * Accept a Process output chunk; return only complete, sanitized lines.
+     * Accept a Process output chunk; return only complete, allowlisted lines.
      */
     public function push(string $chunk): string
     {
         $this->carry .= $chunk;
-        $sanitized = '';
+        $allowed = '';
 
         while (($newlinePosition = strpos($this->carry, "\n")) !== false) {
             $line = substr($this->carry, 0, $newlinePosition + 1);
             $this->carry = substr($this->carry, $newlinePosition + 1);
-            $sanitized .= $this->sanitizeLine($line);
+            $allowed .= $this->filterLine($line);
         }
 
-        return $sanitized;
+        return $allowed;
     }
 
     /**
@@ -45,39 +64,25 @@ class ChildOutputSanitizer
         $line = $this->carry;
         $this->carry = '';
 
-        return $this->sanitizeLine($line);
+        return $this->filterLine($line);
     }
 
-    private function sanitizeLine(string $line): string
+    /**
+     * Filter a complete string in one shot (tests).
+     */
+    public static function filter(string $output): string
     {
-        if ($this->isRedactingDiagnostic) {
-            if ($this->isOperatorOrRepairLine($line) && ! $this->isDiagnosticLine($line)) {
-                $this->isRedactingDiagnostic = false;
+        $sanitizer = new self;
 
-                return $line;
-            }
-
-            return $this->redactedLine($line);
-        }
-
-        if ($this->isDiagnosticLine($line)) {
-            $this->isRedactingDiagnostic = true;
-
-            return $this->redactedLine($line);
-        }
-
-        return $line;
+        return $sanitizer->push($output).$sanitizer->finish();
     }
 
-    private function isDiagnosticLine(string $line): bool
+    private function filterLine(string $line): string
     {
-        return (bool) preg_match(
-            '/SQLSTATE\[|\b(?:PDOException|QueryException)\b|\bSQL\s*:|\bBindings?\s*:|\(Connection:\s*/i',
-            $line,
-        );
+        return $this->isAllowedLine($line) ? $line : '';
     }
 
-    private function isOperatorOrRepairLine(string $line): bool
+    private function isAllowedLine(string $line): bool
     {
         $trimmed = ltrim($line);
 
@@ -85,16 +90,12 @@ class ChildOutputSanitizer
             return false;
         }
 
-        return (bool) preg_match(
-            '/^(?:Fix:|Running |Automated |The |Could not |Failed |Upgrade |Caching |php artisan)/i',
-            $trimmed,
-        ) || (bool) preg_match('/php artisan \S+:\S+/', $trimmed);
-    }
+        foreach (self::ALLOWED_PREFIXES as $prefix) {
+            if (str_starts_with($trimmed, $prefix)) {
+                return true;
+            }
+        }
 
-    private function redactedLine(string $line): string
-    {
-        return str_ends_with($line, "\n")
-            ? "[redacted database diagnostic]\n"
-            : '[redacted database diagnostic]';
+        return false;
     }
 }

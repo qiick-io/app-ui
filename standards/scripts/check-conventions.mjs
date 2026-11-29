@@ -686,7 +686,7 @@ export const CONVENTION_CHECKS = [
     },
     {
         id: 'F35',
-        title: 'upgrade configuration-cache fingerprint',
+        title: 'upgrade clear-first configuration cache',
         appliesTo: ['app'],
         run: (repo) =>
             findUpgradeConfigFingerprintViolations(repo, findCommands(repo)),
@@ -1127,59 +1127,87 @@ export function findProductStructureViolations(repo) {
 }
 
 /**
- * F35 (upgrade robustness): release + deploy-context fingerprint so `<app>:upgrade`
- * survives a build-time configuration cache (Laravel Cloud, Docker, Forge `optimize`).
- * Shared helper: `standards/php/upgrade/`. Separately divergible from F18.
+ * Extract the body of `handle()` with brace counting (not a greedy regex).
+ * @param {string} source
+ */
+export function extractHandleMethodBody(source) {
+    const match = source.match(
+        /function\s+handle\s*\([^)]*\)\s*(?::\s*[\w|\\]+)?\s*\{/,
+    );
+
+    if (match === null || match.index === undefined) {
+        return '';
+    }
+
+    let depth = 0;
+    const start = match.index + match[0].length;
+
+    for (let index = start; index < source.length; index += 1) {
+        const character = source[index];
+
+        if (character === '{') {
+            depth += 1;
+        } else if (character === '}') {
+            if (depth === 0) {
+                return source.slice(start, index);
+            }
+
+            depth -= 1;
+        }
+    }
+
+    return source.slice(start);
+}
+
+/**
+ * F35 (upgrade robustness): clear-first config cache workflow so `<app>:upgrade`
+ * never trusts a cache it did not build. Shared helper: `standards/php/upgrade/`.
+ * Separately divergible from F18. Behaviour is proved by
+ * `standards/php/upgrade/tests/behaviour.php` (and product Pest tests).
  * @param {RepoSnapshot} repo
  * @param {{ name: string, signature: string, file: string, text: string }[]} commands
  */
 export function findUpgradeConfigFingerprintViolations(repo, commands) {
     /** @type {string[]} */
     const errors = [];
-    const fingerprintService = repo.sourceFiles.find((file) =>
-        /ConfigFingerprintService\.php$/.test(file.path),
-    );
+    const requiredFiles = [
+        {
+            pattern: /ConfigurationCache\.php$/,
+            label: 'ConfigurationCache',
+        },
+        {
+            pattern: /UpgradeCacheWorkflow\.php$/,
+            label: 'UpgradeCacheWorkflow',
+        },
+        {
+            pattern: /ChildOutputSanitizer\.php$/,
+            label: 'ChildOutputSanitizer',
+        },
+        {
+            pattern: /EnsuresFreshConfigurationForUpgradeTrait\.php$/,
+            label: 'EnsuresFreshConfigurationForUpgradeTrait',
+        },
+    ];
 
-    if (fingerprintService === undefined) {
-        errors.push(
-            "no `ConfigFingerprintService` under `app/` (copy standards/php/upgrade/ so `<app>:upgrade` tells this release's config cache from a stale one).",
-        );
-    } else {
-        const serviceText = fingerprintService.text;
-        const hashesSources =
-            /hash_init\s*\(\s*['"]sha256['"]\s*\)/.test(serviceText) &&
-            /composer\.lock/.test(serviceText) &&
-            (/config/.test(serviceText) ||
-                /RecursiveDirectoryIterator/.test(serviceText));
-        const hashesDeployContext =
-            /base_path/.test(serviceText) &&
-            /\.env/.test(serviceText) &&
-            (/environmentIdentity|\.env\./.test(serviceText) ||
-                /env\.\$/.test(serviceText)) &&
-            /deployCriticalProcessVariables|APP_|DB_/.test(serviceText);
-
-        if (!hashesSources || !hashesDeployContext) {
+    for (const requiredFile of requiredFiles) {
+        if (
+            !repo.sourceFiles.some((file) =>
+                requiredFile.pattern.test(file.path),
+            )
+        ) {
             errors.push(
-                `\`${fingerprintService.path}\`: ConfigFingerprintService::current() must hash config PHP files, composer.lock, base_path, the selected .env / .env.{environment} files and deploy-critical process variables (copy standards/php/upgrade/).`,
+                `no \`${requiredFile.label}\` under \`app/\` (copy standards/php/upgrade/).`,
             );
         }
     }
 
-    const fingerprintConfig = repo.configFiles.find((file) =>
-        /['"]config_fingerprint['"]\s*=>/.test(file.text),
+    const sanitizer = repo.sourceFiles.find((file) =>
+        /ChildOutputSanitizer\.php$/.test(file.path),
     );
 
-    if (fingerprintConfig === undefined) {
+    if (sanitizer !== undefined && !/ALLOWED_PREFIXES/.test(sanitizer.text)) {
         errors.push(
-            'no `config_fingerprint` key in `config/` (store `ConfigFingerprintService::current()` when the configuration loads).',
-        );
-    } else if (
-        !/['"]config_fingerprint['"]\s*=>\s*ConfigFingerprintService::current\s*\(/.test(
-            fingerprintConfig.text,
-        )
-    ) {
-        errors.push(
-            `\`${fingerprintConfig.path}\`: config_fingerprint must call ConfigFingerprintService::current(), not a literal.`,
+            `\`${sanitizer.path}\`: ChildOutputSanitizer must use a line allowlist (ALLOWED_PREFIXES), not diagnostic pattern heuristics.`,
         );
     }
 
@@ -1192,111 +1220,52 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
     }
 
     const upgradeText = upgradeCommand.text;
-    const handleBody =
-        upgradeText.match(
-            /function\s+handle\s*\([^)]*\)\s*(?::\s*\w+\s*)?\{([\s\S]*)/,
-        )?.[1] ?? '';
-    const refusesWithoutRecovery =
-        /cached by (?:a |the )?previous release/i.test(upgradeText) &&
-        /return\s+(?:self::)?FAILURE/.test(upgradeText) &&
-        !/rerunWithoutStaleConfiguration|Process::/.test(upgradeText);
-
-    if (refusesWithoutRecovery) {
-        errors.push(
-            `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` still aborts on a cached configuration instead of clearing it and re-running (the regression F35 blocks).`,
-        );
-    }
-
-    // Class trait composition only — a namespace import without `use TraitName;` inside
-    // the class does not wire the helper.
+    const handleBody = extractHandleMethodBody(upgradeText);
     const composesTrait =
-        /(?:^|\n)\s*use\s+HandlesStaleConfigurationCacheTrait\s*;/.test(
+        /(?:^|\n)\s*use\s+EnsuresFreshConfigurationForUpgradeTrait\s*;/.test(
             upgradeText,
         );
     const importsTraitOnly =
-        /\buse\s+App\\Traits\\HandlesStaleConfigurationCacheTrait\s*;/.test(
+        /\buse\s+App\\Traits\\EnsuresFreshConfigurationForUpgradeTrait\s*;/.test(
             upgradeText,
         ) && !composesTrait;
-    const invokesTraitGuard =
-        /isConfigurationCachedByPreviousRelease\s*\(/.test(handleBody) &&
-        /rerunWithoutStaleConfiguration\s*\(/.test(handleBody);
-    const callsFreshRecache = /recacheConfigurationInFreshProcess\s*\(/.test(
-        handleBody,
-    );
-    const usesInProcessOptimize = /\$this->call\(\s*['"]optimize['"]/.test(
-        handleBody,
-    );
-
-    const inlineHasOneShotGuard =
-        /isRecoveryAttempt\s*\(/.test(upgradeText) ||
-        (/QIICK_STALE_CONFIG_RECOVERED/.test(upgradeText) &&
-            /FAILURE/.test(upgradeText));
-    const inlineHandlesChildResult =
-        /(?:exitCode|successful|preserveExitCode)\s*\(/.test(upgradeText);
-    const inlineVerifiesClear =
-        /(?:purgeCachedConfiguration|configurationCacheIsAbsent)\s*\(/.test(
-            upgradeText,
-        );
-    const inlineRecovery =
-        /ConfigFingerprintService::(?:current|matches)\s*\(/.test(
-            upgradeText,
-        ) &&
-        /configurationIsCached\s*\(/.test(upgradeText) &&
-        /config:clear/.test(upgradeText) &&
-        /Process::/.test(upgradeText) &&
-        inlineHasOneShotGuard &&
-        inlineHandlesChildResult &&
-        inlineVerifiesClear;
 
     if (importsTraitOnly) {
         errors.push(
-            `\`${upgradeCommand.file}\`: imports HandlesStaleConfigurationCacheTrait but does not compose it with \`use HandlesStaleConfigurationCacheTrait;\` inside the class.`,
+            `\`${upgradeCommand.file}\`: imports EnsuresFreshConfigurationForUpgradeTrait but does not compose it inside the class.`,
         );
     }
 
-    if (composesTrait && !invokesTraitGuard) {
+    if (!composesTrait) {
         errors.push(
-            `\`${upgradeCommand.file}\`: composes HandlesStaleConfigurationCacheTrait but handle() never calls isConfigurationCachedByPreviousRelease() / rerunWithoutStaleConfiguration().`,
+            `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` must compose EnsuresFreshConfigurationForUpgradeTrait (clear-first cache workflow from standards/php/upgrade/).`,
         );
+
+        return errors;
     }
 
-    if (composesTrait && invokesTraitGuard && !callsFreshRecache) {
+    if (!/beginUpgradeWithFreshConfiguration\s*\(/.test(handleBody)) {
         errors.push(
-            `\`${upgradeCommand.file}\`: matching-cache path must call recacheConfigurationInFreshProcess() (not in-process optimize).`,
+            `\`${upgradeCommand.file}\`: handle() must call beginUpgradeWithFreshConfiguration() before migrate / package checks.`,
         );
     }
 
-    if (composesTrait && usesInProcessOptimize) {
+    if (!/finishUpgradeConfigurationCache\s*\(/.test(handleBody)) {
         errors.push(
-            `\`${upgradeCommand.file}\`: do not call in-process optimize for config recache; use recacheConfigurationInFreshProcess() so subcommand failures are not masked.`,
+            `\`${upgradeCommand.file}\`: handle() must call finishUpgradeConfigurationCache() before queue:restart (return early only on recache failure).`,
         );
     }
 
-    if (!composesTrait && !inlineRecovery) {
+    if (!/queue:restart/.test(handleBody)) {
         errors.push(
-            `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` must keep this release's config cache, clear a stale one and re-run in a fresh process (compose HandlesStaleConfigurationCacheTrait from standards/php/upgrade/, or an inline shape with verified clear, one-shot guard, Process rerun and child exit handling).`,
+            `\`${upgradeCommand.file}\`: handle() must call queue:restart after a successful finishUpgradeConfigurationCache().`,
         );
     }
 
-    if (composesTrait && invokesTraitGuard) {
-        const hasRecoveryHelper = repo.sourceFiles.some((file) =>
-            /StaleConfigurationCacheRecovery\.php$/.test(file.path),
+    if (/\$this->call\(\s*['"]optimize['"]/.test(handleBody)) {
+        errors.push(
+            `\`${upgradeCommand.file}\`: do not call in-process optimize for config recache; finishUpgradeConfigurationCache() rebuilds in fresh processes.`,
         );
-        const hasOutputSanitizer = repo.sourceFiles.some((file) =>
-            /ChildOutputSanitizer\.php$/.test(file.path),
-        );
-
-        if (!hasRecoveryHelper) {
-            errors.push(
-                'no `StaleConfigurationCacheRecovery` under `app/` (copy standards/php/upgrade/ with the trait).',
-            );
-        }
-
-        if (!hasOutputSanitizer) {
-            errors.push(
-                'no `ChildOutputSanitizer` under `app/` (copy standards/php/upgrade/ with the trait).',
-            );
-        }
     }
 
     return errors;

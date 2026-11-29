@@ -11,8 +11,9 @@ declare(strict_types=1);
  *     php path/to/app-ui/standards/php/upgrade/clear-config-cache.php
  *     php path/to/app-ui/standards/php/upgrade/clear-config-cache.php /absolute/path/to/bootstrap/cache/config.php
  *
- * Or without this script: delete `bootstrap/cache/config.php`, or re-run with
- * `APP_CONFIG_CACHE` set to a non-existent path so Laravel does not load the stale cache.
+ * Prefer this over `APP_CONFIG_CACHE=…`: that override is only a temporary bypass and leaves
+ * the original cache file on disk, so the next ordinary boot fails again until the real path
+ * is cleared or rebuilt.
  *
  * Exit 0 when the cache file is absent afterwards; 1 when it could not be removed.
  */

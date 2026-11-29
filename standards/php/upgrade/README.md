@@ -1,66 +1,55 @@
-# Upgrade: configuration cache fingerprint
+# Upgrade: clear-first configuration cache
 
 Shared helper for every product's `<app>:upgrade` (fleet conventions F18 / F35, distribution rules). Copy these PHP files into the product; do not require them as a Composer package.
 
-| File                                      | Copy to                                                    |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| `ConfigFingerprintService.php`            | `app/Services/Upgrade/ConfigFingerprintService.php`        |
-| `StaleConfigurationCacheRecovery.php`     | `app/Services/Upgrade/StaleConfigurationCacheRecovery.php` |
-| `ChildOutputSanitizer.php`                | `app/Services/Upgrade/ChildOutputSanitizer.php`            |
-| `HandlesStaleConfigurationCacheTrait.php` | `app/Traits/HandlesStaleConfigurationCacheTrait.php`       |
-| `clear-config-cache.php`                  | keep as an operator script, or copy under `scripts/`       |
+**Design:** never trust a config cache this process did not build. Clear first (no fingerprinting), run the upgrade on files, rebuild caches only when the deploy had them, in fresh children with the same CLI `--env` (when present), propagate exit codes, then `queue:restart`.
+
+| File                                           | Copy to                                                   |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `ConfigurationCache.php`                       | `app/Services/Upgrade/ConfigurationCache.php`             |
+| `UpgradeCacheWorkflow.php`                     | `app/Services/Upgrade/UpgradeCacheWorkflow.php`           |
+| `ChildOutputSanitizer.php`                     | `app/Services/Upgrade/ChildOutputSanitizer.php`           |
+| `EnsuresFreshConfigurationForUpgradeTrait.php` | `app/Traits/EnsuresFreshConfigurationForUpgradeTrait.php` |
+| `clear-config-cache.php`                       | keep as an operator script, or copy under `scripts/`      |
 
 ## Why
 
-Laravel Cloud (and Docker images, Forge scripts with `optimize`) caches the configuration of the **new** release during the build, before the deploy commands run. An upgrade that refuses any cached configuration as "from the previous release" fails every deploy. A fingerprint of every `config/**/*.php` file, `composer.lock`, the application **base path**, the **selected environment** (`.env` + `.env.{environment}`), and **deploy-critical process variables** tells a cache of this release and deploy context from a stale one; a stale cache is cleared and the upgrade re-runs in a **fresh process**. Recaching (matching-cache and recovery) also runs in a fresh process and fails when any subcommand fails. The deploy never fails for a recoverable cache state.
+Laravel Cloud (and Docker images, Forge scripts with `optimize`) caches configuration during the build, before deploy commands run. Fingerprinting that cache across `.env` selection, dotenv loading order and injected process variables kept failing edge cases. Clearing first removes that class of bugs: the upgrade always runs against this release's files; caches are rebuilt only when the deploy was already serving them.
 
-Found on Excubia production, 2026-11-27; fixed first in excubia-app (#560); hardened in app-ui #301 after Laravel 13.43.0 fixture reviews.
+Found on Excubia production, 2026-11-27; simplified in app-ui #301 after Laravel 13.43.0 fixture reviews.
 
 ## Adopt in a product
 
 1. Copy the four PHP classes above (keep the namespaces).
-2. In `config/<app>.php` (create the file if the product has none), add:
+2. On the upgrade command: compose `EnsuresFreshConfigurationForUpgradeTrait`, implement `upgradeCommandName()` and `upgradeRerunOptionNames()`, and wire:
 
     ```php
-    use App\Services\Upgrade\ConfigFingerprintService;
-
-    return [
-        // The release and deploy context this configuration was loaded (and so cached) from.
-        'config_fingerprint' => ConfigFingerprintService::current(),
-        // …
-    ];
-    ```
-
-3. On the upgrade command class: compose the trait inside the class (`use HandlesStaleConfigurationCacheTrait;`), implement the three abstract methods, and **after** any `--sync-upstream` merge (code final) and **before** migrate / package `:check` calls:
-
-    ```php
-    if ($this->isConfigurationCachedByPreviousRelease()) {
-        return $this->rerunWithoutStaleConfiguration();
+    // After --sync-upstream (code final), before migrate / package :check:
+    if (($exitCode = $this->beginUpgradeWithFreshConfiguration()) !== null) {
+        return $exitCode;
     }
 
-    $wasConfigurationCached = $this->laravel->configurationIsCached();
     // … migrate, seeders, package :check commands …
     $this->call('optimize:clear');
 
-    // Matching build cache: retained through migrate/checks, then rebuilt on this
-    // filesystem in a fresh process (never stock optimize — it masks subcommand
-    // failures). Laravel Cloud discards deploy-time filesystem writes into the
-    // running app image — the build step must produce the cache that will ship.
-    // If you register custom optimize hooks, mirror their clear/rebuild after this.
-    if ($wasConfigurationCached) {
-        return $this->recacheConfigurationInFreshProcess();
+    // Rebuild only when this worker replaced a cached boot. On success, continue
+    // so queue:restart and the product success tail still run.
+    if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
+        return $exitCode;
     }
+
+    $this->call('queue:restart');
+    $this->info('Automated subset done. …');
+
+    return self::SUCCESS;
     ```
 
-4. Cover the cache states in a Pest feature test (stub cache commands, `Process::fake()` the rerun): this-release cache kept then fresh-recache; selected `.env.{environment}` / injected process var changes force recovery; stale cache cleared and rerun with `--env`; failed rerun / failed `view:cache` preserve exit codes; ineffective clear / recovery marker fails finitely; no cache skips the special recovery (the normal `optimize:clear` still runs). See `standards/php/upgrade/tests/behaviour.php`.
+3. Cover with Pest (and copy or mirror `standards/php/upgrade/tests/behaviour.php`): no cache continues in-process without rebuild; cached boot clears, re-runs in a fresh worker with the same explicit `--env` only, rebuilds with that same rule, preserves child / `view:cache` exit codes, allowlists child output, then reaches `queue:restart`.
 
 ## Pre-bootstrap recovery
 
-Package F1 boot validation can fail **before** `handle()` when the stale cache is loaded. The upgrade trait never runs in that case.
-
-1. **Prefer** `php clear-config-cache.php` (this directory) or delete `bootstrap/cache/config.php`, then re-run `<app>:upgrade`. That removes the real cache path so the next ordinary boot works.
-2. `APP_CONFIG_CACHE=/tmp/qiick-absent-config-cache.php php artisan <app>:upgrade --force` is only a **temporary bypass**: Laravel skips the stale file for that one process, but the original `bootstrap/cache/config.php` stays on disk. Before restoring normal service, clear or rebuild the real configured cache path (step 1, or a successful upgrade recache without the override). Leaving the override off while the old file remains makes the next ordinary Artisan / web boot fail again.
+If Artisan cannot boot because of a stale cache (F1), prefer `php clear-config-cache.php` (or delete `bootstrap/cache/config.php`) before re-running upgrade. `APP_CONFIG_CACHE` pointing at a non-existent path is only a **temporary bypass** — clear or rebuild the real cache path before normal service.
 
 ## Package `:check` (F2)
 
-A `:check` failure that comes from **existing data** (not missing config) must print the exact fix the operator runs before re-deploying, and that version's `UPGRADING.md` section must list the same clean-up to run **before** deploying the release that adds the check. Products run every package `:check` from `<app>:upgrade` on a configuration that matches the release (after the fingerprint step above). The static F2 check only discovers that the command is registered.
+Data-dependent `:check` failures must print the exact fix command; `UPGRADING.md` lists the pre-deploy clean-up. Child upgrade output only allowlists intentional operator / repair lines (see `ChildOutputSanitizer`).
