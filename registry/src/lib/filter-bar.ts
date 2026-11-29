@@ -50,6 +50,8 @@ export type MultiSelectFilterDefinition = FilterDefinitionBase & {
 /** An on / off flag ("Assigned to me", "New in 24 hours"). */
 export type BooleanFilterDefinition = FilterDefinitionBase & {
     type: 'boolean';
+    /** The query value while on (`assigned=me`); defaults to `1`. */
+    queryValue?: string;
 };
 
 /** Free text matched by the server (a release, a host). */
@@ -163,7 +165,7 @@ export function parseFilterValues(
 
                 break;
             case 'boolean':
-                values[definition.key] = raw === '1' || raw === 'true';
+                values[definition.key] = raw === (definition.queryValue ?? '1');
 
                 break;
             case 'numberRange':
@@ -200,7 +202,10 @@ export function filterValuesToParams(
         } else if (Array.isArray(value)) {
             params[param] = value.join(LIST_SEPARATOR);
         } else if (typeof value === 'boolean') {
-            params[param] = '1';
+            params[param] =
+                definition.type === 'boolean'
+                    ? (definition.queryValue ?? '1')
+                    : '1';
         } else if (typeof value === 'object') {
             params[param] = `${value.from}${RANGE_SEPARATOR}${value.to}`;
         } else {

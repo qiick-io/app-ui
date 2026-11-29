@@ -34,6 +34,7 @@ import {
 import { Input } from '@/components/ui/input';
 import {
     Popover,
+    PopoverAnchor,
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
@@ -398,10 +399,16 @@ function FilterPopover(props: FilterMenuProps) {
                 setFieldKey(null);
             }}
         >
-            <PopoverTrigger asChild>
-                <FiltersButton activeCount={props.activeCount} />
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-72 p-0">
+            <div className="relative shrink-0">
+                <PopoverTrigger asChild>
+                    <FiltersButton activeCount={props.activeCount} />
+                </PopoverTrigger>
+                {/* The count badge changes the button's width while the menu is open; a
+                    zero-size anchor on its stable right edge keeps the popover from
+                    re-measuring in a ResizeObserver loop. */}
+                <PopoverAnchor className="absolute right-0 bottom-0" />
+            </div>
+            <PopoverContent align="end" className="w-72 p-0">
                 <FilterMenuSteps
                     {...props}
                     fieldKey={fieldKey}

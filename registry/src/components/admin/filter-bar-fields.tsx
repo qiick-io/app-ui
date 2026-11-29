@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Popover,
+    PopoverAnchor,
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
@@ -454,17 +455,21 @@ export function TimeRangeMenu({
 
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <PopoverTrigger asChild>
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="max-w-72 shrink-0"
-                    aria-label={`${label}, ${t('filterBar.timeRange')}`}
-                >
-                    <Clock className="size-4" aria-hidden="true" />
-                    <span className="truncate">{label}</span>
-                </Button>
-            </PopoverTrigger>
+            <div className="relative shrink-0">
+                <PopoverTrigger asChild>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="max-w-72 shrink-0"
+                        aria-label={`${label}, ${t('filterBar.timeRange')}`}
+                    >
+                        <Clock className="size-4" aria-hidden="true" />
+                        <span className="truncate">{label}</span>
+                    </Button>
+                </PopoverTrigger>
+                {/* The label changes width with the range: anchor on the stable right edge. */}
+                <PopoverAnchor className="absolute right-0 bottom-0" />
+            </div>
             <PopoverContent align="end" className="w-64 p-0">
                 <TimeRangePanel
                     timeRange={timeRange}

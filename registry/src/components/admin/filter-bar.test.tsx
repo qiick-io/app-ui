@@ -42,6 +42,7 @@ const DEFINITIONS: FilterDefinition[] = [
         param: 'assigned',
         label: 'Assigned to me',
         type: 'boolean',
+        queryValue: 'me',
     },
     { key: 'duration', label: 'Duration', type: 'numberRange' },
     { key: 'release', label: 'Release', type: 'text' },
@@ -51,7 +52,7 @@ describe('filter query', () => {
     it('reads defaults, lists, flags and ranges from the query', () => {
         const values = parseFilterValues(
             DEFINITIONS,
-            new URLSearchParams('assignee=3,none&assigned=1&duration=100..'),
+            new URLSearchParams('assignee=3,none&assigned=me&duration=100..'),
         );
 
         expect(values).toEqual({
@@ -66,7 +67,7 @@ describe('filter query', () => {
         const values: FilterValues = {
             status: 'open',
             assignee: ['7'],
-            mine: false,
+            mine: true,
             duration: { from: '', to: '500' },
             release: 'v1.2',
         };
@@ -75,7 +76,7 @@ describe('filter query', () => {
         expect(params).toEqual({
             status: null,
             assignee: '7',
-            assigned: null,
+            assigned: 'me',
             duration: '..500',
             release: 'v1.2',
         });
@@ -89,6 +90,7 @@ describe('filter query', () => {
         expect(parseFilterValues(DEFINITIONS, query)).toEqual({
             status: 'open',
             assignee: ['7'],
+            mine: true,
             duration: { from: '', to: '500' },
             release: 'v1.2',
         });
