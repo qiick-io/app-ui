@@ -6,7 +6,7 @@
 
 ## Conformance status
 
-<Product> is designed to [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA, a superset of the web requirements of [EN 301 549](https://www.etsi.org/standards/get-standards?search=EN+301+549) V3.2.1 (chapter 9, WCAG 2.1 AA), the harmonised standard of the European Accessibility Act (Directive (EU) 2019/882). The Act covers the products and consumer services listed in its Art. 2; whether an installation is one is for its operator to decide. Status, from the testing below: <!-- fully conformant | partially conformant (see Known limitations) | no user interface -->. Automated checks find regressions; they do not establish conformance on their own.
+<Product> is designed to [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA, a superset of the web requirements of [EN 301 549](https://www.etsi.org/standards/get-standards?search=EN+301+549) V3.2.1 (chapter 9, WCAG 2.1 AA), the version harmonised under the Web Accessibility Directive; the updated V4.1.1 is expected to cover the European Accessibility Act (Directive (EU) 2019/882) once cited. <!-- confirm the cited version in legal review --> The Act covers the products and consumer services listed in its Art. 2; whether an installation is one is for its operator to decide. Status, from the testing below: <!-- fully conformant | partially conformant (see Known limitations) | no user interface -->. Automated checks find regressions; they do not establish conformance on their own.
 
 Light, dark and high-contrast themes are tested; every function is reachable by keyboard with a visible focus.
 

@@ -83,6 +83,22 @@ jobs:
           npx --yes --package=@cyclonedx/cyclonedx-npm@7.0.1 cyclonedx-npm \
             --package-lock-only --omit dev --output-reproducible --output-format JSON \
             --output-file "$RUNNER_TEMP/release-files/npm.cdx.json"
+      - name: Give each inventory a stable serial number
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          # `actions/attest` only accepts a CycloneDX document with a serialNumber, which
+          # --output-reproducible leaves out; one derived from repo, tag and kind keeps reruns byte-identical.
+          for inventory in "$RUNNER_TEMP/release-files"/*.cdx.json; do
+            hash=$(printf '%s' "$REPOSITORY@$TAG/${inventory##*/}" | sha256sum | cut -c1-32)
+            serial="urn:uuid:${hash:0:8}-${hash:8:4}-5${hash:13:3}-8${hash:17:3}-${hash:20:12}"
+            jq --arg serial "$serial" '.serialNumber = $serial' "$inventory" > "$inventory.tmp"
+            mv "$inventory.tmp" "$inventory"
+          done
       - name: Build the source archive
         env:
           REPOSITORY: ${{ github.repository }}
@@ -181,6 +197,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
+          # The certificate names this reusable workflow, not the caller: without it gh rejects every downstream attestation.
+          SIGNER_WORKFLOW: qiick-io/app-ui/.github/workflows/release-sbom.yml
         run: |
           set -euo pipefail
           mkdir published
@@ -189,18 +207,21 @@ jobs:
             name="${file##*/}"
             gh release download --repo "$REPOSITORY" --dir published --pattern "$name" -- "$TAG"
             cmp "$file" "published/$name"
-            gh attestation verify "published/$name" --repo "$REPOSITORY"
+            gh attestation verify "published/$name" --repo "$REPOSITORY" \
+              --signer-workflow "$SIGNER_WORKFLOW" --source-ref "refs/tags/$TAG" --source-digest "$GITHUB_SHA"
           done
 
           archives=(published/*.tar.gz)
-          archive="${archives[0]}"
-          cdx_files=(release-files/*.cdx.json)
-          inventories=${#cdx_files[@]}
-          # ponytail: counts SBOM attestations on the archive instead of matching each inventory's content; reproducible CycloneDX output has no serial number to match on.
-          sbom_attestations=$(gh attestation verify "$archive" --repo "$REPOSITORY" \
-            --predicate-type https://cyclonedx.org/bom --format json --jq 'length')
+          gh attestation verify "${archives[0]}" --repo "$REPOSITORY" \
+            --signer-workflow "$SIGNER_WORKFLOW" --source-ref "refs/tags/$TAG" --source-digest "$GITHUB_SHA" \
+            --predicate-type https://cyclonedx.org/bom --format json \
+            --jq '[.[].verificationResult.statement.predicate | tojson]' > sbom-predicates.json
 
-          if (( sbom_attestations < inventories )); then
-            echo "::error::$archive has $sbom_attestations SBOM attestations for $inventories inventories."
-            exit 1
-          fi
+          # Each inventory must be the exact predicate of an SBOM attestation on the archive (actions/attest passes it through unchanged).
+          for inventory in release-files/*.cdx.json; do
+            if ! jq -e --slurpfile predicates sbom-predicates.json \
+              '. as $inventory | any($predicates[0][]; (fromjson) == $inventory)' "$inventory" > /dev/null; then
+              echo "::error::${inventory##*/} has no matching SBOM attestation on ${archives[0]##*/}."
+              exit 1
+            fi
+          done

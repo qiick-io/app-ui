@@ -2124,7 +2124,7 @@ function workflowJobs(workflow) {
 function permissionsAt(text, indent) {
     const match = text.match(
         new RegExp(
-            `^${indent}permissions:[ \\t]*([\\w-]*)[ \\t]*(?:#[^\\n]*)?\\n((?:^${indent} {2,}[^\\n]*\\n?)*)`,
+            `^${indent}permissions:[ \\t]*([^#\\n]*?)[ \\t]*(?:#[^\\n]*)?\\n((?:^${indent} {2,}[^\\n]*\\n?)*)`,
             'm',
         ),
     );
@@ -2133,8 +2133,19 @@ function permissionsAt(text, indent) {
         return null;
     }
 
-    if (match[1] !== '') {
-        return match[1];
+    const inlineValue = match[1].replace(/^["']|["']$/g, '');
+
+    // `{}` and `{ contents: write }` are mappings too: an empty one grants nothing.
+    if (inlineValue.startsWith('{')) {
+        return Object.fromEntries(
+            [...inlineValue.matchAll(/([\w-]+)\s*:\s*([\w-]+)/g)].map(
+                ([, scope, access]) => [scope, access],
+            ),
+        );
+    }
+
+    if (inlineValue !== '') {
+        return inlineValue;
     }
 
     return Object.fromEntries(
@@ -2163,7 +2174,10 @@ export function findReleaseProvenanceViolations(root) {
         path.join(root, '.github/workflows'),
         /\.ya?ml$/,
     )) {
-        const workflow = fs.readFileSync(workflowPath, 'utf8');
+        // CRLF checkouts parse like LF ones.
+        const workflow = fs
+            .readFileSync(workflowPath, 'utf8')
+            .replace(/\r\n?/g, '\n');
         const relativePath = path.relative(root, workflowPath);
 
         for (const job of workflowJobs(workflow)) {
@@ -2266,9 +2280,16 @@ export function findCyberResilienceViolations(repo) {
 
     const supportedVersions =
         policy.split(/^#+ Supported versions$/im)[1]?.split(/^#+ /m)[0] ?? '';
-    const isCalendarDate = (text) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(text) &&
-        new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
+    // `2030-13-01` is date-shaped but invalid: check the timestamp before formatting it.
+    const isCalendarDate = (text) => {
+        const timestamp = Date.parse(`${text}T00:00:00Z`);
+
+        return (
+            /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+            Number.isFinite(timestamp) &&
+            new Date(timestamp).toISOString().startsWith(text)
+        );
+    };
     const supportedRows = supportedVersions
         .split('\n')
         .map(markdownTableCells)

@@ -1240,6 +1240,36 @@ test('F36 reads the exact caller job, its trigger and its effective permissions'
         broken,
         /F36 .*must grant `contents: write`, `id-token: write`, `attestations: write`/,
     );
+    // An explicit empty mapping grants nothing, even under a workflow-level grant.
+    assert.match(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                workflowPermissions: 'permissions: write-all\n',
+                jobPermissions: '    permissions: {}\n',
+            }),
+        ),
+        /F36 .*must grant `contents: write`, `id-token: write`, `attestations: write`/,
+    );
+    assert.equal(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                jobPermissions:
+                    '    permissions: { contents: write, id-token: write, attestations: write }\n',
+            }),
+        ),
+        '',
+    );
+    assert.equal(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                jobPermissions: allWrites,
+            }).replaceAll('\n', '\r\n'),
+        ),
+        '',
+    );
     // A job override replaces the workflow's grant.
     assert.match(
         errorsFor(
@@ -1331,6 +1361,10 @@ test('F38 needs a real calendar date on every supported row', () => {
         /F38 .*"2\.x" has no valid end date/,
     );
     assert.match(
+        errorsFor('| 2.x | Yes | 2030-13-01 |\n'),
+        /F38 .*"2\.x" has no valid end date/,
+    );
+    assert.match(
         errorsFor(
             '| 2.x | Yes | 2031-11-24 |\n| 1.x | Yes, as a patch | soon |\n',
         ),
@@ -1401,5 +1435,22 @@ test('F24 does not take an SBOM-only attestation for image provenance', () => {
             '      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2\n        with:\n          subject-path: image.tar\n',
         ),
         /F24 /,
+    );
+});
+
+test('the SECURITY.md template passes F38 and F41 once its date is filled in', () => {
+    const template = fs
+        .readFileSync(
+            new URL('../standards/templates/SECURITY.md', import.meta.url),
+            'utf8',
+        )
+        .replace('YYYY-MM-DD', '2031-11-24');
+
+    assert.doesNotMatch(
+        laterConventionErrors(
+            makeRepo({ ...conformingPackage, 'SECURITY.md': template }),
+            adopted,
+        ),
+        /F19 |F38 |F41 /,
     );
 });
