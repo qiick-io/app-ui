@@ -2,7 +2,7 @@
 
 Admin lists: Users, Groups, Roles, API keys, Activity log.
 
-**Registry:** `data-table` (`DataTable`, `DataTableRowActions`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `data-table-toolbar`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
+**Registry:** `data-table` (`DataTable`, `DataTableRowActions`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `filter-bar`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
 
 **Copy from externa-core:** `pages/admin/users/index.tsx` (reference list), `components/admin/data-table.tsx`, `components/admin/data-table-toolbar.tsx`, `components/layout/page-layout.tsx`, `components/admin/files/files-selection-toolbar.tsx`, `lib/pagination.ts`.
 
@@ -10,19 +10,91 @@ A list people triage (issues, alerts, tickets) rather than browse: the optional 
 
 A cell that holds several items (the largest tables, the packages blocking an upgrade): the optional [table cell details](optional/table-cell-details.md) pattern keeps it on one line and opens the full list in a popover.
 
-## Toolbar
+## Filter bar
 
-One row on desktop: **search on the left, filters grouped on the right**. Never let the controls wrap at random.
+Every list page filters through **one compact filter bar**, the `filter-bar` item (`FilterBar`). No wrapping rows of buttons, no segmented control per filter, no second toolbar: a filter is a field in the bar's menu, whatever the product or the language.
 
-- `filters={<DataTableToolbar …/>}` holds the search and the filters:
-    - `trailing`: the filters that always stay in the row (the status segmented control);
-    - `collapsibleFilters`: the secondary ones (assignee, facets, "Assigned to me", time range), inline while the whole row fits;
-    - `collapsibleFilterCount`: how many of those are set.
-- When the row does not fit, `DataTableToolbar` moves `collapsibleFilters` into a **Filters** popover (outline button, `ListFilter` icon, a badge with the active count, stacked controls inside). The fit is measured with `ResizeObserver` on the real labels, never by counting items or by a fixed breakpoint, and it only expands again once the inline row fits, so the layout never flickers. When even that row does not fit (phones, narrow cards), the search takes its own full-width row and the filters sit under it. On the narrowest screens, when the always-visible filters do not fit beside **Filters** either, they move into the popover too and the row is search plus **Filters**.
-- `filtersRight`: sort `Select` (`w-[7.5rem]`), direction icon button, segmented view toggle (e.g. active / trash), on the **right**, for lists without collapsible filters.
-- All controls at the default 32px size.
-- **Segmented controls** are `ToggleGroup type="single" variant="outline"`: every segment bordered, the selected one `bg-accent` with its border. Links that act as segments (the [inbox list](optional/inbox-list.md) saved views) take the same look from `toggleVariants({ variant: 'outline' })` with `data-state="on"`, so a selected segment looks the same everywhere. Never mark the selected segment with a different button variant (`secondary`), which drops its border.
-- The playground `data-table-toolbar` demo shows the full row and the same toolbar in a narrow card.
+```
+[ 🔍 Search exceptions…              ][ Unresolved 9 ▾ ][ ≡ Filters 3 ][ 🕒 Last 24 hours ][ ▥ Columns ]   one row
+Assignee: Ada Lovelace ×   Environment: production ×   Where: Request, Job ×   Clear all      only while filters are active
+```
+
+- **One row of controls in a fixed order**, set by the component (products cannot reorder it): search (always first, the only element that grows) → views dropdown (only when the product defines views) → Filters → time range (optional) → columns / view menu (optional). It never wraps. Every filter is a field of the Filters menu: no standalone filter controls (toggles, facets, segmented controls) beside it. The page's primary actions stay in the page header, never in the bar.
+- The controls:
+    - the **search**, always first and growing to fill the row (`search`, `onSearchChange`, debounced server search);
+    - the **saved views** dropdown (`views`, `activeViewId`): product-defined views (`FilterBarView`: label, `href`, count). The trigger shows the active view and its count ("Unresolved 9 ▾"); the menu lists every view with its count. When the filters match no view (edited by hand), it reads **Custom**;
+    - **Filters** (outline, `ListFilter` icon, a badge with the active count): a popover with a searchable list of fields; picking a field opens its values (searchable), with Back to the field list. Types: `select` (one of; `defaultValue` is never a chip), `multiSelect`, `user` (avatars), `boolean` (toggles from the field list), `text`, `numberRange`, `dateRange`. Options come with the definition or from `loadOptions(search)` for long lists;
+    - **one time range dropdown** (`timeRange`): the product's presets (1h, 6h, 24h, 7d, 14d, 30d) and a **Custom range** with the calendar (`withTime` adds times). Never a segmented control of presets;
+    - the **view menu** (`viewMenu`, optional), last: a `DropdownMenu` with a text label ("Columns") for columns or density.
+- **Text labels, never icon-only views or filters**: these controls have no universal icons, and a tooltip is not an accessible name on touch or for the keyboard (WCAG 2.5.3, 4.1.2).
+- **Chips**: each active filter is a removable chip ("Assignee: Ada Lovelace ×") on its own line, only while there are any, followed by **Clear all**. Removing a chip puts the filter back to its default.
+- **Narrow bars** (measured on the bar, so a card counts too): the last controls move into the Filters menu, last first. Below 640px the time range becomes the menu's first field; below 480px the views dropdown follows ("Saved views", showing the active view or Custom). The search always stays in the row and takes the freed space. **Phones (< 640px viewport)**: Filters opens a **bottom sheet** with those fields and every filter (same two steps), Clear all and Done; a 390px phone shows search and Filters. Nothing in the row scrolls sideways; the chips do.
+- **Selection**: while rows are selected the row becomes the [selection bar](#selection-bar) (`selectedCount`, `onClearSelection`, `bulkActions`).
+- Keyboard and screen readers: the field and value lists are `Command` listboxes (arrows, Enter, type to search); every step moves focus to its first control; closing returns focus to Filters; chip remove buttons are named "Remove filter Assignee: Ada Lovelace"; the active count is announced on Filters. Strings come from the `filterBar.*` locale keys.
+
+### Declaring filters and the URL
+
+The product declares its filters once and keeps their values in the **query string**, so a filtered list survives reloads, links and Back:
+
+```tsx
+const FILTERS: FilterDefinition[] = [
+    {
+        key: 'status',
+        label: t('exceptions.statusLabel'),
+        type: 'select',
+        defaultValue: 'open',
+        options: STATUS_OPTIONS,
+    },
+    {
+        key: 'assignee',
+        label: t('assignee.column'),
+        type: 'user',
+        options: assigneeOptions,
+    },
+    {
+        key: 'environment',
+        label: t('exceptions.environment'),
+        type: 'multiSelect',
+        options: environmentOptions,
+    },
+];
+
+const values = parseFilterValues(
+    FILTERS,
+    new URLSearchParams(window.location.search),
+);
+const visit = useFilterBarVisit({
+    only: ['exceptionInbox'],
+    onSuccess: () => setRowSelection({}),
+});
+
+<FilterBar
+    views={savedViews}
+    activeViewId={activeSavedViewId}
+    search={search}
+    onSearchChange={setSearch}
+    searchPlaceholder={t('exceptions.search')}
+    filters={FILTERS}
+    values={values}
+    onValuesChange={(next) => visit(filterValuesToParams(FILTERS, next))}
+    timeRange={{
+        presets,
+        value: range,
+        customRange,
+        onPresetChange,
+        onCustomRangeChange,
+        withTime: true,
+    }}
+/>;
+```
+
+- `lib/filter-bar.ts`: `parseFilterValues` / `filterValuesToParams` read and write the query (`param` overrides the key; lists as `a,b`; booleans as `1` or their `queryValue` (`assigned=me`); ranges as `from..to`; a filter at its default or unset is dropped, so the default list has a clean URL). The server validates the same parameters; the client never trusts them.
+- `useFilterBarVisit({ only })`: an Inertia **partial reload** of the same page with the new query (page reset, `replace`, scroll and state kept); a change made while a visit is in flight builds on the pending query, so the debounced search never brings back a cleared filter.
+- The playground `filter-bar` demo has every filter type, saved views, the time range and a column menu, and prints the query it would visit.
+
+`data-table-toolbar` (`DataTableToolbar`, the measured one-row toolbar of #298) is superseded by `FilterBar`: new list pages use the filter bar, and existing ones move to it when they are next touched. It stays in the registry until no app uses it.
+
+**Segmented controls** elsewhere (a view toggle such as active / trash in `filtersRight`) are `ToggleGroup type="single" variant="outline"`: every segment bordered, the selected one `bg-accent` with its border. Links that act as segments (the [inbox list](optional/inbox-list.md) saved views) take the same look from `toggleVariants({ variant: 'outline' })` with `data-state="on"`. Never mark the selected segment with a different button variant (`secondary`), which drops its border.
 
 ## Selection bar
 
@@ -30,7 +102,7 @@ When rows are selected the same row becomes the selection bar:
 
 - **Left:** select-all checkbox (where the list has one), count ("3 selected") with a clear (X) button.
 - **Right:** the bulk actions (icon buttons with tooltips in dense bars). `filtersRight` is hidden.
-- Sources: `DataTableToolbar` with `selectedCount`, `onClearSelection`, `bulkActions`; `components/admin/files/files-selection-toolbar.tsx` (the bulk actions there are an `ActionsOverflow` with `iconOnly`, `className="justify-end"`, in a `flex-1` slot so it measures the free width). The playground `#/files` screen has it.
+- Sources: `FilterBar` with `selectedCount`, `onClearSelection`, `bulkActions`; `components/admin/files/files-selection-toolbar.tsx` (the bulk actions there are an `ActionsOverflow` with `iconOnly`, `className="justify-end"`, in a `flex-1` slot so it measures the free width). The playground `#/files` screen has it.
 
 ## Overflow
 

@@ -641,6 +641,58 @@
             ]
         },
         {
+            "name": "filter-bar",
+            "type": "registry:component",
+            "title": "Filter bar",
+            "description": "The compact filter bar of list pages: one row with the search first, a saved views dropdown (active view and count, Custom once edited), a Filters menu (pick a field, then its values; select, multi-select, user, boolean, text, number and date ranges), one time range dropdown and a view menu (the time range, then the views, fold into the Filters menu on narrow bars), active filters as removable chips with Clear all; a bottom sheet on phones. lib/filter-bar.ts reads and writes the URL query; useFilterBarVisit applies it as an Inertia partial reload.",
+            "dependencies": [
+                "@inertiajs/react",
+                "lucide-react",
+                "react-i18next"
+            ],
+            "registryDependencies": [
+                "@qiick/badge",
+                "@qiick/button",
+                "@qiick/command",
+                "@qiick/date-range-picker",
+                "@qiick/drawer",
+                "@qiick/dropdown-menu",
+                "@qiick/input",
+                "@qiick/label",
+                "@qiick/popover",
+                "@qiick/removable-badge",
+                "@qiick/user-avatar",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/filter-bar.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/filter-bar-fields.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/filter-bar-menu.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/filter-bar-views.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/lib/filter-bar.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/filter-bar.ts"
+                },
+                {
+                    "path": "src/hooks/use-filter-bar-visit.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "data-table-toolbar",
             "type": "registry:component",
             "title": "Data table toolbar",
