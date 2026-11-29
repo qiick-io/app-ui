@@ -85,7 +85,7 @@ const visit = useFilterBarVisit({
 />;
 ```
 
-- `lib/filter-bar.ts`: `parseFilterValues` / `filterValuesToParams` read and write the query (`param` overrides the key; lists as `a,b`; booleans as `1`; ranges as `from..to`; a filter at its default or unset is dropped, so the default list has a clean URL). The server validates the same parameters; the client never trusts them.
+- `lib/filter-bar.ts`: `parseFilterValues` / `filterValuesToParams` read and write the query (`param` overrides the key; lists as `a,b`; booleans as `1` or their `queryValue` (`assigned=me`); ranges as `from..to`; a filter at its default or unset is dropped, so the default list has a clean URL). The server validates the same parameters; the client never trusts them.
 - `useFilterBarVisit({ only })`: an Inertia **partial reload** of the same page with the new query (page reset, `replace`, scroll and state kept); a change made while a visit is in flight builds on the pending query, so the debounced search never brings back a cleared filter.
 - The playground `filter-bar` demo has every filter type, saved views, the time range and a column menu, and prints the query it would visit.
 
