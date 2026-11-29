@@ -14,11 +14,9 @@ use Illuminate\Support\Facades\Process;
  * fresh process so every package's merged defaults load. Never fail a deploy for a
  * recoverable cache state; never recurse when the clear is ineffective.
  *
- * Found on Excubia production (Laravel Cloud), 2026-11-27: the build step caches the new
- * release's config before deploy commands run; treating any cache as stale broke every
- * deploy. An in-process reload after `config:clear` misses package defaults, so the rerun
- * must be a new process. Recaching after recovery also runs in a new process so `view:clear`
- * / `optimize` never read the previous release's compiled paths.
+ * Matching-cache and recovery paths both rebuild caches through
+ * {@see recacheConfigurationInFreshProcess()} — never stock in-process `optimize`, which
+ * masks subcommand failures.
  *
  * Copy from qiick-io/app-ui `standards/php/upgrade/` (see README.md there).
  *
@@ -48,8 +46,9 @@ trait HandlesStaleConfigurationCacheTrait
 
     /**
      * Whether the configuration this process booted with was cached for a different release
-     * or deploy context (fingerprint differs). A cache this release's build step wrote with
-     * the same base path and `.env` matches and is kept.
+     * or deploy context (fingerprint differs for the **selected** environment, its env files
+     * and injected process variables). A cache this release's build step wrote for the same
+     * environment and inputs matches and is kept.
      */
     protected function isConfigurationCachedByPreviousRelease(): bool
     {
@@ -60,7 +59,27 @@ trait HandlesStaleConfigurationCacheTrait
         $cachedFingerprint = config($this->configurationFingerprintConfigKey());
 
         return ! is_string($cachedFingerprint)
-            || ! ConfigFingerprintService::matches($cachedFingerprint);
+            || ! ConfigFingerprintService::matches(
+                $cachedFingerprint,
+                null,
+                $this->selectedUpgradeEnvironmentName(),
+            );
+    }
+
+    /**
+     * Environment name selected for this upgrade (`--env` when present, otherwise the app env).
+     */
+    protected function selectedUpgradeEnvironmentName(): string
+    {
+        if ($this->input->hasParameterOption('--env', true)) {
+            $environment = $this->input->getParameterOption('--env', null, true);
+
+            if (is_string($environment) && $environment !== '') {
+                return $environment;
+            }
+        }
+
+        return ConfigFingerprintService::environmentIdentity();
     }
 
     /**
@@ -75,7 +94,7 @@ trait HandlesStaleConfigurationCacheTrait
     protected function rerunWithoutStaleConfiguration(): int
     {
         if (StaleConfigurationCacheRecovery::isRecoveryAttempt()) {
-            $this->error('The configuration cache is still stale after a recovery attempt; refusing to recurse. Remove the cache file (php standards/php/upgrade/clear-config-cache.php from app-ui, or delete bootstrap/cache/config.php) or re-run with APP_CONFIG_CACHE pointing at a non-existent path, then retry.');
+            $this->error('The configuration cache is still stale after a recovery attempt; refusing to recurse. Prefer `php clear-config-cache.php` (or delete bootstrap/cache/config.php), then re-run. APP_CONFIG_CACHE is only a temporary bypass: clear or rebuild the real cache path before normal service.');
 
             return self::FAILURE;
         }
@@ -86,7 +105,7 @@ trait HandlesStaleConfigurationCacheTrait
         $this->callSilently('config:clear');
 
         if (! ConfigFingerprintService::purgeCachedConfiguration($cachedConfigurationPath)) {
-            $this->error('Could not remove the configuration cache at '.$cachedConfigurationPath.'; delete it by hand (or set APP_CONFIG_CACHE to a non-existent path) and re-run.');
+            $this->error('Could not remove the configuration cache at '.$cachedConfigurationPath.'; delete it by hand (prefer clear-config-cache.php) and re-run. APP_CONFIG_CACHE alone leaves the original file in place.');
 
             return self::FAILURE;
         }
@@ -106,15 +125,17 @@ trait HandlesStaleConfigurationCacheTrait
             fn (string $option, mixed $default, bool $onlyParams) => $this->input->getParameterOption($option, $default, $onlyParams),
         );
 
+        $sanitizer = StaleConfigurationCacheRecovery::createOutputSanitizer();
         $result = Process::path(base_path())
             ->forever()
             ->env(StaleConfigurationCacheRecovery::childProcessEnvironment())
             ->run(
                 $command,
-                function (string $type, string $output): void {
-                    $this->output->write(StaleConfigurationCacheRecovery::sanitizeChildOutput($output));
+                function (string $type, string $output) use ($sanitizer): void {
+                    $this->output->write($sanitizer->push($output));
                 },
             );
+        $this->output->write($sanitizer->finish());
 
         $childExitCode = StaleConfigurationCacheRecovery::preserveExitCode($result->exitCode());
 
@@ -127,24 +148,26 @@ trait HandlesStaleConfigurationCacheTrait
 
     /**
      * Rebuilds config, routes, events and views in fresh processes with the same `--env` as
-     * this command, and fails when any subcommand fails (unlike stock `optimize`).
+     * this command, and fails when any subcommand fails (unlike stock `optimize`). Use this
+     * on both the matching-cache path and after stale recovery. If the product registers
+     * custom optimize hooks, mirror their clear/rebuild here or keep calling them explicitly
+     * after these four commands.
      */
     protected function recacheConfigurationInFreshProcess(): int
     {
         $this->info('Caching the configuration, routes, events and views again in a fresh process…');
 
-        $environmentName = $this->input->hasParameterOption('--env', true)
-            ? $this->input->getParameterOption('--env', null, true)
-            : null;
-        $environmentName = is_string($environmentName) && $environmentName !== '' ? $environmentName : null;
+        $environmentName = $this->selectedUpgradeEnvironmentName();
+        $sanitizer = StaleConfigurationCacheRecovery::createOutputSanitizer();
 
         foreach (StaleConfigurationCacheRecovery::recacheCommands(PHP_BINARY, $environmentName) as $command) {
             $result = Process::path(base_path())->forever()->run(
                 $command,
-                function (string $type, string $output): void {
-                    $this->output->write(StaleConfigurationCacheRecovery::sanitizeChildOutput($output));
+                function (string $type, string $output) use ($sanitizer): void {
+                    $this->output->write($sanitizer->push($output));
                 },
             );
+            $this->output->write($sanitizer->finish());
 
             $exitCode = StaleConfigurationCacheRecovery::preserveExitCode($result->exitCode());
 

@@ -372,12 +372,17 @@ final class UpgradeCommand {
         if ($this->isConfigurationCachedByPreviousRelease()) {
             return $this->rerunWithoutStaleConfiguration();
         }
+        if ($this->laravel->configurationIsCached()) {
+            return $this->recacheConfigurationInFreshProcess();
+        }
     }
 }`,
             'app/Services/Upgrade/ConfigFingerprintService.php':
                 fingerprintServiceSource,
             'app/Services/Upgrade/StaleConfigurationCacheRecovery.php':
                 '<?php class StaleConfigurationCacheRecovery { public const RECOVERY_ENVIRONMENT_VARIABLE = "QIICK_STALE_CONFIG_RECOVERED"; }',
+            'app/Services/Upgrade/ChildOutputSanitizer.php':
+                '<?php class ChildOutputSanitizer { public function push(string $chunk): string { return $chunk; } }',
             'config/excubia.php':
                 "<?php return ['config_fingerprint' => ConfigFingerprintService::current()];",
             'docs/beta-readiness.md': '# Beta readiness\n',
@@ -501,9 +506,12 @@ class ConfigFingerprintService {
     public static function current(): string {
         $context = hash_init('sha256');
         hash_update($context, base_path());
+        hash_update($context, environmentIdentity());
         hash_update($context, '.env');
+        hash_update($context, '.env.'.$environment);
         new RecursiveDirectoryIterator(base_path('config'));
         hash_update($context, 'composer.lock');
+        deployCriticalProcessVariables(['APP_ENV' => 'x', 'DB_DATABASE' => 'y']);
         return hash_final($context);
     }
 }`;
@@ -517,6 +525,8 @@ const fingerprintProductBase = {
         fingerprintServiceSource,
     'app/Services/Upgrade/StaleConfigurationCacheRecovery.php':
         '<?php class StaleConfigurationCacheRecovery { public const RECOVERY_ENVIRONMENT_VARIABLE = "QIICK_STALE_CONFIG_RECOVERED"; }',
+    'app/Services/Upgrade/ChildOutputSanitizer.php':
+        '<?php class ChildOutputSanitizer { public function push(string $chunk): string { return $chunk; } }',
     'config/excubia.php':
         "<?php return ['config_fingerprint' => ConfigFingerprintService::current()];",
     'app/Console/Commands/InstallCommand.php':
@@ -559,6 +569,11 @@ final class UpgradeCommand {
         if ($this->isConfigurationCachedByPreviousRelease()) {
             return $this->rerunWithoutStaleConfiguration();
         }
+        $wasConfigurationCached = $this->laravel->configurationIsCached();
+        $this->call('optimize:clear');
+        if ($wasConfigurationCached) {
+            return $this->recacheConfigurationInFreshProcess();
+        }
     }
 }`,
         },
@@ -573,7 +588,69 @@ final class UpgradeCommand {
     assert.deepEqual(f35Errors, []);
 });
 
-test('F35 accepts the inline fingerprint / clear / process shape', () => {
+test('F35 accepts a complete inline recovery with one-shot guard and child exit handling', () => {
+    const root = makeRepo(
+        {
+            ...fingerprintProductBase,
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+final class UpgradeCommand {
+    protected $signature = 'excubia:upgrade {--force}';
+    public function handle() {
+        if (StaleConfigurationCacheRecovery::isRecoveryAttempt()) {
+            return self::FAILURE;
+        }
+        if ($this->laravel->configurationIsCached() && ! ConfigFingerprintService::matches(config('excubia.config_fingerprint'))) {
+            $this->call('config:clear');
+            ConfigFingerprintService::purgeCachedConfiguration($this->laravel->getCachedConfigPath());
+            if (! StaleConfigurationCacheRecovery::configurationCacheIsAbsent($this->laravel->getCachedConfigPath())) {
+                return self::FAILURE;
+            }
+            $result = Process::env(['QIICK_STALE_CONFIG_RECOVERED' => '1'])->run([PHP_BINARY, 'artisan', 'excubia:upgrade']);
+            return StaleConfigurationCacheRecovery::preserveExitCode($result->exitCode());
+        }
+    }
+}`,
+        },
+        'qiick/excubia-app',
+    );
+    const f35Errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).filter((error) => error.startsWith('conventions F35 '));
+
+    assert.deepEqual(f35Errors, []);
+});
+
+test('F35 rejects an imported trait without class composition', () => {
+    const root = makeRepo(
+        {
+            ...fingerprintProductBase,
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+use App\\Traits\\HandlesStaleConfigurationCacheTrait;
+final class UpgradeCommand {
+    protected $signature = 'excubia:upgrade';
+    protected function isConfigurationCachedByPreviousRelease(): bool { return false; }
+    protected function rerunWithoutStaleConfiguration(): int { return 0; }
+    public function handle() {
+        if ($this->isConfigurationCachedByPreviousRelease()) {
+            return $this->rerunWithoutStaleConfiguration();
+        }
+    }
+}`,
+        },
+        'qiick/excubia-app',
+    );
+    const errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).join('\n');
+
+    assert.match(errors, /does not compose it with/);
+});
+
+test('F35 rejects unbounded inline recovery without a one-shot guard', () => {
     const root = makeRepo(
         {
             ...fingerprintProductBase,
@@ -590,13 +667,13 @@ final class UpgradeCommand {
         },
         'qiick/excubia-app',
     );
-    const f35Errors = findConventionViolations(
+    const errors = findConventionViolations(
         root,
         { app: true, conventions: {} },
         { today: '2026-11-24' },
-    ).filter((error) => error.startsWith('conventions F35 '));
+    ).join('\n');
 
-    assert.deepEqual(f35Errors, []);
+    assert.match(errors, /verified clear, one-shot guard/);
 });
 
 test('F35 rejects the legacy abort-on-cache refusal', () => {
@@ -649,10 +726,38 @@ final class UpgradeCommand {
 
     assert.match(errors, /must hash config PHP files/);
     assert.match(errors, /must call ConfigFingerprintService::current/);
-    assert.match(
-        errors,
-        /imports HandlesStaleConfigurationCacheTrait but never calls/,
+    assert.match(errors, /does not compose it with/);
+});
+
+test('F35 rejects trait composition that still calls in-process optimize', () => {
+    const root = makeRepo(
+        {
+            ...fingerprintProductBase,
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+use App\\Traits\\HandlesStaleConfigurationCacheTrait;
+final class UpgradeCommand {
+    use HandlesStaleConfigurationCacheTrait;
+    protected $signature = 'excubia:upgrade';
+    public function handle() {
+        if ($this->isConfigurationCachedByPreviousRelease()) {
+            return $this->rerunWithoutStaleConfiguration();
+        }
+        if ($this->laravel->configurationIsCached()) {
+            $this->call('optimize');
+        }
+    }
+}`,
+        },
+        'qiick/excubia-app',
     );
+    const errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).join('\n');
+
+    assert.match(errors, /recacheConfigurationInFreshProcess/);
+    assert.match(errors, /do not call in-process optimize/);
 });
 
 test('F35 divergence does not skip other F18 violations', () => {

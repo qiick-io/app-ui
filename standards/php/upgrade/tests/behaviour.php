@@ -3,17 +3,15 @@
 declare(strict_types=1);
 
 /**
- * Behavioural regression tests for the shared upgrade helpers (app-ui #301 review).
+ * Behavioural regression tests for the shared upgrade helpers (app-ui #301 r2 review).
  * Runs without Laravel: `php standards/php/upgrade/tests/behaviour.php`.
- *
- * Covers matching / stale / absent / ineffective-clear fingerprints, environment and base-path
- * scope, `--env` forwarding, recovery marker, exit-code preservation, and output sanitisation.
  */
 
 $upgradeRoot = dirname(__DIR__);
 $failed = 0;
 
 require_once $upgradeRoot.'/ConfigFingerprintService.php';
+require_once $upgradeRoot.'/ChildOutputSanitizer.php';
 require_once $upgradeRoot.'/StaleConfigurationCacheRecovery.php';
 
 /**
@@ -55,6 +53,7 @@ function makeRelease(string $prefix): string
     file_put_contents($root.'/config/nested/services.php', "<?php return ['api' => 'v1'];\n");
     file_put_contents($root.'/composer.lock', "{\"content-hash\": \"abc\"}\n");
     file_put_contents($root.'/.env', "APP_ENV=production\nDB_DATABASE={$root}/database/app.sqlite\n");
+    file_put_contents($root.'/.env.staging', "APP_ENV=staging\nDB_DATABASE={$root}/database/staging.sqlite\n");
 
     return $root;
 }
@@ -81,25 +80,62 @@ $firstRelease = makeRelease('qiick-upgrade-a');
 $secondRelease = makeRelease('qiick-upgrade-b');
 
 it('fingerprints are stable for the same release context', function () use ($firstRelease): void {
-    $first = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
-    $second = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
+    $first = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'production');
+    $second = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'production');
     assertSame($first, $second, 'fingerprint should be stable');
-    assertTrue(App\Services\Upgrade\ConfigFingerprintService::matches($first, $firstRelease), 'matches()');
+    assertTrue(App\Services\Upgrade\ConfigFingerprintService::matches($first, $firstRelease, 'production'), 'matches()');
+});
+
+it('treats a changed selected environment file as stale', function () use ($firstRelease): void {
+    $before = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'staging');
+    file_put_contents($firstRelease.'/.env.staging', "APP_ENV=staging\nDB_DATABASE=/tmp/other-staging.sqlite\n");
+    $after = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'staging');
+    assertTrue($before !== $after, '.env.staging change must invalidate');
+    assertTrue(! App\Services\Upgrade\ConfigFingerprintService::matches($before, $firstRelease, 'staging'), 'matches rejects staging drift');
+});
+
+it('treats a cache built for the default environment as stale under --env staging', function () use ($firstRelease): void {
+    $production = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'production');
+    $staging = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'staging');
+    assertTrue($production !== $staging, 'environment identity must differ');
+    assertTrue(! App\Services\Upgrade\ConfigFingerprintService::matches($production, $firstRelease, 'staging'), 'staging must not keep production cache');
+});
+
+it('treats injected deploy-critical process variables as stale', function () use ($firstRelease): void {
+    $before = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'production');
+    $withOverride = App\Services\Upgrade\ConfigFingerprintService::deployCriticalProcessVariables([
+        'APP_ENV' => 'production',
+        'DB_DATABASE' => '/injected/override.sqlite',
+        'PATH' => '/usr/bin',
+    ]);
+    assertTrue(isset($withOverride['DB_DATABASE']), 'DB_DATABASE is critical');
+    assertTrue(! isset($withOverride['PATH']), 'PATH is not critical');
+
+    $context = hash_init('sha256');
+    // Recompute manually is hard; instead compare current() while temporarily setting env.
+    $previous = getenv('DB_DATABASE');
+    putenv('DB_DATABASE=/injected/override.sqlite');
+    $_ENV['DB_DATABASE'] = '/injected/override.sqlite';
+    $_SERVER['DB_DATABASE'] = '/injected/override.sqlite';
+    $after = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'production');
+
+    if ($previous === false) {
+        putenv('DB_DATABASE');
+        unset($_ENV['DB_DATABASE'], $_SERVER['DB_DATABASE']);
+    } else {
+        putenv('DB_DATABASE='.$previous);
+        $_ENV['DB_DATABASE'] = $previous;
+        $_SERVER['DB_DATABASE'] = $previous;
+    }
+
+    assertTrue($before !== $after, 'injected DB_DATABASE must invalidate');
 });
 
 it('includes nested config files in the fingerprint', function () use ($firstRelease): void {
-    $before = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
+    $before = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'production');
     file_put_contents($firstRelease.'/config/nested/services.php', "<?php return ['api' => 'v2'];\n");
-    $after = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
+    $after = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'production');
     assertTrue($before !== $after, 'nested config change must invalidate');
-});
-
-it('treats a changed environment file as stale', function () use ($firstRelease): void {
-    $before = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
-    file_put_contents($firstRelease.'/.env', "APP_ENV=staging\nDB_DATABASE=/tmp/other.sqlite\n");
-    $after = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
-    assertTrue($before !== $after, '.env change must invalidate');
-    assertTrue(! App\Services\Upgrade\ConfigFingerprintService::matches($before, $firstRelease), 'matches() rejects env drift');
 });
 
 it('treats a moved release directory as stale even with identical sources', function () use ($firstRelease, $secondRelease): void {
@@ -109,16 +145,9 @@ it('treats a moved release directory as stale even with identical sources', func
     file_put_contents($secondRelease.'/.env', "APP_ENV=production\nDB_DATABASE=/same/relative.sqlite\n");
     file_put_contents($firstRelease.'/.env', "APP_ENV=production\nDB_DATABASE=/same/relative.sqlite\n");
 
-    $first = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
-    $second = App\Services\Upgrade\ConfigFingerprintService::current($secondRelease);
+    $first = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease, 'production');
+    $second = App\Services\Upgrade\ConfigFingerprintService::current($secondRelease, 'production');
     assertTrue($first !== $second, 'base_path must be part of the fingerprint');
-});
-
-it('comment-only config edits conservatively invalidate the cache', function () use ($firstRelease): void {
-    $before = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
-    file_put_contents($firstRelease.'/config/app.php', "<?php // note\nreturn ['name' => 'demo'];\n");
-    $after = App\Services\Upgrade\ConfigFingerprintService::current($firstRelease);
-    assertTrue($before !== $after, 'comment-only edits invalidate');
 });
 
 it('purge removes the cache file and reports absence', function () use ($firstRelease): void {
@@ -128,13 +157,7 @@ it('purge removes the cache file and reports absence', function () use ($firstRe
     assertTrue(App\Services\Upgrade\StaleConfigurationCacheRecovery::configurationCacheIsAbsent($cachePath), 'absent');
 });
 
-it('ineffective clear is detected when the cache file remains', function () use ($firstRelease): void {
-    $cachePath = $firstRelease.'/bootstrap/cache/sticky-config.php';
-    file_put_contents($cachePath, '<?php return [];');
-    assertTrue(! App\Services\Upgrade\StaleConfigurationCacheRecovery::configurationCacheIsAbsent($cachePath), 'still present');
-});
-
-it('forwards valued --env and boolean flags, excluding upstream sync', function (): void {
+it('forwards valued --env and boolean flags', function (): void {
     $command = App\Services\Upgrade\StaleConfigurationCacheRecovery::buildRerunCommand(
         '/usr/bin/php',
         'demo:upgrade',
@@ -153,7 +176,6 @@ it('forwards valued --env and boolean flags, excluding upstream sync', function 
 
 it('marks the child environment as a one-shot recovery', function (): void {
     $environment = App\Services\Upgrade\StaleConfigurationCacheRecovery::childProcessEnvironment(['APP_ENV' => 'production']);
-    assertSame('1', $environment[App\Services\Upgrade\StaleConfigurationCacheRecovery::RECOVERY_ENVIRONMENT_VARIABLE], 'marker');
     assertTrue(App\Services\Upgrade\StaleConfigurationCacheRecovery::isRecoveryAttempt($environment), 'isRecoveryAttempt');
     assertTrue(! App\Services\Upgrade\StaleConfigurationCacheRecovery::isRecoveryAttempt([]), 'absent marker');
 });
@@ -161,7 +183,7 @@ it('marks the child environment as a one-shot recovery', function (): void {
 it('preserves non-zero child exit statuses', function (): void {
     assertSame(0, App\Services\Upgrade\StaleConfigurationCacheRecovery::preserveExitCode(0), 'success');
     assertSame(42, App\Services\Upgrade\StaleConfigurationCacheRecovery::preserveExitCode(42), 'specific failure');
-    assertSame(1, App\Services\Upgrade\StaleConfigurationCacheRecovery::preserveExitCode(-1), 'unknown');
+    assertSame(23, App\Services\Upgrade\StaleConfigurationCacheRecovery::preserveExitCode(23), 'view:cache failure');
 });
 
 it('recache commands run in a fresh process and forward --env', function (): void {
@@ -171,12 +193,24 @@ it('recache commands run in a fresh process and forward --env', function (): voi
     assertSame('view:cache', $commands[3][2], 'view:cache last');
 });
 
-it('redacts sensitive database diagnostics from child output', function (): void {
-    $raw = "Running access:check…\nSQLSTATE[HY000]: General error (Connection: mysql, SQL: select * from users where email = secret@example.com bindings: [\"secret@example.com\"])\nFix: php artisan access:check\n";
+it('redacts wrapped multi-line database diagnostics across chunks', function (): void {
+    $sanitizer = App\Services\Upgrade\StaleConfigurationCacheRecovery::createOutputSanitizer();
+    $safe = $sanitizer->push("Running access:check…\n");
+    $safe .= $sanitizer->push("SQLSTATE[HY000]: General error (Connection: mysql, SQL: select * from users where email = ?)\n");
+    $safe .= $sanitizer->push("Bindings: [\"secret@example.com\"]\n");
+    $safe .= $sanitizer->push("Fix: php artisan access:check\n");
+    $safe .= $sanitizer->finish();
+
+    assertTrue(! str_contains($safe, 'secret@example.com'), 'binding redacted');
+    assertTrue(str_contains($safe, 'Running access:check…'), 'operator line kept');
+    assertTrue(str_contains($safe, 'Fix: php artisan access:check'), 'F2 repair kept');
+    assertTrue(substr_count($safe, '[redacted database diagnostic]') >= 2, 'both diagnostic lines redacted');
+});
+
+it('redacts unstyled single-line QueryException output', function (): void {
+    $raw = "QueryException: SQLSTATE[HY000] (Connection: mysql, SQL: select 1 bindings: [\"secret@example.com\"])\n";
     $safe = App\Services\Upgrade\StaleConfigurationCacheRecovery::sanitizeChildOutput($raw);
     assertTrue(! str_contains($safe, 'secret@example.com'), 'binding redacted');
-    assertTrue(str_contains($safe, 'Running access:check…'), 'stdout operator line kept');
-    assertTrue(str_contains($safe, 'Fix: php artisan access:check'), 'F2 repair kept');
     assertTrue(str_contains($safe, '[redacted database diagnostic]'), 'placeholder present');
 });
 

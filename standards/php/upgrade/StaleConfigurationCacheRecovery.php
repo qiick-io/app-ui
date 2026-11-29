@@ -104,7 +104,8 @@ class StaleConfigurationCacheRecovery
 
     /**
      * argv for recaching in a fresh process (avoids the parent's stale container and Laravel's
-     * `optimize` ignoring subcommand failures).
+     * `optimize` ignoring subcommand failures). Prefer this over stock `optimize` on both the
+     * matching-cache and recovery paths.
      *
      * @return list<list<string>>
      */
@@ -126,22 +127,20 @@ class StaleConfigurationCacheRecovery
     }
 
     /**
-     * Stream child output safely: keep operator and F2 repair lines on stdout; redact
-     * database exception diagnostics on either channel so SQL bindings never reach deploy logs.
+     * Stateful sanitizer for child process chunks (wrapped / split database diagnostics).
+     */
+    public static function createOutputSanitizer(): ChildOutputSanitizer
+    {
+        return new ChildOutputSanitizer;
+    }
+
+    /**
+     * One-shot sanitizer for a complete string (tests and non-streaming callers).
      */
     public static function sanitizeChildOutput(string $output): string
     {
-        $redacted = preg_replace(
-            [
-                '/SQLSTATE\[[^\]]+\][^\n]*/i',
-                '/\(Connection:\s*[^,]+,\s*SQL:[^)]+\)/i',
-                '/\b(?:PDOException|QueryException)\b[^\n]*/i',
-                '/\bbindings?\s*[:=]\s*\[[^\]]*\]/i',
-            ],
-            '[redacted database diagnostic]',
-            $output,
-        );
+        $sanitizer = self::createOutputSanitizer();
 
-        return is_string($redacted) ? $redacted : $output;
+        return $sanitizer->push($output).$sanitizer->finish();
     }
 }
