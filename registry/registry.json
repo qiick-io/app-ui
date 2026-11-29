@@ -674,6 +674,14 @@
                     "type": "registry:component"
                 },
                 {
+                    "path": "src/components/admin/filter-bar-menu.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/filter-bar-views.tsx",
+                    "type": "registry:component"
+                },
+                {
                     "path": "src/lib/filter-bar.ts",
                     "type": "registry:file",
                     "target": "resources/js/lib/filter-bar.ts"

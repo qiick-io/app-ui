@@ -237,4 +237,68 @@ describe('FilterBar', () => {
             screen.getByRole('button', { name: 'Custom, Saved views' }),
         ).toBeTruthy();
     });
+
+    it('keeps the search first and moves time range and views into Filters on a narrow bar', () => {
+        const views = [
+            { id: 'unresolved', label: 'Unresolved', href: '/?', count: 9 },
+        ];
+        const timeRange = {
+            presets: [{ value: '24h', label: 'Last 24 hours' }],
+            value: '24h',
+            customRange: { from: '', to: '' },
+            onPresetChange: vi.fn(),
+            onCustomRangeChange: vi.fn(),
+        };
+        const bar = (
+            <FilterBar
+                views={views}
+                activeViewId="unresolved"
+                search=""
+                onSearchChange={vi.fn()}
+                searchPlaceholder="Search exceptions"
+                filters={DEFINITIONS}
+                values={{ status: 'open' }}
+                timeRange={timeRange}
+            />
+        );
+        const { unmount } = render(bar);
+        const wideRow = screen.getByRole('searchbox').closest('div')
+            ?.parentElement as HTMLElement;
+        const wideControls = [...wideRow.children].map(
+            (child) =>
+                child.querySelector('input')?.getAttribute('aria-label') ??
+                child.getAttribute('aria-label') ??
+                child.textContent,
+        );
+
+        expect(wideControls[0]).toBe('Search exceptions');
+        expect(
+            screen.getByRole('button', { name: 'Unresolved 9, Saved views' }),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: /Time range$/ }),
+        ).toBeTruthy();
+
+        unmount();
+        const clientWidth = vi
+            .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+            .mockReturnValue(400);
+        render(bar);
+
+        expect(
+            screen.queryByRole('button', { name: /Saved views$/ }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: /Time range$/ }),
+        ).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+
+        expect(
+            screen.getByRole('option', { name: /Saved views/ }),
+        ).toBeTruthy();
+        expect(screen.getByRole('option', { name: /Time range/ })).toBeTruthy();
+
+        clientWidth.mockRestore();
+    });
 });
