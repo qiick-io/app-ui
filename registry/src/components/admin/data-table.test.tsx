@@ -145,3 +145,37 @@ it('pins columns with sticky offsets and keeps the cell order', () => {
         '',
     );
 });
+
+it('marks sortable headers with aria-sort and leaves the others without it', () => {
+    const columns: ColumnDef<typeof record>[] = [
+        { accessorKey: 'name', header: 'Name', enableSorting: true },
+        { id: 'owner', header: 'Owner', cell: () => 'Ada' },
+    ];
+
+    const { rerender } = render(
+        <DataTable
+            columns={columns}
+            data={[record]}
+            getRowId={(row) => row.id}
+            sort={{ id: 'name', direction: 'desc' }}
+            onSortChange={() => undefined}
+        />,
+    );
+    const [name, owner] = screen.getAllByRole('columnheader');
+
+    expect(name.getAttribute('aria-sort')).toBe('descending');
+    expect(owner.hasAttribute('aria-sort')).toBe(false);
+
+    rerender(
+        <DataTable
+            columns={columns}
+            data={[record]}
+            getRowId={(row) => row.id}
+            onSortChange={() => undefined}
+        />,
+    );
+
+    expect(
+        screen.getAllByRole('columnheader')[0].getAttribute('aria-sort'),
+    ).toBe('none');
+});
