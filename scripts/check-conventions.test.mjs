@@ -510,20 +510,24 @@ final class UpgradeCommand {
 const clearFirstTraitSource = `<?php
 trait EnsuresFreshConfigurationForUpgradeTrait {
     protected function beginUpgradeWithFreshConfiguration(): ?int {
+        $target = UpgradeCacheWorkflow::targetEnvironment($cli, UpgradeCacheWorkflow::processAppEnvironment());
+        if (UpgradeCacheWorkflow::environmentDisagrees($target, $cached)) {
+            $this->warn('disagreement');
+        }
         if ($this->laravel->configurationIsCached() && UpgradeCacheWorkflow::isCacheWorker()) {
             return self::FAILURE;
         }
         return $this->assertReadyToMigrateWithoutConfigurationCache($path);
     }
     protected function finishUpgradeConfigurationCache(): int {
-        if (! UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment(UpgradeCacheWorkflow::pinnedEnvironment(), $current)) {
+        if (! UpgradeCacheWorkflow::canRecacheWithTargetEnvironment($target, $current)) {
             return self::FAILURE;
         }
         return self::SUCCESS;
     }
     protected function runChildArtisanStep(string $stepName, array $command): int {
         $this->info('Running '.$stepName);
-        $this->line($stepName.' exited 0. Child log: '.$logPath);
+        $this->line($stepName.' exited 0.');
         return 0;
     }
 }`;
@@ -698,7 +702,37 @@ final class UpgradeCommand {
 
     assert.match(errors, /migrate before beginUpgradeWithFreshConfiguration/);
     assert.match(errors, /return the beginUpgradeWithFreshConfiguration/);
-    assert.match(errors, /only on failure|unreachable/);
+    assert.match(errors, /not SUCCESS|assign finish|unreachable/);
+});
+
+test('F35 rejects assign-and-return of finish before queue:restart', () => {
+    const root = makeRepo(
+        {
+            ...clearFirstProductBase,
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+use App\\Traits\\EnsuresFreshConfigurationForUpgradeTrait;
+final class UpgradeCommand {
+    use EnsuresFreshConfigurationForUpgradeTrait;
+    protected $signature = 'excubia:upgrade';
+    public function handle() {
+        if (($exitCode = $this->beginUpgradeWithFreshConfiguration()) !== null) {
+            return $exitCode;
+        }
+        $exitCode = $this->finishUpgradeConfigurationCache();
+        return $exitCode;
+        $this->call('queue:restart');
+    }
+}`,
+        },
+        'qiick/excubia-app',
+    );
+    const errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).join('\n');
+
+    assert.match(errors, /assign finish|not SUCCESS|unreachable/);
 });
 
 test('F35 rejects trait composition that still calls in-process optimize', () => {

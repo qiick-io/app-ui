@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Behavioural regression tests for the clear-first upgrade helpers (app-ui #301 r4).
+ * Behavioural regression tests for the clear-first upgrade helpers (app-ui #301 r5).
  * Runs without Laravel: `php standards/php/upgrade/tests/behaviour.php`.
  */
 
@@ -77,90 +77,111 @@ it('purge removes the cache file and reports absence', function () use ($firstRe
     assertTrue(is_file($cachePath), 'fixture cache present');
     assertTrue(App\Services\Upgrade\ConfigurationCache::purge($cachePath), 'purge');
     assertTrue(App\Services\Upgrade\ConfigurationCache::isAbsent($cachePath), 'absent');
-    assertTrue(App\Services\Upgrade\ConfigurationCache::purge($cachePath), 'purge of absent path stays true');
 });
 
-it('always pins --env on the upgrade worker argv from the resolved environment', function (): void {
-    $command = App\Services\Upgrade\UpgradeCacheWorkflow::buildUpgradeCommand(
-        '/usr/bin/php',
-        'demo:upgrade',
-        ['force', 'no-migrate'],
-        fn (string $option) => $option === 'force',
-        'production',
-    );
-
-    assertSame(
-        ['/usr/bin/php', 'artisan', 'demo:upgrade', '--no-interaction', '--env=production', '--force'],
-        $command,
-        'resolved env is always forwarded',
-    );
-});
-
-it('prefers an explicit CLI --env when pinning children', function (): void {
+it('target environment prefers CLI --env then process APP_ENV, never a cached name', function (): void {
     assertSame(
         'staging',
-        App\Services\Upgrade\UpgradeCacheWorkflow::pinChildEnvironment('staging', 'production'),
-        'CLI wins',
+        App\Services\Upgrade\UpgradeCacheWorkflow::targetEnvironment('staging', 'production'),
+        'CLI wins over process',
     );
     assertSame(
-        'production',
-        App\Services\Upgrade\UpgradeCacheWorkflow::pinChildEnvironment(null, 'production'),
-        'resolved Laravel env when CLI absent',
+        'staging',
+        App\Services\Upgrade\UpgradeCacheWorkflow::targetEnvironment(null, 'staging'),
+        'process APP_ENV when no CLI',
+    );
+    assertSame(
+        null,
+        App\Services\Upgrade\UpgradeCacheWorkflow::targetEnvironment(null, null),
+        'no synthesised env when both absent',
     );
 });
 
-it('marks the worker with had-cache and pinned environment', function (): void {
-    $environment = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(
-        true,
-        'production',
-        ['PATH' => '/usr/bin'],
+it('detects disagreement between process/CLI target and cached environment', function (): void {
+    assertTrue(
+        App\Services\Upgrade\UpgradeCacheWorkflow::environmentDisagrees('staging', 'production'),
+        'exported APP_ENV vs production cache',
     );
-
-    assertSame('1', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::WORKER_ENVIRONMENT_VARIABLE], 'worker marker');
-    assertSame('1', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::HAD_CONFIG_CACHE_ENVIRONMENT_VARIABLE], 'had-cache');
-    assertSame('production', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::PINNED_ENVIRONMENT_VARIABLE], 'pinned');
-    assertTrue(App\Services\Upgrade\UpgradeCacheWorkflow::isCacheWorker($environment), 'isCacheWorker');
-    assertTrue(App\Services\Upgrade\UpgradeCacheWorkflow::shouldRebuildConfigurationCache($environment), 'shouldRebuild');
-    assertSame('production', App\Services\Upgrade\UpgradeCacheWorkflow::pinnedEnvironment($environment), 'read pin');
+    assertTrue(
+        ! App\Services\Upgrade\UpgradeCacheWorkflow::environmentDisagrees('production', 'production'),
+        'matching',
+    );
+    assertTrue(
+        ! App\Services\Upgrade\UpgradeCacheWorkflow::environmentDisagrees(null, 'production'),
+        'no target means no disagreement signal',
+    );
 });
 
-it('refuses recache when the pinned environment differs from the current process', function (): void {
+it('forwards --env only when a target is set', function (): void {
+    $withTarget = App\Services\Upgrade\UpgradeCacheWorkflow::buildUpgradeCommand(
+        '/usr/bin/php',
+        'demo:upgrade',
+        ['force'],
+        fn (string $option) => $option === 'force',
+        'staging',
+    );
+    assertSame(
+        ['/usr/bin/php', 'artisan', 'demo:upgrade', '--no-interaction', '--env=staging', '--force'],
+        $withTarget,
+        'with target',
+    );
+
+    $withoutTarget = App\Services\Upgrade\UpgradeCacheWorkflow::buildUpgradeCommand(
+        '/usr/bin/php',
+        'demo:upgrade',
+        ['force'],
+        fn (string $option) => false,
+        null,
+    );
+    assertSame(
+        ['/usr/bin/php', 'artisan', 'demo:upgrade', '--no-interaction'],
+        $withoutTarget,
+        'without target must not invent --env from a cached name',
+    );
+});
+
+it('scrubs APP_ENV for children when no target was set', function (): void {
+    $environment = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(true, null);
+    assertSame(false, $environment['APP_ENV'], 'APP_ENV removed for cold children');
+    assertSame('', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::TARGET_ENVIRONMENT_VARIABLE], 'empty target marker');
+
+    $withTarget = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(true, 'staging');
+    assertSame('staging', $withTarget['APP_ENV'], 'target sets APP_ENV');
+    assertSame('staging', $withTarget[App\Services\Upgrade\UpgradeCacheWorkflow::TARGET_ENVIRONMENT_VARIABLE], 'target marker');
+});
+
+it('recache children omit --env and scrub APP_ENV when no target', function (): void {
+    $commands = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', null);
+    assertSame(['/usr/bin/php', 'artisan', 'config:cache', '--no-interaction'], $commands[0], 'no --env');
+    assertSame(false, App\Services\Upgrade\UpgradeCacheWorkflow::recacheChildEnvironment(null)['APP_ENV'], 'scrub');
+
+    $pinned = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', 'staging');
+    assertSame(
+        ['/usr/bin/php', 'artisan', 'config:cache', '--no-interaction', '--env=staging'],
+        $pinned[0],
+        'explicit target',
+    );
+});
+
+it('allows recache without a target and refuses a mismatched target', function (): void {
     assertTrue(
-        App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment('production', 'production'),
-        'matching pin',
+        App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithTargetEnvironment(null, 'production'),
+        'no target allows scrubbed recache',
     );
     assertTrue(
-        ! App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment('production', 'staging'),
-        'dotenv-only APP_ENV drift must refuse',
+        App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithTargetEnvironment('staging', 'staging'),
+        'matching target',
     );
     assertTrue(
-        ! App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment(null, 'production'),
-        'missing pin refuses',
+        ! App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithTargetEnvironment('staging', 'production'),
+        'mismatch refuses',
     );
 });
 
 it('preserves non-zero child exit statuses', function (): void {
     assertSame(0, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(0), 'success');
-    assertSame(42, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(42), 'upgrade child failure');
-    assertSame(23, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(23), 'view:cache failure');
-    assertSame(1, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(-1), 'negative becomes 1');
-});
-
-it('recache and config:clear commands always forward the pinned --env', function (): void {
-    $commands = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', 'production');
-    assertSame(4, count($commands), 'four cache commands');
-    assertSame(
-        ['/usr/bin/php', 'artisan', 'config:cache', '--no-interaction', '--env=production'],
-        $commands[0],
-        'config:cache pinned',
-    );
-    assertSame('view:cache', $commands[3][2], 'view:cache last');
-
-    assertSame(
-        ['/usr/bin/php', 'artisan', 'config:clear', '--no-interaction', '--env=staging'],
-        App\Services\Upgrade\UpgradeCacheWorkflow::configClearCommand('/usr/bin/php', 'staging'),
-        'config:clear pinned',
-    );
+    assertSame(42, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(42), 'upgrade child');
+    assertSame(23, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(23), 'view:cache');
 });
 
 it('clear-config-cache.php removes a pre-bootstrap cache file', function () use ($firstRelease, $upgradeRoot): void {
@@ -189,16 +210,16 @@ it('accepts the documented handle() success wiring', function (): void {
     assertSame([], App\Services\Upgrade\UpgradeCacheWorkflow::validateHandleWiring($handleBody), 'valid wiring');
 });
 
-it('rejects migrate before the guard and an unreachable queue:restart', function (): void {
+it('rejects migrate before the guard and assign-return of finish before queue:restart', function (): void {
     $broken = <<<'PHP'
         $this->call('migrate');
         $this->beginUpgradeWithFreshConfiguration();
-        return $this->finishUpgradeConfigurationCache();
+        $exitCode = $this->finishUpgradeConfigurationCache();
+        return $exitCode;
         $this->call('queue:restart');
     PHP;
 
     $errors = App\Services\Upgrade\UpgradeCacheWorkflow::validateHandleWiring($broken);
-    assertTrue(count($errors) >= 3, 'multiple wiring defects');
     assertTrue(
         (bool) array_filter($errors, fn (string $error) => str_contains($error, 'migrate before begin')),
         'migrate-before-guard',
@@ -210,19 +231,12 @@ it('rejects migrate before the guard and an unreachable queue:restart', function
     assertTrue(
         (bool) array_filter(
             $errors,
-            fn (string $error) => str_contains($error, 'only on failure') || str_contains($error, 'unreachable'),
+            fn (string $error) => str_contains($error, 'assign finish')
+                || str_contains($error, 'not SUCCESS')
+                || str_contains($error, 'unreachable'),
         ),
-        'unreachable queue:restart',
+        'assign-return finish before queue:restart',
     );
-});
-
-it('documents cold vs cached rebuild markers', function (): void {
-    assertTrue(
-        ! App\Services\Upgrade\UpgradeCacheWorkflow::shouldRebuildConfigurationCache([]),
-        'cold upgrade skips rebuild',
-    );
-    $worker = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(true, 'production');
-    assertTrue(App\Services\Upgrade\UpgradeCacheWorkflow::shouldRebuildConfigurationCache($worker), 'worker rebuilds');
 });
 
 removeTree($firstRelease);

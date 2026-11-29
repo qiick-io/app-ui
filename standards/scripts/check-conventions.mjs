@@ -1223,10 +1223,26 @@ export function validateUpgradeHandleWiring(handleBody) {
 
     if (
         finishPosition !== undefined &&
-        /return\s+\$this->finishUpgradeConfigurationCache\s*\(/.test(handleBody)
+        !/if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\(\s*\)\s*\)\s*!==\s*(?:self::)?SUCCESS\s*\)\s*(?:\{[^}]*return\s+\$\w+|return\s+\$\w+)/s.test(
+            handleBody,
+        )
     ) {
         errors.push(
-            'handle() must return finishUpgradeConfigurationCache() only on failure, then reach queue:restart on success.',
+            'handle() must return finishUpgradeConfigurationCache() only when it is not SUCCESS, then reach queue:restart on success.',
+        );
+    }
+
+    if (
+        finishPosition !== undefined &&
+        (/return\s+\$this->finishUpgradeConfigurationCache\s*\(/.test(
+            handleBody,
+        ) ||
+            /\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\([^;]*;\s*return\s+\$\w+\s*;/s.test(
+                handleBody,
+            ))
+    ) {
+        errors.push(
+            'handle() must not assign finishUpgradeConfigurationCache() and return it before queue:restart.',
         );
     }
 
@@ -1251,7 +1267,7 @@ export function validateUpgradeHandleWiring(handleBody) {
             /return\s+\$this->finishUpgradeConfigurationCache\s*\(/.test(
                 between,
             ) ||
-            /if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\(\s*\)\s*\)\s*!==\s*null\s*\)\s*\{?\s*return/s.test(
+            /\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\([^;]*;\s*return\s+\$\w+/s.test(
                 between,
             )
         ) {
@@ -1314,7 +1330,7 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
         )
     ) {
         errors.push(
-            'ChildOutputSanitizer must not be used: never relay child upgrade output; print only the step name, exit status and log path.',
+            'ChildOutputSanitizer must not be used: never relay child upgrade output; print only the step name and exit status (no child log files).',
         );
     }
 
@@ -1325,7 +1341,13 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
     if (trait !== undefined) {
         if (/ChildOutputSanitizer/.test(trait.text)) {
             errors.push(
-                `\`${trait.path}\`: must not relay or sanitize child output; use step name + exit + log path only.`,
+                `\`${trait.path}\`: must not relay or sanitize child output; print step name and exit status only.`,
+            );
+        }
+
+        if (/file_put_contents|Child log:|qiick-upgrade-/.test(trait.text)) {
+            errors.push(
+                `\`${trait.path}\`: must not write child output to log files.`,
             );
         }
 
@@ -1340,12 +1362,21 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
         }
 
         if (
-            !/PINNED_ENVIRONMENT|pinnedEnvironment|pinChildEnvironment|canRecacheWithPinnedEnvironment/.test(
+            !/targetEnvironment|processAppEnvironment|environmentDisagrees/.test(
                 trait.text,
             )
         ) {
             errors.push(
-                `\`${trait.path}\`: must pin the resolved environment for children and refuse recache on mismatch.`,
+                `\`${trait.path}\`: must resolve the target from CLI --env / process APP_ENV only (never cached config) and refuse disagreement.`,
+            );
+        }
+
+        if (
+            /laravel->environment\(\)/.test(trait.text) &&
+            !/environmentDisagrees|disagreement|cached/.test(trait.text)
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must not use laravel->environment() as the child --env source.`,
             );
         }
     }

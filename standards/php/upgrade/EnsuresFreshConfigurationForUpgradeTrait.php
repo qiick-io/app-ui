@@ -12,11 +12,14 @@ use Illuminate\Support\Facades\Process;
  * Clear-first configuration handling for `<app>:upgrade`. Never trusts a config cache this
  * process did not build: clears the on-disk cache, re-runs the upgrade in a fresh process when
  * the parent booted from a cache, re-checks immediately before migrate, rebuilds caches only when
- * the deploy had them (fresh children pinned to this process's resolved environment), then lets
- * the product call `queue:restart` on the success path.
+ * the deploy had them, then lets the product call `queue:restart` on the success path.
  *
- * Child Artisan processes never relay stdout/stderr to the deploy console (removes the SQL-leak
- * class); only the step name, exit status and a log path are printed.
+ * Target environment is CLI `--env` or process `APP_ENV` only — never the environment name
+ * stored inside a cached config. When those disagree with the cached config, the upgrade
+ * refuses to treat the cache as authoritative and clears + re-runs with the process/CLI target.
+ *
+ * Child Artisan processes never relay stdout/stderr and never write child log files (removes
+ * the SQL-binding leak class); only the step name and exit status are printed.
  *
  * Copy from qiick-io/app-ui `standards/php/upgrade/` (see README.md there).
  *
@@ -45,18 +48,16 @@ trait EnsuresFreshConfigurationForUpgradeTrait
     protected function beginUpgradeWithFreshConfiguration(): ?int
     {
         $cachedConfigurationPath = $this->laravel->getCachedConfigPath();
-        $pinnedEnvironment = $this->pinnedEnvironmentForChildren();
+        $targetEnvironment = $this->targetEnvironmentForUpgrade();
 
         if (UpgradeCacheWorkflow::isCacheWorker()) {
-            // One-shot: never spawn another recovery from the worker.
             if ($this->laravel->configurationIsCached()) {
                 $this->error('The upgrade worker booted from a configuration cache (it was recreated after the parent cleared it). Refusing to migrate; delete bootstrap/cache/config.php and re-run the upgrade.');
 
                 return self::FAILURE;
             }
 
-            // Clear again in the same step that continues the upgrade work.
-            if (! $this->clearConfigurationCacheForUpgrade($cachedConfigurationPath, $pinnedEnvironment)) {
+            if (! $this->clearConfigurationCacheForUpgrade($cachedConfigurationPath, $targetEnvironment)) {
                 return self::FAILURE;
             }
 
@@ -64,8 +65,22 @@ trait EnsuresFreshConfigurationForUpgradeTrait
         }
 
         $hadConfigCache = $this->laravel->configurationIsCached();
+        $cachedEnvironmentName = $hadConfigCache ? (string) $this->laravel->environment() : null;
 
-        if (! $this->clearConfigurationCacheForUpgrade($cachedConfigurationPath, $pinnedEnvironment)) {
+        // Cached config is never the source for --env. When process/CLI target disagrees with
+        // the name inside the cache, refuse that cache and recover by clearing + re-running.
+        if (
+            $hadConfigCache
+            && UpgradeCacheWorkflow::environmentDisagrees($targetEnvironment, $cachedEnvironmentName)
+        ) {
+            $this->warn(
+                'Process/CLI environment ('.($targetEnvironment ?? 'unset')
+                .') disagrees with the cached configuration ('.$cachedEnvironmentName
+                .'); refusing the cached environment and clearing it.',
+            );
+        }
+
+        if (! $this->clearConfigurationCacheForUpgrade($cachedConfigurationPath, $targetEnvironment)) {
             return self::FAILURE;
         }
 
@@ -74,7 +89,7 @@ trait EnsuresFreshConfigurationForUpgradeTrait
 
             return $this->runUpgradeInFreshProcess(
                 hadConfigCache: true,
-                pinnedEnvironment: $pinnedEnvironment,
+                targetEnvironment: $targetEnvironment,
             );
         }
 
@@ -83,10 +98,6 @@ trait EnsuresFreshConfigurationForUpgradeTrait
 
     /**
      * Call after migrate / package checks and `optimize:clear`, before `queue:restart`.
-     * Rebuilds config/routes/events/views in fresh processes only when this worker replaced
-     * a cached boot, and only when this process still matches the pinned environment.
-     * Returns early with failure when a recache subcommand fails; on success returns SUCCESS
-     * so the product can still run `queue:restart` and its success tail.
      */
     protected function finishUpgradeConfigurationCache(): int
     {
@@ -94,41 +105,32 @@ trait EnsuresFreshConfigurationForUpgradeTrait
             return self::SUCCESS;
         }
 
-        $pinnedEnvironment = UpgradeCacheWorkflow::pinnedEnvironment();
-        $currentEnvironment = $this->resolvedUpgradeEnvironment();
+        $targetEnvironment = UpgradeCacheWorkflow::targetEnvironmentFromMarker()
+            ?? $this->targetEnvironmentForUpgrade();
+        $currentEnvironment = (string) $this->laravel->environment();
 
-        if (! UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment($pinnedEnvironment, $currentEnvironment)) {
+        if (! UpgradeCacheWorkflow::canRecacheWithTargetEnvironment($targetEnvironment, $currentEnvironment)) {
             $this->error(
-                'Refusing to rebuild caches: pinned upgrade environment ('
-                .($pinnedEnvironment ?? 'none')
+                'Refusing to rebuild caches: target environment ('
+                .($targetEnvironment ?? 'none')
                 .') differs from this process ('.$currentEnvironment.').',
             );
 
             return self::FAILURE;
         }
 
-        /** @var string $pinnedEnvironment */
-        return $this->recacheConfigurationInFreshProcess($pinnedEnvironment);
+        return $this->recacheConfigurationInFreshProcess($targetEnvironment);
     }
 
     /**
-     * Environment every child must receive as `--env=`: CLI flag when present, otherwise
-     * Laravel's resolved environment for this process.
+     * CLI `--env` or process `APP_ENV` only. Never `$this->laravel->environment()` from a cache.
      */
-    protected function pinnedEnvironmentForChildren(): string
+    protected function targetEnvironmentForUpgrade(): ?string
     {
-        return UpgradeCacheWorkflow::pinChildEnvironment(
+        return UpgradeCacheWorkflow::targetEnvironment(
             $this->explicitCliEnvironmentOption(),
-            $this->resolvedUpgradeEnvironment(),
+            UpgradeCacheWorkflow::processAppEnvironment(),
         );
-    }
-
-    /**
-     * What Laravel selected for this process after bootstrap.
-     */
-    protected function resolvedUpgradeEnvironment(): string
-    {
-        return (string) $this->laravel->environment();
     }
 
     /**
@@ -143,11 +145,11 @@ trait EnsuresFreshConfigurationForUpgradeTrait
     }
 
     /**
-     * Deletes the cache file and runs `config:clear` in a fresh process (output to a log only).
+     * Deletes the cache file and runs `config:clear` in a fresh process (no output relay, no log file).
      */
     protected function clearConfigurationCacheForUpgrade(
         string $cachedConfigurationPath,
-        string $pinnedEnvironment,
+        ?string $targetEnvironment,
     ): bool {
         if (! ConfigurationCache::purge($cachedConfigurationPath)) {
             $this->error('Could not remove the configuration cache at '.$cachedConfigurationPath.'; prefer clear-config-cache.php or delete the file, then re-run. APP_CONFIG_CACHE is only a temporary bypass.');
@@ -157,7 +159,8 @@ trait EnsuresFreshConfigurationForUpgradeTrait
 
         $exitCode = $this->runChildArtisanStep(
             'config:clear',
-            UpgradeCacheWorkflow::configClearCommand(PHP_BINARY, $pinnedEnvironment),
+            UpgradeCacheWorkflow::configClearCommand(PHP_BINARY, $targetEnvironment),
+            UpgradeCacheWorkflow::recacheChildEnvironment($targetEnvironment),
         );
 
         if (! ConfigurationCache::isAbsent($cachedConfigurationPath)) {
@@ -176,8 +179,7 @@ trait EnsuresFreshConfigurationForUpgradeTrait
     }
 
     /**
-     * Final gate immediately before migrate: this process must not have booted from a cache,
-     * and the on-disk cache file must be absent (purge once more if it reappeared).
+     * Final gate immediately before migrate.
      */
     protected function assertReadyToMigrateWithoutConfigurationCache(string $cachedConfigurationPath): ?int
     {
@@ -201,33 +203,35 @@ trait EnsuresFreshConfigurationForUpgradeTrait
     /**
      * Re-runs this upgrade command in a new process that boots from files (no config cache).
      */
-    protected function runUpgradeInFreshProcess(bool $hadConfigCache, string $pinnedEnvironment): int
+    protected function runUpgradeInFreshProcess(bool $hadConfigCache, ?string $targetEnvironment): int
     {
         $command = UpgradeCacheWorkflow::buildUpgradeCommand(
             PHP_BINARY,
             $this->upgradeCommandName(),
             $this->upgradeRerunOptionNames(),
             fn (string $option) => $this->option($option),
-            $pinnedEnvironment,
+            $targetEnvironment,
         );
 
         return $this->runChildArtisanStep(
             $this->upgradeCommandName(),
             $command,
-            UpgradeCacheWorkflow::workerEnvironment($hadConfigCache, $pinnedEnvironment),
+            UpgradeCacheWorkflow::workerEnvironment($hadConfigCache, $targetEnvironment),
         );
     }
 
     /**
-     * Rebuilds caches in fresh processes pinned to the same environment as this upgrade.
+     * Rebuilds caches in fresh processes under the same target environment rules.
      */
-    protected function recacheConfigurationInFreshProcess(string $pinnedEnvironment): int
+    protected function recacheConfigurationInFreshProcess(?string $targetEnvironment): int
     {
         $this->info('Caching the configuration, routes, events and views again in a fresh process…');
 
-        foreach (UpgradeCacheWorkflow::recacheCommands(PHP_BINARY, $pinnedEnvironment) as $command) {
+        $childEnvironment = UpgradeCacheWorkflow::recacheChildEnvironment($targetEnvironment);
+
+        foreach (UpgradeCacheWorkflow::recacheCommands(PHP_BINARY, $targetEnvironment) as $command) {
             $stepName = $command[2];
-            $exitCode = $this->runChildArtisanStep($stepName, $command);
+            $exitCode = $this->runChildArtisanStep($stepName, $command, $childEnvironment);
 
             if ($exitCode !== self::SUCCESS) {
                 $this->error('Failed to rebuild caches with `'.$stepName.'` (exit '.$exitCode.').');
@@ -240,26 +244,14 @@ trait EnsuresFreshConfigurationForUpgradeTrait
     }
 
     /**
-     * Runs a child Artisan command without relaying its stdout/stderr to the console.
-     * Writes the raw child output to a log file and prints only the step name, exit status
-     * and log path (removes the SQL-binding leak class from deploy output).
+     * Runs a child Artisan command without relaying stdout/stderr and without writing a log
+     * file (bindings must never land on disk from this helper). Prints only step name and exit.
      *
      * @param  list<string>  $command
-     * @param  array<string, string|null>  $environment
+     * @param  array<string, string|null|false>  $environment
      */
     protected function runChildArtisanStep(string $stepName, array $command, array $environment = []): int
     {
-        $logDirectory = storage_path('logs');
-
-        if (! is_dir($logDirectory) && ! @mkdir($logDirectory, 0775, true) && ! is_dir($logDirectory)) {
-            $this->error('Could not create '.$logDirectory.' for upgrade child logs.');
-
-            return self::FAILURE;
-        }
-
-        $safeStep = preg_replace('/[^a-z0-9_-]+/i', '-', $stepName) ?? 'step';
-        $logPath = $logDirectory.DIRECTORY_SEPARATOR.'qiick-upgrade-'.$safeStep.'-'.bin2hex(random_bytes(4)).'.log';
-
         $this->info('Running '.$stepName.'…');
 
         $process = Process::path(base_path())->forever();
@@ -269,11 +261,8 @@ trait EnsuresFreshConfigurationForUpgradeTrait
         }
 
         $result = $process->run($command);
-        $childOutput = $result->output().$result->errorOutput();
-        file_put_contents($logPath, $childOutput);
-
         $exitCode = UpgradeCacheWorkflow::preserveExitCode($result->exitCode());
-        $this->line($stepName.' exited '.$exitCode.'. Child log: '.$logPath);
+        $this->line($stepName.' exited '.$exitCode.'.');
 
         return $exitCode;
     }
