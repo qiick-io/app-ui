@@ -7,8 +7,8 @@ namespace App\Services\Upgrade;
 /**
  * Deletes Laravel's configuration cache file. Safe before the framework boots
  * (see `clear-config-cache.php`). The upgrade workflow never trusts a config cache
- * it did not build in this process: it clears first, then rebuilds only when the
- * deploy had been serving cached config.
+ * it did not build in this process: it clears first and leaves rebuild to the
+ * deploy pipeline.
  */
 class ConfigurationCache
 {

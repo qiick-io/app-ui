@@ -498,9 +498,6 @@ final class UpgradeCommand {
         }
         $this->call('migrate');
         $this->call('optimize:clear');
-        if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
-            return $exitCode;
-        }
         $this->call('queue:restart');
         return self::SUCCESS;
     }
@@ -518,12 +515,6 @@ trait EnsuresFreshConfigurationForUpgradeTrait {
             return self::FAILURE;
         }
         return $this->assertReadyToMigrateWithoutConfigurationCache($path);
-    }
-    protected function finishUpgradeConfigurationCache(): int {
-        if (! UpgradeCacheWorkflow::canRecacheWithTargetEnvironment($target, $current)) {
-            return self::FAILURE;
-        }
-        return self::SUCCESS;
     }
     protected function runChildArtisanStep(string $stepName, array $command): int {
         $this->info('Running '.$stepName);
@@ -604,9 +595,6 @@ final class UpgradeCommand {
         if (($exitCode = $this->beginUpgradeWithFreshConfiguration()) !== null) {
             return $exitCode;
         }
-        if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
-            return $exitCode;
-        }
         $this->call('queue:restart');
         return self::SUCCESS;
     }
@@ -621,7 +609,6 @@ final class UpgradeCommand {
     ).join('\n');
 
     assert.match(errors, /beginUpgradeWithFreshConfiguration/);
-    assert.match(errors, /finishUpgradeConfigurationCache/);
     assert.match(errors, /queue:restart/);
 });
 
@@ -635,9 +622,6 @@ final class UpgradeCommand {
     protected $signature = 'excubia:upgrade';
     public function handle() {
         if (($exitCode = $this->beginUpgradeWithFreshConfiguration()) !== null) {
-            return $exitCode;
-        }
-        if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
             return $exitCode;
         }
         $this->call('queue:restart');
@@ -675,7 +659,7 @@ test('F35 rejects ChildOutputSanitizer (never relay child output)', () => {
     assert.match(errors, /ChildOutputSanitizer must not be used/);
 });
 
-test('F35 rejects migrate before the guard and an unreachable queue:restart', () => {
+test('F35 rejects migrate before the guard', () => {
     const root = makeRepo(
         {
             ...clearFirstProductBase,
@@ -687,7 +671,6 @@ final class UpgradeCommand {
     public function handle() {
         $this->call('migrate');
         $this->beginUpgradeWithFreshConfiguration();
-        return $this->finishUpgradeConfigurationCache();
         $this->call('queue:restart');
     }
 }`,
@@ -702,10 +685,9 @@ final class UpgradeCommand {
 
     assert.match(errors, /migrate before beginUpgradeWithFreshConfiguration/);
     assert.match(errors, /return the beginUpgradeWithFreshConfiguration/);
-    assert.match(errors, /not SUCCESS|assign finish|unreachable/);
 });
 
-test('F35 rejects assign-and-return of finish before queue:restart', () => {
+test('F35 rejects config:cache inside upgrade', () => {
     const root = makeRepo(
         {
             ...clearFirstProductBase,
@@ -718,8 +700,7 @@ final class UpgradeCommand {
         if (($exitCode = $this->beginUpgradeWithFreshConfiguration()) !== null) {
             return $exitCode;
         }
-        $exitCode = $this->finishUpgradeConfigurationCache();
-        return $exitCode;
+        $this->call('config:cache');
         $this->call('queue:restart');
     }
 }`,
@@ -732,10 +713,10 @@ final class UpgradeCommand {
         { today: '2026-11-24' },
     ).join('\n');
 
-    assert.match(errors, /assign finish|not SUCCESS|unreachable/);
+    assert.match(errors, /must not call config:cache/);
 });
 
-test('F35 rejects trait composition that still calls in-process optimize', () => {
+test('F35 rejects finishUpgradeConfigurationCache and in-process optimize', () => {
     const root = makeRepo(
         {
             ...clearFirstProductBase,
@@ -749,9 +730,7 @@ final class UpgradeCommand {
             return $exitCode;
         }
         $this->call('optimize');
-        if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
-            return $exitCode;
-        }
+        $this->finishUpgradeConfigurationCache();
         $this->call('queue:restart');
     }
 }`,
@@ -764,7 +743,8 @@ final class UpgradeCommand {
         { today: '2026-11-24' },
     ).join('\n');
 
-    assert.match(errors, /do not call in-process optimize/);
+    assert.match(errors, /must not call in-process optimize|leave caching/);
+    assert.match(errors, /finishUpgradeConfigurationCache/);
 });
 
 test('F35 rejects success path that skips queue:restart', () => {
@@ -778,9 +758,6 @@ final class UpgradeCommand {
     protected $signature = 'excubia:upgrade';
     public function handle() {
         if (($exitCode = $this->beginUpgradeWithFreshConfiguration()) !== null) {
-            return $exitCode;
-        }
-        if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
             return $exitCode;
         }
         return self::SUCCESS;

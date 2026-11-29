@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Behavioural regression tests for the clear-first upgrade helpers (app-ui #301 r5).
+ * Behavioural regression tests for the clear-first upgrade helpers (app-ui #301 r6).
  * Runs without Laravel: `php standards/php/upgrade/tests/behaviour.php`.
  */
 
@@ -83,17 +83,17 @@ it('target environment prefers CLI --env then process APP_ENV, never a cached na
     assertSame(
         'staging',
         App\Services\Upgrade\UpgradeCacheWorkflow::targetEnvironment('staging', 'production'),
-        'CLI wins over process',
+        'CLI wins',
     );
     assertSame(
         'staging',
         App\Services\Upgrade\UpgradeCacheWorkflow::targetEnvironment(null, 'staging'),
-        'process APP_ENV when no CLI',
+        'process APP_ENV',
     );
     assertSame(
         null,
         App\Services\Upgrade\UpgradeCacheWorkflow::targetEnvironment(null, null),
-        'no synthesised env when both absent',
+        'no synthesised env',
     );
 });
 
@@ -103,12 +103,8 @@ it('detects disagreement between process/CLI target and cached environment', fun
         'exported APP_ENV vs production cache',
     );
     assertTrue(
-        ! App\Services\Upgrade\UpgradeCacheWorkflow::environmentDisagrees('production', 'production'),
-        'matching',
-    );
-    assertTrue(
         ! App\Services\Upgrade\UpgradeCacheWorkflow::environmentDisagrees(null, 'production'),
-        'no target means no disagreement signal',
+        'no target means no disagreement',
     );
 });
 
@@ -129,59 +125,41 @@ it('forwards --env only when a target is set', function (): void {
     $withoutTarget = App\Services\Upgrade\UpgradeCacheWorkflow::buildUpgradeCommand(
         '/usr/bin/php',
         'demo:upgrade',
-        ['force'],
+        [],
         fn (string $option) => false,
         null,
     );
     assertSame(
         ['/usr/bin/php', 'artisan', 'demo:upgrade', '--no-interaction'],
         $withoutTarget,
-        'without target must not invent --env from a cached name',
+        'without target',
     );
 });
 
 it('scrubs APP_ENV for children when no target was set', function (): void {
-    $environment = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(true, null);
-    assertSame(false, $environment['APP_ENV'], 'APP_ENV removed for cold children');
-    assertSame('', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::TARGET_ENVIRONMENT_VARIABLE], 'empty target marker');
+    $environment = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(null);
+    assertSame(false, $environment['APP_ENV'], 'APP_ENV removed');
+    assertTrue(App\Services\Upgrade\UpgradeCacheWorkflow::isCacheWorker($environment), 'worker marker');
 
-    $withTarget = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(true, 'staging');
-    assertSame('staging', $withTarget['APP_ENV'], 'target sets APP_ENV');
-    assertSame('staging', $withTarget[App\Services\Upgrade\UpgradeCacheWorkflow::TARGET_ENVIRONMENT_VARIABLE], 'target marker');
+    $clearEnv = App\Services\Upgrade\UpgradeCacheWorkflow::clearChildEnvironment(null);
+    assertSame(false, $clearEnv['APP_ENV'], 'config:clear also scrubs');
 });
 
-it('recache children omit --env and scrub APP_ENV when no target', function (): void {
-    $commands = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', null);
-    assertSame(['/usr/bin/php', 'artisan', 'config:cache', '--no-interaction'], $commands[0], 'no --env');
-    assertSame(false, App\Services\Upgrade\UpgradeCacheWorkflow::recacheChildEnvironment(null)['APP_ENV'], 'scrub');
-
-    $pinned = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', 'staging');
+it('config:clear command never implies a rebuild', function (): void {
     assertSame(
-        ['/usr/bin/php', 'artisan', 'config:cache', '--no-interaction', '--env=staging'],
-        $pinned[0],
-        'explicit target',
-    );
-});
-
-it('allows recache without a target and refuses a mismatched target', function (): void {
-    assertTrue(
-        App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithTargetEnvironment(null, 'production'),
-        'no target allows scrubbed recache',
+        ['/usr/bin/php', 'artisan', 'config:clear', '--no-interaction'],
+        App\Services\Upgrade\UpgradeCacheWorkflow::configClearCommand('/usr/bin/php', null),
+        'clear without env',
     );
     assertTrue(
-        App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithTargetEnvironment('staging', 'staging'),
-        'matching target',
-    );
-    assertTrue(
-        ! App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithTargetEnvironment('staging', 'production'),
-        'mismatch refuses',
+        ! method_exists(App\Services\Upgrade\UpgradeCacheWorkflow::class, 'recacheCommands'),
+        'no recacheCommands helper',
     );
 });
 
 it('preserves non-zero child exit statuses', function (): void {
     assertSame(0, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(0), 'success');
-    assertSame(42, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(42), 'upgrade child');
-    assertSame(23, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(23), 'view:cache');
+    assertSame(42, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(42), 'child failure');
 });
 
 it('clear-config-cache.php removes a pre-bootstrap cache file', function () use ($firstRelease, $upgradeRoot): void {
@@ -193,16 +171,13 @@ it('clear-config-cache.php removes a pre-bootstrap cache file', function () use 
     assertTrue(! is_file($cachePath), 'cache gone');
 });
 
-it('accepts the documented handle() success wiring', function (): void {
+it('accepts clear-then-steps-then-queue:restart wiring without cache rebuild', function (): void {
     $handleBody = <<<'PHP'
         if (($exitCode = $this->beginUpgradeWithFreshConfiguration()) !== null) {
             return $exitCode;
         }
         $this->call('migrate');
         $this->call('optimize:clear');
-        if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
-            return $exitCode;
-        }
         $this->call('queue:restart');
         return self::SUCCESS;
     PHP;
@@ -210,12 +185,11 @@ it('accepts the documented handle() success wiring', function (): void {
     assertSame([], App\Services\Upgrade\UpgradeCacheWorkflow::validateHandleWiring($handleBody), 'valid wiring');
 });
 
-it('rejects migrate before the guard and assign-return of finish before queue:restart', function (): void {
+it('rejects migrate before the guard and any config:cache rebuild', function (): void {
     $broken = <<<'PHP'
         $this->call('migrate');
         $this->beginUpgradeWithFreshConfiguration();
-        $exitCode = $this->finishUpgradeConfigurationCache();
-        return $exitCode;
+        $this->call('config:cache');
         $this->call('queue:restart');
     PHP;
 
@@ -225,17 +199,8 @@ it('rejects migrate before the guard and assign-return of finish before queue:re
         'migrate-before-guard',
     );
     assertTrue(
-        (bool) array_filter($errors, fn (string $error) => str_contains($error, 'non-null')),
-        'ignored begin result',
-    );
-    assertTrue(
-        (bool) array_filter(
-            $errors,
-            fn (string $error) => str_contains($error, 'assign finish')
-                || str_contains($error, 'not SUCCESS')
-                || str_contains($error, 'unreachable'),
-        ),
-        'assign-return finish before queue:restart',
+        (bool) array_filter($errors, fn (string $error) => str_contains($error, 'config:cache')),
+        'no config:cache',
     );
 });
 

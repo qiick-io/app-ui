@@ -2,7 +2,7 @@
 
 Shared helper for every product's `<app>:upgrade` (fleet conventions F18 / F35, distribution rules). Copy these PHP files into the product; do not require them as a Composer package.
 
-**Design:** never trust a config cache this process did not build. Clear first (no fingerprinting), re-check immediately before migrate, rebuild caches only when the deploy had them. Target environment is CLI `--env` or process `APP_ENV` only — never the name inside a cached config; when they disagree the cache is refused and cleared. Child Artisan steps print only the step name and exit status (no output relay, no child log files). Then `queue:restart`.
+**Design:** never trust a config cache this process did not build. Clear first (no fingerprinting), re-check immediately before migrate, run upgrade steps, then `queue:restart`. **Do not rebuild** `config:cache` (or route/event/view caches) inside upgrade — leave that to the deploy pipeline's own `optimize` / `config:cache` step (Laravel Cloud build, Docker image, Forge deploy script). Target environment is CLI `--env` or process `APP_ENV` only. Child Artisan steps print only the step name and exit status.
 
 | File                                           | Copy to                                                   |
 | ---------------------------------------------- | --------------------------------------------------------- |
@@ -13,13 +13,13 @@ Shared helper for every product's `<app>:upgrade` (fleet conventions F18 / F35, 
 
 ## Why
 
-Laravel Cloud (and Docker images, Forge scripts with `optimize`) caches configuration during the build, before deploy commands run. Using the cached `app.environment` as `--env` for children re-introduced the wrong-database class of bugs (exported `APP_ENV=staging` against a production cache). Resolving the target from process/CLI inputs only, clearing first, and never writing raw child output to disk removes those classes of bugs.
+Laravel Cloud (and Docker images, Forge scripts with `optimize`) caches configuration during the build, before deploy commands run. Rebuilding the cache inside upgrade kept selecting the wrong dotenv / database (dotenv-only `APP_ENV`, nested `config:cache` bootstrap). Clearing first and leaving rebuild to the pipeline removes that class of bugs.
 
 Found on Excubia production, 2026-11-27; clear-first redesign in app-ui #301 after Laravel 13.43.0 fixture reviews.
 
 ## Adopt in a product
 
-1. Copy the three PHP classes above (keep the namespaces). Do **not** copy a child-output sanitizer or write child logs from the trait.
+1. Copy the three PHP classes above (keep the namespaces).
 2. On the upgrade command: compose `EnsuresFreshConfigurationForUpgradeTrait`, implement `upgradeCommandName()` and `upgradeRerunOptionNames()`, and wire:
 
     ```php
@@ -31,19 +31,14 @@ Found on Excubia production, 2026-11-27; clear-first redesign in app-ui #301 aft
     // … migrate, seeders, package :check commands …
     $this->call('optimize:clear');
 
-    // Rebuild only when this worker replaced a cached boot. On success, continue
-    // so queue:restart and the product success tail still run.
-    if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
-        return $exitCode;
-    }
-
     $this->call('queue:restart');
     $this->info('Automated subset done. …');
 
     return self::SUCCESS;
     ```
 
-3. Cover with Pest (and copy or mirror `standards/php/upgrade/tests/behaviour.php`): process/CLI target wins over cached env; no `--env` synthesised when both are absent; APP_ENV scrubbed for cold children; handle wiring rejects migrate-before-guard and assign-return of finish before `queue:restart`.
+3. In the **deploy pipeline** (not in `<app>:upgrade`), run `php artisan config:cache` / `optimize` the same way the build already does, so the running app gets a cache written under the same environment inputs as production boots.
+4. Cover with Pest (and copy or mirror `standards/php/upgrade/tests/behaviour.php`): clear-then-migrate-then-queue:restart; no `config:cache` inside upgrade; process/CLI target wins over cached env.
 
 ## Pre-bootstrap recovery
 

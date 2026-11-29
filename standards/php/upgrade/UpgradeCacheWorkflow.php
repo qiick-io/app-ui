@@ -8,8 +8,9 @@ namespace App\Services\Upgrade;
  * Pure helpers for the clear-first upgrade cache workflow (no fingerprinting).
  * Kept free of the Artisan container so behavioural tests run without Laravel.
  *
- * Target environment comes only from CLI `--env` or process `APP_ENV` — never from a
- * cached `app.environment` value. Cached config is compared for disagreement only.
+ * The upgrade command clears a config cache and never rebuilds one — caching stays
+ * with the deploy pipeline (`optimize` / `config:cache`). Target environment comes
+ * only from CLI `--env` or process `APP_ENV`, never from a cached `app.environment`.
  *
  * Copy from qiick-io/app-ui `standards/php/upgrade/` with the trait.
  */
@@ -17,9 +18,6 @@ class UpgradeCacheWorkflow
 {
     /** This process is the fresh worker that runs after the config cache was cleared. */
     public const WORKER_ENVIRONMENT_VARIABLE = 'QIICK_UPGRADE_CACHE_WORKER';
-
-    /** The parent booted with a config cache; the worker must rebuild caches at the end. */
-    public const HAD_CONFIG_CACHE_ENVIRONMENT_VARIABLE = 'QIICK_UPGRADE_HAD_CONFIG_CACHE';
 
     /**
      * Operator/process target for this upgrade (`--env` or process APP_ENV). Absent when
@@ -123,14 +121,12 @@ class UpgradeCacheWorkflow
      * @return array<string, string|null|false>
      */
     public static function workerEnvironment(
-        bool $hadConfigCache,
         ?string $targetEnvironment,
         array $parentEnvironment = [],
     ): array {
         $environment = [
             ...$parentEnvironment,
             self::WORKER_ENVIRONMENT_VARIABLE => '1',
-            self::HAD_CONFIG_CACHE_ENVIRONMENT_VARIABLE => $hadConfigCache ? '1' : '0',
         ];
 
         if ($targetEnvironment !== null && $targetEnvironment !== '') {
@@ -146,12 +142,11 @@ class UpgradeCacheWorkflow
     }
 
     /**
-     * Environment for recache / config:clear children: keep the target stable, or scrub
-     * APP_ENV so a dotenv-injected value cannot select another file.
+     * Environment for config:clear children: keep the target stable, or scrub APP_ENV.
      *
      * @return array<string, string|null|false>
      */
-    public static function recacheChildEnvironment(?string $targetEnvironment): array
+    public static function clearChildEnvironment(?string $targetEnvironment): array
     {
         if ($targetEnvironment !== null && $targetEnvironment !== '') {
             return [
@@ -174,44 +169,6 @@ class UpgradeCacheWorkflow
         return self::environmentFlag(self::WORKER_ENVIRONMENT_VARIABLE, $environment);
     }
 
-    /**
-     * @param  array<string, string|null>|null  $environment
-     */
-    public static function shouldRebuildConfigurationCache(?array $environment = null): bool
-    {
-        return self::environmentFlag(self::HAD_CONFIG_CACHE_ENVIRONMENT_VARIABLE, $environment);
-    }
-
-    /**
-     * @param  array<string, string|null>|null  $environment
-     */
-    public static function targetEnvironmentFromMarker(?array $environment = null): ?string
-    {
-        $value = $environment[self::TARGET_ENVIRONMENT_VARIABLE]
-            ?? $_ENV[self::TARGET_ENVIRONMENT_VARIABLE]
-            ?? $_SERVER[self::TARGET_ENVIRONMENT_VARIABLE]
-            ?? getenv(self::TARGET_ENVIRONMENT_VARIABLE);
-
-        if (! is_string($value) || $value === '' || $value === false) {
-            return null;
-        }
-
-        return $value;
-    }
-
-    /**
-     * When a target was pinned, the current Laravel environment must match before recache.
-     * When no target was pinned, allow recache (children scrub APP_ENV).
-     */
-    public static function canRecacheWithTargetEnvironment(?string $targetEnvironment, string $currentLaravelEnvironment): bool
-    {
-        if ($targetEnvironment === null || $targetEnvironment === '') {
-            return true;
-        }
-
-        return $targetEnvironment === $currentLaravelEnvironment;
-    }
-
     public static function preserveExitCode(int $childExitCode): int
     {
         if ($childExitCode === 0) {
@@ -219,26 +176,6 @@ class UpgradeCacheWorkflow
         }
 
         return $childExitCode > 0 ? $childExitCode : 1;
-    }
-
-    /**
-     * @return list<list<string>>
-     */
-    public static function recacheCommands(string $phpBinary, ?string $targetEnvironment = null): array
-    {
-        $commands = [];
-
-        foreach (['config:cache', 'route:cache', 'event:cache', 'view:cache'] as $artisanCommand) {
-            $argv = [$phpBinary, 'artisan', $artisanCommand, '--no-interaction'];
-
-            if ($targetEnvironment !== null && $targetEnvironment !== '') {
-                $argv[] = '--env='.$targetEnvironment;
-            }
-
-            $commands[] = $argv;
-        }
-
-        return $commands;
     }
 
     /**
@@ -257,6 +194,7 @@ class UpgradeCacheWorkflow
 
     /**
      * Validates the documented `handle()` wiring for F35 / behaviour tests.
+     * Upgrade must clear then run steps then queue:restart — never rebuild config cache.
      *
      * @return list<string>
      */
@@ -264,7 +202,6 @@ class UpgradeCacheWorkflow
     {
         $errors = [];
         $beginPosition = self::matchPosition($handleBody, '/\$this->beginUpgradeWithFreshConfiguration\s*\(/');
-        $finishPosition = self::matchPosition($handleBody, '/\$this->finishUpgradeConfigurationCache\s*\(/');
         $migratePosition = self::matchPosition(
             $handleBody,
             '/\$this->call\(\s*[\'"]migrate[\'"]|Artisan::call\(\s*[\'"]migrate[\'"]/',
@@ -275,48 +212,40 @@ class UpgradeCacheWorkflow
             $errors[] = 'handle() must call beginUpgradeWithFreshConfiguration() before migrate / package checks.';
         }
 
-        if ($finishPosition === null) {
-            $errors[] = 'handle() must call finishUpgradeConfigurationCache() before queue:restart.';
-        }
-
         if ($queueRestartPosition === null) {
-            $errors[] = 'handle() must call queue:restart after a successful finishUpgradeConfigurationCache().';
+            $errors[] = 'handle() must call queue:restart after upgrade steps (caching is left to the deploy pipeline).';
         }
 
         if ($beginPosition !== null && $migratePosition !== null && $migratePosition < $beginPosition) {
             $errors[] = 'handle() must not call migrate before beginUpgradeWithFreshConfiguration().';
         }
 
+        if (
+            $beginPosition !== null
+            && $queueRestartPosition !== null
+            && $queueRestartPosition < $beginPosition
+        ) {
+            $errors[] = 'handle() must call queue:restart after beginUpgradeWithFreshConfiguration().';
+        }
+
         if ($beginPosition !== null && ! self::beginResultIsPropagated($handleBody)) {
             $errors[] = 'handle() must return the beginUpgradeWithFreshConfiguration() exit code when it is non-null.';
         }
 
-        if ($finishPosition !== null && ! self::finishFailureIsPropagated($handleBody)) {
-            $errors[] = 'handle() must return finishUpgradeConfigurationCache() only when it is not SUCCESS, then reach queue:restart on success.';
+        if (preg_match('/finishUpgradeConfigurationCache\s*\(/', $handleBody) === 1) {
+            $errors[] = 'handle() must not call finishUpgradeConfigurationCache(); upgrade never rebuilds the config cache.';
         }
 
-        if ($finishPosition !== null && self::finishResultIsReturnedUnconditionally($handleBody)) {
-            $errors[] = 'handle() must not assign finishUpgradeConfigurationCache() and return it before queue:restart.';
+        if (preg_match('/[\'"]config:cache[\'"]/', $handleBody) === 1) {
+            $errors[] = 'handle() must not call config:cache; leave caching to the deploy pipeline.';
         }
 
-        if (
-            $finishPosition !== null
-            && $queueRestartPosition !== null
-            && $queueRestartPosition < $finishPosition
-        ) {
-            $errors[] = 'handle() must call queue:restart after finishUpgradeConfigurationCache().';
-        }
-
-        if (
-            $finishPosition !== null
-            && $queueRestartPosition !== null
-            && self::queueRestartIsUnreachableAfterFinish($handleBody, $finishPosition, $queueRestartPosition)
-        ) {
-            $errors[] = 'handle() queue:restart is unreachable after an unconditional return of finishUpgradeConfigurationCache().';
+        if (preg_match('/[\'"]route:cache[\'"]|[\'"]event:cache[\'"]|[\'"]view:cache[\'"]/', $handleBody) === 1) {
+            $errors[] = 'handle() must not rebuild route/event/view caches; leave caching to the deploy pipeline.';
         }
 
         if (preg_match('/\$this->call\(\s*[\'"]optimize[\'"]/', $handleBody) === 1) {
-            $errors[] = 'do not call in-process optimize for config recache; finishUpgradeConfigurationCache() rebuilds in fresh processes.';
+            $errors[] = 'handle() must not call in-process optimize; leave caching to the deploy pipeline (optimize:clear is fine).';
         }
 
         return $errors;
@@ -328,41 +257,6 @@ class UpgradeCacheWorkflow
             '/if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->beginUpgradeWithFreshConfiguration\s*\(\s*\)\s*\)\s*!==\s*null\s*\)\s*(?:\{[^}]*return\s+\$\w+|return\s+\$\w+)/s',
             $handleBody,
         ) === 1;
-    }
-
-    private static function finishFailureIsPropagated(string $handleBody): bool
-    {
-        return preg_match(
-            '/if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\(\s*\)\s*\)\s*!==\s*(?:self::)?SUCCESS\s*\)\s*(?:\{[^}]*return\s+\$\w+|return\s+\$\w+)/s',
-            $handleBody,
-        ) === 1;
-    }
-
-    private static function finishResultIsReturnedUnconditionally(string $handleBody): bool
-    {
-        if (preg_match('/return\s+\$this->finishUpgradeConfigurationCache\s*\(/', $handleBody) === 1) {
-            return true;
-        }
-
-        // $exitCode = $this->finishUpgradeConfigurationCache(); return $exitCode;
-        return preg_match(
-            '/\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\([^;]*;\s*return\s+\$\w+\s*;/s',
-            $handleBody,
-        ) === 1;
-    }
-
-    private static function queueRestartIsUnreachableAfterFinish(
-        string $handleBody,
-        int $finishPosition,
-        int $queueRestartPosition,
-    ): bool {
-        $between = substr($handleBody, $finishPosition, $queueRestartPosition - $finishPosition);
-
-        return preg_match('/return\s+\$this->finishUpgradeConfigurationCache\s*\(/', $between) === 1
-            || preg_match(
-                '/\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\([^;]*;\s*return\s+\$\w+/s',
-                $between,
-            ) === 1;
     }
 
     /**

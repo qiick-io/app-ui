@@ -1161,6 +1161,7 @@ export function extractHandleMethodBody(source) {
 
 /**
  * F35 handle() wiring rules (mirrored by UpgradeCacheWorkflow::validateHandleWiring).
+ * Upgrade clears cache then runs steps then queue:restart — never rebuilds config:cache.
  * @param {string} handleBody
  * @returns {string[]}
  */
@@ -1170,15 +1171,11 @@ export function validateUpgradeHandleWiring(handleBody) {
     const beginMatch = handleBody.match(
         /\$this->beginUpgradeWithFreshConfiguration\s*\(/,
     );
-    const finishMatch = handleBody.match(
-        /\$this->finishUpgradeConfigurationCache\s*\(/,
-    );
     const migrateMatch = handleBody.match(
         /\$this->call\(\s*['"]migrate['"]|Artisan::call\(\s*['"]migrate['"]/,
     );
     const queueRestartMatch = handleBody.match(/['"]queue:restart['"]/);
     const beginPosition = beginMatch?.index;
-    const finishPosition = finishMatch?.index;
     const migratePosition = migrateMatch?.index;
     const queueRestartPosition = queueRestartMatch?.index;
 
@@ -1188,15 +1185,9 @@ export function validateUpgradeHandleWiring(handleBody) {
         );
     }
 
-    if (finishPosition === undefined) {
-        errors.push(
-            'handle() must call finishUpgradeConfigurationCache() before queue:restart.',
-        );
-    }
-
     if (queueRestartPosition === undefined) {
         errors.push(
-            'handle() must call queue:restart after a successful finishUpgradeConfigurationCache().',
+            'handle() must call queue:restart after upgrade steps (caching is left to the deploy pipeline).',
         );
     }
 
@@ -1212,6 +1203,16 @@ export function validateUpgradeHandleWiring(handleBody) {
 
     if (
         beginPosition !== undefined &&
+        queueRestartPosition !== undefined &&
+        queueRestartPosition < beginPosition
+    ) {
+        errors.push(
+            'handle() must call queue:restart after beginUpgradeWithFreshConfiguration().',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
         !/if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->beginUpgradeWithFreshConfiguration\s*\(\s*\)\s*\)\s*!==\s*null\s*\)\s*(?:\{[^}]*return\s+\$\w+|return\s+\$\w+)/s.test(
             handleBody,
         )
@@ -1221,65 +1222,31 @@ export function validateUpgradeHandleWiring(handleBody) {
         );
     }
 
+    if (/finishUpgradeConfigurationCache\s*\(/.test(handleBody)) {
+        errors.push(
+            'handle() must not call finishUpgradeConfigurationCache(); upgrade never rebuilds the config cache.',
+        );
+    }
+
+    if (/['"]config:cache['"]/.test(handleBody)) {
+        errors.push(
+            'handle() must not call config:cache; leave caching to the deploy pipeline.',
+        );
+    }
+
     if (
-        finishPosition !== undefined &&
-        !/if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\(\s*\)\s*\)\s*!==\s*(?:self::)?SUCCESS\s*\)\s*(?:\{[^}]*return\s+\$\w+|return\s+\$\w+)/s.test(
+        /['"]route:cache['"]|['"]event:cache['"]|['"]view:cache['"]/.test(
             handleBody,
         )
     ) {
         errors.push(
-            'handle() must return finishUpgradeConfigurationCache() only when it is not SUCCESS, then reach queue:restart on success.',
+            'handle() must not rebuild route/event/view caches; leave caching to the deploy pipeline.',
         );
-    }
-
-    if (
-        finishPosition !== undefined &&
-        (/return\s+\$this->finishUpgradeConfigurationCache\s*\(/.test(
-            handleBody,
-        ) ||
-            /\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\([^;]*;\s*return\s+\$\w+\s*;/s.test(
-                handleBody,
-            ))
-    ) {
-        errors.push(
-            'handle() must not assign finishUpgradeConfigurationCache() and return it before queue:restart.',
-        );
-    }
-
-    if (
-        finishPosition !== undefined &&
-        queueRestartPosition !== undefined &&
-        queueRestartPosition < finishPosition
-    ) {
-        errors.push(
-            'handle() must call queue:restart after finishUpgradeConfigurationCache().',
-        );
-    }
-
-    if (
-        finishPosition !== undefined &&
-        queueRestartPosition !== undefined &&
-        queueRestartPosition > finishPosition
-    ) {
-        const between = handleBody.slice(finishPosition, queueRestartPosition);
-
-        if (
-            /return\s+\$this->finishUpgradeConfigurationCache\s*\(/.test(
-                between,
-            ) ||
-            /\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\([^;]*;\s*return\s+\$\w+/s.test(
-                between,
-            )
-        ) {
-            errors.push(
-                'handle() queue:restart is unreachable after an unconditional return of finishUpgradeConfigurationCache().',
-            );
-        }
     }
 
     if (/\$this->call\(\s*['"]optimize['"]/.test(handleBody)) {
         errors.push(
-            'do not call in-process optimize for config recache; finishUpgradeConfigurationCache() rebuilds in fresh processes.',
+            'handle() must not call in-process optimize; leave caching to the deploy pipeline (optimize:clear is fine).',
         );
     }
 
@@ -1368,6 +1335,16 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
         ) {
             errors.push(
                 `\`${trait.path}\`: must resolve the target from CLI --env / process APP_ENV only (never cached config) and refuse disagreement.`,
+            );
+        }
+
+        if (
+            /config:cache|recacheConfiguration|finishUpgradeConfigurationCache|route:cache|event:cache|view:cache/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must not rebuild config/route/event/view caches; leave caching to the deploy pipeline.`,
             );
         }
 
