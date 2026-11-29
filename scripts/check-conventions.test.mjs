@@ -369,10 +369,8 @@ final class PruneReportsCommand {
                 '<?php class ConfigurationCache {}',
             'app/Services/Upgrade/UpgradeCacheWorkflow.php':
                 '<?php class UpgradeCacheWorkflow {}',
-            'app/Services/Upgrade/ChildOutputSanitizer.php':
-                '<?php class ChildOutputSanitizer { public const ALLOWED_PREFIXES = ["Fix: "]; }',
             'app/Traits/EnsuresFreshConfigurationForUpgradeTrait.php':
-                '<?php trait EnsuresFreshConfigurationForUpgradeTrait {}',
+                clearFirstTraitSource,
             'docs/beta-readiness.md': '# Beta readiness\n',
             '.env.example': 'DB_CONNECTION=sqlite\n',
             'phpunit.xml': '<env name="DB_DATABASE" value=":memory:"/>',
@@ -508,6 +506,28 @@ final class UpgradeCommand {
     }
 }`;
 
+/** Minimal trait body that satisfies the F35 shape checks. */
+const clearFirstTraitSource = `<?php
+trait EnsuresFreshConfigurationForUpgradeTrait {
+    protected function beginUpgradeWithFreshConfiguration(): ?int {
+        if ($this->laravel->configurationIsCached() && UpgradeCacheWorkflow::isCacheWorker()) {
+            return self::FAILURE;
+        }
+        return $this->assertReadyToMigrateWithoutConfigurationCache($path);
+    }
+    protected function finishUpgradeConfigurationCache(): int {
+        if (! UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment(UpgradeCacheWorkflow::pinnedEnvironment(), $current)) {
+            return self::FAILURE;
+        }
+        return self::SUCCESS;
+    }
+    protected function runChildArtisanStep(string $stepName, array $command): int {
+        $this->info('Running '.$stepName);
+        $this->line($stepName.' exited 0. Child log: '.$logPath);
+        return 0;
+    }
+}`;
+
 const clearFirstProductBase = {
     'docs/beta-readiness.md': '# Beta\n',
     '.env.example': 'DB_CONNECTION=sqlite\n',
@@ -517,10 +537,8 @@ const clearFirstProductBase = {
         '<?php class ConfigurationCache {}',
     'app/Services/Upgrade/UpgradeCacheWorkflow.php':
         '<?php class UpgradeCacheWorkflow {}',
-    'app/Services/Upgrade/ChildOutputSanitizer.php':
-        '<?php class ChildOutputSanitizer { public const ALLOWED_PREFIXES = ["Fix: ", "Running "]; }',
     'app/Traits/EnsuresFreshConfigurationForUpgradeTrait.php':
-        '<?php trait EnsuresFreshConfigurationForUpgradeTrait {}',
+        clearFirstTraitSource,
     'app/Console/Commands/InstallCommand.php':
         "<?php final class InstallCommand { protected $signature = 'excubia:install'; }",
 };
@@ -633,12 +651,12 @@ final class UpgradeCommand {
     assert.match(errors, /does not compose it inside the class/);
 });
 
-test('F35 rejects a sanitizer without an allowlist', () => {
+test('F35 rejects ChildOutputSanitizer (never relay child output)', () => {
     const root = makeRepo(
         {
             ...clearFirstProductBase,
             'app/Services/Upgrade/ChildOutputSanitizer.php':
-                '<?php class ChildOutputSanitizer { public function push(string $chunk): string { return $chunk; } }',
+                '<?php class ChildOutputSanitizer {}',
             'app/Console/Commands/UpgradeCommand.php':
                 clearFirstUpgradeCommandSource,
         },
@@ -650,7 +668,37 @@ test('F35 rejects a sanitizer without an allowlist', () => {
         { today: '2026-11-24' },
     ).join('\n');
 
-    assert.match(errors, /ALLOWED_PREFIXES/);
+    assert.match(errors, /ChildOutputSanitizer must not be used/);
+});
+
+test('F35 rejects migrate before the guard and an unreachable queue:restart', () => {
+    const root = makeRepo(
+        {
+            ...clearFirstProductBase,
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+use App\\Traits\\EnsuresFreshConfigurationForUpgradeTrait;
+final class UpgradeCommand {
+    use EnsuresFreshConfigurationForUpgradeTrait;
+    protected $signature = 'excubia:upgrade';
+    public function handle() {
+        $this->call('migrate');
+        $this->beginUpgradeWithFreshConfiguration();
+        return $this->finishUpgradeConfigurationCache();
+        $this->call('queue:restart');
+    }
+}`,
+        },
+        'qiick/excubia-app',
+    );
+    const errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).join('\n');
+
+    assert.match(errors, /migrate before beginUpgradeWithFreshConfiguration/);
+    assert.match(errors, /return the beginUpgradeWithFreshConfiguration/);
+    assert.match(errors, /only on failure|unreachable/);
 });
 
 test('F35 rejects trait composition that still calls in-process optimize', () => {

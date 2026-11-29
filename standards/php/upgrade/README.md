@@ -2,25 +2,24 @@
 
 Shared helper for every product's `<app>:upgrade` (fleet conventions F18 / F35, distribution rules). Copy these PHP files into the product; do not require them as a Composer package.
 
-**Design:** never trust a config cache this process did not build. Clear first (no fingerprinting), run the upgrade on files, rebuild caches only when the deploy had them, in fresh children with the same CLI `--env` (when present), propagate exit codes, then `queue:restart`.
+**Design:** never trust a config cache this process did not build. Clear first (no fingerprinting), re-check immediately before migrate, rebuild caches only when the deploy had them, pin every child to this process's resolved environment, never relay child stdout/stderr (step name + exit + log path only), propagate exit codes, then `queue:restart`.
 
 | File                                           | Copy to                                                   |
 | ---------------------------------------------- | --------------------------------------------------------- |
 | `ConfigurationCache.php`                       | `app/Services/Upgrade/ConfigurationCache.php`             |
 | `UpgradeCacheWorkflow.php`                     | `app/Services/Upgrade/UpgradeCacheWorkflow.php`           |
-| `ChildOutputSanitizer.php`                     | `app/Services/Upgrade/ChildOutputSanitizer.php`           |
 | `EnsuresFreshConfigurationForUpgradeTrait.php` | `app/Traits/EnsuresFreshConfigurationForUpgradeTrait.php` |
 | `clear-config-cache.php`                       | keep as an operator script, or copy under `scripts/`      |
 
 ## Why
 
-Laravel Cloud (and Docker images, Forge scripts with `optimize`) caches configuration during the build, before deploy commands run. Fingerprinting that cache across `.env` selection, dotenv loading order and injected process variables kept failing edge cases. Clearing first removes that class of bugs: the upgrade always runs against this release's files; caches are rebuilt only when the deploy was already serving them.
+Laravel Cloud (and Docker images, Forge scripts with `optimize`) caches configuration during the build, before deploy commands run. Fingerprinting that cache across `.env` selection, dotenv loading order and injected process variables kept failing edge cases. Clearing first removes that class of bugs; pinning `--env` to the resolved environment keeps nested recache children on the same database target; dropping child-output relay removes the SQL-binding leak class.
 
-Found on Excubia production, 2026-11-27; simplified in app-ui #301 after Laravel 13.43.0 fixture reviews.
+Found on Excubia production, 2026-11-27; clear-first redesign in app-ui #301 after Laravel 13.43.0 fixture reviews.
 
 ## Adopt in a product
 
-1. Copy the four PHP classes above (keep the namespaces).
+1. Copy the three PHP classes above (keep the namespaces). Do **not** copy a child-output sanitizer.
 2. On the upgrade command: compose `EnsuresFreshConfigurationForUpgradeTrait`, implement `upgradeCommandName()` and `upgradeRerunOptionNames()`, and wire:
 
     ```php
@@ -44,7 +43,7 @@ Found on Excubia production, 2026-11-27; simplified in app-ui #301 after Laravel
     return self::SUCCESS;
     ```
 
-3. Cover with Pest (and copy or mirror `standards/php/upgrade/tests/behaviour.php`): no cache continues in-process without rebuild; cached boot clears, re-runs in a fresh worker with the same explicit `--env` only, rebuilds with that same rule, preserves child / `view:cache` exit codes, allowlists child output, then reaches `queue:restart`.
+3. Cover with Pest (and copy or mirror `standards/php/upgrade/tests/behaviour.php`): worker refuses a recreated cache before migrate; children always get `--env=<pinned>`; recache refuses an environment mismatch; child steps print only name/exit/log path; handle wiring rejects migrate-before-guard and unreachable `queue:restart`.
 
 ## Pre-bootstrap recovery
 
@@ -52,4 +51,4 @@ If Artisan cannot boot because of a stale cache (F1), prefer `php clear-config-c
 
 ## Package `:check` (F2)
 
-Data-dependent `:check` failures must print the exact fix command; `UPGRADING.md` lists the pre-deploy clean-up. Child upgrade output only allowlists intentional operator / repair lines (see `ChildOutputSanitizer`).
+Data-dependent `:check` failures must print the exact fix command; `UPGRADING.md` lists the pre-deploy clean-up. When those checks run inside a Process child of upgrade, open the printed child log path — deploy console never relays raw child stdout/stderr.

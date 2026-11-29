@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Behavioural regression tests for the clear-first upgrade helpers (app-ui #301 r3).
+ * Behavioural regression tests for the clear-first upgrade helpers (app-ui #301 r4).
  * Runs without Laravel: `php standards/php/upgrade/tests/behaviour.php`.
  */
 
@@ -11,7 +11,6 @@ $upgradeRoot = dirname(__DIR__);
 $failed = 0;
 
 require_once $upgradeRoot.'/ConfigurationCache.php';
-require_once $upgradeRoot.'/ChildOutputSanitizer.php';
 require_once $upgradeRoot.'/UpgradeCacheWorkflow.php';
 
 /**
@@ -81,62 +80,63 @@ it('purge removes the cache file and reports absence', function () use ($firstRe
     assertTrue(App\Services\Upgrade\ConfigurationCache::purge($cachePath), 'purge of absent path stays true');
 });
 
-it('forwards valued --env and boolean flags only when the operator passed them', function (): void {
-    $withEnv = App\Services\Upgrade\UpgradeCacheWorkflow::buildUpgradeCommand(
+it('always pins --env on the upgrade worker argv from the resolved environment', function (): void {
+    $command = App\Services\Upgrade\UpgradeCacheWorkflow::buildUpgradeCommand(
         '/usr/bin/php',
         'demo:upgrade',
         ['force', 'no-migrate'],
         fn (string $option) => $option === 'force',
-        fn (string $option, bool $onlyParams) => $option === '--env',
-        fn (string $option, mixed $default, bool $onlyParams) => 'staging',
+        'production',
     );
 
     assertSame(
-        ['/usr/bin/php', 'artisan', 'demo:upgrade', '--no-interaction', '--env=staging', '--force'],
-        $withEnv,
-        'explicit --env argv',
+        ['/usr/bin/php', 'artisan', 'demo:upgrade', '--no-interaction', '--env=production', '--force'],
+        $command,
+        'resolved env is always forwarded',
     );
+});
 
-    $withoutEnv = App\Services\Upgrade\UpgradeCacheWorkflow::buildUpgradeCommand(
-        '/usr/bin/php',
-        'demo:upgrade',
-        ['force'],
-        fn (string $option) => false,
-        fn (string $option, bool $onlyParams) => false,
-        fn (string $option, mixed $default, bool $onlyParams) => $default,
-    );
-
+it('prefers an explicit CLI --env when pinning children', function (): void {
     assertSame(
-        ['/usr/bin/php', 'artisan', 'demo:upgrade', '--no-interaction'],
-        $withoutEnv,
-        'absent --env must not synthesise an environment',
+        'staging',
+        App\Services\Upgrade\UpgradeCacheWorkflow::pinChildEnvironment('staging', 'production'),
+        'CLI wins',
+    );
+    assertSame(
+        'production',
+        App\Services\Upgrade\UpgradeCacheWorkflow::pinChildEnvironment(null, 'production'),
+        'resolved Laravel env when CLI absent',
     );
 });
 
-it('never synthesises --env from APP_ENV when the CLI flag is absent', function (): void {
-    $environment = App\Services\Upgrade\UpgradeCacheWorkflow::explicitCliEnvironment(
-        fn (string $option, bool $onlyParams) => false,
-        fn (string $option, mixed $default, bool $onlyParams) => 'production',
-    );
-
-    assertSame(null, $environment, 'no CLI --env');
-});
-
-it('marks the worker environment and rebuild flag without inventing APP_ENV', function (): void {
+it('marks the worker with had-cache and pinned environment', function (): void {
     $environment = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(
         true,
-        ['APP_ENV' => 'staging', 'PATH' => '/usr/bin'],
+        'production',
+        ['PATH' => '/usr/bin'],
     );
 
     assertSame('1', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::WORKER_ENVIRONMENT_VARIABLE], 'worker marker');
-    assertSame('1', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::HAD_CONFIG_CACHE_ENVIRONMENT_VARIABLE], 'had-cache marker');
-    assertSame('staging', $environment['APP_ENV'], 'parent APP_ENV inherited unchanged');
+    assertSame('1', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::HAD_CONFIG_CACHE_ENVIRONMENT_VARIABLE], 'had-cache');
+    assertSame('production', $environment[App\Services\Upgrade\UpgradeCacheWorkflow::PINNED_ENVIRONMENT_VARIABLE], 'pinned');
     assertTrue(App\Services\Upgrade\UpgradeCacheWorkflow::isCacheWorker($environment), 'isCacheWorker');
     assertTrue(App\Services\Upgrade\UpgradeCacheWorkflow::shouldRebuildConfigurationCache($environment), 'shouldRebuild');
-    assertTrue(! App\Services\Upgrade\UpgradeCacheWorkflow::isCacheWorker([]), 'absent worker marker');
-    assertTrue(! App\Services\Upgrade\UpgradeCacheWorkflow::shouldRebuildConfigurationCache([
-        App\Services\Upgrade\UpgradeCacheWorkflow::HAD_CONFIG_CACHE_ENVIRONMENT_VARIABLE => '0',
-    ]), 'had-cache=0 means no rebuild');
+    assertSame('production', App\Services\Upgrade\UpgradeCacheWorkflow::pinnedEnvironment($environment), 'read pin');
+});
+
+it('refuses recache when the pinned environment differs from the current process', function (): void {
+    assertTrue(
+        App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment('production', 'production'),
+        'matching pin',
+    );
+    assertTrue(
+        ! App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment('production', 'staging'),
+        'dotenv-only APP_ENV drift must refuse',
+    );
+    assertTrue(
+        ! App\Services\Upgrade\UpgradeCacheWorkflow::canRecacheWithPinnedEnvironment(null, 'production'),
+        'missing pin refuses',
+    );
 });
 
 it('preserves non-zero child exit statuses', function (): void {
@@ -146,55 +146,21 @@ it('preserves non-zero child exit statuses', function (): void {
     assertSame(1, App\Services\Upgrade\UpgradeCacheWorkflow::preserveExitCode(-1), 'negative becomes 1');
 });
 
-it('recache and config:clear commands forward CLI --env only when present', function (): void {
-    $withEnv = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', 'staging');
-    assertSame(4, count($withEnv), 'four cache commands');
-    assertSame(['/usr/bin/php', 'artisan', 'config:cache', '--no-interaction', '--env=staging'], $withEnv[0], 'config:cache');
-    assertSame('view:cache', $withEnv[3][2], 'view:cache last');
-
-    $withoutEnv = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', null);
-    assertSame(['/usr/bin/php', 'artisan', 'config:cache', '--no-interaction'], $withoutEnv[0], 'no synthesised env');
-
+it('recache and config:clear commands always forward the pinned --env', function (): void {
+    $commands = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', 'production');
+    assertSame(4, count($commands), 'four cache commands');
     assertSame(
-        ['/usr/bin/php', 'artisan', 'config:clear', '--no-interaction'],
-        App\Services\Upgrade\UpgradeCacheWorkflow::configClearCommand('/usr/bin/php', null),
-        'config:clear without env',
+        ['/usr/bin/php', 'artisan', 'config:cache', '--no-interaction', '--env=production'],
+        $commands[0],
+        'config:cache pinned',
     );
+    assertSame('view:cache', $commands[3][2], 'view:cache last');
+
     assertSame(
         ['/usr/bin/php', 'artisan', 'config:clear', '--no-interaction', '--env=staging'],
         App\Services\Upgrade\UpgradeCacheWorkflow::configClearCommand('/usr/bin/php', 'staging'),
-        'config:clear with explicit env',
+        'config:clear pinned',
     );
-});
-
-it('allowlists operator lines and drops SQL diagnostics including The- continuations', function (): void {
-    $sanitizer = App\Services\Upgrade\UpgradeCacheWorkflow::createOutputSanitizer();
-    $safe = $sanitizer->push("Running access:check…\n");
-    $safe .= $sanitizer->push("SQLSTATE[HY000]: General error (Connection: mysql, SQL: select * from users where email = ?)\n");
-    $safe .= $sanitizer->push("Bindings: [\n");
-    $safe .= $sanitizer->push("  \"secret@example.com\",\n");
-    $safe .= $sanitizer->push("  \"The users table is locked\"\n");
-    $safe .= $sanitizer->push("]\n");
-    $safe .= $sanitizer->push("The users table is locked\n");
-    $safe .= $sanitizer->push("Fix: php artisan access:check\n");
-    $safe .= $sanitizer->push("The configuration was cached at the start of this upgrade: cleared it and continuing in a fresh process.\n");
-    $safe .= $sanitizer->push("Caching the configuration, routes, events and views again in a fresh process…\n");
-    $safe .= $sanitizer->finish();
-
-    assertTrue(! str_contains($safe, 'secret@example.com'), 'binding redacted');
-    assertTrue(! str_contains($safe, 'SQLSTATE'), 'SQLSTATE dropped');
-    assertTrue(! str_contains($safe, 'The users table is locked'), 'SQL continuation starting with The dropped');
-    assertTrue(str_contains($safe, 'Running access:check…'), 'operator line kept');
-    assertTrue(str_contains($safe, 'Fix: php artisan access:check'), 'F2 repair kept');
-    assertTrue(str_contains($safe, 'The configuration was cached'), 'operator configuration message kept');
-    assertTrue(str_contains($safe, 'Caching the configuration'), 'caching progress kept');
-    assertTrue(! str_contains($safe, '[redacted'), 'allowlist drops lines; no placeholder heuristic');
-});
-
-it('drops a QueryException line that embeds php artisan mid-line', function (): void {
-    $raw = "QueryException: SQLSTATE[HY000] (SQL: select 1) see php artisan migrate --pretend\n";
-    $safe = App\Services\Upgrade\ChildOutputSanitizer::filter($raw);
-    assertTrue($safe === '', 'mid-line artisan in a diagnostic must not pass the allowlist');
 });
 
 it('clear-config-cache.php removes a pre-bootstrap cache file', function () use ($firstRelease, $upgradeRoot): void {
@@ -206,23 +172,57 @@ it('clear-config-cache.php removes a pre-bootstrap cache file', function () use 
     assertTrue(! is_file($cachePath), 'cache gone');
 });
 
-it('documents the clear-first success path: no rebuild without had-cache, rebuild argv without synthesised env', function (): void {
-    // Parent without a cache: worker markers stay off → finishUpgradeConfigurationCache is a no-op.
+it('accepts the documented handle() success wiring', function (): void {
+    $handleBody = <<<'PHP'
+        if (($exitCode = $this->beginUpgradeWithFreshConfiguration()) !== null) {
+            return $exitCode;
+        }
+        $this->call('migrate');
+        $this->call('optimize:clear');
+        if (($exitCode = $this->finishUpgradeConfigurationCache()) !== self::SUCCESS) {
+            return $exitCode;
+        }
+        $this->call('queue:restart');
+        return self::SUCCESS;
+    PHP;
+
+    assertSame([], App\Services\Upgrade\UpgradeCacheWorkflow::validateHandleWiring($handleBody), 'valid wiring');
+});
+
+it('rejects migrate before the guard and an unreachable queue:restart', function (): void {
+    $broken = <<<'PHP'
+        $this->call('migrate');
+        $this->beginUpgradeWithFreshConfiguration();
+        return $this->finishUpgradeConfigurationCache();
+        $this->call('queue:restart');
+    PHP;
+
+    $errors = App\Services\Upgrade\UpgradeCacheWorkflow::validateHandleWiring($broken);
+    assertTrue(count($errors) >= 3, 'multiple wiring defects');
+    assertTrue(
+        (bool) array_filter($errors, fn (string $error) => str_contains($error, 'migrate before begin')),
+        'migrate-before-guard',
+    );
+    assertTrue(
+        (bool) array_filter($errors, fn (string $error) => str_contains($error, 'non-null')),
+        'ignored begin result',
+    );
+    assertTrue(
+        (bool) array_filter(
+            $errors,
+            fn (string $error) => str_contains($error, 'only on failure') || str_contains($error, 'unreachable'),
+        ),
+        'unreachable queue:restart',
+    );
+});
+
+it('documents cold vs cached rebuild markers', function (): void {
     assertTrue(
         ! App\Services\Upgrade\UpgradeCacheWorkflow::shouldRebuildConfigurationCache([]),
         'cold upgrade skips rebuild',
     );
-
-    // Parent that booted from a cache re-executes a worker with the had-cache marker; rebuild
-    // children inherit the process environment and only get --env when the operator passed it.
-    $worker = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(true);
+    $worker = App\Services\Upgrade\UpgradeCacheWorkflow::workerEnvironment(true, 'production');
     assertTrue(App\Services\Upgrade\UpgradeCacheWorkflow::shouldRebuildConfigurationCache($worker), 'worker rebuilds');
-
-    $recacheWithoutCliEnv = App\Services\Upgrade\UpgradeCacheWorkflow::recacheCommands('/usr/bin/php', null);
-    foreach ($recacheWithoutCliEnv as $command) {
-        assertTrue(! in_array('--env=production', $command, true), 'must not invent --env=production after APP_ENV switch');
-        assertTrue(! in_array('--env=staging', $command, true), 'must not invent --env=staging either');
-    }
 });
 
 removeTree($firstRelease);

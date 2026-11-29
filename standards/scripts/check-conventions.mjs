@@ -1160,6 +1160,117 @@ export function extractHandleMethodBody(source) {
 }
 
 /**
+ * F35 handle() wiring rules (mirrored by UpgradeCacheWorkflow::validateHandleWiring).
+ * @param {string} handleBody
+ * @returns {string[]}
+ */
+export function validateUpgradeHandleWiring(handleBody) {
+    /** @type {string[]} */
+    const errors = [];
+    const beginMatch = handleBody.match(
+        /\$this->beginUpgradeWithFreshConfiguration\s*\(/,
+    );
+    const finishMatch = handleBody.match(
+        /\$this->finishUpgradeConfigurationCache\s*\(/,
+    );
+    const migrateMatch = handleBody.match(
+        /\$this->call\(\s*['"]migrate['"]|Artisan::call\(\s*['"]migrate['"]/,
+    );
+    const queueRestartMatch = handleBody.match(/['"]queue:restart['"]/);
+    const beginPosition = beginMatch?.index;
+    const finishPosition = finishMatch?.index;
+    const migratePosition = migrateMatch?.index;
+    const queueRestartPosition = queueRestartMatch?.index;
+
+    if (beginPosition === undefined) {
+        errors.push(
+            'handle() must call beginUpgradeWithFreshConfiguration() before migrate / package checks.',
+        );
+    }
+
+    if (finishPosition === undefined) {
+        errors.push(
+            'handle() must call finishUpgradeConfigurationCache() before queue:restart.',
+        );
+    }
+
+    if (queueRestartPosition === undefined) {
+        errors.push(
+            'handle() must call queue:restart after a successful finishUpgradeConfigurationCache().',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
+        migratePosition !== undefined &&
+        migratePosition < beginPosition
+    ) {
+        errors.push(
+            'handle() must not call migrate before beginUpgradeWithFreshConfiguration().',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
+        !/if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->beginUpgradeWithFreshConfiguration\s*\(\s*\)\s*\)\s*!==\s*null\s*\)\s*(?:\{[^}]*return\s+\$\w+|return\s+\$\w+)/s.test(
+            handleBody,
+        )
+    ) {
+        errors.push(
+            'handle() must return the beginUpgradeWithFreshConfiguration() exit code when it is non-null.',
+        );
+    }
+
+    if (
+        finishPosition !== undefined &&
+        /return\s+\$this->finishUpgradeConfigurationCache\s*\(/.test(handleBody)
+    ) {
+        errors.push(
+            'handle() must return finishUpgradeConfigurationCache() only on failure, then reach queue:restart on success.',
+        );
+    }
+
+    if (
+        finishPosition !== undefined &&
+        queueRestartPosition !== undefined &&
+        queueRestartPosition < finishPosition
+    ) {
+        errors.push(
+            'handle() must call queue:restart after finishUpgradeConfigurationCache().',
+        );
+    }
+
+    if (
+        finishPosition !== undefined &&
+        queueRestartPosition !== undefined &&
+        queueRestartPosition > finishPosition
+    ) {
+        const between = handleBody.slice(finishPosition, queueRestartPosition);
+
+        if (
+            /return\s+\$this->finishUpgradeConfigurationCache\s*\(/.test(
+                between,
+            ) ||
+            /if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->finishUpgradeConfigurationCache\s*\(\s*\)\s*\)\s*!==\s*null\s*\)\s*\{?\s*return/s.test(
+                between,
+            )
+        ) {
+            errors.push(
+                'handle() queue:restart is unreachable after an unconditional return of finishUpgradeConfigurationCache().',
+            );
+        }
+    }
+
+    if (/\$this->call\(\s*['"]optimize['"]/.test(handleBody)) {
+        errors.push(
+            'do not call in-process optimize for config recache; finishUpgradeConfigurationCache() rebuilds in fresh processes.',
+        );
+    }
+
+    return errors;
+}
+
+/**
  * F35 (upgrade robustness): clear-first config cache workflow so `<app>:upgrade`
  * never trusts a cache it did not build. Shared helper: `standards/php/upgrade/`.
  * Separately divergible from F18. Behaviour is proved by
@@ -1180,10 +1291,6 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
             label: 'UpgradeCacheWorkflow',
         },
         {
-            pattern: /ChildOutputSanitizer\.php$/,
-            label: 'ChildOutputSanitizer',
-        },
-        {
             pattern: /EnsuresFreshConfigurationForUpgradeTrait\.php$/,
             label: 'EnsuresFreshConfigurationForUpgradeTrait',
         },
@@ -1201,14 +1308,46 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
         }
     }
 
-    const sanitizer = repo.sourceFiles.find((file) =>
-        /ChildOutputSanitizer\.php$/.test(file.path),
+    if (
+        repo.sourceFiles.some((file) =>
+            /ChildOutputSanitizer\.php$/.test(file.path),
+        )
+    ) {
+        errors.push(
+            'ChildOutputSanitizer must not be used: never relay child upgrade output; print only the step name, exit status and log path.',
+        );
+    }
+
+    const trait = repo.sourceFiles.find((file) =>
+        /EnsuresFreshConfigurationForUpgradeTrait\.php$/.test(file.path),
     );
 
-    if (sanitizer !== undefined && !/ALLOWED_PREFIXES/.test(sanitizer.text)) {
-        errors.push(
-            `\`${sanitizer.path}\`: ChildOutputSanitizer must use a line allowlist (ALLOWED_PREFIXES), not diagnostic pattern heuristics.`,
-        );
+    if (trait !== undefined) {
+        if (/ChildOutputSanitizer/.test(trait.text)) {
+            errors.push(
+                `\`${trait.path}\`: must not relay or sanitize child output; use step name + exit + log path only.`,
+            );
+        }
+
+        if (
+            !/assertReadyToMigrateWithoutConfigurationCache|configurationIsCached/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must re-check that the worker did not boot from a config cache before migrate.`,
+            );
+        }
+
+        if (
+            !/PINNED_ENVIRONMENT|pinnedEnvironment|pinChildEnvironment|canRecacheWithPinnedEnvironment/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must pin the resolved environment for children and refuse recache on mismatch.`,
+            );
+        }
     }
 
     const upgradeCommand = commands.find(
@@ -1244,28 +1383,8 @@ export function findUpgradeConfigFingerprintViolations(repo, commands) {
         return errors;
     }
 
-    if (!/beginUpgradeWithFreshConfiguration\s*\(/.test(handleBody)) {
-        errors.push(
-            `\`${upgradeCommand.file}\`: handle() must call beginUpgradeWithFreshConfiguration() before migrate / package checks.`,
-        );
-    }
-
-    if (!/finishUpgradeConfigurationCache\s*\(/.test(handleBody)) {
-        errors.push(
-            `\`${upgradeCommand.file}\`: handle() must call finishUpgradeConfigurationCache() before queue:restart (return early only on recache failure).`,
-        );
-    }
-
-    if (!/queue:restart/.test(handleBody)) {
-        errors.push(
-            `\`${upgradeCommand.file}\`: handle() must call queue:restart after a successful finishUpgradeConfigurationCache().`,
-        );
-    }
-
-    if (/\$this->call\(\s*['"]optimize['"]/.test(handleBody)) {
-        errors.push(
-            `\`${upgradeCommand.file}\`: do not call in-process optimize for config recache; finishUpgradeConfigurationCache() rebuilds in fresh processes.`,
-        );
+    for (const wiringError of validateUpgradeHandleWiring(handleBody)) {
+        errors.push(`\`${upgradeCommand.file}\`: ${wiringError}`);
     }
 
     return errors;
