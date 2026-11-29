@@ -2,7 +2,7 @@
 
 Shared helper for every product's `<app>:upgrade` (fleet conventions F18 / F35, distribution rules). Copy these PHP files into the product; do not require them as a Composer package.
 
-**Design:** never trust a config cache this process did not build. Clear first (no fingerprinting), re-check immediately before migrate, run upgrade steps, then `queue:restart`. **Do not rebuild** `config:cache` (or route/event/view caches) inside upgrade — leave that to the deploy pipeline's own `optimize` / `config:cache` step (Laravel Cloud build, Docker image, Forge deploy script). Target environment is CLI `--env` or process `APP_ENV` only. Child Artisan steps print only the step name and exit status.
+**Design:** never trust a config cache this process did not build. Clear first (no fingerprinting), re-check immediately before migrate, run upgrade steps, then `queue:restart`. **Do not rebuild** `config:cache` (or route/event/view caches) inside upgrade — leave that to the deploy pipeline's own `optimize` / `config:cache` step, and only when that step runs with a real process `APP_ENV` (see below). Target environment is CLI `--env` or process `APP_ENV` only. Child Artisan steps print only the step name and exit status.
 
 | File                                           | Copy to                                                   |
 | ---------------------------------------------- | --------------------------------------------------------- |
@@ -37,7 +37,11 @@ Found on Excubia production, 2026-11-27; clear-first redesign in app-ui #301 aft
     return self::SUCCESS;
     ```
 
-3. In the **deploy pipeline** (not in `<app>:upgrade`), run `php artisan config:cache` / `optimize` the same way the build already does, so the running app gets a cache written under the same environment inputs as production boots.
+3. In the **deploy pipeline** (not in `<app>:upgrade`), run `php artisan config:cache` / `optimize` only when the cache will match production boots:
+   - Export `APP_ENV` in the **process environment** (platform env vars, as Laravel Cloud does) before `config:cache`. Do not rely on `APP_ENV` existing only inside `.env` — Laravel may then load `.env.production` during caching and bake the wrong database into the cache.
+   - Keep that same process `APP_ENV` (or `--env=`) for build, cache, and runtime.
+   - After caching, verify the effective target (`php artisan about` / `php artisan env`, or a known per-environment config value).
+   - If you cannot match those inputs, leave the app **uncached** rather than shipping a wrong cache.
 4. Cover with Pest (and copy or mirror `standards/php/upgrade/tests/behaviour.php`): clear-then-migrate-then-queue:restart; no `config:cache` inside upgrade; process/CLI target wins over cached env.
 
 ## Pre-bootstrap recovery
