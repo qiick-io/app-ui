@@ -37,6 +37,9 @@ function conformingState(name = 'laravel-demo') {
         actions: { ...standard.actions },
         isPrivateVulnerabilityReportingEnabled: true,
         labels: structuredClone(standard.labels),
+        publishedAdvisories: [
+            { ghsa_id: 'GHSA-aaaa-bbbb-cccc', cve_id: 'CVE-2026-0001' },
+        ],
         projectTitles: ['laravel-demo'],
     };
 }
@@ -55,6 +58,10 @@ test('each difference is reported with its convention id', () => {
     state.labels = state.labels.filter((label) => label.name !== 'schema');
     state.projectTitles = [];
     state.isPrivateVulnerabilityReportingEnabled = false;
+    state.publishedAdvisories.push({
+        ghsa_id: 'GHSA-dddd-eeee-ffff',
+        cve_id: null,
+    });
 
     const violations = findSettingsViolations(state, standard).join('\n');
 
@@ -74,6 +81,11 @@ test('each difference is reported with its convention id', () => {
     );
     assert.match(violations, /F16 label `schema` is missing/);
     assert.match(violations, /F16 no GitHub project/);
+    assert.match(
+        violations,
+        /F41 published advisory GHSA-dddd-eeee-ffff has no CVE ID/,
+    );
+    assert.doesNotMatch(violations, /GHSA-aaaa-bbbb-cccc/);
     assert.match(
         violations,
         /F19 private vulnerability reporting is off, expected on/,
@@ -171,4 +183,14 @@ test('a repo counts as linked when an organisation project lists it', () => {
         'laravel-access',
     ]);
     assert.equal(titlesByRepository.get('externa-bruno'), undefined);
+});
+
+test('F41 reports an advisory list it could not read instead of passing it', () => {
+    const state = conformingState();
+
+    state.publishedAdvisories = null;
+    assert.match(
+        findSettingsViolations(state, standard).join('\n'),
+        /F41 the published advisories are not readable/,
+    );
 });

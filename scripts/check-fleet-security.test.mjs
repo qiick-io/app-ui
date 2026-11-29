@@ -153,3 +153,34 @@ jobs:
     );
     assert.deepEqual(checkPublicFleet(), []);
 });
+
+test('every attestation check of release-sbom.yml and F36 names the reusable signer workflow', () => {
+    const signer = '--signer-workflow';
+    const signerWorkflow = 'qiick-io/app-ui/.github/workflows/release-sbom.yml';
+    const workflow = fs.readFileSync(
+        new URL('../.github/workflows/release-sbom.yml', import.meta.url),
+        'utf8',
+    );
+    const operatorExamples = fs
+        .readFileSync(
+            new URL('../standards/rules/operations.md', import.meta.url),
+            'utf8',
+        )
+        .split('## F36 ')[1]
+        .split('## F37 ')[0];
+    // A downstream caller's certificate names app-ui's workflow; `--repo` alone rejects it.
+    const verifyCommands = (text) =>
+        text.replace(/\\\n\s*/g, ' ').match(/gh attestation verify [^\n]*/g) ??
+        [];
+
+    assert.match(workflow, new RegExp(`SIGNER_WORKFLOW: ${signerWorkflow}`));
+    assert.ok(verifyCommands(workflow).length >= 2);
+    assert.ok(verifyCommands(operatorExamples).length >= 2);
+
+    for (const command of [
+        ...verifyCommands(workflow),
+        ...verifyCommands(operatorExamples),
+    ]) {
+        assert.ok(command.includes(signer), command);
+    }
+});

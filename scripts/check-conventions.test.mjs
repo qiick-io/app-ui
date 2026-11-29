@@ -81,8 +81,21 @@ final class DemoServiceProvider {
         '<?php\nbeforeEach(function () {\n    Http::preventStrayRequests();\n    Process::preventStrayProcesses();\n});\n',
     '.github/workflows/release.yml':
         "on:\n  push:\n    tags: ['v*']\njobs:\n  signed-tag:\n    uses: qiick-io/app-ui/.github/workflows/signed-tag.yml@11bd71901bbe5b1630ceea73d27597364c9af683 # v0.14.0\n",
+    '.github/workflows/release-sbom.yml':
+        'on:\n  release:\n    types: [published]\njobs:\n  release-sbom:\n    uses: qiick-io/app-ui/.github/workflows/release-sbom.yml@11bd71901bbe5b1630ceea73d27597364c9af683 # v0.16.0\n    permissions:\n      contents: write\n      id-token: write\n      attestations: write\n',
+    '.github/workflows/reuse.yml':
+        'on: pull_request\njobs:\n  reuse:\n    uses: qiick-io/app-ui/.github/workflows/reuse.yml@11bd71901bbe5b1630ceea73d27597364c9af683 # v0.16.0\n',
     'SECURITY.md':
-        '# Security policy\n\n## Supported versions\n\n1.x\n\n## Reporting a vulnerability\n\nUse GitHub private vulnerability reporting.\n',
+        '# Security policy\n\n## Supported versions\n\n| 1.x | Yes | 2031-11-24 |\n\n## Reporting a vulnerability\n\nUse GitHub private vulnerability reporting.\n\n## Security updates\n\nEvery advisory carries a CVE ID.\n',
+    'GOVERNANCE.md': '# Governance\n',
+    'CODE_OF_CONDUCT.md':
+        '# Contributor Covenant Code of Conduct\n\nAdapted from the Contributor Covenant, version 2.1.\n',
+    'CONTRIBUTING.md': '# Contributing\n',
+    'README.md':
+        '[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/1/badge)](https://www.bestpractices.dev/projects/1)\n',
+    'REUSE.toml': 'version = 1\n',
+    'docs/README.md':
+        '# Documentation\n\n## Tutorials\n\n## How-to guides\n\n## Reference\n\n## Explanation\n',
     'database/migrations/2026_11_24_000000_create_demo_tokens_table.php': `<?php
 Schema::create('demo_tokens', function (Blueprint $table) {
     $table->id();
@@ -94,7 +107,42 @@ Schema::create('demo_tokens', function (Blueprint $table) {
 });`,
 };
 
-const adopted = { package: true, conventions: {} };
+/** The files every repo keeps whatever its kind (F36, F43–F45). */
+const sharedRepoFiles = Object.fromEntries(
+    [
+        '.github/workflows/release-sbom.yml',
+        '.github/workflows/reuse.yml',
+        'GOVERNANCE.md',
+        'CODE_OF_CONDUCT.md',
+        'CONTRIBUTING.md',
+        'README.md',
+        'REUSE.toml',
+        'docs/README.md',
+    ].map((relativePath) => [relativePath, conformingPackage[relativePath]]),
+);
+const traceabilityTemplate = fs.readFileSync(
+    new URL('../standards/templates/security-traceability.md', import.meta.url),
+    'utf8',
+);
+const evidencedTraceabilityPage = traceabilityTemplate.replaceAll(
+    /\| Gap +\| [^|]*\|$/gm,
+    '| Covered | `PolicyTest.php` proves it. |',
+);
+
+/** Every staged convention (F36–F45) adopted, so their findings fail. */
+const stagedIds = [
+    'F36',
+    'F37',
+    'F38',
+    'F39',
+    'F40',
+    'F41',
+    'F42',
+    'F43',
+    'F44',
+    'F45',
+];
+const adopted = { package: true, conventions: { adopted: stagedIds } };
 const asvsRegisterTemplate = fs.readFileSync(
     new URL('../standards/templates/asvs.md', import.meta.url),
     'utf8',
@@ -409,6 +457,8 @@ final class AppServiceProvider {
             'docs/runbooks/incident.md':
                 '# Incident\n\n## First steps\n\n## After the incident\n',
             'docs/asvs.md': evidencedAsvsRegister,
+            'docs/security-traceability.md': evidencedTraceabilityPage,
+            ...sharedRepoFiles,
         },
         'qiick/excubia-app',
     );
@@ -861,7 +911,7 @@ test('F19 needs a security policy that sends reporters to private reporting', ()
             makeRepo({
                 ...withoutPolicy,
                 '.github/SECURITY.md':
-                    '# Security\n\n## Supported versions\n\n## Reporting a vulnerability\n\nOpen an issue.\n',
+                    '# Security\n\n## Supported versions\n\n| 1.x | Yes | 2031-11-24 |\n\n## Reporting a vulnerability\n\nOpen an issue.\n\n## Security updates\n\nWith a CVE.\n',
             }),
         ),
         ['F19'],
@@ -1021,5 +1071,386 @@ test('F8 asks a package with foreign keys for a test of their indexes', () => {
             }),
         ),
         [],
+    );
+});
+
+/** The F36–F45 findings of a repo, one string. */
+function laterConventionErrors(root, config) {
+    return findConventionViolations(root, config, { today: '2026-11-29' })
+        .filter((error) => /^conventions F(?:3[6-9]|4\d) /.test(error))
+        .join('\n');
+}
+
+test('F36-F45: what a stable product without them is told to fix', () => {
+    const root = makeRepo(
+        {
+            'CHANGELOG.md': '# Changelog\n\n## [1.0.0] - 2026-11-01\n',
+            'SECURITY.md': conformingPackage['SECURITY.md'].replace(
+                /2031-11-24|## Security updates\n\nEvery advisory carries a CVE ID\.\n/g,
+                '',
+            ),
+            '.github/workflows/release-sbom.yml': conformingPackage[
+                '.github/workflows/release-sbom.yml'
+            ].replace('      id-token: write\n', ''),
+            'CODE_OF_CONDUCT.md': '# Code of conduct\n\nBe kind.\n',
+            'docs/privacy.md': '# Privacy\n',
+            'docs/security-traceability.md': traceabilityTemplate
+                .replace(/^\| API1:2023 +\|/m, '| API2:2023 |')
+                .replace(/^(\| CWE-79 +\|[^|]*\|) Gap /m, '$1 Done '),
+            'resources/openapi/demo-v1.yaml': 'openapi: 3.0.3\n',
+            'app/Ai/SummaryAgent.php': '<?php final class SummaryAgent {}',
+        },
+        'qiick/demo-app',
+    );
+    const errors = laterConventionErrors(root, {
+        app: true,
+        conventions: { adopted: stagedIds },
+    });
+
+    for (const expected of [
+        /F36 .*must grant `id-token: write`/,
+        /F37 .*no "Records of processing" section/,
+        /F37 .*no "Privacy by default" section/,
+        /F38 .*"1\.x" has no valid end date/,
+        /F38 .*no "Security updates" section/,
+        /F39 .*demo-v1\.yaml does not declare `openapi: 3\.1\.x`/,
+        /F40 .*accessibility-statement\.md is missing/,
+        /F40 .*ai-transparency\.md is missing/,
+        /F41 .*CVE ID/,
+        /F42 .*API1:2023 is listed 0 times/,
+        /F42 .*API2:2023 is listed 2 times/,
+        /F42 .*CWE-79 has status "Done"/,
+        /F42 .*CWE-89 is a Gap without an issue or a private advisory/,
+        /F43 .*GOVERNANCE\.md is missing/,
+        /F43 .*not the Contributor Covenant 2\.1/,
+        /F44 .*REUSE\.toml is missing/,
+        /F44 .*reuse\.yml/,
+        /F45 .*docs\/README\.md is missing/,
+    ]) {
+        assert.match(errors, expected);
+    }
+});
+
+test('F37, F38 and F40 wait for the first stable release', () => {
+    const root = makeRepo(
+        {
+            'CHANGELOG.md': '# Changelog\n\n## [0.9.0-beta.1] - 2026-11-01\n',
+            'SECURITY.md': '# Security policy\n',
+        },
+        'qiick/demo-app',
+    );
+
+    assert.doesNotMatch(
+        laterConventionErrors(root, {
+            app: true,
+            conventions: { adopted: stagedIds },
+        }),
+        /F3[78] |F40 /,
+    );
+});
+
+test('F37 asks a stable package for an exporter next to each eraser', () => {
+    const root = makeRepo({
+        ...conformingPackage,
+        'src/Erasure/DemoEraser.php': '<?php final class DemoEraser {}',
+    });
+
+    assert.match(
+        laterConventionErrors(root, adopted),
+        /F37 .*src\/Erasure\/DemoEraser\.php has no src\/Export\/DemoExporter\.php/,
+    );
+    assert.deepEqual(
+        brokenIds(
+            makeRepo({
+                ...conformingPackage,
+                'src/Erasure/DemoEraser.php': '<?php final class DemoEraser {}',
+                'src/Export/DemoExporter.php':
+                    '<?php final class DemoExporter {}',
+            }),
+        ),
+        [],
+    );
+});
+
+test('F36 needs a release-sbom caller', () => {
+    const withoutCaller = { ...conformingPackage };
+
+    delete withoutCaller['.github/workflows/release-sbom.yml'];
+    assert.deepEqual(brokenIds(makeRepo(withoutCaller)), ['F36']);
+});
+
+/** A release-sbom caller workflow with the given trigger and permission blocks. */
+function releaseSbomCaller({
+    trigger,
+    workflowPermissions = '',
+    jobPermissions = '',
+    sibling = '',
+}) {
+    return `on:\n${trigger}\n${workflowPermissions}jobs:\n${sibling}  release-sbom:\n    uses: qiick-io/app-ui/.github/workflows/release-sbom.yml@11bd71901bbe5b1630ceea73d27597364c9af683 # v0.16.0\n${jobPermissions}`;
+}
+
+test('F36 reads the exact caller job, its trigger and its effective permissions', () => {
+    const published = '  release:\n    types: [published]\n';
+    const allWrites =
+        '    permissions:\n      contents: write\n      id-token: write\n      attestations: write\n';
+    const errorsFor = (workflow) =>
+        laterConventionErrors(
+            makeRepo({
+                ...conformingPackage,
+                '.github/workflows/release-sbom.yml': workflow,
+            }),
+            adopted,
+        );
+
+    assert.equal(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                jobPermissions: allWrites,
+            }),
+        ),
+        '',
+    );
+    // Inherited from the workflow, written once at the top.
+    assert.equal(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                workflowPermissions:
+                    'permissions:\n  contents: write\n  id-token: write\n  attestations: write\n',
+            }),
+        ),
+        '',
+    );
+
+    // The reviewer's case: a manual trigger, contents read, the writes on a sibling job.
+    const broken = errorsFor(
+        releaseSbomCaller({
+            trigger: '  workflow_dispatch:\n',
+            jobPermissions: '    permissions:\n      contents: read\n',
+            sibling: `  other:\n    runs-on: ubuntu-latest\n${allWrites}    steps: []\n`,
+        }),
+    );
+
+    assert.match(
+        broken,
+        /F36 .*does not run on `release: types: \[published\]`/,
+    );
+    assert.match(
+        broken,
+        /F36 .*must grant `contents: write`, `id-token: write`, `attestations: write`/,
+    );
+    // An explicit empty mapping grants nothing, even under a workflow-level grant.
+    assert.match(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                workflowPermissions: 'permissions: write-all\n',
+                jobPermissions: '    permissions: {}\n',
+            }),
+        ),
+        /F36 .*must grant `contents: write`, `id-token: write`, `attestations: write`/,
+    );
+    assert.equal(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                jobPermissions:
+                    '    permissions: { contents: write, id-token: write, attestations: write }\n',
+            }),
+        ),
+        '',
+    );
+    assert.equal(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                jobPermissions: allWrites,
+            }).replaceAll('\n', '\r\n'),
+        ),
+        '',
+    );
+    // A job override replaces the workflow's grant.
+    assert.match(
+        errorsFor(
+            releaseSbomCaller({
+                trigger: published,
+                workflowPermissions: 'permissions: write-all\n',
+                jobPermissions: '    permissions:\n      contents: write\n',
+            }),
+        ),
+        /F36 .*must grant `id-token: write`, `attestations: write`/,
+    );
+});
+
+test('the staged conventions warn until adopted or until 2027-03-01', () => {
+    const withoutGovernance = { ...conformingPackage };
+
+    delete withoutGovernance['GOVERNANCE.md'];
+    const root = makeRepo(withoutGovernance);
+    /** @type {string[]} */
+    const warnings = [];
+    const notAdopted = { package: true, conventions: {} };
+
+    assert.deepEqual(
+        findConventionViolations(root, notAdopted, {
+            today: '2026-12-01',
+            warnings,
+        }),
+        [],
+    );
+    assert.match(warnings.join('\n'), /F43 .*GOVERNANCE\.md is missing/);
+    assert.match(
+        findConventionViolations(root, notAdopted, {
+            today: '2027-03-01',
+        }).join('\n'),
+        /F43 /,
+    );
+    assert.match(
+        findConventionViolations(
+            root,
+            { package: true, conventions: { adopted: ['F43'] } },
+            { today: '2026-12-01' },
+        ).join('\n'),
+        /F43 /,
+    );
+    assert.match(
+        findConventionViolations(
+            root,
+            { package: true, conventions: { adopted: ['F5'] } },
+            { today: '2026-12-01' },
+        ).join('\n'),
+        /adopted lists F5, which is not a staged convention/,
+    );
+});
+
+test('the alignment report lists the legal rules before the first stable release', () => {
+    const root = makeRepo(
+        {
+            'CHANGELOG.md': '# Changelog\n\n## [1.0.0-beta.1] - 2026-11-01\n',
+            'SECURITY.md': '# Security policy\n',
+        },
+        'qiick/demo-app',
+    );
+    const errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-12-01', isAlignmentReport: true },
+    ).join('\n');
+
+    assert.match(errors, /F37 /);
+    assert.match(errors, /F38 /);
+    assert.match(errors, /F40 /);
+});
+
+test('F38 needs a real calendar date on every supported row', () => {
+    const policy = (rows) =>
+        `# Security policy\n\n## Supported versions\n\n| Version | Security fixes | Supported until |\n| --- | --- | --- |\n${rows}\n## Security updates\n\nWith a CVE.\n`;
+    const errorsFor = (rows) =>
+        laterConventionErrors(
+            makeRepo({ ...conformingPackage, 'SECURITY.md': policy(rows) }),
+            adopted,
+        );
+
+    assert.equal(
+        errorsFor('| 2.x | Yes | 2031-11-24 |\n| 1.x | No | ended |\n'),
+        '',
+    );
+    assert.match(
+        errorsFor('| 2.x | Yes | 2031-02-30 |\n'),
+        /F38 .*"2\.x" has no valid end date/,
+    );
+    assert.match(
+        errorsFor('| 2.x | Yes | 2030-13-01 |\n'),
+        /F38 .*"2\.x" has no valid end date/,
+    );
+    assert.match(
+        errorsFor(
+            '| 2.x | Yes | 2031-11-24 |\n| 1.x | Yes, as a patch | soon |\n',
+        ),
+        /F38 .*"1\.x" has no valid end date/,
+    );
+});
+
+test('F39 reads the top-level openapi version, not a comment', () => {
+    const errorsFor = (document, name = 'demo-v1.yaml') =>
+        laterConventionErrors(
+            makeRepo(
+                { [`resources/openapi/${name}`]: document },
+                'qiick/demo-app',
+            ),
+            { app: true, conventions: { adopted: stagedIds } },
+        );
+
+    assert.match(
+        errorsFor('# openapi: 3.1.0\nopenapi: 3.0.3\n'),
+        /F39 .*demo-v1\.yaml/,
+    );
+    assert.doesNotMatch(errorsFor("openapi: '3.1.1'\ninfo: {}\n"), /F39 /);
+    assert.doesNotMatch(
+        errorsFor('{"openapi": "3.1.0"}', 'demo-v1.json'),
+        /F39 /,
+    );
+    assert.match(
+        errorsFor('{"info": {"openapi": "3.1.0"}}', 'demo-v1.json'),
+        /F39 /,
+    );
+});
+
+test('F42 accepts rows without outer pipes and private advisory references', () => {
+    const page = evidencedTraceabilityPage
+        .replace(/^\| (API1:2023 .*) \|$/m, '$1')
+        .replace(
+            /^\| CWE-79 +\|[^|]*\|[^|]*\|[^|]*\|$/m,
+            '| CWE-79 | Cross-site Scripting | Gap | tracked in GHSA-2mwj-jgfg-c694 \\| privately |',
+        );
+    const errors = laterConventionErrors(
+        makeRepo({ 'docs/security-traceability.md': page }, 'qiick/demo-app'),
+        { app: true, conventions: { adopted: stagedIds } },
+    );
+
+    assert.doesNotMatch(errors, /F42 /);
+});
+
+test('F24 does not take an SBOM-only attestation for image provenance', () => {
+    const imageWorkflow = (attestStep) =>
+        `jobs:\n  image:\n    steps:\n      - uses: docker/build-push-action@0000000000000000000000000000000000000000 # v6\n        with:\n          push: true\n${attestStep}`;
+    const errorsFor = (attestStep) =>
+        findConventionViolations(
+            makeRepo({
+                ...conformingPackage,
+                '.github/workflows/image.yml': imageWorkflow(attestStep),
+            }),
+            adopted,
+        ).join('\n');
+
+    assert.match(
+        errorsFor(
+            '      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2\n        with:\n          subject-path: image.tar\n          sbom-path: sbom.json\n',
+        ),
+        /F24 .*Docker image without/,
+    );
+    assert.doesNotMatch(
+        errorsFor(
+            '      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2\n        with:\n          subject-path: image.tar\n',
+        ),
+        /F24 /,
+    );
+});
+
+test('the SECURITY.md template passes F38 and F41 once its date is filled in', () => {
+    const template = fs
+        .readFileSync(
+            new URL('../standards/templates/SECURITY.md', import.meta.url),
+            'utf8',
+        )
+        .replace('YYYY-MM-DD', '2031-11-24');
+
+    assert.doesNotMatch(
+        laterConventionErrors(
+            makeRepo({ ...conformingPackage, 'SECURITY.md': template }),
+            adopted,
+        ),
+        /F19 |F38 |F41 /,
     );
 });

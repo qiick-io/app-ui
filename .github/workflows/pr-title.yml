@@ -1,7 +1,8 @@
 # Reusable PR title check (qiick standards, "Git, commits and pull requests"):
 # PRs are squash-merged, so the title becomes the commit on develop and must be
 # a Conventional Commit (commitlint, config-conventional: lower-case subject,
-# header at most 100 characters). No dependency in the calling repo.
+# header at most 100 characters), with the fleet's extra `security` type from
+# the git rules. No dependency in the calling repo.
 #
 # In the repo (the `edited` type reruns the check when the title changes):
 #
@@ -37,5 +38,15 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           npm install --no-save --no-audit --no-fund --silent @commitlint/cli@21 @commitlint/config-conventional@21
-          echo "export default { extends: ['@commitlint/config-conventional'] };" > commitlint.config.mjs
+          # The git rules add `security` to the conventional types (app-ui#312).
+          cat > commitlint.config.mjs <<'CONFIG'
+          import conventional from '@commitlint/config-conventional';
+
+          const [level, applicable, types] = conventional.rules['type-enum'];
+
+          export default {
+              extends: ['@commitlint/config-conventional'],
+              rules: { 'type-enum': [level, applicable, [...types, 'security']] },
+          };
+          CONFIG
           printf '%s\n' "$PR_TITLE" | npx --no-install commitlint --verbose

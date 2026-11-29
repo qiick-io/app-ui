@@ -20,8 +20,9 @@ One answer per topic for every qiick package and product (decision of 2026-11-24
 - **F35 Upgrade clear-first config cache:** `<app>:upgrade` never trusts a config cache it did not build: clears first, re-checks before migrate, never rebuilds `config:cache` (deploy pipeline does), never relays child output, then `queue:restart` (separately divergible from F18).
 - **F25 Strict Laravel:** products boot with strict models, destructive commands prohibited and HTTPS forced in production, immutable dates and the password defaults; every PHP repo's tests stop stray HTTP requests and processes.
 - **F27 Public APIs:** an API is versioned in its path (`/api/v1`), described by a hand-written OpenAPI file that a test compares with the routes, answers errors in the F11 shape, and retires a version only after announcing it with `Deprecation` and `Sunset` headers.
+- **F39 OpenAPI 3.1:** every OpenAPI file declares `openapi: 3.1.x` (JSON Schema 2020-12, never 3.0 or Swagger 2.0), and conformance C26 matches it with the routes in both directions: no route missing from the file, no documented operation without a route.
 - **F28 UI quality:** a product with a UI calls the shared `ui-quality` and drift checks, and proves its screens in a browser test in light and dark.
-- **F15–F17** (repository settings, labels and project, agent rules) are in the repository rules. **F19–F24, F26 and F29–F33** (security, supply chain, privacy and operations) are in the security, data and operations rules.
+- **F15–F17** (repository settings, labels and project, agent rules) are in the repository rules. **F19–F24, F26, F29–F34, F36–F38 and F40–F42** (security, supply chain, privacy, EU regulations and operations) are in the security, data and operations rules; **F43–F46** (governance files, licensing, reviews and docs, periodic cross-review) in the repository rules.
 
 With a `conventions` object in `qiick-standards.json`, `app-ui-drift / standards` runs the static checks of these rules; an exception is a `conventions.divergences` entry with `reason`, `decision` and `review_by`.
 
@@ -41,10 +42,13 @@ With a `conventions` object in `qiick-standards.json`, `app-ui-drift / standards
                 "decision": "knowledge/decisions/2026-11-24-fleet-conventions",
                 "review_by": "2027-05-01"
             }
-        }
+        },
+        "adopted": ["F36", "F41"]
     }
 }
 ```
+
+`adopted` lists the **staged** conventions (F36–F45, added on 2026-11-29) the repo has taken on: their findings fail the check. A staged convention the repo has not listed only warns until 2027-03-01, then fails like any other, so a standards pin bump never fails on a convention it did not set out to adopt. A repo adopts each one in the PR that makes it pass.
 
 A divergence skips its check. It fails when it lacks a field, when `review_by` has passed, and when the check would pass without it (remove it). Checks marked _package_ run with `"package": true`, the others in apps too (source under `app/`, schedule in `routes/console.php` or `bootstrap/app.php`).
 
@@ -280,6 +284,16 @@ Every PHP repo's test setup (`tests/Pest.php` or `tests/TestCase.php`) calls `Ht
 **Checked by.** F27 (_app_), when `routes/api.php` exists: a `resources/openapi/*-v<N>.yaml` or `.json` file, a test under `tests/` that reads it, and API routes under a `v<N>` prefix.
 
 **Exceptions.** An OAuth or OIDC endpoint keeps the path its RFC or discovery document gives it (`/oauth/token`, `/.well-known/…`) and its RFC error body (the F11 exception).
+
+## F39 OpenAPI 3.1
+
+**Rule.** Every OpenAPI file of a product (`resources/openapi/<api>-v<N>.yaml` or `.json`, F27) declares `openapi: 3.1.x`: 3.1 uses JSON Schema 2020-12, so the schemas are the same language the validators and generated clients read, and `null` is a type instead of 3.0's `nullable`. The file and the routes match exactly, both ways: conformance **C26** fails when a named `api/v<N>` route is missing from the file, when the file documents a path and method under the API prefix that no route serves, and when the file does not declare 3.1.x. C26 finds the file through the `openApiPath` conformance hook or under `resources/openapi/`.
+
+**Why.** On 2026-11-29 instituta-core and signaculum-core described their APIs in 3.1.0, externa-core in 3.0.3, and excubia-app had no file (a C26 divergence, excubia-app#378). C26 only rejected a 3.0 file that also lacked 3.1, so a Swagger 2.0 or version-less file passed, and it never noticed a documented route that had been removed: clients generated from the file called endpoints that no longer exist.
+
+**Checked by.** F39 (_app_) in the conventions check: every `resources/openapi/*-v<N>` file declares 3.1.x. Conformance C26: the exact match in both directions.
+
+**Exceptions.** A product moving from 3.0 writes a C26 and F39 divergence with the issue of the migration and a `review_by` within one release.
 
 ## F28 UI quality
 
