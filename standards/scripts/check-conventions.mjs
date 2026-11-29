@@ -680,7 +680,7 @@ export const CONVENTION_CHECKS = [
     },
     {
         id: 'F18',
-        title: 'the same product structure',
+        title: 'the same product structure (install, upgrade, config fingerprint)',
         appliesTo: ['app'],
         run: (repo) => findProductStructureViolations(repo),
     },
@@ -1070,13 +1070,15 @@ export function findUnpinnedWorkflowReferences(root) {
 }
 
 /**
- * F18: beta checklist, installer and upgrade commands, local database rules.
+ * F18: beta checklist, installer and upgrade commands, config-cache fingerprint,
+ * local database rules.
  * @param {RepoSnapshot} repo
  */
 export function findProductStructureViolations(repo) {
     /** @type {string[]} */
     const errors = [];
-    const commandNames = findCommands(repo).map((command) => command.name);
+    const commands = findCommands(repo);
+    const commandNames = commands.map((command) => command.name);
 
     if (readText(repo.root, 'docs/beta-readiness.md') === null) {
         errors.push(
@@ -1089,6 +1091,8 @@ export function findProductStructureViolations(repo) {
             errors.push(`no \`${repo.shortName}:${verb}\` command.`);
         }
     }
+
+    errors.push(...findUpgradeConfigFingerprintViolations(repo, commands));
 
     const environmentExample = readText(repo.root, '.env.example');
     const databaseName = repo.repoName.replace(/-/g, '_');
@@ -1114,6 +1118,61 @@ export function findProductStructureViolations(repo) {
         errors.push(
             'phpunit.xml does not pin DB_DATABASE to :memory: (or a *_testing database): tests could run against the development database.',
         );
+    }
+
+    return errors;
+}
+
+/**
+ * F18 (upgrade robustness): release fingerprint so `<app>:upgrade` survives a
+ * build-time configuration cache (Laravel Cloud, Docker, Forge `optimize`).
+ * Shared helper: `standards/php/upgrade/`.
+ * @param {RepoSnapshot} repo
+ * @param {{ name: string, signature: string, file: string, text: string }[]} commands
+ */
+export function findUpgradeConfigFingerprintViolations(repo, commands) {
+    /** @type {string[]} */
+    const errors = [];
+    const hasFingerprintService = repo.sourceFiles.some((file) =>
+        /ConfigFingerprintService/.test(file.path),
+    );
+
+    if (!hasFingerprintService) {
+        errors.push(
+            "no `ConfigFingerprintService` under `app/` (copy standards/php/upgrade/ so `<app>:upgrade` tells this release's config cache from a stale one).",
+        );
+    }
+
+    const hasFingerprintConfig = repo.configFiles.some((file) =>
+        /['"]config_fingerprint['"]\s*=>/.test(file.text),
+    );
+
+    if (!hasFingerprintConfig) {
+        errors.push(
+            'no `config_fingerprint` key in `config/` (store `ConfigFingerprintService::current()` when the configuration loads).',
+        );
+    }
+
+    const upgradeCommand = commands.find(
+        (command) => command.name === `${repo.shortName}:upgrade`,
+    );
+
+    if (upgradeCommand !== undefined) {
+        const usesTrait = /HandlesStaleConfigurationCacheTrait/.test(
+            upgradeCommand.text,
+        );
+        const clearsStaleCache =
+            /configurationIsCached|isConfigurationCachedByPreviousRelease/.test(
+                upgradeCommand.text,
+            ) &&
+            (/config:clear/.test(upgradeCommand.text) ||
+                /rerunWithoutStaleConfiguration/.test(upgradeCommand.text));
+
+        if (!usesTrait && !clearsStaleCache) {
+            errors.push(
+                `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` must keep this release's config cache, clear a stale one and re-run in a fresh process (use HandlesStaleConfigurationCacheTrait from standards/php/upgrade/).`,
+            );
+        }
     }
 
     return errors;

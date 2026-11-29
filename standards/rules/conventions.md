@@ -3,7 +3,7 @@
 One answer per topic for every qiick package and product (decision of 2026-11-24): where two repos solve the same problem, they solve it the same way. A repo that differs writes the exception down with its reason; an unwritten difference is a defect. `F<n>` is the convention's id in the decision and in the checks.
 
 - **F1 Config:** `config/<package>.php` is published with every nested key present; a key missing from an older published copy takes the shipped default; a value present but invalid stops the boot with an error that names the key.
-- **F2 `<package>:check`:** every package has one; it validates the config and the environment and exits non-zero, for the deploy pipeline.
+- **F2 `<package>:check`:** every package has one; it validates the config and the environment and exits non-zero, for the deploy pipeline; data-dependent failures print the exact fix command and `UPGRADING.md` lists the clean-up before that release.
 - **F3 Off means off:** a feature switched off in config registers nothing: no route, listener, binding, schedule or migration.
 - **F4 No static state:** no mutable `static` property or variable; per-request data in `scoped` bindings, so Octane and queue workers start each request and job clean.
 - **F5 Events** end with `Event`, in the past tense (`WebhookSignedEvent`).
@@ -16,7 +16,7 @@ One answer per topic for every qiick package and product (decision of 2026-11-24
 - **F14 Test fakes** for products ship in the package's `Testing` namespace (`src/Testing/`).
 - **F12 Package files:** `docs/public-api.md` (with its test and the deprecation policy), `docs/security-checklist.md` mapped to tests, `docs/decisions/YYYY-MM-DD-<slug>.md`, `UPGRADING.md` per version, `CHANGELOG.md` with compare links, `docs/dependencies.md`.
 - **F13 Release order:** a package is released after the packages it depends on; a `1.x` (pre-releases included) never depends on a `0.x`, and a stable release never on a pre-release.
-- **F18 Products** share one structure: `docs/beta-readiness.md` (the fleet checklist), `<app>:install` and `<app>:upgrade`, SQLite by default in `.env.example`, tests pinned to an in-memory database, and the package adoption table.
+- **F18 Products** share one structure: `docs/beta-readiness.md` (the fleet checklist), `<app>:install` and `<app>:upgrade` (including a release fingerprint so upgrade survives a build-time config cache), SQLite by default in `.env.example`, tests pinned to an in-memory database, and the package adoption table.
 - **F25 Strict Laravel:** products boot with strict models, destructive commands prohibited and HTTPS forced in production, immutable dates and the password defaults; every PHP repo's tests stop stray HTTP requests and processes.
 - **F27 Public APIs:** an API is versioned in its path (`/api/v1`), described by a hand-written OpenAPI file that a test compares with the routes, answers errors in the F11 shape, and retires a version only after announcing it with `Deprecation` and `Sunset` headers.
 - **F28 UI quality:** a product with a UI calls the shared `ui-quality` and drift checks, and proves its screens in a browser test in light and dark.
@@ -59,11 +59,11 @@ A divergence skips its check. It fails when it lacks a field, when `review_by` h
 
 ## F2 `<package>:check`
 
-**Rule.** Every package registers `<package>:check`. It runs the same validation as boot (F1) plus what boot must not do (reachability of the cache store, a database table, a key file), prints one line per problem with the key or the resource, and exits `1` on any error. Products run every package's check in their deploy and in `<app>:upgrade`.
+**Rule.** Every package registers `<package>:check`. It runs the same validation as boot (F1) plus what boot must not do (reachability of the cache store, a database table, a key file), prints one line per problem with the key or the resource, and exits `1` on any error. Products run every package's check in their deploy and in `<app>:upgrade`, on a configuration that matches the release (F18 fingerprint). A failure that comes from **existing data** (not missing config or an unreachable store) prints the **exact fix command** the operator runs before re-deploying (an Artisan command with the arguments that remediates the rows, not only a class name), and that version's `UPGRADING.md` section lists the same clean-up to run **before** deploying the release that adds the check — so the operator never learns the data problem only at deploy time.
 
-**Why.** No package except `laravel-api-keys` (`api-keys:check`) had one (analysis X-f), so a misconfigured deploy was found by the first request that needed the setting.
+**Why.** No package except `laravel-api-keys` (`api-keys:check`) had one (analysis X-f), so a misconfigured deploy was found by the first request that needed the setting. On Excubia's Laravel Cloud deploy (2026-11-27), `access:check` then blocked the upgrade on users that already held super-admin together with other roles; the operator had no pre-deploy step and no single command in the check output.
 
-**Checked by.** _package_ F2: a command named `<package>:check` is declared under `src/`.
+**Checked by.** _package_ F2: a command named `<package>:check` is declared under `src/`. Data-dependent messages and the matching `UPGRADING.md` clean-up are reviewed in the package PR that adds the check (not a static shape check).
 
 **Exceptions.** None; a package with nothing to validate ships a check that says so.
 
@@ -221,6 +221,7 @@ Products use the F12 properties and named tests as evidence for inherited contro
 
 - keeps `docs/beta-readiness.md`, the fleet checklist (`standards/templates/beta-readiness.md`, written first for signaculum-core): the items are the fleet's, the Status column is the product's, and section 7 is its package adoption table;
 - installs and upgrades with `<app>:install` and `<app>:upgrade` (the distribution rules);
+- makes `<app>:upgrade` survive a build-time configuration cache: `ConfigFingerprintService` hashes `config/*.php` + `composer.lock`; `config/<app>.php` (or another published config) stores `config_fingerprint` when the configuration loads; the upgrade command keeps a matching cache, clears a stale one and re-runs itself in a fresh process, then re-runs `optimize` when the deploy was serving cached config — never fails for a recoverable cache state. Shared helper: [`standards/php/upgrade/`](../php/upgrade/) (copy; reference excubia-app #560);
 - ships `.env.example` on SQLite, so a fresh clone runs without a database server; a local MySQL or PostgreSQL database is the app's one database, named after it (`excubia_app`), never a copy per branch or version;
 - pins tests to an in-memory database in `phpunit.xml` (`DB_DATABASE=:memory:`); a test never writes `.env` or touches the development database;
 - sets in `qiick-standards.json` what its type needs:
@@ -231,11 +232,11 @@ Products use the F12 properties and named tests as evidence for inherited contro
 | Package       | `php`, `package`, `conventions`                                                               | `app-ui-drift` (`registry: false`), `pr-title`, `php-quality` (`phpstan-min-level: max`), `package-matrix`, `migrations-frozen` (with migrations) | all but `stack`, `distribution` and `ui` |
 | Frontend only | `uiPreset`, `frontendRoots`                                                                   | `app-ui-drift`, `pr-title`, `ui-quality`                                                                                                          | all but the PHP pages                    |
 
-**Why.** Each product invented its own: signaculum-core wrote the beta checklist, the others have none; signaculum-core#176 rewrote the shared `.env` from a test; and on 2026-11-09 per-version database copies filled the disk.
+**Why.** Each product invented its own: signaculum-core wrote the beta checklist, the others have none; signaculum-core#176 rewrote the shared `.env` from a test; and on 2026-11-09 per-version database copies filled the disk. On Excubia's Laravel Cloud deploy (2026-11-27), `excubia:upgrade` treated the new release's build-time config cache as stale and failed every deploy until the fingerprint landed (excubia-app #560); the same pattern hits every product that caches config before `<app>:upgrade`.
 
-**Checked by.** F18 (products): the checklist file, the two commands, `.env.example` and `phpunit.xml`. The checklist's content is reviewed in the release PR.
+**Checked by.** F18 (products): the checklist file, the two commands, `.env.example`, `phpunit.xml`, `ConfigFingerprintService`, a `config_fingerprint` key in `config/`, and the upgrade command clearing a stale cache / re-running in a fresh process (or using `HandlesStaleConfigurationCacheTrait`). The checklist's content is reviewed in the release PR.
 
-**Exceptions.** A product without a self-hosted distribution writes ➖ with the reason in its checklist; the commands stay.
+**Exceptions.** A product without a self-hosted distribution writes ➖ with the reason in its checklist; the commands stay. A product that never caches configuration in its deploy (no `optimize` / `config:cache` in build or image) may diverge F18's fingerprint requirement with `reason`, `decision` and `review_by` until it does.
 
 ## F25 Strict Laravel
 

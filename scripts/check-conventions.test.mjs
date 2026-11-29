@@ -363,8 +363,21 @@ final class PruneReportsCommand {
                 "<?php Schedule::command('excubia:prune-reports')->daily(); Schedule::command('excubia:check')->daily()->onOneServer();",
             'app/Console/Commands/InstallCommand.php':
                 "<?php final class InstallCommand { protected $signature = 'excubia:install {--force}'; }",
-            'app/Console/Commands/UpgradeCommand.php':
-                "<?php #[Signature('excubia:upgrade')] final class UpgradeCommand {}",
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+use App\\Traits\\HandlesStaleConfigurationCacheTrait;
+#[Signature('excubia:upgrade')]
+final class UpgradeCommand {
+    use HandlesStaleConfigurationCacheTrait;
+    public function handle() {
+        if ($this->isConfigurationCachedByPreviousRelease()) {
+            return $this->rerunWithoutStaleConfiguration();
+        }
+    }
+}`,
+            'app/Services/Upgrade/ConfigFingerprintService.php':
+                '<?php class ConfigFingerprintService { public static function current(): string { return ""; } }',
+            'config/excubia.php':
+                "<?php return ['config_fingerprint' => ConfigFingerprintService::current()];",
             'docs/beta-readiness.md': '# Beta readiness\n',
             '.env.example': 'DB_CONNECTION=sqlite\n',
             'phpunit.xml': '<env name="DB_DATABASE" value=":memory:"/>',
@@ -499,6 +512,70 @@ test('F18 checks the product structure', () => {
     assert.match(errors, /no `excubia:install` command/);
     assert.match(errors, /`excubia_app`, the app's one database/);
     assert.match(errors, /phpunit\.xml does not pin DB_DATABASE/);
+    assert.match(errors, /no `ConfigFingerprintService`/);
+    assert.match(errors, /no `config_fingerprint` key/);
+});
+
+test('F18 accepts an upgrade that fingerprints and clears a stale config cache', () => {
+    const root = makeRepo(
+        {
+            'docs/beta-readiness.md': '# Beta\n',
+            '.env.example': 'DB_CONNECTION=sqlite\n',
+            'phpunit.xml':
+                '<phpunit><php><env name="DB_DATABASE" value=":memory:"/></php></phpunit>',
+            'app/Services/Upgrade/ConfigFingerprintService.php':
+                '<?php class ConfigFingerprintService { public static function current(): string { return ""; } }',
+            'config/excubia.php':
+                "<?php return ['config_fingerprint' => ConfigFingerprintService::current()];",
+            'app/Console/Commands/InstallCommand.php':
+                "<?php final class InstallCommand { protected $signature = 'excubia:install'; }",
+            'app/Console/Commands/UpgradeCommand.php': `<?php
+use App\\Traits\\HandlesStaleConfigurationCacheTrait;
+final class UpgradeCommand {
+    use HandlesStaleConfigurationCacheTrait;
+    protected $signature = 'excubia:upgrade {--force} {--no-migrate}';
+    public function handle() {
+        if ($this->isConfigurationCachedByPreviousRelease()) {
+            return $this->rerunWithoutStaleConfiguration();
+        }
+    }
+}`,
+        },
+        'qiick/excubia-app',
+    );
+    const f18Errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).filter((error) => error.startsWith('conventions F18 '));
+
+    assert.deepEqual(f18Errors, []);
+});
+
+test('F18 flags an upgrade that ignores a stale config cache', () => {
+    const root = makeRepo(
+        {
+            'docs/beta-readiness.md': '# Beta\n',
+            '.env.example': 'DB_CONNECTION=sqlite\n',
+            'phpunit.xml':
+                '<phpunit><php><env name="DB_DATABASE" value=":memory:"/></php></phpunit>',
+            'app/Services/Upgrade/ConfigFingerprintService.php':
+                '<?php class ConfigFingerprintService {}',
+            'config/excubia.php': "<?php return ['config_fingerprint' => 'x'];",
+            'app/Console/Commands/InstallCommand.php':
+                "<?php final class InstallCommand { protected $signature = 'excubia:install'; }",
+            'app/Console/Commands/UpgradeCommand.php':
+                "<?php final class UpgradeCommand { protected $signature = 'excubia:upgrade'; public function handle() { $this->call('migrate'); } }",
+        },
+        'qiick/excubia-app',
+    );
+    const errors = findConventionViolations(
+        root,
+        { app: true, conventions: {} },
+        { today: '2026-11-24' },
+    ).join('\n');
+
+    assert.match(errors, /must keep this release's config cache/);
 });
 
 test('F13 lets a pre-release depend on a pre-release, never a stable release', () => {
