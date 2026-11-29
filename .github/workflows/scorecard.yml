@@ -17,7 +17,10 @@ permissions:
 
 jobs:
   scorecard:
-    if: github.repository_owner == 'qiick-io' && inputs.is-public-fleet
+    # Scorecard rejects a push outside the repository's default branch before
+    # it considers publishing, even with publish_results: false. The caller's
+    # fleet-security-check supplies the verified answer, so skip elsewhere.
+    if: github.repository_owner == 'qiick-io' && inputs.is-public-fleet && inputs.is-default-branch
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
