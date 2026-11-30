@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qiick\ConformanceHarness;
 
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -30,15 +31,17 @@ final class GreenSchema
             $table->string('last_login_ip')->nullable();
             $table->text('two_factor_secret')->nullable();
             $table->text('two_factor_recovery_codes')->nullable();
-            $table->timestamp('two_factor_confirmed_at')->nullable();
-            $table->timestamps();
-            $table->softDeletes();
+            $table->dateTime('two_factor_confirmed_at')->nullable();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
+            $table->softDeletesDatetime();
         });
 
         Schema::create('organisations', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('organisation_user', function (Blueprint $table): void {
@@ -51,17 +54,18 @@ final class GreenSchema
             $table->id();
             $table->foreignId('user_id')->index()->constrained('users')->cascadeOnDelete();
 
-            if (Schema::getConnection()->getDriverName() === 'mysql'
-                || Schema::getConnection()->getDriverName() === 'mariadb') {
-                // utf8mb4_bin so MySQL UNIQUE(issuer, subject) is case-sensitive like PostgreSQL.
-                $table->string('issuer')->charset('utf8mb4')->collation('utf8mb4_bin');
-                $table->string('subject')->charset('utf8mb4')->collation('utf8mb4_bin');
-            } else {
-                $table->string('issuer');
-                $table->string('subject');
-            }
+            // F8: binary NO PAD on the MySQL family, so UNIQUE(issuer, subject) is case- and
+            // trailing-space-exact like PostgreSQL and SQLite (utf8mb4_bin is PAD SPACE).
+            $connection = Schema::getConnection();
+            $caseExactCollation = $connection instanceof MySqlConnection
+                ? ($connection->isMaria() ? 'utf8mb4_nopad_bin' : 'utf8mb4_0900_bin')
+                : null;
+            $table->string('issuer')->collation($caseExactCollation);
+            $table->string('subject')->collation($caseExactCollation);
 
-            $table->timestamps();
+            $table->dateTime('created_at');
+
+            $table->dateTime('updated_at');
             $table->unique(['issuer', 'subject']);
         });
 
@@ -70,7 +74,8 @@ final class GreenSchema
             $table->string('name');
             $table->string('guard_name');
             $table->uuid('organisation_id')->nullable();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             // Spatie teams-on shape: unique per organisation + name + guard.
             $table->unique(['organisation_id', 'name', 'guard_name']);
         });
@@ -79,7 +84,8 @@ final class GreenSchema
             $table->id();
             $table->string('name');
             $table->string('guard_name');
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             $table->unique(['name', 'guard_name']);
         });
 
@@ -112,8 +118,9 @@ final class GreenSchema
             $table->json('metadata')->nullable();
             $table->uuid('organisation_id')->nullable()->index();
             $table->boolean('is_instance')->default(false);
-            $table->timestamps();
-            $table->softDeletes();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
+            $table->softDeletesDatetime();
         });
 
         self::addUserGroupsInstanceOrganisationXorConstraint();
@@ -122,14 +129,16 @@ final class GreenSchema
             $table->foreignId('user_group_id');
             $table->foreignId('user_id')->index();
             $table->dateTime('expires_at')->nullable()->index();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             $table->unique(['user_group_id', 'user_id']);
         });
 
         Schema::create('user_group_role', function (Blueprint $table): void {
             $table->foreignId('user_group_id');
             $table->foreignId('role_id')->index();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             $table->unique(['user_group_id', 'role_id']);
         });
 
@@ -141,8 +150,9 @@ final class GreenSchema
             // Decision 2026-11-22: NOT NULL when the product has organisations.
             $table->uuid('organisation_id');
             $table->string('name')->nullable();
-            $table->timestamp('deactivated_at')->nullable();
-            $table->timestamps();
+            $table->dateTime('deactivated_at')->nullable();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('api_keys', function (Blueprint $table): void {
@@ -158,10 +168,11 @@ final class GreenSchema
             $table->unsignedInteger('rate_limit_per_minute')->nullable();
             $table->dateTime('expires_at')->nullable();
             $table->dateTime('previous_key_valid_until')->nullable();
-            $table->timestamp('last_used_at')->nullable();
+            $table->dateTime('last_used_at')->nullable();
             $table->string('last_used_ip')->nullable();
-            $table->timestamp('revoked_at')->nullable();
-            $table->timestamps();
+            $table->dateTime('revoked_at')->nullable();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('activity_log', function (Blueprint $table): void {
@@ -174,7 +185,8 @@ final class GreenSchema
             $table->string('causer_id', 64)->nullable();
             $table->uuid('organisation_id')->nullable()->index();
             $table->json('properties')->nullable();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('settings', function (Blueprint $table): void {
@@ -185,7 +197,8 @@ final class GreenSchema
             $table->string('group', 64);
             $table->string('key', 128);
             $table->text('value')->nullable();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             $table->unique(['scope', 'scope_id', 'group', 'key']);
             $table->index(['scope', 'scope_id', 'group']);
         });
@@ -202,8 +215,9 @@ final class GreenSchema
             $table->string('type');
             $table->morphs('notifiable');
             $table->text('data');
-            $table->timestamp('read_at')->nullable();
-            $table->timestamps();
+            $table->dateTime('read_at')->nullable();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('passkeys', function (Blueprint $table): void {
@@ -212,7 +226,8 @@ final class GreenSchema
             $table->string('name');
             $table->text('credential_id');
             $table->text('public_key');
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
     }
 

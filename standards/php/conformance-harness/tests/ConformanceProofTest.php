@@ -1381,6 +1381,8 @@ describe('engine-dependent probes', function (): void {
                     'public_id' => (string) \Illuminate\Support\Str::uuid(),
                     'email' => 'hook@example.test',
                     'first_name' => 'Grace',
+                    'created_at' => now('UTC'),
+                    'updated_at' => now('UTC'),
                 ]);
             },
         ])->run(catalogById()['C3']);
