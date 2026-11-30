@@ -755,6 +755,30 @@ YAML);
         }
     });
 
+    it('isolation lets a hook commit the outer transaction for a write that opens its own', function (): void {
+        GreenSchema::migrate();
+        $schema = new SchemaInspector();
+        $connection = $schema->connection();
+        $connection->beginTransaction();
+
+        try {
+            $result = $schema->isolate(function () use ($connection): string {
+                while ($connection->transactionLevel() > 0) {
+                    $connection->commit();
+                }
+
+                return 'committed';
+            });
+
+            expect($result)->toBe('committed')
+                ->and($connection->transactionLevel())->toBe(0);
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+        }
+    });
+
     it('C33 goes red when .frozen exists without a stable tag', function (): void {
         GreenSchema::migrate();
         $frozenDir = harnessBasePath().'/database/migrations';
