@@ -25,6 +25,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Changed
 
+- Fleet convention F8: case-exact identifiers use the binary NO PAD collation on MySQL (`utf8mb4_0900_bin`) and MariaDB (`utf8mb4_nopad_bin`), never the PAD SPACE `utf8mb4_bin` (pre-RC freeze decision 4, laravel-oidc#166). Every repo re-syncs the standards.
 - Code rules: the naming decisions of 2026-11-29 (#317): every class kind keeps its role suffix (`Service`, `Action`, `Event`, `Enum`, `Trait`, `Middleware`, `Command`, `Contract` for interfaces; only models are bare nouns), the spelling is `organisation`, names are descriptive (no cryptic abbreviations or internal codes), and comments never cite private design docs. Every repo re-syncs.
 - Shell: the sidebar version line is `v<version> · <build>`, with the build ID from `APP_BUILD`, then a build-time `bootstrap/cache/build.json`, else nothing; never `vdev` in production ([shell.md](docs/shell.md)).
 
