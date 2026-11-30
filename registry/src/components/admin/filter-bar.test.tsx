@@ -371,7 +371,7 @@ describe('FilterBar', () => {
                         onPresetChange: vi.fn(),
                         onCustomRangeChange: vi.fn(),
                     }}
-                    viewMenu={<Button type="button">Columns</Button>}
+                    viewMenu={<Button type="button" aria-label="Columns" />}
                     viewMenuActiveCount={1}
                 />
             );
