@@ -100,6 +100,25 @@ const visit = useFilterBarVisit({
 
 **Segmented controls** elsewhere (a view toggle such as active / trash in `filtersRight`) are `ToggleGroup type="single" variant="outline"`: every segment bordered, the selected one `bg-accent` with its border. Links that act as segments (the [inbox list](optional/inbox-list.md) saved views) take the same look from `toggleVariants({ variant: 'outline' })` with `data-state="on"`. Never mark the selected segment with a different button variant (`secondary`), which drops its border.
 
+## Empty list
+
+**The filter bar never disappears**, and it keeps the same row in every state, so nothing jumps when data arrives or a filter changes. Never return an early page without the bar, and never drop a control because the list is empty: an exceptions list that hid everything but the time range on an empty "Last 24 hours" left the user unable to widen the range or switch views, and the bar jumped back when 7 days had data. Two empty states, told apart by the server (it knows whether any record exists at all):
+
+```
+no results    [ 🔍 Search…        ][ Unresolved 0 ▾ ][ 🕒 Last 24 hours ][ ≡ Filters ]   every control enabled
+              ┌ 🔎 No results for these filters ─────────────────────────────────┐
+              │ Change or clear the filters and the search, or widen the time range. │
+              │ [ Clear all filters ]                                              │
+              └────────────────────────────────────────────────────────────────────┘
+first use     [ 🔍 Search…        ][ Unresolved 0 ▾ ][ 🕒 Last 24 hours ][ ≡ Filters ]   same row, aria-disabled
+              ┌ 🐞 No exceptions yet · how to report the first one · docs ↗ ───────┐
+```
+
+1. **No results** (records exist, but none match the filters, the search or the time range): the bar as always, **every control enabled**, the chips shown. `FilterBarNoResults` replaces the table: `SearchX`, "No results for these filters", the title a live status, **Clear all filters** (the bar's `onClearAll`; leave it out while every filter is at its default), and, with `hasTimeRange`, the hint to widen the time range.
+2. **First use** (the resource has never had a record): the same bar with `isDisabled`. Every control is `aria-disabled` (the search read-only), still focusable and announced, and none opens; give the `viewMenu` trigger `aria-disabled` too. No tooltip explains why: the onboarding empty state under it says it (`PageEmptyState` with the product's icon, copy, first action and docs link, see [empty states](empty-states.md)).
+
+Both replace only the table (and its pagination); the page header and the bar stay where they are.
+
 ## Selection bar
 
 When rows are selected the same row becomes the selection bar:

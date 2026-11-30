@@ -17,7 +17,7 @@ import {
     it,
     vi,
 } from 'vitest';
-import { FilterBar } from '@/components/admin/filter-bar';
+import { FilterBar, FilterBarNoResults } from '@/components/admin/filter-bar';
 import { Button } from '@/components/ui/button';
 import {
     filterBarOverflowCount,
@@ -378,6 +378,105 @@ describe('FilterBar', () => {
         expect(
             screen.getByRole('button', { name: 'Custom, Saved views' }),
         ).toBeTruthy();
+    });
+
+    describe('on an empty list', () => {
+        const views = [
+            { id: 'unresolved', label: 'Unresolved', href: '/?', count: 0 },
+        ];
+        const timeRange = {
+            presets: [
+                { value: '24h', label: 'Last 24 hours' },
+                { value: '7d', label: 'Last 7 days' },
+            ],
+            value: '24h',
+            defaultValue: '24h',
+            customRange: { from: '', to: '' },
+            onPresetChange: vi.fn(),
+            onCustomRangeChange: vi.fn(),
+        };
+        const renderBar = (isDisabled: boolean) =>
+            render(
+                <FilterBar
+                    views={views}
+                    activeViewId="unresolved"
+                    search=""
+                    onSearchChange={vi.fn()}
+                    searchPlaceholder="Search exceptions"
+                    filters={DEFINITIONS}
+                    values={{ status: 'open' }}
+                    timeRange={timeRange}
+                    isDisabled={isDisabled}
+                />,
+            );
+        const rowControls = () => [
+            screen.getByRole('searchbox'),
+            screen.getByRole('button', { name: /Saved views/ }),
+            screen.getByRole('button', { name: /Time range/ }),
+            screen.getByRole('button', { name: /^Filters/ }),
+        ];
+
+        it('keeps every control enabled when the filters match nothing', () => {
+            renderBar(false);
+
+            for (const control of rowControls()) {
+                expect(control.getAttribute('aria-disabled')).toBeNull();
+            }
+
+            const timeRangeButton = screen.getByRole('button', {
+                name: /Time range/,
+            });
+            fireEvent.click(timeRangeButton);
+
+            expect(timeRangeButton.getAttribute('aria-expanded')).toBe('true');
+        });
+
+        it('shows the same controls aria-disabled on first use, and opens none', () => {
+            renderBar(true);
+
+            for (const control of rowControls()) {
+                expect(control.getAttribute('aria-disabled')).toBe('true');
+            }
+
+            expect(screen.getByRole('searchbox')).toHaveProperty(
+                'readOnly',
+                true,
+            );
+
+            fireEvent.click(screen.getByRole('button', { name: /Time range/ }));
+            fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+            fireEvent.keyDown(
+                screen.getByRole('button', { name: /Saved views/ }),
+                { key: 'Enter' },
+            );
+
+            for (const control of rowControls().slice(1)) {
+                expect(control.getAttribute('aria-expanded')).toBe('false');
+            }
+        });
+
+        it('says no results, clears all and suggests a wider time range', () => {
+            const onClearAll = vi.fn();
+            const { rerender } = render(
+                <FilterBarNoResults onClearAll={onClearAll} hasTimeRange />,
+            );
+
+            expect(screen.getByRole('status').textContent).toBe(
+                'No results for these filters',
+            );
+            expect(screen.getByText(/widen the time range/)).toBeTruthy();
+
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Clear all filters' }),
+            );
+
+            expect(onClearAll).toHaveBeenCalledOnce();
+
+            rerender(<FilterBarNoResults />);
+
+            expect(screen.queryByText(/widen the time range/)).toBeNull();
+            expect(screen.queryByRole('button')).toBeNull();
+        });
     });
 
     describe('on a narrowing bar', () => {
