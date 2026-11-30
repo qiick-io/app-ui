@@ -653,6 +653,7 @@
             "registryDependencies": [
                 "@qiick/badge",
                 "@qiick/button",
+                "@qiick/checkbox",
                 "@qiick/command",
                 "@qiick/date-range-picker",
                 "@qiick/drawer",

@@ -252,6 +252,77 @@ describe('FilterBar', () => {
         ).toBeNull();
     });
 
+    it('shows each field with a chevron or a checkbox, and its value only when it filters', () => {
+        render(<FilterBarHarness initial={{ status: 'open', mine: true }} />);
+
+        fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+
+        const status = screen.getByRole('option', { name: /Status/ });
+        const assignee = screen.getByRole('option', { name: /Assignee/ });
+        const mine = screen.getByRole('option', { name: /Assigned to me/ });
+
+        expect(status.textContent).toBe('StatusOpen (default)');
+        expect(assignee.textContent).toBe('Assignee');
+        expect(assignee.querySelector('.lucide-chevron-right')).not.toBeNull();
+        expect(mine.getAttribute('aria-checked')).toBe('true');
+        expect(mine.querySelector('.lucide-chevron-right')).toBeNull();
+        expect(
+            mine
+                .querySelector('[data-slot="checkbox"]')
+                ?.getAttribute('data-state'),
+        ).toBe('checked');
+    });
+
+    it('clears every filter from the menu and returns focus to Filters', () => {
+        render(<FilterBarHarness initial={{ status: 'open' }} />);
+
+        fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+
+        expect(
+            screen.getByRole('button', { name: 'Clear all filters' }),
+        ).toHaveProperty('disabled', true);
+
+        fireEvent.click(screen.getByRole('option', { name: /Assigned to me/ }));
+        fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Clear all filters' }),
+        );
+
+        expect(
+            screen.queryByRole('group', { name: 'Active filters' }),
+        ).toBeNull();
+        expect(screen.getByRole('status').textContent).toBe(
+            'All filters cleared',
+        );
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: /^Filters/ }),
+        );
+    });
+
+    it('clears filters, search and time range in one call when the page owns the visit', () => {
+        const onClearAll = vi.fn();
+        const onValuesChange = vi.fn();
+        render(
+            <FilterBar
+                search="timeout"
+                onSearchChange={vi.fn()}
+                searchPlaceholder="Search exceptions"
+                filters={DEFINITIONS}
+                values={{ status: 'all' }}
+                onValuesChange={onValuesChange}
+                onClearAll={onClearAll}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+
+        expect(onClearAll).toHaveBeenCalledOnce();
+        expect(onValuesChange).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: /^Filters/ }),
+        );
+    });
+
     it('picks a field, then a value, from the Filters menu', () => {
         render(<FilterBarHarness initial={{ status: 'open' }} />);
 
