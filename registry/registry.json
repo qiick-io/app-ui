@@ -660,6 +660,7 @@
                 "@qiick/dropdown-menu",
                 "@qiick/input",
                 "@qiick/label",
+                "@qiick/page-empty-state",
                 "@qiick/popover",
                 "@qiick/removable-badge",
                 "@qiick/user-avatar",
