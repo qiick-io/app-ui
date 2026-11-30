@@ -609,14 +609,16 @@ public function export(
     string $userPublicId,
     array $publicIds = [],        // list<string>, the same trust boundary as the eraser's
     ?string $organisationId = null,
-): array;                         // array<string, array{basis: 'provided'|'observed', rows: list<array<string, scalar|null>>}>: store => rows
+): array;                         // array<string, array{basis: 'provided'|'observed', rows: list<array<string, scalar|null>>}>: store => rows (a row may carry its own 'basis')
 ```
+
+The store names are exactly the eraser's (`ErasureReport`), never sub-stores. A store that mixes data the person provided with data the package observed takes `observed`, the conservative floor, and each row carries its own `basis` (`provided` or `observed`), which overrides the store's: an API key, for example, exports a `provided` row (its name, scopes and limits) and an `observed` row (its usage and lifecycle stamps). A row without `basis` has the store's.
 
 It resolves from the container without arguments, reads the same stores the eraser writes (the store names of `ErasureReport`), writes nothing, logs nothing personal, decrypts what the person may read, leaves out secrets (password hashes, token hashes, keys) and returns plain JSON-encodable values. The product's export orchestrator calls every exporter, adds its own tables, and returns one document `{"product": …, "exported_at": "<RFC 3339 UTC>", "packages": {"<package>": {…}}}`; the action is audited like the erasure, without the content.
 
 **Why.** On 2026-11-29 only excubia-app had a privacy page, and its export section said "There is no self-service export yet"; the erasers existed in every package (E1–E14) but nothing could answer an access request. An operator must answer one within a month (Art. 12(3)), and must keep a record of processing (Art. 30) that they can only write from what the product tells them. The same per-package shape as the erasers means the same stores are covered by both, and a new store missing from the export shows up next to its eraser.
 
-**Checked by.** F37, once the CHANGELOG has a stable release: _app_ `docs/privacy.md` has **Records of processing** and **Privacy by default**; _package_ a `src/Erasure/*Eraser.php` has a matching `src/Export/*Exporter.php`. The repo's own tests prove what the exporter returns.
+**Checked by.** F37, once the CHANGELOG has a stable release: _app_ `docs/privacy.md` has **Records of processing** and **Privacy by default**; _package_ a `src/Erasure/*Eraser.php` has a matching `src/Export/*Exporter.php`, and a test runs the exporter next to its eraser. That test, the repo's export conformance test, proves the exporter returns exactly the eraser's store names, a `basis` on every store, `provided` or `observed` on every row that sets one, JSON scalars only, no secrets, and no writes.
 
 **Exceptions.** A package that stores no personal data has no eraser and needs no exporter.
 

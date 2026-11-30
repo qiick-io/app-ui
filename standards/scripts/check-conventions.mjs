@@ -2250,12 +2250,12 @@ export function findGdprViolations(repo) {
     }
 
     const sourcePaths = new Set(repo.sourceFiles.map((file) => file.path));
-
-    return [...sourcePaths]
+    const erasers = [...sourcePaths]
         .map((sourcePath) =>
             /^src\/Erasure\/(\w+)Eraser\.php$/.exec(sourcePath),
         )
-        .filter((match) => match !== null)
+        .filter((match) => match !== null);
+    const missingExporters = erasers
         .filter(
             (match) => !sourcePaths.has(`src/Export/${match[1]}Exporter.php`),
         )
@@ -2263,6 +2263,26 @@ export function findGdprViolations(repo) {
             (match) =>
                 `${match[0]} has no src/Export/${match[1]}Exporter.php (GDPR Art. 15 / 20 export).`,
         );
+    // The export conformance test runs both classes, so it can prove the
+    // exporter returns exactly the eraser's stores.
+    const untestedExporters = erasers
+        .filter((match) =>
+            sourcePaths.has(`src/Export/${match[1]}Exporter.php`),
+        )
+        .filter(
+            (match) =>
+                !repo.testFiles.some(
+                    (file) =>
+                        file.text.includes(`${match[1]}Exporter`) &&
+                        file.text.includes(`${match[1]}Eraser`),
+                ),
+        )
+        .map(
+            (match) =>
+                `src/Export/${match[1]}Exporter.php has no test that runs it next to ${match[1]}Eraser (same stores, a basis on every store).`,
+        );
+
+    return [...missingExporters, ...untestedExporters];
 }
 
 /**

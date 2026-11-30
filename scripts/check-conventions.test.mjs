@@ -1159,13 +1159,22 @@ test('F37 asks a stable package for an exporter next to each eraser', () => {
         laterConventionErrors(root, adopted),
         /F37 .*src\/Erasure\/DemoEraser\.php has no src\/Export\/DemoExporter\.php/,
     );
+    const withExporter = {
+        ...conformingPackage,
+        'src/Erasure/DemoEraser.php': '<?php final class DemoEraser {}',
+        'src/Export/DemoExporter.php': '<?php final class DemoExporter {}',
+    };
+
+    assert.match(
+        laterConventionErrors(makeRepo(withExporter), adopted),
+        /F37 .*DemoExporter\.php has no test that runs it next to DemoEraser/,
+    );
     assert.deepEqual(
         brokenIds(
             makeRepo({
-                ...conformingPackage,
-                'src/Erasure/DemoEraser.php': '<?php final class DemoEraser {}',
-                'src/Export/DemoExporter.php':
-                    '<?php final class DemoExporter {}',
+                ...withExporter,
+                'tests/Export/DemoExporterTest.php':
+                    "<?php it('returns the eraser stores', fn () => [DemoExporter::class, DemoEraser::class]);",
             }),
         ),
         [],
