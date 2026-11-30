@@ -644,7 +644,7 @@
             "name": "filter-bar",
             "type": "registry:component",
             "title": "Filter bar",
-            "description": "The compact filter bar of list pages: one row with the search first, a saved views dropdown (active view and count, Custom once edited), a Filters menu (pick a field, then its values; select, multi-select, user, boolean, text, number and date ranges), one time range dropdown and a view menu (the time range, then the views, fold into the Filters menu on narrow bars), active filters as removable chips with Clear all; a bottom sheet on phones. lib/filter-bar.ts reads and writes the URL query; useFilterBarVisit applies it as an Inertia partial reload.",
+            "description": "The compact filter bar of list pages: one row with the search on the left, then a saved views dropdown (active view and count, Custom once edited), one time range dropdown, a view menu and the Filters menu, always last (pick a field, then its values; select, multi-select, user, boolean, text, number and date ranges); priority+ overflow measured on the bar moves the controls next to Filters, and finally the search, into its menu; active filters as removable chips with Clear all; a bottom sheet on phones. lib/filter-bar.ts reads and writes the URL query; useFilterBarVisit applies it as an Inertia partial reload.",
             "dependencies": [
                 "@inertiajs/react",
                 "lucide-react",
@@ -653,6 +653,7 @@
             "registryDependencies": [
                 "@qiick/badge",
                 "@qiick/button",
+                "@qiick/checkbox",
                 "@qiick/command",
                 "@qiick/date-range-picker",
                 "@qiick/drawer",
