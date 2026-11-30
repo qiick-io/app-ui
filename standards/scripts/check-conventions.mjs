@@ -2266,7 +2266,9 @@ export function findGdprViolations(repo) {
     // The export conformance test runs both classes, so it can prove the
     // exporter returns exactly the eraser's stores.
     const untestedExporters = erasers
-        .filter((match) => sourcePaths.has(`src/Export/${match[1]}Exporter.php`))
+        .filter((match) =>
+            sourcePaths.has(`src/Export/${match[1]}Exporter.php`),
+        )
         .filter(
             (match) =>
                 !repo.testFiles.some(
