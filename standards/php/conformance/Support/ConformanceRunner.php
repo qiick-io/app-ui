@@ -411,8 +411,11 @@ final class ConformanceRunner
         $this->schema->assertTableExists($table);
 
         $previousKeyColumn = 'previous_key_valid_until';
+        // The fleet name for an id that leaves the database (F8). A product that keeps another
+        // name (Externa's established `uuid`) declares it as `apiKeysPublicIdColumn`.
+        $publicIdColumn = $this->hooks->string('apiKeysPublicIdColumn', 'public_id') ?? 'public_id';
 
-        foreach (['uuid', 'key_prefix', 'key_hash', 'scopes', 'ip_allowlist', 'rate_limit_per_minute', 'expires_at', 'previous_key_valid_until', 'last_used_at', 'revoked_at'] as $column) {
+        foreach ([$publicIdColumn, 'key_prefix', 'key_hash', 'scopes', 'ip_allowlist', 'rate_limit_per_minute', 'expires_at', 'previous_key_valid_until', 'last_used_at', 'revoked_at'] as $column) {
             // Some products name previous_key_* slightly differently during adoption.
             if ($column === 'previous_key_valid_until' && ! $this->schema->hasColumn($table, $column)) {
                 if ($this->schema->hasColumn($table, 'previous_key_expires_at')) {

@@ -157,7 +157,7 @@ final class GreenSchema
 
         Schema::create('api_keys', function (Blueprint $table): void {
             $table->id();
-            $table->uuid('uuid')->unique();
+            $table->uuid('public_id')->unique();
             $table->string('key_prefix', 32);
             $table->string('key_hash', 64)->unique();
             $table->uuid('owner_principal_id')->index();

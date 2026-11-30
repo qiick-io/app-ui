@@ -83,7 +83,7 @@ return [
     [
         'id' => 'C11',
         'tag' => 'schema',
-        'description' => 'API key columns complete; expires_at and previous_key_valid_until are dateTime, never MySQL TIMESTAMP',
+        'description' => 'API key columns complete (public_id, or the declared apiKeysPublicIdColumn); expires_at and previous_key_valid_until are dateTime, never MySQL TIMESTAMP',
         'decision' => 'knowledge/decisions/2026-11-20-core-hardening',
         'engines' => ['pgsql', 'mysql'],
     ],

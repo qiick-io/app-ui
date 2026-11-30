@@ -214,7 +214,7 @@ describe('RED fixtures', function (): void {
         });
         Schema::create('api_keys', function (Blueprint $table): void {
             $table->id();
-            $table->uuid('uuid')->unique();
+            $table->uuid('public_id')->unique();
             $table->string('key_prefix', 32);
             $table->string('key_hash', 64)->unique();
             $table->uuid('owner_principal_id');
@@ -294,7 +294,7 @@ describe('RED fixtures', function (): void {
         });
         Schema::create('api_keys', function (Blueprint $table): void {
             $table->id();
-            $table->uuid('uuid')->unique();
+            $table->uuid('public_id')->unique();
             $table->string('key_prefix', 32);
             $table->string('key_hash', 64)->unique();
             $table->uuid('owner_principal_id');
@@ -312,6 +312,39 @@ describe('RED fixtures', function (): void {
 
         expect(fn () => runCheck('C10'))
             ->toThrow(RuntimeException::class, 'principals.user_id must not cascade-delete');
+    });
+
+    it('C11 goes red when api_keys keeps uuid instead of public_id', function (): void {
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            $this->markTestSkipped('C11 runs on PostgreSQL and MySQL only.');
+        }
+
+        GreenSchema::migrate();
+        Schema::table('api_keys', function (Blueprint $table): void {
+            $table->renameColumn('public_id', 'uuid');
+        });
+
+        expect(fn () => runCheck('C11'))->toThrow(RuntimeException::class, 'public_id');
+    });
+
+    it('C11 accepts a declared apiKeysPublicIdColumn', function (): void {
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            $this->markTestSkipped('C11 runs on PostgreSQL and MySQL only.');
+        }
+
+        GreenSchema::migrate();
+        Schema::table('api_keys', function (Blueprint $table): void {
+            $table->renameColumn('public_id', 'uuid');
+        });
+
+        $runner = new ConformanceRunner(
+            harnessBasePath(),
+            new ConformanceHooks(['hasApiKeys' => true, 'apiKeysPublicIdColumn' => 'uuid'], []),
+            new SchemaInspector(),
+        );
+        $runner->run(catalogById()['C11']);
+
+        expect(true)->toBeTrue();
     });
 
     it('C11 goes red when expires_at is a MySQL TIMESTAMP', function (): void {
