@@ -47,7 +47,7 @@ Lower-case comparison is the fleet's identity rule: Fortify looks the account up
     1. Refuse a MySQL or MariaDB `users.email` with a case-sensitive (`_bin`, `_cs`) collation, before any write, naming the collation to change.
     2. Find every group of accounts, soft-deleted ones included, whose emails are equal in canonical form (PHP `mb_strtolower(trim())`) **or** under the database's own comparison of `LOWER(TRIM(email))` (on MySQL `_ci` also folds accents). When there is one, stop with a report of the account ids and public ids, never the addresses, and change nothing: which account keeps the address is the operator's decision.
     3. Rewrite the stored values to the canonical form, each update conditional on the value read, and drop the password reset tokens of a rewritten address (they are keyed by the old spelling; the person requests a new link).
-    4. Add a `lower(email)` unique index on PostgreSQL **and** SQLite (`CREATE INDEX` does not rebuild the table).
+    4. Add a `lower(email)` unique index on PostgreSQL **and** SQLite (`CREATE INDEX` does not rebuild the table). Laravel cannot carry that index across a later SQLite rebuild of `users` (`dropColumn`, `->change()`), so such a migration or test drops it first and creates it again after.
 - **Released date columns:** converting a MySQL `TIMESTAMP` to `DATETIME` in place reads every value through the session time zone, so in a non-UTC session two instants of a DST overlap become one. A released product keeps its `TIMESTAMP` columns and declares a C79 divergence with its plan (a UTC-pinned additive backfill in a later release); C79 is skipped on PostgreSQL and SQLite, so the divergence never looks stale there.
 
 ## Checked by
