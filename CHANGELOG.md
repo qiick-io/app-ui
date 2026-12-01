@@ -36,6 +36,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Fixed
 
+- `app-shell`: the sidebar keeps the state the user last chose across client-side visits. Pages wrap themselves in the layout, so each visit remounted the `SidebarProvider` with the new page's `sidebarOpen` prop, and a prefetched page or a history entry carries the value from when it was fetched: collapse after hovering a sidebar link, click it, and the sidebar came back expanded (and the other way round). The shared prop now only sets the state on a full page load. Apps re-pull `app-shell` (#340, from the Excubia production report of 2026-12-01).
 - `pr-title.yml`: commitlint accepts the `security` type the git rules list, next to the conventional types; a `security(deps): …` title no longer fails `pr-title / commitlint` (#312).
 - `drawer`: a drawer opened from a plain button (controlled `open`, no `DrawerTrigger`) returns focus to that button when it closes, instead of `<body>` (WCAG 2.4.3; from excubia-app#422).
 - `grouped-view-tabs`: a sub-menu trigger that names the open view ("Issues: Findings") shows that view's count and severity, not the group's sum (from excubia-app#426).
