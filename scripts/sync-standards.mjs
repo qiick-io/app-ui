@@ -236,6 +236,7 @@ function renderRulePages(config, catalogue) {
                   backend: readSource('rules/backend.md'),
                   conventions: readSource('rules/conventions.md'),
                   erasure: readSource('rules/erasure.md'),
+                  users: readSource('rules/users.md'),
               }
             : {}),
         ...(config.package
@@ -545,6 +546,15 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
                 content: readSource(`php/conformance/${posixRelative}`),
             });
         }
+    }
+
+    // Users standard: every product's User model stores email in the canonical form (C78).
+    if (config.app && config.php) {
+        outputs.push({
+            path: 'app/Traits/NormalisesUserEmailTrait.php',
+            kind: 'file',
+            content: readSource('php/users/NormalisesUserEmailTrait.php'),
+        });
     }
 
     // Package erasure suite (E1–E14): opt-in, so a re-sync never turns a package

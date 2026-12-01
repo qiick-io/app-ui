@@ -386,6 +386,8 @@ test('PHP repos get the erasure standard; only erasure:true repos get the suite'
     }
 
     assert.match(read(appRepo, 'AGENTS.md'), /^## Personal data erasure$/m);
+    assert.match(read(appRepo, 'AGENTS.md'), /^## Users$/m);
+    assert.match(read(appRepo, '.qiick/standards/users.md'), /C78/);
     assert.match(read(appRepo, '.qiick/standards/erasure.md'), /E14/);
 
     for (const root of [appRepo, packageRepo, optedOutPackageRepo]) {
@@ -1157,4 +1159,24 @@ test('a package:true repo that consumes the shared matrix passes that check', ()
     );
 
     assert.deepEqual(errors, []);
+});
+
+test('PHP apps get the users email trait; packages do not', () => {
+    const appRepo = makeRepo({ php: true, app: true });
+    const packageRepo = makeRepo({ php: true, package: true });
+
+    for (const root of [appRepo, packageRepo]) {
+        syncStandards(root, { isCheck: false });
+    }
+
+    assert.match(
+        read(appRepo, 'app/Traits/NormalisesUserEmailTrait.php'),
+        /trait NormalisesUserEmailTrait/,
+    );
+    assert.equal(
+        fs.existsSync(
+            path.join(packageRepo, 'app/Traits/NormalisesUserEmailTrait.php'),
+        ),
+        false,
+    );
 });
