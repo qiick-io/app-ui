@@ -15,7 +15,7 @@ type Props = {
  * from when it was fetched. Only event handlers write it, so server rendering never
  * shares it between requests.
  */
-let lastChosenSidebarOpen: boolean | undefined;
+let isLastChosenSidebarOpen: boolean | undefined;
 
 /**
  * Root layout shell: sidebar provider or full-width column for header layout.
@@ -29,11 +29,11 @@ let lastChosenSidebarOpen: boolean | undefined;
 export function AppShell({ children, variant = 'sidebar' }: Props) {
     const isOpenOnServer = usePage().props.sidebarOpen;
     const [isOpen, setIsOpen] = useState(
-        () => lastChosenSidebarOpen ?? isOpenOnServer,
+        () => isLastChosenSidebarOpen ?? isOpenOnServer,
     );
 
     const handleOpenChange = (isNowOpen: boolean) => {
-        lastChosenSidebarOpen = isNowOpen;
+        isLastChosenSidebarOpen = isNowOpen;
         setIsOpen(isNowOpen);
     };
 
