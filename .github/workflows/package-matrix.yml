@@ -17,7 +17,6 @@
 #       uses: qiick-io/app-ui/.github/workflows/package-matrix.yml@<sha> # vX.Y.Z
 #       with:
 #         app-ui-ref: <same commit SHA as the uses ref>
-#         exclude-php-versions: '["8.3"]' # laravel-audit only
 #     tests:
 #       name: PHP ${{ matrix.php }} Laravel ${{ matrix.laravel }} ${{ matrix.dependency-version }}
 #       needs: package-matrix

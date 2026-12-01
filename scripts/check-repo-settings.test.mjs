@@ -110,7 +110,7 @@ test('required package cells are checked against the endpoint jobs emitted on ev
 
     for (const branch of standard.protectedBranches) {
         state.protections[branch].required_status_checks.contexts.push(
-            'PHP 8.3 Laravel 12 lowest',
+            'PHP 8.4 Laravel 12 lowest',
             'PHP 8.5 Laravel 13 stable',
             'PHP 8.4 Laravel 13 stable',
         );
@@ -125,7 +125,7 @@ test('required package cells are checked against the endpoint jobs emitted on ev
     );
 });
 
-test('the required cell audit respects the PHP minimum for laravel-audit', () => {
+test('a required cell on a PHP version the matrix dropped is reported', () => {
     const state = conformingState('laravel-audit');
 
     for (const branch of standard.protectedBranches) {

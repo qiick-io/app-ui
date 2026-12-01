@@ -1,7 +1,7 @@
 {
     "$comment": "Canonical Laravel/PHP compatibility matrix and database targets for every qiick Composer package. `matrix` is the full variant (push to develop and main, nightly); `pr` says which part of it a pull request runs, from the files it touches. The reusable .github/workflows/package-matrix.yml exports both; packages consume them with fromJSON. Docs: docs/package-matrix.md.",
     "matrix": {
-        "php": ["8.3", "8.4", "8.5"],
+        "php": ["8.4", "8.5"],
         "laravel": ["12", "13"],
         "dependency-version": ["lowest", "stable"],
         "include": [
