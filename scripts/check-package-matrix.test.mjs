@@ -84,7 +84,7 @@ jobs:
 test('canonical package-matrix.json has the supported axes and database engines', () => {
     const document = JSON.parse(fs.readFileSync(packageMatrixJsonPath, 'utf8'));
 
-    assert.deepEqual(document.matrix.php, ['8.3', '8.4', '8.5']);
+    assert.deepEqual(document.matrix.php, ['8.4', '8.5']);
     assert.deepEqual(document.matrix.laravel, ['12', '13']);
     assert.deepEqual(document.matrix['dependency-version'], [
         'lowest',
@@ -128,10 +128,10 @@ test('a package can exclude unsupported PHP versions and gets service databases 
         packageMatrixDocument,
         [],
     );
-    const outputs = createPackageMatrixOutputs(packageMatrixDocument, ['8.3']);
+    const outputs = createPackageMatrixOutputs(packageMatrixDocument, ['8.4']);
 
-    assert.deepEqual(defaultOutputs.matrix.php, ['8.3', '8.4', '8.5']);
-    assert.deepEqual(outputs.matrix.php, ['8.4', '8.5']);
+    assert.deepEqual(defaultOutputs.matrix.php, ['8.4', '8.5']);
+    assert.deepEqual(outputs.matrix.php, ['8.5']);
     assert.deepEqual(outputs.matrix.laravel, ['12', '13']);
     assert.deepEqual(
         outputs.databases.map((database) => database.connection),
@@ -154,12 +154,7 @@ test('invalid PHP exclusions fail instead of silently changing the matrix', () =
         /versions in the shared matrix/,
     );
     assert.throws(
-        () =>
-            createPackageMatrixOutputs(packageMatrixDocument, [
-                '8.3',
-                '8.4',
-                '8.5',
-            ]),
+        () => createPackageMatrixOutputs(packageMatrixDocument, ['8.4', '8.5']),
         /cannot remove every shared PHP version/,
     );
 });
@@ -268,7 +263,7 @@ test('the pull request variant runs only what the changed files can break', () =
     // Docs only: both cells report with their steps skipped.
     assert.deepEqual(cellNames(['README.md', 'docs/install.md']), [
         'PHP 8.5 Laravel 13 stable (skipped)',
-        'PHP 8.3 Laravel 12 lowest (skipped)',
+        'PHP 8.4 Laravel 12 lowest (skipped)',
     ]);
     assert.equal(plan(['docs/install.md']).runDatabases, false);
     assert.equal(plan(['docs/install.md']).isDocsOnly, true);
@@ -278,14 +273,14 @@ test('the pull request variant runs only what the changed files can break', () =
     // Tests only: the highest cell and databases run, the lowest only reports.
     assert.deepEqual(cellNames(['tests/Unit/TokenTest.php']), [
         'PHP 8.5 Laravel 13 stable',
-        'PHP 8.3 Laravel 12 lowest (skipped)',
+        'PHP 8.4 Laravel 12 lowest (skipped)',
     ]);
     assert.equal(plan(['tests/Unit/TokenTest.php']).runDatabases, true);
 
     // Code: both ends and the databases.
     assert.deepEqual(cellNames(['src/Token.php']), [
         'PHP 8.5 Laravel 13 stable',
-        'PHP 8.3 Laravel 12 lowest',
+        'PHP 8.4 Laravel 12 lowest',
     ]);
     assert.equal(plan(['src/Token.php']).runDatabases, true);
     assert.equal(
@@ -335,12 +330,12 @@ test('non-docs PRs select the server databases without matching implementation p
 
 test('the lowest cell follows a package PHP exclusion', () => {
     const document = JSON.parse(fs.readFileSync(packageMatrixJsonPath, 'utf8'));
-    const fullMatrix = createPackageMatrixOutputs(document, ['8.3']).matrix;
+    const fullMatrix = createPackageMatrixOutputs(document, ['8.4']).matrix;
     const lowest = createPullRequestPlan(document, fullMatrix, ['src/A.php'])
         .matrix.include[1];
 
     assert.deepEqual(lowest, {
-        php: '8.4',
+        php: '8.5',
         laravel: '12',
         'dependency-version': 'lowest',
         testbench: '10',

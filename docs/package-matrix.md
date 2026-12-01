@@ -12,14 +12,14 @@ required check names remain stable.
 
 | Axis                | Values                                      |
 | ------------------- | ------------------------------------------- |
-| PHP                 | 8.3, 8.4, 8.5                               |
+| PHP                 | 8.4, 8.5                                    |
 | Laravel             | 12, 13                                      |
 | Dependency versions | `lowest`, `stable` (`composer update` mode) |
 | Orchestra Testbench | 10 (Laravel 12), 11 (Laravel 13)            |
 
 `exclude-php-versions` is an optional JSON array input for a package whose PHP
-minimum is higher than the shared minimum. `laravel-audit` requires PHP ^8.4,
-so its call excludes `8.3`; the other six packages use the full PHP axis.
+minimum is higher than the shared minimum. Since the fleet moved to PHP 8.4 (2026-12-01)
+every package uses the full PHP axis and passes `[]`.
 Unknown versions and exclusions that remove every PHP version fail the export.
 
 The shared database targets are:
@@ -162,7 +162,7 @@ change the status-check names.
   and CI matrix both narrow.
 - If a Laravel major does not support every PHP version, add the combination
   to the canonical `matrix.exclude`. Use `exclude-php-versions` only for a
-  package-specific PHP minimum such as `laravel-audit`.
+  package-specific PHP minimum above the shared one.
 
 ## Package adoption
 
@@ -184,8 +184,7 @@ For each package (`laravel-oidc`, `laravel-outbound`, `laravel-api-keys`,
 2. Set `"package": true` in `qiick-standards.json`. Until that opt-in is set,
    the drift check does not require the matrix, so packages can migrate
    independently.
-3. Add the exporter job and use its outputs in the existing test jobs. Only
-   `laravel-audit` passes `exclude-php-versions: '["8.3"]'`.
+3. Add the exporter job and use its outputs in the existing test jobs.
 4. Align database service images to MySQL 8.4, MariaDB 11.4, and PostgreSQL 17.
    Keep the package's existing mutations, real-transport, Redis, and Memcached
    jobs, along with their check names.
@@ -252,8 +251,7 @@ jobs:
                   DB_PASSWORD: ${{ matrix.database.password }}
 ```
 
-For `laravel-audit`, replace the empty exclusion in the reusable-workflow call
-with `'["8.3"]'`. Keep the package's existing job IDs and `name:` expressions
+Keep the package's existing job IDs and `name:` expressions
 when changing their matrices.
 
 ## Drift check
