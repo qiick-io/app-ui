@@ -13,7 +13,7 @@ In an app with many records, people know what they want by name: a project, a us
 - Mount `CommandPalette` once in the authenticated layout, inside `ShortcutsProvider` (see [keyboard-shortcuts.md](keyboard-shortcuts.md)). It registers ⌘K / Ctrl+K itself. ⌘K is reserved for it in every qiick app.
 - `CommandPaletteTrigger` is a search **icon** in `AppSidebarHeader`'s `leading` slot, right after the sidebar toggle, at every width. Its tooltip names it and shows ⌘K / Ctrl+K. It takes one icon's width, so the header's right side stays free for the page's actions; ⌘K is the main way in.
 - Groups, in this order:
-    1. **Recent**, kept by the palette, shown only before typing;
+    1. **Recent** pages, kept by the palette, shown only before typing;
     2. **Pages**: every page and sub-page the user can open, generated from the app's menus (below);
     3. **records** from the server, one group per type (Projects, Users, …);
     4. **Actions**, such as "Pin project" or "Assigned to me".
@@ -69,7 +69,8 @@ The palette has two providers, and neither is a hand-written list of what the ap
 
 - A result has a `label`, an optional `description` (its type or parent), an optional lucide `icon`, and optional `meta` (a status badge, never colour alone). A link result has `href`; an action has `onSelect`.
 - Enter opens a result with the app's `onNavigate` (Inertia `router.visit`). ⌘ / Ctrl+Enter opens a link in a new tab.
-- `recentStorageKey` is per app (`<app>.palette.recent`). Only links are remembered (id, label, description, href), never actions.
+- **Recent results never outlive access.** The palette stores only the **ids** of links from `groups` (pages), never a server record, an action, a label or a URL. A stored id shows only while the current `groups` still contain it, with its current label, so a page the user lost, or one only the previous account saw, disappears.
+- `recentStorageKey` is per app **and signed-in user**, keyed by a non-sensitive id (`<app>.palette.recent.<public user id>`, never an email). The app removes its `<app>.palette.recent` keys on sign-out and, when another user signs in on the browser, every key that is not theirs.
 
 ## Keyboard and accessibility
 

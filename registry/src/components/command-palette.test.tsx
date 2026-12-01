@@ -98,3 +98,87 @@ it('lists every page from the menus, the start of a name first, and no loose let
         .map((option) => option.textContent);
     expect(optionNames).toEqual(['Settings', 'SecuritySettings']);
 });
+
+function renderPaletteWithSettingsAndRoleSearch(onNavigate = vi.fn()) {
+    stubResizeObserver();
+    Element.prototype.scrollIntoView = vi.fn();
+
+    return render(
+        <ShortcutsProvider>
+            <CommandPalette
+                open
+                onOpenChange={vi.fn()}
+                groups={[
+                    {
+                        id: 'pages',
+                        heading: 'Pages',
+                        items: navigationCommandPaletteItems([
+                            { title: 'Settings', href: '/settings' },
+                        ]),
+                    },
+                ]}
+                search={async () => [
+                    {
+                        id: 'roles',
+                        heading: 'Roles',
+                        items: [
+                            {
+                                id: 'role:7',
+                                label: 'Secret role',
+                                href: '/settings/roles/7/edit',
+                            },
+                        ],
+                    },
+                ]}
+                onNavigate={onNavigate}
+                recentStorageKey="test.palette.recent"
+            />
+        </ShortcutsProvider>,
+    );
+}
+
+it('remembers only the ids of pages, never a server record', async () => {
+    localStorage.removeItem('test.palette.recent');
+    const onNavigate = vi.fn();
+    renderPaletteWithSettingsAndRoleSearch(onNavigate);
+
+    fireEvent.change(screen.getByRole('combobox'), {
+        target: { value: 'secret' },
+    });
+    fireEvent.click(await screen.findByRole('option', { name: /Secret role/ }));
+    expect(onNavigate).toHaveBeenCalledWith('/settings/roles/7/edit');
+    expect(localStorage.getItem('test.palette.recent')).toBeNull();
+
+    fireEvent.change(screen.getByRole('combobox'), {
+        target: { value: 'settings' },
+    });
+    fireEvent.click(screen.getByRole('option', { name: 'Settings' }));
+    expect(
+        JSON.parse(localStorage.getItem('test.palette.recent') ?? ''),
+    ).toEqual(['nav:Settings']);
+});
+
+it('shows a stored recent only while the current pages have it, with its current label', () => {
+    // A labelled record from an earlier version or another account, and a
+    // page this user no longer sees.
+    localStorage.setItem(
+        'test.palette.recent',
+        JSON.stringify([
+            {
+                id: 'role:7',
+                label: 'Secret role',
+                href: '/settings/roles/7/edit',
+            },
+            'nav:Admin',
+            'nav:Settings',
+        ]),
+    );
+    renderPaletteWithSettingsAndRoleSearch();
+
+    expect(screen.getByText(itLocale.commandPalette.recent)).toBeTruthy();
+    expect(
+        screen.getAllByRole('option').map((option) => option.textContent),
+    ).toEqual(['Settings', 'Settings']);
+    expect(document.body.textContent).not.toContain('Secret role');
+    expect(document.body.textContent).not.toContain('Admin');
+});

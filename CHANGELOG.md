@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Security
+
+- `command-palette` recent results (#344, [`docs/optional/command-palette.md`](docs/optional/command-palette.md#rules)): the palette stored every opened result browser-wide with its label and URL, server records included, and showed them without checking access, so another account on the same browser saw the names of records it may not open. It now stores only the ids of pages from `groups`, shows one only while the current `groups` still have it with its current label, and drops entries of the old format. Apps re-pull `command-palette`, key `recentStorageKey` per signed-in user and clear it on sign-out.
+
 ### Added
 
 - `command-palette` provider contract ([`docs/optional/command-palette.md`](docs/optional/command-palette.md#provider-contract)): pages come from the app's menus through the new `navigationCommandPaletteItems` (`lib/command-palette-search.ts`, every page and sub-page with its trail, never a hand-written list), records from one policy-scoped `GET /search` endpoint with a fixed JSON shape, limits, no secrets and the tests that prove it. Results are ranked by the new `rankCommandPaletteMatch` (whole name, start of the name, start of a word, every typed word, then text inside a word; no letters out of order, nothing inside a word below three characters) instead of cmdk's fuzzy score, which matched "se" in Users and Projects. `CommandDialog` passes `filter` to cmdk. Apps that adopted `command-palette` re-pull `command-palette` and `command`, generate their pages from their menus, and bring their search endpoint in line with the page.
