@@ -32,7 +32,11 @@ return new class extends Migration
             // MySQL and MariaDB through the connection's `_ci` collation, SQLite through NOCASE
             // (a column collation survives the table rebuilds of a later `->change()`, an
             // expression index does not), PostgreSQL through the lower(email) index below.
-            $table->string('email')->collation($driver === 'sqlite' ? 'nocase' : null)->unique();
+            $emailColumn = $table->string('email')->unique();
+
+            if ($driver === 'sqlite') {
+                $emailColumn->collation('nocase');
+            }
             $table->string('username')->nullable()->unique();
             $table->dateTime('email_verified_at')->nullable();
             // Null for accounts that only sign in through SSO or a directory bind.
