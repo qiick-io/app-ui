@@ -159,7 +159,7 @@ final class GreenSchema
             $table->id();
             $table->uuid('public_id')->unique();
             $table->string('key_prefix', 32);
-            $table->string('key_hash', 64)->unique();
+            $table->string('key_hash', 255)->unique();
             $table->uuid('owner_principal_id')->index();
             $table->foreign('owner_principal_id')->references('id')->on('principals')->restrictOnDelete();
             $table->foreignId('created_by')->nullable()->index()->constrained('users')->nullOnDelete();
@@ -167,6 +167,7 @@ final class GreenSchema
             $table->json('ip_allowlist')->nullable();
             $table->unsignedInteger('rate_limit_per_minute')->nullable();
             $table->dateTime('expires_at')->nullable();
+            $table->string('previous_key_hash', 255)->nullable();
             $table->dateTime('previous_key_valid_until')->nullable();
             $table->dateTime('last_used_at')->nullable();
             $table->string('last_used_ip')->nullable();
