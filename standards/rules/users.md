@@ -37,6 +37,7 @@ Lower-case comparison is the fleet's identity rule: Fortify looks the account up
     - **PostgreSQL:** a unique index on `lower(email)` (`users_email_lower_unique`) next to the plain unique index, which serves `where email = ?`.
     - **SQLite:** the `NOCASE` column collation. An expression index would not survive the table rebuild of a later `->change()`; a column collation does, as long as the `->change()` repeats it.
     - **MySQL and MariaDB:** the connection's `utf8mb4_unicode_ci` collation already compares case-insensitively; never give `email` a `_bin` collation. The `_ci` collation also ignores accents, so `mário@x.it` and `mario@x.it` count as one address: stricter than needed, never a duplicate.
+- **Schema introspection:** Laravel's `Schema::getIndexes('users')` lists the PostgreSQL expression index with no columns; a test that reads `$index['columns'][0]` skips it.
 - **Limits:** SQLite's `NOCASE` and `lower()` fold ASCII only; the model's `mb_strtolower` covers the rest for every write that goes through it. Lookups compare against the stored canonical form, so code that searches by email lower-cases and trims the input first (Fortify does).
 
 ## Adopting it
