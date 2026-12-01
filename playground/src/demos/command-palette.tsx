@@ -8,6 +8,8 @@ import {
 import { ShortcutsProvider } from '@/components/keyboard-shortcuts';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { navigationCommandPaletteItems } from '@/lib/command-palette-search';
+import type { CommandPaletteNavigationEntry } from '@/lib/command-palette-search';
 
 const PROJECTS = [
     'Billing API',
@@ -16,30 +18,31 @@ const PROJECTS = [
     'Mobile backend',
 ];
 
+/** The demo's menus: in an app, the arrays its sidebar and settings navigation render. */
+const NAVIGATION: CommandPaletteNavigationEntry[] = [
+    { title: 'Dashboard', href: '#dashboard', icon: LayoutDashboard },
+    { title: 'Projects', href: '#projects', icon: FolderKanban },
+    {
+        title: 'Settings',
+        href: '#settings/profile',
+        icon: Settings,
+        items: [
+            { title: 'Profile', href: '#settings/profile' },
+            {
+                title: 'Security',
+                href: '#settings/security',
+                keywords: ['password', 'two-factor'],
+            },
+            { title: 'API keys', href: '#settings/api-keys' },
+        ],
+    },
+];
+
 const LOCAL_GROUPS: CommandPaletteGroup[] = [
     {
-        id: 'navigation',
-        heading: 'Navigation',
-        items: [
-            {
-                id: 'nav:dashboard',
-                label: 'Dashboard',
-                icon: LayoutDashboard,
-                href: '#dashboard',
-            },
-            {
-                id: 'nav:projects',
-                label: 'Projects',
-                icon: FolderKanban,
-                href: '#projects',
-            },
-            {
-                id: 'nav:settings',
-                label: 'Settings',
-                icon: Settings,
-                href: '#settings',
-            },
-        ],
+        id: 'pages',
+        heading: 'Pages',
+        items: navigationCommandPaletteItems(NAVIGATION),
     },
     {
         id: 'actions',
@@ -118,7 +121,8 @@ export default function CommandPaletteDemo() {
                 </ShortcutsProvider>
             ) : null}
             <p className="text-xs text-muted-foreground">
-                ⌘K / Ctrl+K opens it; type "bill" for a server result.
+                ⌘K / Ctrl+K opens it; type "sec" for a settings page, "bill" for
+                a server result.
                 {lastVisit ? ` Last visit: ${lastVisit}` : ''}
             </p>
         </div>

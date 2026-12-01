@@ -4,6 +4,7 @@ import { initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { CommandPalette } from '@/components/command-palette';
 import { ShortcutsProvider } from '@/components/keyboard-shortcuts';
+import { navigationCommandPaletteItems } from '@/lib/command-palette-search';
 import itLocale from '../../locales/it.json';
 
 beforeAll(async () => {
@@ -14,12 +15,7 @@ beforeAll(async () => {
     });
 });
 
-afterEach(() => {
-    cleanup();
-    vi.unstubAllGlobals();
-});
-
-it('keeps a localized accessible search name while typing', () => {
+function stubResizeObserver() {
     // cmdk sizes its list using an observer that jsdom does not implement.
     vi.stubGlobal(
         'ResizeObserver',
@@ -29,6 +25,15 @@ it('keeps a localized accessible search name while typing', () => {
             disconnect(): void {}
         },
     );
+}
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+it('keeps a localized accessible search name while typing', () => {
+    stubResizeObserver();
     render(
         <ShortcutsProvider>
             <CommandPalette
@@ -47,4 +52,49 @@ it('keeps a localized accessible search name while typing', () => {
 
     expect(screen.getByRole('combobox', { name: searchName })).toBe(search);
     expect((search as HTMLInputElement).value).toBe('fattura');
+});
+
+it('lists every page from the menus, the start of a name first, and no loose letter matches', () => {
+    stubResizeObserver();
+    // jsdom has no scrollIntoView, which cmdk calls on the selected row.
+    Element.prototype.scrollIntoView = vi.fn();
+    render(
+        <ShortcutsProvider>
+            <CommandPalette
+                open
+                onOpenChange={vi.fn()}
+                groups={[
+                    {
+                        id: 'navigation',
+                        heading: 'Pages',
+                        items: navigationCommandPaletteItems([
+                            { title: 'Users', href: '/users' },
+                            { title: 'Projects', href: '/projects' },
+                            {
+                                title: 'Settings',
+                                href: '/settings/profile',
+                                items: [
+                                    {
+                                        title: 'Security',
+                                        href: '/settings/security',
+                                    },
+                                ],
+                            },
+                        ]),
+                    },
+                ]}
+                onNavigate={vi.fn()}
+                recentStorageKey="test.palette.recent"
+            />
+        </ShortcutsProvider>,
+    );
+
+    fireEvent.change(screen.getByRole('combobox'), {
+        target: { value: 'se' },
+    });
+
+    const optionNames = screen
+        .getAllByRole('option')
+        .map((option) => option.textContent);
+    expect(optionNames).toEqual(['Settings', 'SecuritySettings']);
 });
