@@ -18,24 +18,8 @@ final class GreenSchema
     {
         Schema::dropAllTables();
 
-        Schema::create('users', function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('public_id')->unique();
-            $table->string('username')->nullable()->unique();
-            $table->string('email')->unique();
-            $table->string('locale')->default('en');
-            $table->string('timezone')->default('UTC');
-            $table->string('password')->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->dateTime('last_login_at')->nullable();
-            $table->string('last_login_ip')->nullable();
-            $table->text('two_factor_secret')->nullable();
-            $table->text('two_factor_recovery_codes')->nullable();
-            $table->dateTime('two_factor_confirmed_at')->nullable();
-            $table->dateTime('created_at');
-            $table->dateTime('updated_at');
-            $table->softDeletesDatetime();
-        });
+        // The users table is the standard's own migration stub, so the stub is proved too.
+        (require dirname(__DIR__, 2).'/users/0001_01_01_000000_create_users_table.php')->up();
 
         Schema::create('organisations', function (Blueprint $table): void {
             $table->uuid('id')->primary();

@@ -2,7 +2,7 @@
     "ref": "develop",
     "php": true,
     "conformance": {
-        "userModel": "App\\Models\\User",
+        "userModel": "Qiick\\ConformanceHarness\\FixtureUser",
         "publicIdColumn": "public_id",
         "apiPrefix": "api/v1",
         "usesSpatieTeams": true,

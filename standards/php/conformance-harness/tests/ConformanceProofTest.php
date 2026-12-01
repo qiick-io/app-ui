@@ -71,7 +71,7 @@ function greenSchemaCheckIds(): array
 {
     // C3/C5/C11/C15/C72 need PostgreSQL or MySQL (see engine-dependent probes).
     // C75 is schema/file and runs on every engine when usesLaravelAccess is true.
-    return ['C1', 'C2', 'C4', 'C6', 'C9', 'C10', 'C12', 'C14', 'C16', 'C18', 'C26', 'C33', 'C34', 'C35', 'C36', 'C75'];
+    return ['C1', 'C2', 'C4', 'C6', 'C9', 'C10', 'C12', 'C14', 'C16', 'C18', 'C26', 'C33', 'C34', 'C35', 'C36', 'C75', 'C78'];
 }
 
 /**
@@ -1390,13 +1390,8 @@ describe('engine-dependent probes', function (): void {
             new ConformanceHooks($config, $callables),
             new SchemaInspector(),
         );
-        $migrateWithFirstName = static function (): void {
-            GreenSchema::migrate();
-            // excubia: an extra NOT NULL column the raw minimal insert cannot fill.
-            Schema::table('users', function (Blueprint $table): void {
-                $table->string('first_name');
-            });
-        };
+        // The standard's users table has a NOT NULL first_name the raw minimal insert cannot fill.
+        $migrateWithFirstName = static fn () => GreenSchema::migrate();
 
         $migrateWithFirstName();
         expect(fn () => $runnerWith(['userModel' => 'App\\Models\\User'])->run(catalogById()['C3']))
@@ -1580,3 +1575,98 @@ function c26Check(): array
         'decision' => 'knowledge/decisions/2026-11-20-core-hardening',
     ];
 }
+
+describe('C78 / C79 users standard', function (): void {
+    it('C78 goes red when PostgreSQL has no lower(email) index', function (): void {
+        if (Schema::getConnection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Only PostgreSQL needs the expression index.');
+        }
+
+        GreenSchema::migrate();
+        Schema::getConnection()->statement('DROP INDEX users_email_lower_unique');
+
+        expect(fn () => runCheck('C78'))->toThrow(RuntimeException::class, 'unique case-insensitively');
+    });
+
+    it('C78 goes red when SQLite compares email exactly', function (): void {
+        if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('NOCASE is the SQLite collation.');
+        }
+
+        GreenSchema::migrate();
+        // A ->change() without the collation rebuilds the column with SQLite's exact BINARY.
+        Schema::table('users', function (Blueprint $table): void {
+            $table->string('email')->change();
+        });
+
+        expect(fn () => runCheck('C78'))->toThrow(RuntimeException::class, 'unique case-insensitively');
+    });
+
+    it('C78 goes red when MySQL or MariaDB stores email under a binary collation', function (): void {
+        if (! in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('Collation is a MySQL family concern.');
+        }
+
+        GreenSchema::migrate();
+        Schema::getConnection()->statement('ALTER TABLE users MODIFY email VARCHAR(255) COLLATE utf8mb4_bin NOT NULL');
+
+        expect(fn () => runCheck('C78'))->toThrow(RuntimeException::class, 'unique case-insensitively');
+    });
+
+    it('C78 goes red when the user model keeps the email as typed', function (): void {
+        GreenSchema::migrate();
+        $runner = new ConformanceRunner(
+            harnessBasePath(),
+            new ConformanceHooks(['userModel' => \Illuminate\Foundation\Auth\User::class]),
+            new SchemaInspector(),
+        );
+
+        expect(fn () => $runner->run(catalogById()['C78']))->toThrow(RuntimeException::class, 'NormalisesUserEmailTrait');
+    });
+
+    it('C78 goes red when Fortify does not look the email up lower-case', function (): void {
+        if (! class_exists(\Laravel\Fortify\Fortify::class)) {
+            $this->markTestSkipped('Fortify is not installed in the harness.');
+        }
+
+        GreenSchema::migrate();
+        config(['fortify.lowercase_usernames' => false]);
+
+        expect(fn () => runCheck('C78'))->toThrow(RuntimeException::class, 'lowercase_usernames');
+    });
+
+    it('C1 goes red when email is nullable', function (): void {
+        GreenSchema::migrate();
+        Schema::table('users', function (Blueprint $table): void {
+            $table->string('email')->nullable()->change();
+        });
+
+        expect(fn () => runCheck('C1'))->toThrow(RuntimeException::class, 'users.email must be NOT NULL');
+    });
+
+    it('C79 is not applicable where DATETIME and TIMESTAMP are alike, so a divergence never looks stale', function (): void {
+        if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('C79 applies on MySQL and MariaDB.');
+        }
+
+        GreenSchema::migrate();
+
+        expect(fn () => runCheck('C79'))
+            ->toThrow(\Qiick\Standards\Conformance\Support\ConformanceCheckNotApplicableException::class);
+    });
+
+    it('C79 passes on the stub and goes red when a users date column is a MySQL TIMESTAMP', function (): void {
+        if (! in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('TIMESTAMP vs DATETIME is a MySQL semantics check.');
+        }
+
+        GreenSchema::migrate();
+        runCheck('C79');
+
+        Schema::table('users', function (Blueprint $table): void {
+            $table->timestamp('last_login_at')->nullable()->change();
+        });
+
+        expect(fn () => runCheck('C79'))->toThrow(RuntimeException::class, 'users.last_login_at must be dateTime');
+    });
+});
