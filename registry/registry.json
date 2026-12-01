@@ -1978,7 +1978,7 @@
             "name": "command-palette",
             "type": "registry:component",
             "title": "Command palette",
-            "description": "Optional pattern command-palette: CommandPalette (⌘K dialog with local groups, debounced server search, recent results) and CommandPaletteTrigger for the header.",
+            "description": "Optional pattern command-palette: CommandPalette (⌘K dialog with local groups, debounced server search, recent results, prefix-first ranking), CommandPaletteTrigger for the header, and navigationCommandPaletteItems to generate the pages from the app's menus.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
@@ -1991,6 +1991,11 @@
                 {
                     "path": "src/components/command-palette.tsx",
                     "type": "registry:component"
+                },
+                {
+                    "path": "src/lib/command-palette-search.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/command-palette-search.ts"
                 }
             ]
         },

@@ -5,7 +5,7 @@ In an app with many records, people know what they want by name: a project, a us
 **Use when:** users jump between many entities (projects, users, records), or the app has more pages than the sidebar shows comfortably.
 **Skip when:** the app has a handful of pages and short lists.
 
-**Registry:** `command-palette` (`CommandPalette`, `CommandPaletteTrigger`), on `command` and `keyboard-shortcuts`. **Playground:** the `command-palette` section of the catalogue.
+**Registry:** `command-palette` (`CommandPalette`, `CommandPaletteTrigger`, and `lib/command-palette-search.ts` with `navigationCommandPaletteItems` and `rankCommandPaletteMatch`), on `command` and `keyboard-shortcuts`. **Playground:** the `command-palette` section of the catalogue.
 **Seen in:** excubia-app (from v1.0.0).
 
 ## Rules
@@ -14,10 +14,59 @@ In an app with many records, people know what they want by name: a project, a us
 - `CommandPaletteTrigger` is a search **icon** in `AppSidebarHeader`'s `leading` slot, right after the sidebar toggle, at every width. Its tooltip names it and shows ⌘K / Ctrl+K. It takes one icon's width, so the header's right side stays free for the page's actions; ⌘K is the main way in.
 - Groups, in this order:
     1. **Recent**, kept by the palette, shown only before typing;
-    2. **Navigation**, the sidebar modules the user can see;
+    2. **Pages**: every page and sub-page the user can open, generated from the app's menus (below);
     3. **records** from the server, one group per type (Projects, Users, …);
     4. **Actions**, such as "Pin project" or "Assigned to me".
-       Navigation and actions are `groups`, filtered locally. Records come from `search`.
+       Pages and actions are `groups`, filtered locally. Records come from `search`. While the person types, cmdk orders the groups by their best match.
+
+## Provider contract
+
+The palette has two providers, and neither is a hand-written list of what the app contains.
+
+### Pages: generated from the navigation registry
+
+- `navigationCommandPaletteItems(entries)` (`lib/command-palette-search.ts`) turns menu entries into palette results. An entry is `{ title, href?, icon?, keywords?, items? }`; `SidebarNavItem` already has that shape.
+- Pass it **every menu the app renders**, as the menus render them: the sidebar modules, the settings navigation (each tab: profile, security, API keys, appearance, …), the admin navigation, and the sub-pages of each. Build those arrays once (a hook such as `useSettingsNavItems()`) and use the same array in the menu and in the palette. A page added to a menu is then in the palette with no other change, and a page the menu hides for this user (permission, feature switch) is hidden in the palette too.
+- Children are flattened with their trail as the description ("Settings › Security"), so pages with the same name stay apart and the parent's name finds them. An entry without `href` only groups its children.
+- `keywords` holds aliases people type for a page ("password", "2FA" for Security), translated like the title.
+- Record sub-pages that need a record (a project's tabs) are not pages; they come from the server search or the record's own page.
+
+### Records: one server search endpoint
+
+`search(query, signal)` calls one endpoint per app, `GET /search?query=` (named route `search`), session-authenticated like the pages, and maps its answer to groups. The answer is:
+
+```json
+{
+    "groups": [
+        {
+            "type": "projects",
+            "items": [
+                {
+                    "id": "project:42",
+                    "label": "Billing API",
+                    "description": "production",
+                    "url": "/projects/billing-api"
+                }
+            ]
+        }
+    ]
+}
+```
+
+- `type` names the group; the app translates it into the heading and picks its icon. `id` is unique across groups (`<type>:<key>`). `url` is relative to the app.
+- **Scope by policy, per group and per record.** A group is searched only when the user passes its policy's `viewAny`, and its query starts from the same visibility scope as its index page (`Project::visibleTo($user)`, the records of the projects the user may see). Admin-only records (roles, permissions) follow their admin policy. A palette must never reveal that a record exists to someone who cannot open it.
+- **No secrets in results.** A result carries a name, its type or parent, and an email at most: never a token, key, hash, secret, environment value or private note. Pick the columns explicitly (`get(['id', 'name'])`), not a whole model.
+- **Limits.** The endpoint is throttled (`throttle:60,1`), validates the query (at least two characters, at most 100), and caps each group (5 to 8 results). The palette sends nothing below two characters.
+- **Ranking.** Each group orders a name that starts with the query first, then a word that starts with it, then a match inside a word, then by name; the palette re-ranks with the same rules.
+- **Tests** (Pest) prove, for each group: a record of another user or tenant, and a record of a project the user may not see, never appears; a user without the group's `viewAny` gets no group; the throttle and the minimum length hold.
+- One endpoint per app, behind an `*Service` that the API, MCP tools or CLI may also call; the controller only validates and returns JSON.
+
+## Matching and ranking
+
+- `rankCommandPaletteMatch` replaces cmdk's default fuzzy score. cmdk's default matched any letters in order across the result's id and keywords, so "se" listed Users (u**se**rs) and Projects (`nav:project`**s** … Proj**e**cts) beside Settings.
+- Tiers, best first: the whole name; the start of the name; the start of a word in the name; every typed word starting a word of the name, trail or keywords ("settings api"); then text inside the name, then inside the description or keywords. Matching ignores case and accents.
+- A query shorter than three characters matches only the start of a word, and letters out of order never match.
+
 - A result has a `label`, an optional `description` (its type or parent), an optional lucide `icon`, and optional `meta` (a status badge, never colour alone). A link result has `href`; an action has `onSelect`.
 - Enter opens a result with the app's `onNavigate` (Inertia `router.visit`). ⌘ / Ctrl+Enter opens a link in a new tab.
 - `recentStorageKey` is per app (`<app>.palette.recent`). Only links are remembered (id, label, description, href), never actions.
@@ -33,8 +82,7 @@ In an app with many records, people know what they want by name: a project, a us
 
 `commandPalette.title`, `description`, `placeholder`, `empty`, `searching`, `searchFailed`, `recent`, `trigger`, `open`. Group headings and results come translated from the app.
 
-## Backend
+## States
 
-- **One search endpoint** per app (for example `GET /search?query=`) returning the record groups as JSON. It is throttled (`throttle:60,1`), returns nothing below two characters, and caps each group (5 to 8 results).
-- **Scope by policy.** It returns only records the user may open: the same visibility scope and policies the index pages use. A palette must never reveal a record's existence to someone who can't view it.
+- Before two characters: recent results and the matching pages and actions. From two: also "Searching…" as a `role="status"` line while the server answers; a failed search says so and keeps the local results. No result anywhere: the empty message, or "Searching…" while the server is still answering.
 - `search` receives an `AbortSignal`. Pass it to `fetch` so a stale request is cancelled while the person types. The palette debounces by 250 ms.
