@@ -1,7 +1,8 @@
-import { Columns3, UserX } from 'lucide-react';
+import { Bug, Columns3, UserX } from 'lucide-react';
 import { useState } from 'react';
 import type { DateRangeValue } from '@/components/admin/date-range-picker';
-import { FilterBar } from '@/components/admin/filter-bar';
+import { FilterBar, FilterBarNoResults } from '@/components/admin/filter-bar';
+import { PageEmptyState } from '@/components/admin/page-empty-state';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -10,6 +11,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { defaultFilterValues, filterValuesToParams } from '@/lib/filter-bar';
 import type { FilterDefinition, FilterValues } from '@/lib/filter-bar';
 
@@ -80,9 +82,13 @@ const PRESETS = [
 
 const COLUMNS = ['Context', 'Environment', 'Assignee', 'Last seen'];
 
+/** The list's state under the bar: the bar itself keeps its row in all three. */
+type ListState = 'rows' | 'noResults' | 'firstUse';
+
 /**
  * The filter bar with saved views, every filter type, the time range and a column menu. The
- * line under it shows the query string the page would visit.
+ * line under it shows the query string the page would visit; the toggle shows the two empty
+ * states (docs/list-page.md, "Empty list").
  */
 export default function FilterBarDemo() {
     const [search, setSearch] = useState('');
@@ -100,6 +106,7 @@ export default function FilterBarDemo() {
     const [visibleColumns, setVisibleColumns] = useState(COLUMNS);
     // The demo's views match only the untouched filters; any edit reads "Custom".
     const [isCustom, setIsCustom] = useState(true);
+    const [listState, setListState] = useState<ListState>('rows');
     const query = new URLSearchParams(
         Object.entries(filterValuesToParams(FILTERS, values)).filter(
             (entry): entry is [string, string] => entry[1] !== null,
@@ -108,7 +115,24 @@ export default function FilterBarDemo() {
 
     return (
         <div className="grid gap-4">
+            <ToggleGroup
+                type="single"
+                variant="outline"
+                value={listState}
+                onValueChange={(next) => {
+                    if (next) {
+                        setListState(next as ListState);
+                    }
+                }}
+                aria-label="List state"
+                className="justify-self-start"
+            >
+                <ToggleGroupItem value="rows">Rows</ToggleGroupItem>
+                <ToggleGroupItem value="noResults">No results</ToggleGroupItem>
+                <ToggleGroupItem value="firstUse">First use</ToggleGroupItem>
+            </ToggleGroup>
             <FilterBar
+                isDisabled={listState === 'firstUse'}
                 views={VIEWS}
                 activeViewId={isCustom ? undefined : 'unresolved'}
                 search={search}
@@ -137,7 +161,13 @@ export default function FilterBarDemo() {
                 viewMenu={
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="outline">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                aria-disabled={
+                                    listState === 'firstUse' || undefined
+                                }
+                            >
                                 <Columns3 aria-hidden="true" />
                                 Columns
                             </Button>
@@ -165,6 +195,23 @@ export default function FilterBarDemo() {
                     </DropdownMenu>
                 }
             />
+            {listState === 'noResults' ? (
+                <FilterBarNoResults
+                    hasTimeRange
+                    onClearAll={() => {
+                        setValues(defaultFilterValues(FILTERS));
+                        setSearch('');
+                        setRange('24h');
+                    }}
+                />
+            ) : null}
+            {listState === 'firstUse' ? (
+                <PageEmptyState
+                    icon={Bug}
+                    title="No exceptions yet"
+                    description="Exceptions show up here once the project reports its first one."
+                />
+            ) : null}
             <code className="text-xs break-all text-muted-foreground">
                 ?{query}
                 {range === '24h' ? '' : `&range=${range}`}
