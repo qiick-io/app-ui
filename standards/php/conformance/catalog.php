@@ -296,8 +296,7 @@ return [
     [
         'id' => 'C79',
         'tag' => 'schema',
-        'description' => 'users date columns (email_verified_at, two_factor_confirmed_at, last_login_at, created_at, updated_at, deleted_at) are dateTime, not MySQL TIMESTAMP',
+        'description' => 'users date columns (email_verified_at, two_factor_confirmed_at, last_login_at, created_at, updated_at, deleted_at) are dateTime, not MySQL TIMESTAMP (only MySQL and MariaDB tell the two apart; passes elsewhere)',
         'decision' => 'knowledge/decisions/2026-11-24-fleet-conventions',
-        'engines' => ['mysql'],
     ],
 ];

@@ -26,7 +26,7 @@ Every qiick product keeps its own `users` table, but the columns that carry secu
 | `created_at`, `updated_at`                                      | dateTime, NOT NULL                        | `dateTime('created_at')`, not `timestamps()` (F8)                                     |
 | `deleted_at`                                                    | dateTime, nullable                        | `softDeletesDatetime()`: every product soft-deletes users; erasure anonymises (C17)   |
 
-Every date column is `dateTime`, never MySQL `TIMESTAMP`, and is written in UTC (F8). C79 checks it on MySQL and MariaDB, the only engines where the two types differ.
+Every date column is `dateTime`, never MySQL `TIMESTAMP`, and is written in UTC (F8). C79 checks it; only MySQL and MariaDB tell the two types apart, so it passes on PostgreSQL and SQLite.
 
 ## Email
 
@@ -42,10 +42,10 @@ Lower-case comparison is the fleet's identity rule: Fortify looks the account up
 ## Adopting it
 
 - **Before the first stable release:** edit the product's `create_users_table` migration to the stub's shape and run `migrate:fresh --seed`.
-- **After it (released products):** additive migrations only (F21). First a migration that finds every group of rows whose `lower(trim(email))` is equal; when it finds any, it stops with a report of the affected user ids and never merges or deletes an account (an operator decides which one keeps the address). Then it lower-cases and trims the stored values and adds the engine's constraint. Changing an existing `TIMESTAMP` column to `dateTime` rewrites the table, so a released product declares a C79 divergence with its plan instead.
+- **After it (released products):** additive migrations only (F21). First a migration that finds every group of rows whose `lower(trim(email))` is equal; when it finds any, it stops with a report of the affected user ids and never merges or deletes an account (an operator decides which one keeps the address). Then it lower-cases and trims the stored values and adds the engine's constraint. On MySQL and MariaDB it also changes the `TIMESTAMP` date columns to `DATETIME` with `->change()` on the app's own connection: MySQL converts each value through the same session time zone the app reads it with, so every value the app reads stays the same (PostgreSQL and SQLite already store both types alike, so the step does nothing there). A C79 divergence cannot work around it: on PostgreSQL the check passes, and C37 then fails the divergence as stale.
 
 ## Checked by
 
 - **C1:** the columns above exist; `public_id` and `email` are NOT NULL; `username` and `password` nullable; `timezone` defaults to UTC.
 - **C78:** on every engine, a raw insert that differs from an existing email only by case fails; the user model stores `'  Mixed@Example.TEST '` as `mixed@example.test`; `fortify.lowercase_usernames` is on when Fortify is installed.
-- **C79:** on MySQL and MariaDB, every date column of `users` is `DATETIME`.
+- **C79:** every date column of `users` is `DATETIME` on MySQL and MariaDB (on PostgreSQL and SQLite the check passes).

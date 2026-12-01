@@ -71,7 +71,7 @@ function greenSchemaCheckIds(): array
 {
     // C3/C5/C11/C15/C72 need PostgreSQL or MySQL (see engine-dependent probes).
     // C75 is schema/file and runs on every engine when usesLaravelAccess is true.
-    return ['C1', 'C2', 'C4', 'C6', 'C9', 'C10', 'C12', 'C14', 'C16', 'C18', 'C26', 'C33', 'C34', 'C35', 'C36', 'C75', 'C78'];
+    return ['C1', 'C2', 'C4', 'C6', 'C9', 'C10', 'C12', 'C14', 'C16', 'C18', 'C26', 'C33', 'C34', 'C35', 'C36', 'C75', 'C78', 'C79'];
 }
 
 /**
