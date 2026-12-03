@@ -190,6 +190,12 @@ export function scaffoldProduct({
         written,
     );
 
+    writeIfMissing(
+        at('standards/third-party-origins.json'),
+        '{\n    "origins": {}\n}\n',
+        written,
+    );
+
     const componentsPath = at('components.json');
 
     if (fs.existsSync(componentsPath)) {

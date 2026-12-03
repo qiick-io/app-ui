@@ -40,6 +40,8 @@ It writes, all pinned to the same `vX.Y.Z`:
 | `.github/workflows/qiick.yml` | the reusable checks: PR title, drift (standards + registry), PHP quality (PHPStan floor, coverage floor), UI quality, frozen migrations, distribution smoke            |
 | the standards sync            | `AGENTS.md` / `CLAUDE.md` / copilot blocks, `.cursor/rules`, `tests/Arch`, `.oxlintrc.standards.json`, `.oxlintrc.i18n.json`, `knip.json`, `scripts/qiick-ratchet.mjs` |
 
+The scaffold creates an empty `standards/third-party-origins.json`. Document each required external browser origin in this file under [F47](../standards/rules/operations.md#f47-third-party-browser-origins).
+
 The preset is the product's brand colour. A product without a preset of its own uses Teal until the maintainer adds one to the registry (`@qiick/theme-<colour>`).
 
 ## 3. Agent files

@@ -109,6 +109,13 @@ jobs:
         if: inputs.build-command != ''
         run: ${{ inputs.build-command }}
 
+      - name: Check production browser origins
+        if: inputs.build-command != ''
+        run: |
+          if [ -f scripts/check-browser-origins.mjs ]; then
+            node scripts/check-browser-origins.mjs --require-build
+          fi
+
       - name: PHPStan
         run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 

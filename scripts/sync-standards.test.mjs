@@ -878,7 +878,10 @@ test('apps get the stack rules and every repo points at the new-product guide', 
 });
 
 test('the agent files carry each page core with a pointer, the details live in .qiick/standards', () => {
-    const repo = makeRepo({ php: true, uiPreset: 'Teal', app: true });
+    const repo = makeRepo(
+        { php: true, uiPreset: 'Teal', app: true },
+        { 'standards/third-party-origins.json': '{"origins":{}}' },
+    );
 
     syncStandards(repo, { isCheck: false });
 
@@ -899,6 +902,42 @@ test('the agent files carry each page core with a pointer, the details live in .
         /qiick-standards:detail/,
     );
     assert.deepEqual(syncStandards(repo, { isCheck: true }), []);
+});
+
+test('standards drift requires every product to document its browser origins', () => {
+    const root = makeRepo(
+        { app: true, frontendRoots: ['frontend'] },
+        {
+            'frontend/index.tsx':
+                '<iframe src="https://embed.example/frame" />',
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+
+    assert.ok(
+        fs.existsSync(path.join(root, 'scripts/check-browser-origins.mjs')),
+    );
+    assert.match(
+        syncStandards(root, { isCheck: true }).join('\n'),
+        /F47 browser origins: Add standards\/third-party-origins.json/,
+    );
+
+    const allowlistPath = path.join(root, 'standards/third-party-origins.json');
+    fs.mkdirSync(path.dirname(allowlistPath));
+    fs.writeFileSync(allowlistPath, '{"origins":{}}');
+
+    assert.match(
+        syncStandards(root, { isCheck: true }).join('\n'),
+        /F47 browser origins: frontend\/index.tsx:1: https:\/\/embed.example/,
+    );
+
+    fs.writeFileSync(
+        allowlistPath,
+        '{"origins":{"https://embed.example":"A documented embedded view."}}',
+    );
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
 test('Vite+ apps get the shared Oxlint configs, ESLint repos the ESLint one', () => {
