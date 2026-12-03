@@ -45,12 +45,14 @@
  * path, and `.gitattributes` must not contain `merge=graphify`), and — when
  * `"package": true` — on a CI matrix that does not consume package-matrix.yml
  * (see docs/package-matrix.md), and — with a `conventions` object — on a fleet
- * convention its source breaks (standards/rules/conventions.md).
+ * convention its source breaks (standards/rules/conventions.md). Products also
+ * check browser origins (F47).
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findBrowserOriginViolations } from '../standards/scripts/check-browser-origins.mjs';
 import { findConventionViolations } from '../standards/scripts/check-conventions.mjs';
 import { findFleetSecurityViolations } from '../standards/scripts/check-fleet-security.mjs';
 import {
@@ -441,6 +443,14 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
             content: readSource('rules/comments.md'),
         },
     ];
+
+    if (config.app === true) {
+        outputs.push({
+            path: 'scripts/check-browser-origins.mjs',
+            kind: 'file',
+            content: readSource('scripts/check-browser-origins.mjs'),
+        });
+    }
 
     // F8 / C76: packages prove foreign key indexes in their own suite (the conformance suite is app-scoped).
     if (config.package && config.php) {
@@ -1342,6 +1352,14 @@ export function syncStandards(
 
         if (config.package === true) {
             messages.push(...findPackageMatrixViolations(targetRoot));
+        }
+
+        if (config.app === true) {
+            messages.push(
+                ...findBrowserOriginViolations(targetRoot, {
+                    frontendRoots: config.frontendRoots,
+                }).map((error) => `F47 browser origins: ${error}`),
+            );
         }
 
         // Conventions a repo has not adopted yet (F36–F45) warn instead of failing.

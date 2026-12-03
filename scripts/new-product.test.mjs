@@ -39,6 +39,9 @@ test('scaffolds a starter-kit app into a synced qiick product pinned to one ref'
 
     assert.equal(readJson(root, 'qiick-standards.json').ref, 'v1.2.3');
     assert.equal(readJson(root, 'qiick-standards.json').app, true);
+    assert.deepEqual(readJson(root, 'standards/third-party-origins.json'), {
+        origins: {},
+    });
     assert.equal(
         readJson(root, 'components.json').registries['@qiick'],
         'https://raw.githubusercontent.com/qiick-io/app-ui/v1.2.3/public/r/{name}.json',
@@ -63,10 +66,20 @@ test('scaffolds a starter-kit app into a synced qiick product pinned to one ref'
 
 test('keeps an existing qiick-standards.json and refuses a non-Laravel target', () => {
     const root = makeStarterKitApp();
+    const allowlist = {
+        origins: {
+            'https://tiles.example': 'The coordinate picker loads these tiles.',
+        },
+    };
 
     fs.writeFileSync(
         path.join(root, 'qiick-standards.json'),
         JSON.stringify({ ref: 'v0.9.0', uiPreset: 'Teal', app: true }),
+    );
+    fs.mkdirSync(path.join(root, 'standards'));
+    fs.writeFileSync(
+        path.join(root, 'standards/third-party-origins.json'),
+        JSON.stringify(allowlist),
     );
     scaffoldProduct({
         targetRoot: root,
@@ -76,6 +89,10 @@ test('keeps an existing qiick-standards.json and refuses a non-Laravel target', 
     });
 
     assert.equal(readJson(root, 'qiick-standards.json').ref, 'v0.9.0');
+    assert.deepEqual(
+        readJson(root, 'standards/third-party-origins.json'),
+        allowlist,
+    );
     assert.match(
         readJson(root, 'components.json').registries['@qiick'],
         /\/v0\.9\.0\//,

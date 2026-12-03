@@ -15,7 +15,8 @@
 #   requiredItems / divergences).
 # - standards: runs scripts/sync-standards.mjs --check from the app-ui ref in
 #   the repo's qiick-standards.json: agent files, the Pest architecture test
-#   and kebab-case frontend names must match the pack.
+#   and kebab-case frontend names must match the pack. Products also check
+#   third-party browser origins in source, CSP and builds present on disk.
 name: app-ui drift
 
 on:
