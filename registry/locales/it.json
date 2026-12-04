@@ -10,6 +10,7 @@
         "notificationsUnread": "Notifiche, {{count}} non lette",
         "openTableRow": "Premi Invio o Spazio per aprire questa riga.",
         "saving": "Salvataggio",
+        "scrollableContent": "Contenuto scorrevole",
         "scrollableTable": "Tabella scorrevole",
         "search": "Cerca",
         "toggleSidebar": "Attiva/disattiva barra laterale",
@@ -196,6 +197,14 @@
             "critical": "Ha problemi critici",
             "warning": "Ha avvisi"
         }
+    },
+    "textPreferences": {
+        "size": "Dimensione del testo",
+        "font": "Carattere del testo",
+        "defaultSize": "Dimensione predefinita",
+        "larger": "Più grande (125%)",
+        "defaultFont": "Carattere predefinito",
+        "verdana": "Verdana"
     },
     "tableDensity": {
         "comfortable": "Comoda",

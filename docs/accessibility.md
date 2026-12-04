@@ -2,6 +2,10 @@
 
 Use [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) for product UIs. Exercise representative routes and open overlays at widths that trigger different layouts. Include light, dark and high contrast.
 
+Use the primitive's trigger for overlays opened by a visible control. A shortcut or asynchronous response can open a controlled overlay without one. Apply the `use-return-focus` registry hook to its auto-focus handlers so closing restores the invoking element, or falls back to the focusable `#main-content` landmark. Pass a stable replacement selector when the action can replace its invoking control. Keep the dialog's title and description inside its content.
+
+The [text preferences pattern](optional/text-preferences.md) provides the shared size and font controls for Settings → Appearance. Verify reflow in each product that adopts the pattern.
+
 ## Shared CI workflow
 
 Set `wcag22-test` in [`ui-quality.yml`](../.github/workflows/ui-quality.yml) to the Pest browser paths, one per line. Use the same app-ui commit SHA for the workflow call and its `standards-ref` input if the product still uses an earlier standards pack. The step supplies `QIICK_WCAG22_AXE_SCRIPT`, `QIICK_WCAG22_FOCUS_SCRIPT` and a fresh `QIICK_WCAG22_REPORT` file.

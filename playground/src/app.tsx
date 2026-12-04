@@ -4,6 +4,7 @@ import registry from '../../registry/registry.json';
 import bluePreset from '../../registry/src/css/qiick-theme-blue.css?inline';
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
 import DatePickerDemo from './demos/date-picker';
+import TextPreferencesDemo from './demos/text-preferences';
 import { AssistantScreen } from './screens/assistant';
 import { ChatScreen } from './screens/chat';
 import { DashboardScreen } from './screens/dashboard';
@@ -27,7 +28,10 @@ const NESTED_MODE_CSS = `.light, .dark { ${[
 
 type PresetName = keyof typeof PRESETS;
 
-const SCREENS: Record<ScreenName | 'date-picker', ComponentType> = {
+const SCREENS: Record<
+    ScreenName | 'date-picker' | 'text-preferences',
+    ComponentType
+> = {
     dashboard: DashboardScreen,
     users: UsersScreen,
     settings: SettingsScreen,
@@ -35,6 +39,7 @@ const SCREENS: Record<ScreenName | 'date-picker', ComponentType> = {
     chat: ChatScreen,
     files: FilesScreen,
     'date-picker': DatePickerScreen,
+    'text-preferences': TextPreferencesScreen,
 };
 
 const demoModules = import.meta.glob<{ default: ComponentType }>(
@@ -126,6 +131,16 @@ function DatePickerScreen() {
     return (
         <main className="p-6">
             <DatePickerDemo />
+        </main>
+    );
+}
+
+/** Full-page demo for testing zoom and small viewports independently of the catalogue. */
+function TextPreferencesScreen() {
+    return (
+        <main className="space-y-4 p-6">
+            <h1 className="text-xl font-semibold">Text preferences</h1>
+            <TextPreferencesDemo />
         </main>
     );
 }
