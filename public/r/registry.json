@@ -399,6 +399,7 @@
                 "@qiick/skeleton",
                 "@qiick/tooltip",
                 "@qiick/use-mobile",
+                "@qiick/use-return-focus",
                 "@qiick/utils"
             ],
             "files": [
@@ -945,6 +946,19 @@
             ]
         },
         {
+            "name": "use-focus-after-navigation",
+            "type": "registry:hook",
+            "title": "Focus after navigation",
+            "description": "Moves lost keyboard focus to the main landmark after Inertia navigation.",
+            "dependencies": ["@inertiajs/react"],
+            "files": [
+                {
+                    "path": "src/hooks/use-focus-after-navigation.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "app-shell",
             "type": "registry:component",
             "title": "App shell",
@@ -955,6 +969,8 @@
                 "@qiick/kbd",
                 "@qiick/sidebar",
                 "@qiick/tooltip",
+                "@qiick/use-focus-after-navigation",
+                "@qiick/use-scroll-region",
                 "@qiick/utils"
             ],
             "files": [
@@ -1319,8 +1335,10 @@
             "description": "Assistant side panel: right drawer with thread and composer, toggled by ⌘J / Ctrl+J and the sidebar Assistant item.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
+                "@qiick/button",
                 "@qiick/drawer",
-                "@qiick/header-icon-button"
+                "@qiick/header-icon-button",
+                "@qiick/use-return-focus"
             ],
             "files": [
                 {
