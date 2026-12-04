@@ -36,7 +36,7 @@ The rules themselves are in [`rules/`](rules): [stack](rules/stack.md) (only in 
 
 Keep the complete root file under **10,000 UTF-8 bytes**. CI warns at 10,000 bytes and fails above **16,000 UTF-8 bytes**. The limit covers the generated block, the repository section, and any other text in the file.
 
-1. The sync renders the shared block from [`agents.md`](agents.md), adds the product stack where applicable, and lists the required reading for that repo. Keep only the always-needed Git, security, database, operations, release, stack and test instructions inline.
+1. The sync renders the shared block from [`agents.md`](agents.md), adds the product stack where applicable, and lists the required reading for that repo. Keep short inline rules for everyday code and tests, Git, security, database safety, operations, releases and stack. Link to the full rule pages for procedures and convention tables.
 2. Keep the complete shared rules in `standards/rules/<topic>.md`. Each applicable page is synced in full to `docs/agents/<topic>.md`. Its `<!-- qiick-standards:detail when: … -->` marker describes the tasks that require reading the **whole** page.
 3. Below the block, give a short description of the repo, its stack, the focused test command and the full local quality gate. Keep any always-needed repo-specific operational rules or stricter safeguards there. Move task-specific instructions into repo-owned `docs/agents/<topic>.md` pages with names distinct from the generated pages.
 4. Link each repo-owned page with one task trigger, such as `Read [docs/agents/oidc.md](docs/agents/oidc.md) before touching discovery, the token endpoint, or logout.` Use repository-relative Markdown links to `docs/agents/` so the checker can verify that the files exist.
@@ -48,7 +48,7 @@ For an existing repo, replace the shared block by syncing, then move the detail 
 The reusable [`drift-check.yml`](../.github/workflows/drift-check.yml) with `standards: true` runs `scripts/sync-standards.mjs --check` from the app-ui ref pinned in the repo's `qiick-standards.json`. It fails when:
 
 - a managed file differs, or a managed block in `AGENTS.md` / `CLAUDE.md` / `.github/copilot-instructions.md` differs or is missing;
-- `AGENTS.md` exceeds 16,000 bytes, a linked topic under `docs/agents/` is missing, Boost guidelines are embedded in `AGENTS.md`, or `boost.json` enables inline guidelines;
+- `AGENTS.md` exceeds 16,000 bytes, a linked topic under `docs/agents/` is missing or empty, a managed agent file contains an inline Boost block, or an existing `boost.json` lacks the literal `"guidelines": false`;
 - a file or directory under `frontendRoots` is not kebab-case;
 - `.gitignore` does not ignore `graphify-out/`, a `graphify-out/` path is tracked, or `.gitattributes` contains `merge=graphify` (local graph and hook only; never committed);
 - `patterns` names an optional pattern that does not exist, or a pattern with variants without one of them;
@@ -99,7 +99,7 @@ What CI cannot check (full-word names, docblocks, thin controllers beyond the `D
 
 The repo owns these files and sections:
 
-- text outside the `qiick-standards` block in `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md`, including the repo's own rules and quality-gate commands. For `AGENTS.md`, the size, local topic links and Boost checks still apply;
+- text outside the `qiick-standards` block in `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md`, including the repo's own rules and quality-gate commands. Inline Boost blocks fail the check in all three files. The size and local topic link checks apply to `AGENTS.md`;
 - repo-owned `docs/agents/` pages linked from `AGENTS.md`;
 - other `.cursor/rules/*.mdc` files (`graphify.mdc`, `stay-in-externa-workspace.mdc`, …);
 - `tests/Arch/naming-architecture.php`: the root namespace, the scaffolding each rule skips (with a reason per entry) and extra role suffixes of the repo;
@@ -164,7 +164,9 @@ To upgrade, bump `ref`, run the sync again and commit the result.
 
 ## Laravel Boost
 
-Use **Agent Skills** in Boost 2.x and leave **AI Guidelines** unselected in `php artisan boost:install`. Boost may also manage MCP configuration. Keep `"guidelines": false` in the repo's `boost.json` alongside the existing agents, skills and MCP selections. Subsequent installs use these selections as defaults and `php artisan boost:update` respects them. In an already configured repo, `php artisan boost:install --skills --mcp --no-interaction` refreshes the selected skills and MCP without writing inline guidelines. Omit `--mcp` if MCP is disabled.
+1. For a first install, select **Agent Skills** in `php artisan boost:install` and leave **AI Guidelines** unselected. Select MCP if the repo uses it.
+2. Before running any unattended install or update, set and commit the literal `"guidelines": false` in `boost.json` alongside the repo's existing agents, skills and MCP selections. In Boost 2.10.4, running `php artisan boost:install --skills --mcp --no-interaction` skips guideline generation for that invocation and preserves the stored guideline selection. If that selection was `true`, the next `boost:update` will generate the inline guidelines again. Drift requires the explicit `false`.
+3. With the saved selection disabled, refresh skills with `php artisan boost:update`. To refresh the skills and MCP configuration in an already configured repo, use `php artisan boost:install --skills --mcp --no-interaction` and omit `--mcp` if MCP is disabled. Configure skills separately for the agents that use them. Drift permits MCP-only setups.
 
 During adoption, move the contents of any existing `<laravel-boost-guidelines>` block into `docs/agents/laravel-boost.md` before removing the block from the agent files. Preserve custom rules in that page or in a topical repo-owned page. Link the page from `AGENTS.md` with a trigger for Laravel PHP, Artisan, Inertia and framework test work. Review it when the locked frameworks or Boost change. The qiick rules take precedence where they differ.
 

@@ -1,6 +1,6 @@
 # graphify
 
-<!-- qiick-standards:detail when: investigating this codebase, editing code, or changing graphify or Git hook setup -->
+<!-- qiick-standards:detail when: answering codebase or architecture questions, editing code, or changing graphify or Git hooks (check for graphify-out/graph.json first) -->
 
 When this workspace has `graphify-out/graph.json`:
 

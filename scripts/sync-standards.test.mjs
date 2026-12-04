@@ -109,7 +109,7 @@ test('a repo without UI or PHP gets neither the UI rules nor the arch test', () 
 
     syncStandards(root, { isCheck: false });
 
-    assert.doesNotMatch(read(root, 'AGENTS.md'), /qiick app UI/);
+    assert.doesNotMatch(read(root, 'AGENTS.md'), /docs\/agents\/ui\.md/);
     assert.ok(
         !fs.existsSync(
             path.join(root, '.cursor/rules/accessibility-and-theme.mdc'),
@@ -171,7 +171,7 @@ test('the byte budget covers repo-owned text and warns before failing', () => {
     }
 });
 
-test('both generated and repo-owned topic links require a file', () => {
+test('both generated and repo-owned topic links require a nonempty file', () => {
     const root = makeRepo(
         {},
         {
@@ -188,33 +188,55 @@ test('both generated and repo-owned topic links require a file', () => {
         'docs/agents/testing.md is missing.',
     ]);
 
-    fs.writeFileSync(
-        path.join(root, 'docs/agents/local-rules.md'),
-        '# Checks\n',
-    );
+    const topicPath = path.join(root, 'docs/agents/local-rules.md');
+
+    fs.writeFileSync(topicPath, ' \n');
     syncStandards(root, { isCheck: false });
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md: linked topic docs/agents/local-rules.md is empty.',
+    ]);
+
+    fs.writeFileSync(topicPath, '# Checks\n');
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
 test('inline Boost guidelines must be moved and disabled without losing their text', () => {
     const boost =
         '<laravel-boost-guidelines>\nboost\n</laravel-boost-guidelines>';
+    const agentFiles = [
+        'AGENTS.md',
+        'CLAUDE.md',
+        '.github/copilot-instructions.md',
+    ];
     const root = makeRepo(
         {},
         {
-            'AGENTS.md': `${boost}\n`,
-            'boost.json':
-                '{"guidelines":true,"skills":["laravel-best-practices"]}',
+            ...Object.fromEntries(
+                agentFiles.map((file) => [file, `${boost}\n`]),
+            ),
         },
     );
 
     syncStandards(root, { isCheck: false });
 
-    assert.ok(read(root, 'AGENTS.md').includes(boost));
+    for (const file of agentFiles) {
+        assert.ok(read(root, file).includes(boost));
+    }
+
     assert.deepEqual(syncStandards(root, { isCheck: true }), [
-        'AGENTS.md: move the Laravel Boost guidelines to docs/agents/laravel-boost.md and link to it before Laravel work.',
-        'boost.json: disable inline guidelines with "guidelines": false and keep Boost skills enabled.',
+        ...agentFiles.map(
+            (file) =>
+                `${file}: move the Laravel Boost guidelines to docs/agents/laravel-boost.md and link to it from AGENTS.md before Laravel work.`,
+        ),
     ]);
+
+    for (const file of agentFiles.slice(1)) {
+        fs.writeFileSync(
+            path.join(root, file),
+            read(root, file).replace(boost, ''),
+        );
+    }
 
     fs.writeFileSync(
         path.join(root, 'AGENTS.md'),
@@ -227,10 +249,32 @@ test('inline Boost guidelines must be moved and disabled without losing their te
         path.join(root, 'docs/agents/laravel-boost.md'),
         'boost\n',
     );
-    fs.writeFileSync(
-        path.join(root, 'boost.json'),
-        '{"guidelines":false,"skills":["laravel-best-practices"]}',
-    );
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('the Boost update configuration explicitly disables inline guidelines', () => {
+    const root = makeRepo({});
+    const boostPath = path.join(root, 'boost.json');
+
+    syncStandards(root, { isCheck: false });
+
+    for (const guidelines of [true, undefined, 'false', false]) {
+        fs.writeFileSync(
+            boostPath,
+            JSON.stringify({ guidelines, skills: ['laravel-best-practices'] }),
+        );
+
+        assert.deepEqual(
+            syncStandards(root, { isCheck: true }),
+            guidelines === false
+                ? []
+                : [
+                      'boost.json: set "guidelines": false before running boost:install or boost:update.',
+                  ],
+        );
+    }
+
+    fs.writeFileSync(boostPath, '{"guidelines":false,"mcp":true}');
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
@@ -1000,6 +1044,16 @@ test('the agent files point to complete rule pages without inlining task-specifi
     const codeDetails = read(repo, 'docs/agents/code.md');
 
     assert.doesNotMatch(agents, /Architecture: five layers|Role suffixes/);
+    assert.match(agents, /Interfaces end in `Contract`/);
+    assert.match(
+        agents,
+        /Add a regression test that fails without each behaviour change/,
+    );
+    assert.match(agents, /absolute local paths/);
+    assert.match(
+        agents,
+        /ui\.md\) before changing UI layouts, controls, themes, icons or registry components/,
+    );
     assert.match(
         agents,
         /Read \[docs\/agents\/code\.md\]\(docs\/agents\/code\.md\) before writing, reviewing, scaffolding or refactoring code/,
@@ -1184,7 +1238,7 @@ test('the agent files direct codebase work to the graphify rules', () => {
 
     assert.match(
         agents,
-        /graphify\.md\) before investigating this codebase, editing code/,
+        /graphify\.md\) before answering codebase or architecture questions, editing code/,
     );
     assert.match(graphifyRules, /graphify query/);
     assert.match(graphifyRules, /graphify update \./);

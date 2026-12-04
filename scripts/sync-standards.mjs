@@ -1182,8 +1182,8 @@ function hasStableMajorRelease(targetRoot) {
 }
 
 /**
- * Check the complete file that agents load. The sync preserves repo-owned text
- * so a budget or Boost failure cannot discard instructions during adoption.
+ * Check the complete AGENTS.md that agents load. The sync preserves repo-owned
+ * text so a budget failure cannot discard instructions during adoption.
  * @param {string} targetRoot
  * @param {string} agents
  * @param {string[]} warnings
@@ -1203,23 +1203,6 @@ function findAgentInstructionViolations(targetRoot, agents, warnings) {
         );
     }
 
-    if (agents.includes('<laravel-boost-guidelines>')) {
-        messages.push(
-            'AGENTS.md: move the Laravel Boost guidelines to docs/agents/laravel-boost.md and link to it before Laravel work.',
-        );
-    }
-
-    const boostPath = path.join(targetRoot, 'boost.json');
-
-    if (
-        fs.existsSync(boostPath) &&
-        JSON.parse(fs.readFileSync(boostPath, 'utf8'))?.guidelines
-    ) {
-        messages.push(
-            'boost.json: disable inline guidelines with "guidelines": false and keep Boost skills enabled.',
-        );
-    }
-
     const blockRange = findBlock(agents);
     // Managed topics are already covered by the per-file drift check.
     const localInstructions = blockRange
@@ -1233,14 +1216,13 @@ function findAgentInstructionViolations(targetRoot, agents, warnings) {
     );
 
     for (const topic of linkedTopics) {
-        if (
-            !fs
-                .statSync(path.join(targetRoot, topic), {
-                    throwIfNoEntry: false,
-                })
-                ?.isFile()
-        ) {
+        const topicPath = path.join(targetRoot, topic);
+        const topicFile = fs.statSync(topicPath, { throwIfNoEntry: false });
+
+        if (!topicFile?.isFile()) {
             messages.push(`AGENTS.md: linked topic ${topic} is missing.`);
+        } else if (fs.readFileSync(topicPath, 'utf8').trim() === '') {
+            messages.push(`AGENTS.md: linked topic ${topic} is empty.`);
         }
     }
 
@@ -1346,6 +1328,12 @@ export function syncStandards(
             if (output.kind === 'block') {
                 const range = findBlock(existing);
 
+                if (existing.includes('<laravel-boost-guidelines>')) {
+                    messages.push(
+                        `${output.path}: move the Laravel Boost guidelines to docs/agents/laravel-boost.md and link to it from AGENTS.md before Laravel work.`,
+                    );
+                }
+
                 if (!range) {
                     messages.push(
                         `${output.path} has no qiick-standards block.`,
@@ -1428,6 +1416,19 @@ export function syncStandards(
     }
 
     if (isCheck) {
+        const boostPath = path.join(targetRoot, 'boost.json');
+
+        // Boost 2.10.4 keeps the stored guideline selection on a skills-only
+        // install with explicit flags. The updater reads that stored value.
+        if (
+            fs.existsSync(boostPath) &&
+            JSON.parse(fs.readFileSync(boostPath, 'utf8'))?.guidelines !== false
+        ) {
+            messages.push(
+                'boost.json: set "guidelines": false before running boost:install or boost:update.',
+            );
+        }
+
         if (config.package) {
             messages.push(...findDependencyRegisterViolations(targetRoot));
         }

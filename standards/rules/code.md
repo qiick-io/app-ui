@@ -43,6 +43,7 @@ The Pest architecture test (`tests/Arch/NamingArchitectureTest.php`) enforces th
 - A blank line before and after control-flow blocks (`if`, `return`, `for`, `foreach`, `while`, `switch`, `try`, `throw`); ESLint `@stylistic/padding-line-between-statements` and Pint enforce it where configured.
 - `declare(strict_types=1);` in every PHP file you write or touch.
 - No `dd`, `dump`, `ray`, `var_dump`, `console.log` left behind. No `env()` outside `config/`.
+- Name numeric values that carry a domain rule or configuration meaning. Use the existing constant or setting when one exists.
 - Strict DRY: extract shared validation rules, scopes, DTO shapes and UI primitives instead of copying blocks.
 
 ## Size: a tripwire, not a score

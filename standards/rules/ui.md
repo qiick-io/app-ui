@@ -30,7 +30,7 @@ Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional**
 
 Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, the two-tone shell, text, borders) plus brand-only presets (Teal = Externa, Blue = Excubia). An app picks its preset and never edits surface tokens. This repo's preset: **{{preset}}**.
 
-<!-- qiick-standards:detail when: touching UI, including Blade, Livewire, React, CSS, themes, icons or registry components -->
+<!-- qiick-standards:detail when: changing UI layouts, controls, themes, icons or registry components, or editing Blade, Livewire, React or CSS -->
 
 ## Core pattern pages
 
