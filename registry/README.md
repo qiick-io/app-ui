@@ -150,6 +150,9 @@ The code is copied unchanged except:
 - Record ids (fleet decision 2026-11-20): `paginated-multi-select`, `chat-pinned-bar`, `user-avatar`, `user-hover-card`, `nav-user` / `user-info`, `files-grid`, `api-key-list-row` and `avatar-tone` take the shared `RecordId` (`string | number`) from the new `record-id` item instead of `number` / `number | string`. APIs expose UUIDs; numbers stay valid, so existing apps compile unchanged. Equality is strict, so `'7'` and `7` are different records and no item coerces an id with `Number()` / `parseInt()`.
 - `data-table`: `onRowClick` adds a focusable row with Enter and Space activation and an inset focus outline, keeping the native table semantics.
 
+- `page-layout` reuses `useScrollRegion` for the vertically scrolling body. The region enters the tab order only while its content overflows.
+- `use-return-focus` comes from Excubia’s controlled overlays. The command dialog and destructive confirmation use it to restore focus. The notifications bell uses the Radix trigger within its sheet root. The [shadcn Command primitive](https://ui.shadcn.com/docs/components/radix/command) keeps its title and description inside the portal so they stay with the dialog.
+
 ## How items install
 
 `shadcn add` 4.23 writes every file unchanged into a Laravel React starter kit app (tested on a copy of excubia-app: all 46 files byte-identical, `tsc` green). `lib/utils.ts` and `lib/list-per-page.ts` are `registry:file` items with an explicit `resources/js/…` target: shadcn never overwrites a `registry:lib` `utils.ts` in a Laravel app, and its transforms drop a leading comment.

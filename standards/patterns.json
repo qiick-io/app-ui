@@ -39,6 +39,10 @@
             "title": "Table density preference",
             "page": "docs/optional/table-density.md"
         },
+        "text-preferences": {
+            "title": "Text preferences",
+            "page": "docs/optional/text-preferences.md"
+        },
         "timeline": {
             "title": "Timeline: ordered steps with status and chips",
             "page": "docs/optional/timeline.md"

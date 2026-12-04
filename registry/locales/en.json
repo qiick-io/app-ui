@@ -10,6 +10,7 @@
         "notificationsUnread": "Notifications, {{count}} unread",
         "openTableRow": "Press Enter or Space to open this row.",
         "saving": "Saving",
+        "scrollableContent": "Scrollable content",
         "scrollableTable": "Scrollable table",
         "search": "Search",
         "toggleSidebar": "Toggle sidebar",
@@ -196,6 +197,14 @@
             "critical": "Has critical problems",
             "warning": "Has warnings"
         }
+    },
+    "textPreferences": {
+        "size": "Text size",
+        "font": "Text font",
+        "defaultSize": "Default size",
+        "larger": "Larger (125%)",
+        "defaultFont": "Default font",
+        "verdana": "Verdana"
     },
     "tableDensity": {
         "comfortable": "Comfortable",

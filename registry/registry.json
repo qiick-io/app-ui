@@ -44,6 +44,29 @@
             ]
         },
         {
+            "name": "text-preferences",
+            "type": "registry:component",
+            "title": "Text preferences",
+            "description": "Settings controls for larger text and an alternate sans-serif font, with styles that follow browser text scaling.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/field",
+                "@qiick/native-select",
+                "@qiick/theme"
+            ],
+            "files": [
+                {
+                    "path": "src/components/settings/text-preferences.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/css/qiick-text-preferences.css",
+                    "type": "registry:file",
+                    "target": "resources/css/qiick-text-preferences.css"
+                }
+            ]
+        },
+        {
             "name": "theme-blue",
             "type": "registry:item",
             "title": "Theme: Blue preset",
@@ -553,6 +576,18 @@
             ]
         },
         {
+            "name": "use-return-focus",
+            "type": "registry:hook",
+            "title": "useReturnFocus",
+            "description": "Restores focus after a controlled overlay closes, with a stable fallback if its opener can no longer receive focus.",
+            "files": [
+                {
+                    "path": "src/hooks/use-return-focus.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "use-scroll-region",
             "type": "registry:hook",
             "title": "useScrollRegion",
@@ -899,7 +934,8 @@
             "registryDependencies": [
                 "@qiick/alert-dialog",
                 "@qiick/input",
-                "@qiick/label"
+                "@qiick/label",
+                "@qiick/use-return-focus"
             ],
             "files": [
                 {
@@ -1392,7 +1428,11 @@
             "title": "Command",
             "description": "Command (cmdk): searchable lists with keyboard navigation; Popover + Command is the picker pattern.",
             "dependencies": ["cmdk", "lucide-react"],
-            "registryDependencies": ["@qiick/dialog", "@qiick/utils"],
+            "registryDependencies": [
+                "@qiick/dialog",
+                "@qiick/use-return-focus",
+                "@qiick/utils"
+            ],
             "files": [
                 {
                     "path": "src/components/ui/command.tsx",
@@ -1961,7 +2001,11 @@
             "title": "Keyboard shortcuts",
             "description": "Optional pattern keyboard-shortcuts: ShortcutsProvider (one document listener, single-key shortcuts off while typing or by user setting), useShortcut, ShortcutHint, the ? help dialog, and lib/shortcut-keys.ts (mod+k definitions, reserved keys).",
             "dependencies": ["react-i18next"],
-            "registryDependencies": ["@qiick/dialog", "@qiick/kbd"],
+            "registryDependencies": [
+                "@qiick/dialog",
+                "@qiick/kbd",
+                "@qiick/use-return-focus"
+            ],
             "files": [
                 {
                     "path": "src/components/keyboard-shortcuts.tsx",

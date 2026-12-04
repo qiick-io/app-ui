@@ -10,6 +10,7 @@
         "notificationsUnread": "Benachrichtigungen, {{count}} ungelesen",
         "openTableRow": "Drücken Sie die Eingabe- oder Leertaste, um diese Zeile zu öffnen.",
         "saving": "Wird gespeichert",
+        "scrollableContent": "Scrollbarer Inhalt",
         "scrollableTable": "Scrollbare Tabelle",
         "search": "Suchen",
         "toggleSidebar": "Seitenleiste umschalten",
@@ -196,6 +197,14 @@
             "critical": "Hat kritische Probleme",
             "warning": "Hat Warnungen"
         }
+    },
+    "textPreferences": {
+        "size": "Textgröße",
+        "font": "Schriftart",
+        "defaultSize": "Standardgröße",
+        "larger": "Größer (125 %)",
+        "defaultFont": "Standardschrift",
+        "verdana": "Verdana"
     },
     "tableDensity": {
         "comfortable": "Bequem",

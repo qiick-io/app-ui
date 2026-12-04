@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-return-focus",
+  "title": "useReturnFocus",
+  "description": "Restores focus after a controlled overlay closes, with a stable fallback if its opener can no longer receive focus.",
+  "files": [
+    {
+      "path": "src/hooks/use-return-focus.ts",
+      "content": "import { useRef } from 'react';\n\n/**\n * Focus return for an overlay opened without a Radix trigger: a keyboard\n * shortcut, a server response or a plain button. Remembers what had focus when it opened and\n * returns there on close. A supplied selector takes priority when the invoking control can be\n * replaced. If neither can receive focus, it focuses the page's main landmark (WCAG 2.4.3).\n * Spread the handlers on the overlay content and compose with an existing `onOpenAutoFocus` by calling\n * `rememberOpener()` first.\n */\nexport function useReturnFocus(preferredTargetSelector?: string) {\n    const openerRef = useRef<HTMLElement | null>(null);\n    const preferredTargetSelectorRef = useRef<string | undefined>(undefined);\n\n    const rememberOpener = (): void => {\n        preferredTargetSelectorRef.current = preferredTargetSelector;\n        const opener = document.activeElement;\n        openerRef.current =\n            opener instanceof HTMLElement && opener !== document.body\n                ? opener\n                : null;\n    };\n\n    return {\n        rememberOpener,\n        onOpenAutoFocus: rememberOpener,\n        onCloseAutoFocus: (event: Event): void => {\n            const opener = openerRef.current;\n            openerRef.current = null;\n            event.preventDefault();\n\n            // The caller can clear its selection before the closing animation ends.\n            const selector = preferredTargetSelectorRef.current;\n            const preferredTarget = selector\n                ? document.querySelector<HTMLElement>(selector)\n                : null;\n            preferredTargetSelectorRef.current = undefined;\n\n            for (const target of [preferredTarget, opener]) {\n                if (target?.isConnected && !target.matches(':disabled')) {\n                    target.focus({ preventScroll: true });\n\n                    if (document.activeElement === target) {\n                        return;\n                    }\n                }\n            }\n\n            document\n                .querySelector<HTMLElement>('#main-content')\n                ?.focus({ preventScroll: true });\n        },\n    };\n}\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:hook"
+}

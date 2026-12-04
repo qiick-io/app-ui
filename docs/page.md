@@ -16,6 +16,7 @@ AppLayout breadcrumbs headerActions
    └─ footer (centred)
 ```
 
+- With `scrollContent`, the body becomes a keyboard-focusable region named by `a11y.scrollableContent` when it overflows.
 - `PageLayout` is `p-4 gap-4`, flat: no card around the page. Lists sit on the panel in a `TablePanel` (no box inside a box).
 - `scrollContent` makes the body the scroll container. Use it for panes that must scroll inside the panel (dashboard, files grid, long forms); lists use `TablePanel`, which scrolls itself with a sticky table head.
 - Filter row: search and filters on the left (`filters`), view/sort/segmented controls on the right (`filtersRight`). In selection mode pass `filtersRight={null}`.
