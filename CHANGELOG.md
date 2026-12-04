@@ -42,6 +42,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Fixed
 
+- Conformance C2 accepts the nullable `principals.organisation_id` column required by Laravel Access and probes that the database refuses organisation-scoped principals without an organisation (#355). Excubia and Signaculum need the updated standards pin and a re-sync. Signaculum removes its C2 divergence in the same update.
 - `app-shell`: the sidebar keeps the state the user last chose across client-side visits. Pages wrap themselves in the layout, so each visit remounted the `SidebarProvider` with the new page's `sidebarOpen` prop, and a prefetched page or a history entry carries the value from when it was fetched: collapse after hovering a sidebar link, click it, and the sidebar came back expanded (and the other way round). The shared prop now only sets the state on a full page load. Apps re-pull `app-shell` (#340, from the Excubia production report of 2026-12-01).
 - `pr-title.yml`: commitlint accepts the `security` type the git rules list, next to the conventional types; a `security(deps): …` title no longer fails `pr-title / commitlint` (#312).
 - `drawer`: a drawer opened from a plain button (controlled `open`, no `DrawerTrigger`) returns focus to that button when it closes, instead of `<body>` (WCAG 2.4.3; from excubia-app#422).

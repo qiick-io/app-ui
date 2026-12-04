@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Qiick\ConformanceHarness\GreenSchema;
 use Qiick\Standards\Conformance\Support\ConformanceBehaviourProbe;
 use Qiick\Standards\Conformance\Support\ConformanceHooks;
@@ -108,6 +111,25 @@ describe('GREEN fixture', function (): void {
         });
     }
 
+    it('C2 accepts a nullable organisation for configured instance principals', function (): void {
+        config([
+            'access.principals.types' => ['user', 'service', 'instance_service'],
+            'access.principals.instance_types' => ['instance_service'],
+        ]);
+        DB::table('principals')->insert([
+            'id' => Str::uuid7()->toString(),
+            'type' => 'instance_service',
+            'organisation_id' => null,
+            'name' => 'Instance principal',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        runCheck('C2');
+
+        expect(DB::table('principals')->count())->toBe(1);
+    });
+
     foreach (hookedBehaviourCheckIds() as $checkId) {
         it("{$checkId} passes when the product hook is provided", function () use ($checkId): void {
             runCheck($checkId);
@@ -199,40 +221,30 @@ describe('RED fixtures', function (): void {
         expect(fn () => runCheck('C2'))->toThrow(RuntimeException::class, 'organisation_id');
     });
 
-    it('C2 goes red when principals.organisation_id is nullable with organisations', function (): void {
-        GreenSchema::migrate();
-        Schema::drop('api_keys');
-        Schema::drop('principals');
-        Schema::create('principals', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->string('type');
-            $table->foreignId('user_id')->nullable()->unique();
-            $table->uuid('organisation_id')->nullable();
-            $table->string('name')->nullable();
-            $table->timestamp('deactivated_at')->nullable();
-            $table->timestamps();
-        });
-        Schema::create('api_keys', function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('public_id')->unique();
-            $table->string('key_prefix', 32);
-            $table->string('key_hash', 255)->unique();
-            $table->uuid('owner_principal_id');
-            $table->foreignId('created_by')->nullable();
-            $table->json('scopes');
-            $table->json('ip_allowlist')->nullable();
-            $table->unsignedInteger('rate_limit_per_minute')->nullable();
-            $table->dateTime('expires_at')->nullable();
-            $table->string('previous_key_hash', 255)->nullable();
-            $table->dateTime('previous_key_valid_until')->nullable();
-            $table->timestamp('last_used_at')->nullable();
-            $table->string('last_used_ip')->nullable();
-            $table->timestamp('revoked_at')->nullable();
-            $table->timestamps();
-        });
+    it('C2 rejects a nullable organisation when the database accepts unscoped tenant principals', function (): void {
+        GreenSchema::migrate(hasPrincipalOrganisationRule: false);
 
         expect(fn () => runCheck('C2'))
-            ->toThrow(RuntimeException::class, 'principals.organisation_id must be NOT NULL');
+            ->toThrow(RuntimeException::class, 'accepted an organisation-scoped');
+        expect(DB::table('principals')->count())->toBe(0);
+    });
+
+    it('C2 does not count an unrelated database refusal as tenant enforcement', function (): void {
+        GreenSchema::migrate(hasPrincipalOrganisationRule: false);
+        Schema::table('principals', function (Blueprint $table): void {
+            $table->string('required_attribute');
+        });
+
+        expect(fn () => runCheck('C2'))->toThrow(QueryException::class, 'required_attribute');
+    });
+
+    it('C2 accepts an existing tenant-only schema with a non-nullable organisation', function (): void {
+        GreenSchema::migrate(hasPrincipalOrganisationRule: false);
+        Schema::table('principals', function (Blueprint $table): void {
+            $table->uuid('organisation_id')->change();
+        });
+
+        expect(fn () => runCheck('C2'))->not->toThrow(RuntimeException::class);
     });
 
     it('C2 accepts principals as the membership table', function (): void {

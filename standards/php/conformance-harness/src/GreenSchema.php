@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  */
 final class GreenSchema
 {
-    public static function migrate(): void
+    public static function migrate(bool $hasPrincipalOrganisationRule = true): void
     {
         Schema::dropAllTables();
 
@@ -131,13 +131,16 @@ final class GreenSchema
             $table->string('type');
             // nullOnDelete: the principal row stays for audit (core-hardening).
             $table->foreignId('user_id')->nullable()->unique()->constrained('users')->nullOnDelete();
-            // Decision 2026-11-22: NOT NULL when the product has organisations.
-            $table->uuid('organisation_id');
+            $table->uuid('organisation_id')->nullable();
             $table->string('name')->nullable();
             $table->dateTime('deactivated_at')->nullable();
             $table->dateTime('created_at');
             $table->dateTime('updated_at');
         });
+
+        if ($hasPrincipalOrganisationRule) {
+            self::addPrincipalOrganisationRule();
+        }
 
         Schema::create('api_keys', function (Blueprint $table): void {
             $table->id();
@@ -214,6 +217,26 @@ final class GreenSchema
             $table->dateTime('created_at');
             $table->dateTime('updated_at');
         });
+    }
+
+    /** Mirror Access's organisation rule for a product with one instance principal type. */
+    private static function addPrincipalOrganisationRule(): void
+    {
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            foreach (['INSERT', 'UPDATE'] as $event) {
+                DB::statement("CREATE TRIGGER principals_organisation_rule_{$event}
+                    BEFORE {$event} ON principals FOR EACH ROW
+                    WHEN NOT ((NEW.type = 'instance_service' AND NEW.organisation_id IS NULL)
+                        OR (NEW.type <> 'instance_service' AND NEW.organisation_id IS NOT NULL))
+                    BEGIN SELECT RAISE(ABORT, 'principal organisation rule violated'); END");
+            }
+
+            return;
+        }
+
+        DB::statement("ALTER TABLE principals ADD CONSTRAINT principals_organisation_rule
+            CHECK ((type = 'instance_service' AND organisation_id IS NULL)
+                OR (type <> 'instance_service' AND organisation_id IS NOT NULL))");
     }
 
     /**
