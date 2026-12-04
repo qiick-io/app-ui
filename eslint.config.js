@@ -174,11 +174,15 @@ export default [
             '**/dist',
             'public',
             'scripts',
-            // Pack sources; their synced copies (qiick-standards.eslint.js) are linted.
+            // Pack scripts have their own lint pass in CI.
             'standards',
             // shadcn primitives keep upstream code, as in the apps (a11y is checked in the playground)
             'registry/src/components/ui/*',
         ],
+    },
+    {
+        files: ['standards/scripts/**/*.{js,mjs,cjs}'],
+        languageOptions: { globals: globals.node },
     },
     {
         files: ['registry/src/**/*.{ts,tsx}', 'playground/src/**/*.{ts,tsx}'],

@@ -150,8 +150,8 @@ function readAllowlist(root) {
  * browser network trace is needed to prove what an exercised deployment sends.
  */
 function* browserDestinations(source) {
-    const destination =
-        /(?<destination>(?:(?:https?|wss?):)?\/\/[^\s"'\`<>),]+)/.source;
+    const destination = /(?<destination>(?:(?:https?|wss?):)?\/\/[^\s"'`<>),]+)/
+        .source;
     const literalOrBinding = `(?:["'\`]?\\s*${destination}|(?<binding>[a-z_$][\\w$]*)(?=\\s*[,;}\\)]))`;
     const bindings = new Map();
     const declarations = new RegExp(
