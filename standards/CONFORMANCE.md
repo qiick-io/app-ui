@@ -53,6 +53,21 @@ standards drift. UI conformance targets [WCAG 2.2 AA](https://www.w3.org/TR/WCAG
 and uses [the shared browser workflow](../docs/accessibility.md) for the
 checks that need a rendered page and product interaction.
 
+### Principal tenancy (C2)
+
+Products with organisations require an `organisation_id` on every organisation-scoped
+principal. Instance principals can use `NULL`. A tenant-only schema can enforce
+the rule with a non-nullable column. Laravel Access uses a nullable column with
+an organisation rule. With `access.principals.organisation_required` enabled,
+Access installs a named `CHECK` on PostgreSQL, MySQL and MariaDB, or triggers on
+SQLite. C2 follows the Access schema contract for column nullability. [Access schema contract](https://github.com/qiick-io/laravel-access/blob/b55818cfab75b0cb1507b4fb798db9ec56054b04/src/Laravel/AccessSchema.php).
+
+C2 probes the migrated schema when the column is nullable. It attempts to
+insert a membership principal and, when configured as an organisation-scoped
+type, a `service` principal without an organisation. The database must reject
+each insert through its organisation rule. C2 rolls back the probes. A custom
+`CHECK` should identify the organisation rule in its constraint name.
+
 ## Proofs in app-ui
 
 `standards/php/conformance-harness/` is a Testbench project. Every check has been
@@ -65,7 +80,7 @@ MySQL and MariaDB).
 | Id  | Tag       | Asserts                                                                                                                                                                                                                       | Decision                                                                                                                                                                |
 | --- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | C1  | schema    | `users` baseline (bigint id, public UUID, username, locale, timezone UTC, nullable password, soft deletes, is_active, last_login_*, Fortify 2FA)                                                                              | [fleet-core-schema](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-19-fleet-core-schema.md)                                                      |
-| C2  | schema    | No `users.organisation_id`; organisation UUID PK; membership UNIQUE; with orgs, `principals.organisation_id` NOT NULL (principals may be membership)                                                                          | [principal-organisation-required](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-22-principal-organisation-required-in-multi-tenant-products.md) |
+| C2  | schema    | No `users.organisation_id`; organisation UUID PK; membership UNIQUE; organisation-scoped principals require an organisation (instance principals may have none)                                                               | [principal-organisation-required](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-22-principal-organisation-required-in-multi-tenant-products.md) |
 | C3  | behaviour | `user_identities` case-sensitive UNIQUE(issuer,subject); no `users.oidc_sub` (PG+MySQL)                                                                                                                                       | [fleet-core-schema](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-19-fleet-core-schema.md)                                                      |
 | C4  | config    | `permission.teams` and `team_foreign_key=organisation_id` when teams are used                                                                                                                                                 | [fleet-core-schema](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-19-fleet-core-schema.md)                                                      |
 | C5  | schema    | Spatie team columns are UUID; `model_id` stays bigint (PG+MySQL)                                                                                                                                                              | [fleet-core-schema](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-19-fleet-core-schema.md)                                                      |
