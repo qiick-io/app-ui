@@ -89,6 +89,16 @@ test('finds third-party browser requests in sources, production chunks and CSP',
     );
 });
 
+test('finds an origin after leading whitespace in a quoted destination', (testContext) => {
+    const root = makeProduct(testContext, {
+        'resources/js/page.js': 'fetch(` https://external.example/collect`);',
+    });
+
+    assert.deepEqual(findBrowserOriginViolations(root), [
+        'resources/js/page.js:1: https://external.example is missing from standards/third-party-origins.json.',
+    ]);
+});
+
 test('accepts documented loads and ignores local assets, navigation, examples and comments', (testContext) => {
     const root = makeProduct(
         testContext,

@@ -111,7 +111,7 @@ export function hasWorkflowEventValue(workflow, event, key, value) {
 export function attestationStepKinds(workflow) {
     return [
         ...workflow.matchAll(
-            /^( *)- (?:name: [^\n]*\n\1  (?:[\w-]+: [^\n]*\n\1  )*)?uses: actions\/(attest|attest-build-provenance|attest-sbom)@[^\n]*\n((?:\1 {2,}[^\n]*\n?)*)/gm,
+            /^( *)- (?:name: [^\n]*\n\1 {2}(?:[\w-]+: [^\n]*\n\1 {2})*)?uses: actions\/(attest|attest-build-provenance|attest-sbom)@[^\n]*\n((?:\1 {2,}[^\n]*\n?)*)/gm,
         ),
     ].map(([, , action, stepRest]) => {
         if (action === 'attest-build-provenance') {
@@ -200,7 +200,7 @@ export function findFleetSecurityViolations(
     if (
         !workflowTexts.some(
             (workflow) =>
-                /^  schedule:\n    - cron: ['"]?\d+ \d+ \* \* [0-7]['"]?(?: *#.*)?$/m.test(
+                /^ {2}schedule:\n {4}- cron: ['"]?\d+ \d+ \* \* [0-7]['"]?(?: *#.*)?$/m.test(
                     workflow,
                 ) &&
                 hasWorkflowEventValue(

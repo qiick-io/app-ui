@@ -967,6 +967,7 @@ function readText(root, relativePath) {
 function findAsvsRegisterViolations(root) {
     const relativePath = 'docs/asvs.md';
     const register = readText(root, relativePath);
+
     if (register === null) {
         return [
             `${relativePath} is missing; start from standards/templates/asvs.md.`,
@@ -994,6 +995,7 @@ function findAsvsRegisterViolations(root) {
         const cells = line.trim().startsWith('|')
             ? markdownTableCells(line)
             : null;
+
         if (cells === null) {
             isRegisterTable = false;
             continue;
@@ -1005,6 +1007,7 @@ function findAsvsRegisterViolations(root) {
         }
 
         const [id, status, evidence] = cells;
+
         if (
             (!isRegisterTable && !idPattern.test(id)) ||
             cells.every((cell) => /^:?-{3,}:?$/.test(cell))
@@ -1013,6 +1016,7 @@ function findAsvsRegisterViolations(root) {
         }
 
         const location = `${relativePath}:${index + 1}`;
+
         if (
             !isRegisterTable ||
             cells.length !== header.length ||
@@ -1027,6 +1031,7 @@ function findAsvsRegisterViolations(root) {
         if (seenIds.has(id)) {
             errors.push(`${location}: ${id} is listed more than once.`);
         }
+
         seenIds.add(id);
 
         if (
@@ -1051,6 +1056,7 @@ function findAsvsRegisterViolations(root) {
     }
 
     const missingIds = [...expectedIds].filter((id) => !seenIds.has(id));
+
     if (missingIds.length > 0) {
         const sample = missingIds.slice(0, 8).join(', ');
         errors.push(
@@ -1810,6 +1816,7 @@ export function findBackupRunbookViolations(root, today) {
         .map((match) => match[1])
         .sort()
         .pop();
+
     if (!hasStableRelease(root)) {
         return errors;
     }
