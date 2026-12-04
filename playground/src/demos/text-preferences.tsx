@@ -4,7 +4,6 @@ import {
     TextPreferences,
 } from '@/components/settings/text-preferences';
 import type { TextDisplayPreferences } from '@/components/settings/text-preferences';
-import '../../../registry/src/css/qiick-text-preferences.css';
 
 /** Previews text settings across the playground until the demo is closed. */
 export default function TextPreferencesDemo() {
