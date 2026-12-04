@@ -1,0 +1,36 @@
+# qiick standards
+
+Follow these rules from the first task. Read the linked topics when indicated and the repository rules below. Edit the [standards source](https://github.com/qiick-io/app-ui/tree/develop/standards) and sync to change shared rules. See the [new product guide](https://github.com/qiick-io/app-ui/blob/develop/docs/new-product.md).
+
+## Code
+
+- Choose the simplest existing solution. Validate trust boundaries and protect data, security and accessibility.
+- Use full names and role suffixes (`Action`, `Service`, `Data`). Interfaces end in `Contract`. Only Eloquent models use bare nouns. Spell `organisation`. Prefix booleans with `is`, `has`, `can` or `should`. Preserve framework names and wire contracts.
+- Keep controllers thin. Use actions for writes, services for reads and orchestration, policies for authorization, readonly DTOs between layers, and one domain across entry points.
+- Use braces and strict types in PHP. Replace magic numbers with named constants. Write docblocks that explain why. Never cite private docs in code comments. Apply the frontend limits of 600 lines per file and 300 per function.
+
+## Git, commits and pull requests
+
+- Use English for code, comments, docs, commits, issues and PRs. Use Conventional Commits for commits and PR titles.
+- One issue, one branch, one PR into `develop`. Branch from `develop` as `<type>/<issue>-<kebab-slug>`. Never commit to `develop` or `main` directly. Explain what changed and why, add `Closes #<issue>`, and set the assignee, labels, milestone and project at creation.
+- Agents never merge PRs. Keep PRs current and wait for green required checks. Never bypass branch protection, use `--admin` or `--no-verify`, or force-push shared branches.
+- Verify the maintainer's GitHub login with `gh auth status` and use that account exclusively. Omit tool and AI attribution and `Co-authored-by` trailers.
+- Keep personal names, absolute local paths and personal editor or agent config out of tracked files. Use “the maintainer” in code and docs. Use Conventional Comments in reviews.
+- Ask the maintainer before adding dependencies, changing repo settings or secrets, using paid services or accounts, or exceeding scope.
+- Poll CI at most every 3 minutes. Stop only processes you started, by PID. Never use `pkill` or `killall`.
+
+## Security, data and operations
+
+- Report vulnerabilities privately as directed by `SECURITY.md`. Never commit secrets, keys, tokens, personal contact details or a real `.env`. Only `.env.example` belongs in git.
+- Before every migration, read the `.env` in use and verify the connection and your worktree's database. Preserve published migrations after the applicable freeze. Use expand / contract after stable so the previous release works.
+- Products keep deploy, incident, secrets and backup runbooks, record restore drills, and document personal data, retention, processors, export and erasure. Telemetry requires operator opt-in.
+- Preserve supply-chain audits, signed tags, build provenance and SBOMs. Keep health endpoints and daily Excubia checks in products. Self-host browser dependencies and document every allowed third-party browser origin.
+
+## Releases
+
+`develop` integrates changes. `main` holds releases only. For a requested release, open a `develop` → `main` PR with the changelog and included PRs, then stop. Version bumps, tags, GitHub Releases, package or image publishing, pushes to `main`, `master` or `release/*`, and visibility changes require the maintainer's explicit instruction here.
+
+## Running checks
+
+- Run focused tests by file or filter, then the repo's full gate before pushing. Use Pest for PHP and Vitest or `node:test` for JavaScript and TypeScript.
+- Add a regression test that fails without each behaviour change and keep coverage proportionate to the risk. Ask before deleting, skipping or weakening tests. Fake network calls, AI providers and external processes. Use only your worktree's database.

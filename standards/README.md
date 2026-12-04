@@ -1,6 +1,6 @@
 # qiick standards pack
 
-One public source for the rules every qiick repo follows (Externa, Excubia, Signaculum, their packages, and this repo). Contributors never have to find or read a rulebook: the sync writes the rules into the files each agent reads by itself at its first task, and CI fails when a repo's copy drifts.
+One public source for the rules every qiick repo follows. The sync writes a short entry point that agents load at the start of each task and full topic pages that they read as needed. CI fails when a managed copy drifts.
 
 ## What a repo gets
 
@@ -9,7 +9,7 @@ One public source for the rules every qiick repo follows (Externa, Excubia, Sign
 | `AGENTS.md`                                       | Codex, Cursor, Copilot agent, …      | the `qiick-standards` block only |
 | `CLAUDE.md` (`@AGENTS.md` import)                 | Claude Code                          | the `qiick-standards` block only |
 | `.github/copilot-instructions.md`                 | GitHub Copilot                       | the `qiick-standards` block only |
-| `.qiick/standards/<page>.md`                      | agents, when a pointer says so       | whole file                       |
+| `docs/agents/<topic>.md`                          | agents, when a pointer says so       | generated topics in full         |
 | `.cursor/rules/code-craftsmanship.mdc`            | Cursor, always                       | whole file                       |
 | `.cursor/rules/no-auto-release.mdc`               | Cursor, always                       | whole file                       |
 | `.cursor/rules/testing.mdc`                       | Cursor, on test files                | whole file                       |
@@ -32,15 +32,23 @@ One public source for the rules every qiick repo follows (Externa, Excubia, Sign
 
 The rules themselves are in [`rules/`](rules): [stack](rules/stack.md) (only in repos with `"app": true`), [conventions](rules/conventions.md) (the fleet conventions F1–F14, F18 and the code conventions F25 strict Laravel, F27 public APIs, F28 UI quality, F39 OpenAPI 3.1; only in PHP repos), [repository](rules/repository.md) (settings, labels, project and agent rules, governance files, REUSE licensing, reviews and docs, periodic cross-review; F15–F17, F43–F46), [security, data and operations](rules/operations.md) (security policy, secrets runbook, expand / contract, backup and restore drill, signed release tags, supply chain, observability with Excubia, privacy, runbooks, build provenance, GDPR export, CRA, AI Act and accessibility statements, CVEs, OWASP API and CWE traceability; F19–F24, F26, F29–F34, F36–F38, F40–F42), [code](rules/code.md) (casing, full-word names, boolean prefixes, role suffixes, the five layers, PHPDoc / JSDoc, contracts and refactoring guardrails), [graphify](rules/graphify.md) (query the local knowledge graph first; `graphify-out/` never in git), [backend](rules/backend.md) (requests, permissions and policies, API, security, logging, realtime, AI, health; only in PHP repos), [erasure](rules/erasure.md) (the same-shape package eraser, the E1–E14 package suite and the resumable product orchestrator; only in PHP repos), [users](rules/users.md) (the security-relevant shape of every product's `users` table, the case-insensitive email and its model trait; only in PHP repos), [dependency register](rules/dependencies.md) (runtime Composer dependencies and an exit plan; only in repos with `"package": true`), [testing](rules/testing.md), [git](rules/git.md) (English, Conventional Commits, branches, squash), [releases](rules/release.md) (nothing ships without the maintainer), [automated checks](rules/checks.md) (knip, `noUnused*`, strict models, the PHPStan level floor, the coverage, Larastan, i18n and legacy web platform ratchets), [UI](rules/ui.md) (the app-ui rules, only in repos with a `uiPreset`) and [self-hosted distribution](rules/distribution.md) (only in repos with `"app": true`).
 
-## Core and details
+## AGENTS.md template
 
-`AGENTS.md` is loaded on every turn, so the block carries only what every task needs. A rule page splits at a `<!-- qiick-standards:detail when: … -->` line: above it, the **core** goes into the block; below it, the **details** stay in `.qiick/standards/<page>.md` (the whole page), and the block ends the page with a pointer: "**Details:** `.qiick/standards/code.md`. Read it before creating or renaming a file, class, …". Write the `when:` text as the tasks that need the details, one per distinct case; put a rule in the core when every task in that area needs it, and in the details when only some do. A page without the marker is in the block whole.
+Keep the complete root file under **10,000 UTF-8 bytes**. CI warns at 10,000 bytes and fails above **16,000 UTF-8 bytes**. The limit covers the generated block, the repository section, and any other text in the file.
+
+1. The sync renders the shared block from [`agents.md`](agents.md), adds the product stack where applicable, and lists the required reading for that repo. Keep short inline rules for everyday code and tests, Git, security, database safety, operations, releases and stack. Link to the full rule pages for procedures and convention tables.
+2. Keep the complete shared rules in `standards/rules/<topic>.md`. Each applicable page is synced in full to `docs/agents/<topic>.md`. Its `<!-- qiick-standards:detail when: … -->` marker describes the tasks that require reading the **whole** page.
+3. Below the block, give a short description of the repo, its stack, the focused test command and the full local quality gate. Keep any always-needed repo-specific operational rules or stricter safeguards there. Move task-specific instructions into repo-owned `docs/agents/<topic>.md` pages with names distinct from the generated pages.
+4. Link each repo-owned page with one task trigger, such as `Read [docs/agents/oidc.md](docs/agents/oidc.md) before touching discovery, the token endpoint, or logout.` Use repository-relative Markdown links to `docs/agents/` so the checker can verify that the files exist.
+
+For an existing repo, replace the shared block by syncing, then move the detail out of the repo-owned section. Keep every rule and remove repeated wording. Update references to `.qiick/standards/` and remove the old generated pages once their replacements are in place. The sync preserves repo-owned text and leaves legacy files for the adoption PR to review.
 
 ## What CI enforces
 
 The reusable [`drift-check.yml`](../.github/workflows/drift-check.yml) with `standards: true` runs `scripts/sync-standards.mjs --check` from the app-ui ref pinned in the repo's `qiick-standards.json`. It fails when:
 
 - a managed file differs, or a managed block in `AGENTS.md` / `CLAUDE.md` / `.github/copilot-instructions.md` differs or is missing;
+- `AGENTS.md` exceeds 16,000 bytes, a linked topic under `docs/agents/` is missing or empty, a managed agent file contains an inline Boost block, or an existing `boost.json` lacks the literal `"guidelines": false`;
 - a file or directory under `frontendRoots` is not kebab-case;
 - `.gitignore` does not ignore `graphify-out/`, a `graphify-out/` path is tracked, or `.gitattributes` contains `merge=graphify` (local graph and hook only; never committed);
 - `patterns` names an optional pattern that does not exist, or a pattern with variants without one of them;
@@ -89,9 +97,10 @@ What CI cannot check (full-word names, docblocks, thin controllers beyond the `D
 
 ## Repo-specific rules
 
-The check skips everything that is the repo's own:
+The repo owns these files and sections:
 
-- text outside the `qiick-standards` block in `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md` (repo rules, quality-gate commands, Laravel Boost's `<laravel-boost-guidelines>` block). Put repo rules in `AGENTS.md`, below the block: every agent reads it;
+- text outside the `qiick-standards` block in `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md`, including the repo's own rules and quality-gate commands. Inline Boost blocks fail the check in all three files. The size and local topic link checks apply to `AGENTS.md`;
+- repo-owned `docs/agents/` pages linked from `AGENTS.md`;
 - other `.cursor/rules/*.mdc` files (`graphify.mdc`, `stay-in-externa-workspace.mdc`, …);
 - `tests/Arch/naming-architecture.php`: the root namespace, the scaffolding each rule skips (with a reason per entry) and extra role suffixes of the repo;
 - other test files in `tests/Arch/` for repo-only architecture rules.
@@ -155,8 +164,16 @@ To upgrade, bump `ref`, run the sync again and commit the result.
 
 ## Laravel Boost
 
-`php artisan boost:install` / `boost:update` rewrite only their `<laravel-boost-guidelines>` block in `AGENTS.md` / `CLAUDE.md`, so they coexist with the pack. Where Boost's guidelines disagree (Boost says comment only complex logic), the qiick standard wins: it says so in its Documentation section.
+1. For a first install, select **Agent Skills** in `php artisan boost:install` and leave **AI Guidelines** unselected. Select MCP if the repo uses it.
+2. Before running any unattended install or update, set and commit the literal `"guidelines": false` in `boost.json` alongside the repo's existing agents, skills and MCP selections. In Boost 2.10.4, running `php artisan boost:install --skills --mcp --no-interaction` skips guideline generation for that invocation and preserves the stored guideline selection. If that selection was `true`, the next `boost:update` will generate the inline guidelines again. Drift requires the explicit `false`.
+3. With the saved selection disabled, refresh skills with `php artisan boost:update`. To refresh the skills and MCP configuration in an already configured repo, use `php artisan boost:install --skills --mcp --no-interaction` and omit `--mcp` if MCP is disabled. Configure skills separately for the agents that use them. Drift permits MCP-only setups.
+
+During adoption, move the contents of any existing `<laravel-boost-guidelines>` block into `docs/agents/laravel-boost.md` before removing the block from the agent files. Preserve custom rules in that page or in a topical repo-owned page. Link the page from `AGENTS.md` with a trigger for Laravel PHP, Artisan, Inertia and framework test work. Review it when the locked frameworks or Boost change. The qiick rules take precedence where they differ.
+
+If a repo uses Boost project rules, keep the entry point for `.ai/rules/index.md` in its repo-specific instructions. Agents read that index before planning or editing files, open all matching rules and search `.ai/rules/` for the task's keywords. Preserve any existing scoped rules when moving to skills-only installation.
+
+Boost ships skills independently from guidelines. It can extract _path-scoped_ guidelines, but its installer has no option to send the entire rendered guideline document to an arbitrary Markdown file. To keep the root file short, use Boost's skills as the maintained guidance and the linked page for migrated guidelines. Put new custom skills in `.ai/skills/<name>/SKILL.md`. Boost reads `.ai/guidelines/` as input to its inline guideline generator. See the [Laravel Boost docs](https://laravel.com/docs/13.x/boost#agent-skills) and the [install](https://github.com/laravel/boost/blob/v2.10.4/src/Console/InstallCommand.php) and [update](https://github.com/laravel/boost/blob/v2.10.4/src/Console/UpdateCommand.php) commands of the version locked by Externa and Instituta at the inventory.
 
 ## Changing a rule
 
-Edit `standards/` in app-ui only, run `npm run standards:sync` (this repo follows the pack too) and `npm test`, and open a PR. After the release, each repo bumps its `ref` and re-syncs.
+Edit `standards/` in app-ui only, run `npm run standards:sync` (this repo follows the pack too) and `npm test`, and open a PR naming the repos that need to re-sync. After the release, each repo bumps its `ref` and re-syncs.

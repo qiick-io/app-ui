@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The fleet users table (qiick users standard, `.qiick/standards/users.md`).
+ * The fleet users table (qiick users standard, `docs/agents/users.md`).
  *
  * A starting point a product copies once into its own `create_users_table`
  * migration and then owns: product-only columns (preferences, LDAP links) go

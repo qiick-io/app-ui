@@ -1,5 +1,7 @@
 # Testing
 
+<!-- qiick-standards:detail when: changing behaviour, writing tests, or choosing which checks to run -->
+
 - Pest for PHP (`*Test.php`), Vitest or `node:test` for TypeScript / scripts. Test behaviour, not private structure.
 - Every behaviour change adds or updates a test that fails without the change. Pure copy, styling or layout changes need none.
 - Never delete, skip or weaken an existing test to get green; ask the maintainer first.

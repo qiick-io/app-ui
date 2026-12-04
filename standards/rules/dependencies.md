@@ -1,5 +1,7 @@
 # Dependency register
 
+<!-- qiick-standards:detail when: changing Composer runtime requirements or preparing a package release -->
+
 Every Composer package (`package: true` in `qiick-standards.json`) keeps `docs/dependencies.md` up to date. List every runtime entry in the root `composer.json` `require` object, including platform requirements such as `php` and `ext-*`; do not list `require-dev`.
 
 For each dependency, document its version constraint, why that minimum is needed, what the package uses, what it replaces or extends (classes, actions, or config) and why, who maintains it (company, community, or an individual maintainer), its license, known risks, and a one-line exit plan for replacing it inside the package without changing products.
