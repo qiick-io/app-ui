@@ -1,5 +1,7 @@
 # graphify
 
+<!-- qiick-standards:detail when: investigating this codebase, editing code, or changing graphify or Git hook setup -->
+
 When this workspace has `graphify-out/graph.json`:
 
 - For codebase or architecture questions, first run `graphify query "<question>"` (or `graphify path "<A>" "<B>"` / `graphify explain "<concept>"`). These return a scoped subgraph, usually much smaller than `GRAPH_REPORT.md` or raw grep.

@@ -82,7 +82,10 @@ test('a synced repo passes the check', () => {
     syncStandards(root, { isCheck: false });
 
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
-    assert.match(read(root, 'AGENTS.md'), /This repo's preset: \*\*Blue\*\*/);
+    assert.match(
+        read(root, 'docs/agents/ui.md'),
+        /This repo's preset: \*\*Blue\*\*/,
+    );
     assert.match(read(root, 'CLAUDE.md'), /^@AGENTS\.md$/m);
     assert.ok(
         fs.existsSync(path.join(root, 'tests/Arch/naming-architecture.php')),
@@ -119,12 +122,11 @@ test('a repo without UI or PHP gets neither the UI rules nor the arch test', () 
     );
 });
 
-test('repo text outside the block survives the sync and is not checked', () => {
+test('repo text outside the block survives the sync', () => {
     const root = makeRepo(
         {},
         {
-            'AGENTS.md':
-                '## Repository rules\n\nKeep it small.\n\n<laravel-boost-guidelines>\nboost\n</laravel-boost-guidelines>\n',
+            'AGENTS.md': '## Repository rules\n\nKeep it small.\n',
         },
     );
 
@@ -135,12 +137,101 @@ test('repo text outside the block survives the sync and is not checked', () => {
 
     assert.ok(agents.startsWith('<!-- qiick-standards:begin'));
     assert.match(agents, /Keep it small\./);
-    assert.match(agents, /<laravel-boost-guidelines>/);
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 
     // A second sync replaces the block in place and keeps the rest.
     syncStandards(root, { isCheck: false });
     assert.equal(read(root, 'AGENTS.md'), agents);
+});
+
+test('the byte budget covers repo-owned text and warns before failing', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+
+    const agentsPath = path.join(root, 'AGENTS.md');
+    const agents = read(root, 'AGENTS.md');
+
+    for (const size of [9_999, 10_000, 16_000, 16_001]) {
+        // Two-byte characters catch checks that count JavaScript string length.
+        const paddingBytes = size - Buffer.byteLength(agents);
+
+        fs.writeFileSync(
+            agentsPath,
+            agents +
+                'é'.repeat(Math.floor(paddingBytes / 2)) +
+                ' '.repeat(paddingBytes % 2),
+        );
+
+        const warnings = [];
+        const errors = syncStandards(root, { isCheck: true, warnings });
+
+        assert.equal(errors.length, size > 16_000 ? 1 : 0);
+        assert.equal(warnings.length, size >= 10_000 && size <= 16_000 ? 1 : 0);
+    }
+});
+
+test('both generated and repo-owned topic links require a file', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md':
+                '- Read [local rules](docs/agents/local-rules.md#checks) before changing contracts.\n',
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    fs.rmSync(path.join(root, 'docs/agents/testing.md'));
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md: linked topic docs/agents/local-rules.md is missing.',
+        'docs/agents/testing.md is missing.',
+    ]);
+
+    fs.writeFileSync(
+        path.join(root, 'docs/agents/local-rules.md'),
+        '# Checks\n',
+    );
+    syncStandards(root, { isCheck: false });
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('inline Boost guidelines must be moved and disabled without losing their text', () => {
+    const boost =
+        '<laravel-boost-guidelines>\nboost\n</laravel-boost-guidelines>';
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md': `${boost}\n`,
+            'boost.json':
+                '{"guidelines":true,"skills":["laravel-best-practices"]}',
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+
+    assert.ok(read(root, 'AGENTS.md').includes(boost));
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md: move the Laravel Boost guidelines to docs/agents/laravel-boost.md and link to it before Laravel work.',
+        'boost.json: disable inline guidelines with "guidelines": false and keep Boost skills enabled.',
+    ]);
+
+    fs.writeFileSync(
+        path.join(root, 'AGENTS.md'),
+        read(root, 'AGENTS.md').replace(
+            boost,
+            '- Read [Boost](docs/agents/laravel-boost.md) before touching Laravel.',
+        ),
+    );
+    fs.writeFileSync(
+        path.join(root, 'docs/agents/laravel-boost.md'),
+        'boost\n',
+    );
+    fs.writeFileSync(
+        path.join(root, 'boost.json'),
+        '{"guidelines":false,"skills":["laravel-best-practices"]}',
+    );
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
 test('an edit inside a block or a managed file fails the check', () => {
@@ -149,7 +240,10 @@ test('an edit inside a block or a managed file fails the check', () => {
     syncStandards(root, { isCheck: false });
     fs.writeFileSync(
         path.join(root, 'AGENTS.md'),
-        read(root, 'AGENTS.md').replace('squash-merged', 'merged'),
+        read(root, 'AGENTS.md').replace(
+            'Agents never merge PRs.',
+            'Agents may merge PRs.',
+        ),
     );
     fs.appendFileSync(
         path.join(root, 'tests/Arch/NamingArchitectureTest.php'),
@@ -159,6 +253,17 @@ test('an edit inside a block or a managed file fails the check', () => {
     assert.deepEqual(syncStandards(root, { isCheck: true }), [
         'AGENTS.md: the qiick-standards block differs from the standards (edit outside the block only).',
         'tests/Arch/NamingArchitectureTest.php differs from the standards.',
+    ]);
+});
+
+test('a second managed block fails even when the first block matches', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+    fs.appendFileSync(path.join(root, 'AGENTS.md'), read(root, 'AGENTS.md'));
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md must contain exactly one qiick-standards block.',
     ]);
 });
 
@@ -385,10 +490,10 @@ test('PHP repos get the erasure standard; only erasure:true repos get the suite'
         syncStandards(root, { isCheck: false });
     }
 
-    assert.match(read(appRepo, 'AGENTS.md'), /^## Personal data erasure$/m);
-    assert.match(read(appRepo, 'AGENTS.md'), /^## Users$/m);
-    assert.match(read(appRepo, '.qiick/standards/users.md'), /C78/);
-    assert.match(read(appRepo, '.qiick/standards/erasure.md'), /E14/);
+    assert.match(read(appRepo, 'AGENTS.md'), /docs\/agents\/erasure\.md/);
+    assert.match(read(appRepo, 'AGENTS.md'), /docs\/agents\/users\.md/);
+    assert.match(read(appRepo, 'docs/agents/users.md'), /C78/);
+    assert.match(read(appRepo, 'docs/agents/erasure.md'), /E14/);
 
     for (const root of [appRepo, packageRepo, optedOutPackageRepo]) {
         assert.equal(fs.existsSync(path.join(root, 'tests/Erasure')), false);
@@ -684,15 +789,18 @@ test('PHP repos get the backend conventions', () => {
     syncStandards(laravelRepo, { isCheck: false });
     syncStandards(frontendOnlyRepo, { isCheck: false });
 
-    assert.match(read(laravelRepo, 'AGENTS.md'), /^## Backend conventions$/m);
-    assert.match(read(laravelRepo, 'AGENTS.md'), /^## Fleet conventions$/m);
+    assert.match(read(laravelRepo, 'AGENTS.md'), /docs\/agents\/backend\.md/);
     assert.match(
-        read(laravelRepo, '.qiick/standards/conventions.md'),
+        read(laravelRepo, 'AGENTS.md'),
+        /docs\/agents\/conventions\.md/,
+    );
+    assert.match(
+        read(laravelRepo, 'docs/agents/conventions.md'),
         /^## F14 Test fakes in `Testing`$/m,
     );
     assert.doesNotMatch(
         read(frontendOnlyRepo, 'AGENTS.md'),
-        /Backend conventions|Fleet conventions/,
+        /docs\/agents\/(?:backend|conventions)\.md/,
     );
 });
 
@@ -707,7 +815,7 @@ test('every repo gets the repository rules; adopting the conventions writes thei
 
     assert.match(
         read(frontendOnlyRepo, 'AGENTS.md'),
-        /^## Repository settings and agent rules$/m,
+        /docs\/agents\/repository\.md/,
     );
     assert.match(
         read(packageRepo, 'docs/public-api.md'),
@@ -754,7 +862,9 @@ test('every repo gets the repository rules; adopting the conventions writes thei
         read(frontendOnlyRepo, 'AGENTS.md'),
         /^## Security, data and operations$/m,
     );
-    assert.ok(!fs.existsSync(path.join(frontendOnlyRepo, 'docs')));
+    assert.deepEqual(fs.readdirSync(path.join(frontendOnlyRepo, 'docs')), [
+        'agents',
+    ]);
 });
 
 test('the fleet convention checks run only in a repo that adopted them', () => {
@@ -789,11 +899,12 @@ test('Composer packages get the dependency rules and documentation template', ()
 
     syncStandards(packageRoot, { isCheck: false });
 
-    assert.match(read(packageRoot, 'AGENTS.md'), /^## Dependency register$/m);
+    assert.match(
+        read(packageRoot, 'AGENTS.md'),
+        /docs\/agents\/dependencies\.md/,
+    );
     assert.ok(
-        fs.existsSync(
-            path.join(packageRoot, '.qiick/standards/dependencies.md'),
-        ),
+        fs.existsSync(path.join(packageRoot, 'docs/agents/dependencies.md')),
     );
     assert.match(
         read(packageRoot, 'docs/dependencies.md'),
@@ -877,7 +988,7 @@ test('apps get the stack rules and every repo points at the new-product guide', 
     assert.match(read(library, 'AGENTS.md'), /docs\/new-product\.md/);
 });
 
-test('the agent files carry each page core with a pointer, the details live in .qiick/standards', () => {
+test('the agent files point to complete rule pages without inlining task-specific detail', () => {
     const repo = makeRepo(
         { php: true, uiPreset: 'Teal', app: true },
         { 'standards/third-party-origins.json': '{"origins":{}}' },
@@ -886,14 +997,14 @@ test('the agent files carry each page core with a pointer, the details live in .
     syncStandards(repo, { isCheck: false });
 
     const agents = read(repo, 'AGENTS.md');
-    const codeDetails = read(repo, '.qiick/standards/code.md');
+    const codeDetails = read(repo, 'docs/agents/code.md');
 
-    assert.match(agents, /^### Architecture: five layers$/m);
-    assert.doesNotMatch(agents, /^### Role suffixes$/m);
+    assert.doesNotMatch(agents, /Architecture: five layers|Role suffixes/);
     assert.match(
         agents,
-        /\*\*Details:\*\* `\.qiick\/standards\/code\.md`\. Read it before creating or renaming/,
+        /Read \[docs\/agents\/code\.md\]\(docs\/agents\/code\.md\) before writing, reviewing, scaffolding or refactoring code/,
     );
+    assert.ok(Buffer.byteLength(agents) < 10_000);
     assert.match(codeDetails, /^## Role suffixes$/m);
     assert.match(codeDetails, /^## Architecture: five layers$/m);
     assert.doesNotMatch(codeDetails, /qiick-standards:detail/);
@@ -1023,11 +1134,11 @@ test('adopted optional patterns are named in the UI rules', () => {
         [],
     );
     assert.match(
-        read(root, 'AGENTS.md'),
+        read(root, 'docs/agents/ui.md'),
         /Optional patterns adopted in this repo: \[command-palette\]\(.+command-palette\.md\), \[grouped-tabs \(two-rows\)\]/,
     );
     assert.match(
-        read(root, '.qiick/standards/ui.md'),
+        read(root, 'docs/agents/ui.md'),
         /\| Grouped view tabs \| `grouped-tabs:sub-menu`, `grouped-tabs:two-rows` \|/,
     );
 });
@@ -1038,7 +1149,7 @@ test('a UI repo without patterns says it adopted none', () => {
     syncStandards(root, { isCheck: false, catalogue: testCatalogue });
 
     assert.match(
-        read(root, 'AGENTS.md'),
+        read(root, 'docs/agents/ui.md'),
         /Optional patterns adopted in this repo: none\./,
     );
 });
@@ -1063,24 +1174,30 @@ test('unknown patterns and missing variants fail the sync and the check', () => 
     );
 });
 
-test('the agent files include the graphify core rules', () => {
+test('the agent files direct codebase work to the graphify rules', () => {
     const root = makeRepo({});
 
     syncStandards(root, { isCheck: false });
 
     const agents = read(root, 'AGENTS.md');
+    const graphifyRules = read(root, 'docs/agents/graphify.md');
 
-    assert.match(agents, /^## graphify$/m);
-    assert.match(agents, /graphify query/);
-    assert.match(agents, /graphify update \./);
-    assert.match(agents, /AST-only, no API cost/);
-    assert.match(agents, /`graphify-out\/` is local and never committed/);
-    assert.match(agents, /graphify hook install/);
     assert.match(
         agents,
+        /graphify\.md\) before investigating this codebase, editing code/,
+    );
+    assert.match(graphifyRules, /graphify query/);
+    assert.match(graphifyRules, /graphify update \./);
+    assert.match(graphifyRules, /AST-only, no API cost/);
+    assert.match(
+        graphifyRules,
+        /`graphify-out\/` is local and never committed/,
+    );
+    assert.match(graphifyRules, /graphify hook install/);
+    assert.match(
+        graphifyRules,
         /merge-driver line that command writes to `\.gitattributes` must not be committed/,
     );
-    assert.ok(fs.existsSync(path.join(root, '.qiick/standards/graphify.md')));
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 

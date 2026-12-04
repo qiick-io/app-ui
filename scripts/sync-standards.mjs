@@ -33,14 +33,14 @@
  *
  * - whole files (`.cursor/rules/*.mdc`, the architecture test, …): the repo's
  *   copy must match byte for byte (line endings aside);
- *   `.qiick/standards/<page>.md` holds every rule page in full;
+ *   `docs/agents/<page>.md` holds every rule page in full;
  * - blocks inside `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md`
  *   between the `qiick-standards:begin` / `:end` markers: only the block is
- *   managed; everything outside it (repo rules, Laravel Boost guidelines) is the
- *   repo's own.
+ *   managed; everything outside it is the repo's own.
  *
  * `--check` fails on a missing or different managed file or block, on a
- * frontend file or directory name that is not kebab-case, on graphify git
+ * missing AGENTS.md topic, on inline Boost guidelines, on an AGENTS.md larger
+ * than 16 KB, on a frontend name that is not kebab-case, on graphify git
  * hygiene (`.gitignore` must ignore `graphify-out/`, no tracked `graphify-out/`
  * path, and `.gitattributes` must not contain `merge=graphify`), and — when
  * `"package": true` — on a CI matrix that does not consume package-matrix.yml
@@ -61,15 +61,16 @@ import {
 } from '../standards/scripts/check-package-matrix.mjs';
 
 const CONFIG_FILE = 'qiick-standards.json';
-const SOURCE_URL = 'https://github.com/qiick-io/app-ui/tree/develop/standards';
-const NEW_PRODUCT_URL =
-    'https://github.com/qiick-io/app-ui/blob/develop/docs/new-product.md';
+const BLOCK_PREFIX = '<!-- qiick-standards:begin';
 const BLOCK_BEGIN =
     '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
 const BLOCK_END = '<!-- qiick-standards:end -->';
-/** Splits a rule page: above it, the always-loaded core; below it, details read on demand. */
+/** The task trigger for the complete, on-demand rule page. */
 const DETAIL_MARKER = /^<!-- qiick-standards:detail when: (.+?) -->\n+/m;
-const DETAIL_DIRECTORY = '.qiick/standards';
+const DETAIL_DIRECTORY = 'docs/agents';
+const AGENT_INSTRUCTIONS_TARGET_BYTES = 10_000;
+const AGENT_INSTRUCTIONS_MAX_BYTES = 16_000;
+const AGENT_TOPIC_LINK = /\]\((docs\/agents\/[^\s)#]+\.md)(?:#[^\s)]*)?\)/g;
 const DOCS_URL = 'https://github.com/qiick-io/app-ui/blob/develop';
 const KEBAB_CASE_NAME =
     /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
@@ -321,27 +322,26 @@ function markdownTable(header, rows) {
 }
 
 /**
- * A rule page as the agent files show it: the core, then one pointer to the
- * page's details in `.qiick/standards/`, naming when to read them (the agent
- * files are loaded on every turn, the details only when a task needs them).
- * A page without the detail marker is shown whole.
+ * A required reading trigger for a topic whose full rules are synced below.
  * @param {string} name - Rule page name (`code`, `ui`, …)
  * @param {string} page - Markdown with an optional detail marker
  */
-function corePage(name, page) {
-    const marker = page.match(DETAIL_MARKER);
+function agentTopicLink(name, page) {
+    const trigger = page.match(DETAIL_MARKER)?.[1];
 
-    if (!marker) {
-        return page;
+    if (!trigger) {
+        throw new Error(
+            `standards/rules/${name}.md needs an agent reading trigger.`,
+        );
     }
 
-    const core = page.slice(0, marker.index).trimEnd();
+    const topicPath = `${DETAIL_DIRECTORY}/${name}.md`;
 
-    return `${core}\n\n**Details:** \`${DETAIL_DIRECTORY}/${name}.md\`. Read it before ${marker[1]}.`;
+    return `- Read [${topicPath}](${topicPath}) before ${trigger}.`;
 }
 
 /**
- * A rule page in full, for `.qiick/standards/` and the Cursor rules.
+ * A rule page in full, for `docs/agents/` and the Cursor rules.
  * @param {string} page - Markdown with an optional detail marker
  */
 const fullPage = (page) => page.replace(DETAIL_MARKER, '');
@@ -368,11 +368,16 @@ const cursorRule = (description, frontmatter, body) =>
 export function renderOutputs(config, catalogue = readPatternCatalogue()) {
     const pages = renderRulePages(config, catalogue);
     const agentsBody = [
-        '# qiick standards',
-        `These rules bind every agent and contributor in this repo from the first task. They are the same in every qiick repo (source: ${SOURCE_URL}), and CI fails when this block differs from the source. Rules for this repo only live outside this block; where they are more specific, they win. Starting a new qiick product: ${NEW_PRODUCT_URL}.`,
-        ...Object.entries(pages).map(([name, page]) =>
-            demoteHeadings(corePage(name, page).trim()),
-        ),
+        readSource('agents.md').trim(),
+        ...(config.app
+            ? [
+                  '## Stack\n\nProducts use the official Laravel React starter kit (Laravel, Inertia, React, TypeScript, Tailwind and shadcn), Vite+, npm, SQLite by default, and Pest.',
+              ]
+            : []),
+        '## Read before working',
+        Object.entries(pages)
+            .map(([name, page]) => agentTopicLink(name, page))
+            .join('\n'),
     ].join('\n\n');
 
     /** @type {{ path: string, kind: 'file' | 'block' | 'template', content: string }[]} */
@@ -389,7 +394,7 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
             path: '.github/copilot-instructions.md',
             kind: 'block',
             content: block(
-                `${agentsBody}\n\n---\n\nThis repo's own rules are in \`AGENTS.md\`: read them too.`,
+                `${agentsBody.replaceAll('](docs/agents/', '](../docs/agents/')}\n\nRead the repository-specific rules in [AGENTS.md](../AGENTS.md).`,
             ),
         },
         {
@@ -503,7 +508,7 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         outputs.push({
             path: `${DETAIL_DIRECTORY}/${name}.md`,
             kind: 'file',
-            content: `<!-- Generated from qiick-io/app-ui standards: do not edit, run the sync. The agent files hold the core of this page and point here. -->\n\n${fullPage(page).trim()}\n`,
+            content: `<!-- Generated from qiick-io/app-ui standards: do not edit, run the sync. -->\n\n${fullPage(page).trim()}\n`,
         });
     }
 
@@ -665,7 +670,7 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
  * @returns {{ start: number, end: number } | null} Offsets of the managed block
  */
 function findBlock(text) {
-    const start = text.indexOf('<!-- qiick-standards:begin');
+    const start = text.indexOf(BLOCK_PREFIX);
     const endMarker = text.indexOf(BLOCK_END, start);
 
     if (start === -1 || endMarker === -1) {
@@ -1177,6 +1182,72 @@ function hasStableMajorRelease(targetRoot) {
 }
 
 /**
+ * Check the complete file that agents load. The sync preserves repo-owned text
+ * so a budget or Boost failure cannot discard instructions during adoption.
+ * @param {string} targetRoot
+ * @param {string} agents
+ * @param {string[]} warnings
+ * @returns {string[]}
+ */
+function findAgentInstructionViolations(targetRoot, agents, warnings) {
+    const messages = [];
+    const size = fs.statSync(path.join(targetRoot, 'AGENTS.md')).size;
+
+    if (size > AGENT_INSTRUCTIONS_MAX_BYTES) {
+        messages.push(
+            `AGENTS.md: ${size} bytes exceeds the ${AGENT_INSTRUCTIONS_MAX_BYTES}-byte limit. Move task-specific rules to docs/agents/.`,
+        );
+    } else if (size >= AGENT_INSTRUCTIONS_TARGET_BYTES) {
+        warnings.push(
+            `AGENTS.md: ${size} bytes is at or above the ${AGENT_INSTRUCTIONS_TARGET_BYTES}-byte target. Move task-specific rules to docs/agents/.`,
+        );
+    }
+
+    if (agents.includes('<laravel-boost-guidelines>')) {
+        messages.push(
+            'AGENTS.md: move the Laravel Boost guidelines to docs/agents/laravel-boost.md and link to it before Laravel work.',
+        );
+    }
+
+    const boostPath = path.join(targetRoot, 'boost.json');
+
+    if (
+        fs.existsSync(boostPath) &&
+        JSON.parse(fs.readFileSync(boostPath, 'utf8'))?.guidelines
+    ) {
+        messages.push(
+            'boost.json: disable inline guidelines with "guidelines": false and keep Boost skills enabled.',
+        );
+    }
+
+    const blockRange = findBlock(agents);
+    // Managed topics are already covered by the per-file drift check.
+    const localInstructions = blockRange
+        ? agents.slice(0, blockRange.start) + agents.slice(blockRange.end)
+        : agents;
+    const linkedTopics = new Set(
+        Array.from(
+            localInstructions.matchAll(AGENT_TOPIC_LINK),
+            ([, topic]) => topic,
+        ),
+    );
+
+    for (const topic of linkedTopics) {
+        if (
+            !fs
+                .statSync(path.join(targetRoot, topic), {
+                    throwIfNoEntry: false,
+                })
+                ?.isFile()
+        ) {
+            messages.push(`AGENTS.md: linked topic ${topic} is missing.`);
+        }
+    }
+
+    return messages;
+}
+
+/**
  * @param {string} targetRoot
  * @param {{ isCheck: boolean, catalogue?: PatternCatalogue, warnings?: string[] }} options - `warnings` collects non-blocking findings in check mode
  * @returns {string[]} Errors (check mode) or written paths (sync mode)
@@ -1204,9 +1275,9 @@ export function syncStandards(
         !isCheck || config.package !== true
             ? null
             : typeof config.erasure !== 'boolean'
-              ? `erasure: this package has not opted in yet. Set "erasure": true in ${CONFIG_FILE} in the PR that adds its eraser, or "erasure": false with an "erasureExemptReason" if it holds no personal data (.qiick/standards/erasure.md).`
+              ? `erasure: this package has not opted in yet. Set "erasure": true in ${CONFIG_FILE} in the PR that adds its eraser, or "erasure": false with an "erasureExemptReason" if it holds no personal data (docs/agents/erasure.md).`
               : config.erasure === false && !hasErasureExemptReason
-                ? `erasure: "erasure": false needs an "erasureExemptReason" in ${CONFIG_FILE} that says why the package holds no personal data (.qiick/standards/erasure.md).`
+                ? `erasure: "erasure": false needs an "erasureExemptReason" in ${CONFIG_FILE} that says why the package holds no personal data (docs/agents/erasure.md).`
                 : null;
     const isErasureDecisionRequired =
         erasureDecisionMessage !== null && hasStableMajorRelease(targetRoot);
@@ -1280,12 +1351,34 @@ export function syncStandards(
                         `${output.path} has no qiick-standards block.`,
                     );
                 } else if (
+                    existing.includes(
+                        BLOCK_PREFIX,
+                        range.start + BLOCK_PREFIX.length,
+                    ) ||
+                    existing.indexOf(BLOCK_END) !==
+                        range.end - BLOCK_END.length ||
+                    existing.includes(BLOCK_END, range.end)
+                ) {
+                    messages.push(
+                        `${output.path} must contain exactly one qiick-standards block.`,
+                    );
+                } else if (
                     existing.slice(range.start, range.end) !== output.content
                 ) {
                     messages.push(
                         `${output.path}: the qiick-standards block differs from the standards (edit outside the block only).`,
                     );
                 }
+            }
+
+            if (output.path === 'AGENTS.md') {
+                messages.push(
+                    ...findAgentInstructionViolations(
+                        targetRoot,
+                        existing,
+                        warnings,
+                    ),
+                );
             }
 
             continue;

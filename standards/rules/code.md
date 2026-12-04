@@ -72,7 +72,7 @@ This replaces the "comment only exceptionally complex logic" default of Laravel 
 5. **Convention-driven directories** (`app/GraphQL/`, `app/Ai/`, MCP tools) keep the names their resolver expects unless the resolver mapping changes in the same PR.
 6. **Mechanical renames and behaviour changes never share a PR.** Land the `git mv` + import updates first with green tests, then extract or change logic in a separate PR.
 
-<!-- qiick-standards:detail when: creating or renaming a file, class, enum, job, command or other PHP / TypeScript unit -->
+<!-- qiick-standards:detail when: writing, reviewing, scaffolding or refactoring code, or creating or changing a migration -->
 
 ## Casing
 

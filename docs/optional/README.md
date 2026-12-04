@@ -6,7 +6,7 @@ Optional patterns keep the apps from mirroring each other. A new solution lands 
 
 ## Adopting one
 
-1. Pick the pattern, and its variant when it has variants, from the table in [`standards/patterns.json`](../../standards/patterns.json) (also in the app's `.qiick/standards/ui.md`).
+1. Pick the pattern, and its variant when it has variants, from the table in [`standards/patterns.json`](../../standards/patterns.json) (also in the app's `docs/agents/ui.md`).
 2. Add it to `patterns` in the app's `qiick-standards.json`: `"patterns": ["command-palette", "grouped-tabs:sub-menu"]`.
 3. Re-run the standards sync. The app's agent files then name the pattern, so every agent follows it on those screens. An unknown name, or a pattern with variants listed without one, fails the sync and the CI check.
 4. Install the registry items the page names (`npx shadcn add @qiick/<name>`). The drift check covers them like any installed item.
