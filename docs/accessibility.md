@@ -4,6 +4,8 @@ Use [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) for product UIs. Exercise repre
 
 Use the primitive's trigger for overlays opened by a visible control. A shortcut or asynchronous response can open a controlled overlay without one. Apply the `use-return-focus` registry hook to its auto-focus handlers so closing restores the invoking element, or falls back to the focusable `#main-content` landmark. Pass a stable replacement selector when the action can replace its invoking control. Keep the dialog's title and description inside its content.
 
+Give the shell’s main landmark `id="main-content"` and `tabIndex={-1}`. `AppShell` moves lost focus there after an Inertia navigation while preserving the navigation’s scroll position.
+
 The [text preferences pattern](optional/text-preferences.md) provides the shared size and font controls for Settings → Appearance. Verify reflow in each product that adopts the pattern.
 
 ## Shared CI workflow

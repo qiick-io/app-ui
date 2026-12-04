@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { AppShell } from '@/components/app-shell';
 import type { useSidebar } from '@/components/ui/sidebar';
@@ -7,6 +13,14 @@ import type { useSidebar } from '@/components/ui/sidebar';
 const page = vi.hoisted(() => ({ isSidebarOpenProp: true }));
 
 vi.mock('@inertiajs/react', () => ({
+    router: {
+        on: (event: string, handler: EventListener) => {
+            document.addEventListener(`inertia:${event}`, handler);
+
+            return () =>
+                document.removeEventListener(`inertia:${event}`, handler);
+        },
+    },
     usePage: () => ({ props: { sidebarOpen: page.isSidebarOpenProp } }),
 }));
 
@@ -94,4 +108,27 @@ it('keeps the expanded sidebar across visits whose prop is a stale collapsed one
     visitPage(loadedDocument);
 
     expect(sidebarState()).toBe('expanded');
+});
+
+it('restores lost focus after an Inertia visit and preserves a focused control', async () => {
+    const { AppShell } = await loadDocument();
+    const continueLabel = 'Continue';
+    render(
+        <AppShell>
+            <main id="main-content" tabIndex={-1}>
+                <button type="button">{continueLabel}</button>
+            </main>
+        </AppShell>,
+    );
+
+    const main = screen.getByRole('main');
+    const control = screen.getByRole('button', { name: continueLabel });
+
+    document.dispatchEvent(new Event('inertia:navigate'));
+    await waitFor(() => expect(document.activeElement).toBe(main));
+
+    control.focus();
+    document.dispatchEvent(new Event('inertia:navigate'));
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    expect(document.activeElement).toBe(control);
 });
