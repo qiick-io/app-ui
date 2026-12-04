@@ -39,6 +39,12 @@ function makeRepo(files, composerName = 'qiick/laravel-demo') {
 const conformingPackage = {
     'config/demo.php':
         "<?php return ['enabled' => env('DEMO_ENABLED', true), 'locale' => env('APP_FALLBACK_LOCALE')];",
+    'tests/SchemaCheckTest.php': `<?php
+it('rejects a stale live schema', function (): void {
+    Schema::table('demo_tokens', fn (Blueprint $table) => $table->dropColumn('organisation_id'));
+    $this->artisan('demo:check')->assertFailed();
+})->group('schema-validation');
+`,
     'tests/DisabledTest.php': "<?php config(['demo.enabled' => false]);",
     'src/Console/CheckCommand.php':
         "<?php final class CheckCommand { protected $signature = 'demo:check'; }",
@@ -151,6 +157,43 @@ const evidencedAsvsRegister = asvsRegisterTemplate.replaceAll(
     /^\| (v5\.0\.0-\d+\.\d+\.\d+) +\| *\| *\| *\|$/gm,
     '| $1 | Partial | `SecurityTest.php` covers this path. | |',
 );
+
+test('F2 requires a deploy check test against real schema drift', () => {
+    const diagnostic = (files) =>
+        findConventionViolations(makeRepo({ ...conformingPackage, ...files }), {
+            package: true,
+            conventions: {},
+        }).filter((error) => error.includes('conventions F2 '));
+
+    assert.deepEqual(diagnostic({}), []);
+
+    for (const emptyProof of [
+        '<?php',
+        "<?php it('marks a test', fn () => null)->group('schema-validation');",
+        "<?php it('runs the command', fn () => $this->artisan('demo:check')->assertFailed())->group('schema-validation');",
+    ]) {
+        assert.match(
+            diagnostic({ 'tests/SchemaCheckTest.php': emptyProof }).join(' '),
+            /schema-validation/,
+        );
+    }
+
+    const productOwnedSchema = {
+        ...conformingPackage,
+        'docs/reference-schema.md': '# Product-owned schema',
+        'tests/SchemaCheckTest.php': '<?php',
+    };
+    delete productOwnedSchema[
+        'database/migrations/2026_11_24_000000_create_demo_tokens_table.php'
+    ];
+    assert.match(
+        findConventionViolations(makeRepo(productOwnedSchema), {
+            package: true,
+            conventions: {},
+        }).join(' '),
+        /schema-validation/,
+    );
+});
 
 test('F34 requires a complete, evidenced ASVS Level 2 register for products', () => {
     const config = { app: true, conventions: {} };

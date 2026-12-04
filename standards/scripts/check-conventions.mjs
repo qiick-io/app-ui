@@ -382,16 +382,52 @@ export const CONVENTION_CHECKS = [
     },
     {
         id: 'F2',
-        title: '`<package>:check` command',
+        title: 'package deploy check and live schema regression test',
         appliesTo: ['package'],
-        run: (repo) =>
-            findCommands(repo).some(
-                (command) => command.name === `${repo.shortName}:check`,
-            )
+        run: (repo) => {
+            const commandName = `${repo.shortName}:check`;
+            const command = findCommands(repo).find(
+                (candidate) => candidate.name === commandName,
+            );
+
+            if (!command) {
+                return [
+                    `no \`${commandName}\` command (validates the config and the environment for a deploy).`,
+                ];
+            }
+
+            const hasSchema =
+                repo.migrationFiles.length > 0 ||
+                fs.existsSync(path.join(repo.root, 'docs/reference-schema.md'));
+
+            if (!hasSchema) {
+                return [];
+            }
+
+            // This static gate locates the proof. The test runner verifies
+            // that the real altered schema makes the check fail.
+            const hasSchemaValidationTest = repo.testFiles.some(
+                ({ path: file, text }) =>
+                    file.endsWith('Test.php') &&
+                    /(?:->group|Group)\(\s*['"]schema-validation['"]/.test(
+                        text,
+                    ) &&
+                    /(?:Schema::(?:create|table|drop|rename)\w*|DB::(?:statement|unprepared))\(/.test(
+                        text,
+                    ) &&
+                    (text.includes(`'${commandName}'`) ||
+                        text.includes(`"${commandName}"`)) &&
+                    /->(?:assertFailed\(\)|assertExitCode\(1\)|toBe\(1\))/.test(
+                        text,
+                    ),
+            );
+
+            return hasSchemaValidationTest
                 ? []
                 : [
-                      `no \`${repo.shortName}:check\` command (validates the config and the environment for a deploy).`,
-                  ],
+                      `${commandName} needs a schema-validation group test that modifies the live schema and asserts a failing exit code.`,
+                  ];
+        },
     },
     {
         id: 'F3',

@@ -50,4 +50,4 @@ If Artisan cannot boot because of a stale cache (F1), prefer `php clear-config-c
 
 ## Package `:check` (F2)
 
-Data-dependent `:check` failures must print the exact fix command; `UPGRADING.md` lists the pre-deploy clean-up. When those checks run inside a Process child of upgrade, only the step exit status reaches the deploy console — re-run the failing Artisan command directly for the full F2 message.
+Run each package `:check` after migrating so it can validate the live schema. Schema and data-dependent failures must print the exact fix command when one is available; `UPGRADING.md` lists the pre-deploy clean-up. When those checks run inside a Process child of upgrade, only the step exit status reaches the deploy console — re-run the failing Artisan command directly for the full F2 message.
