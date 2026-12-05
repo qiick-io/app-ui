@@ -123,6 +123,8 @@
         "previousMonth": "Vai al mese precedente",
         "required": "Inserisci un valore.",
         "selected": "{{label}}: {{value}}.",
+        "timeFormat": "Usa il formato a 24 ore, ad esempio {{example}}.",
+        "timeFormatError": "Inserisci un orario valido nel formato a 24 ore, ad esempio {{example}}.",
         "timeZoneError": "Il fuso orario non è valido.",
         "today": "Oggi, {{date}}",
         "zonedFormat": "Formato: {{example}} ({{timeZone}})."

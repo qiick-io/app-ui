@@ -147,12 +147,12 @@ Actions spill into a ⋯ menu **only when space runs out**, measured with `Resiz
 
 A table wider than its card keeps its identity and its actions in view, like the fixed columns of antd or Element:
 
-- `DataTable columnPinning={{ left: ['select', '<primary column>'], right: ['actions'] }}`: the selection checkbox and the column that names the record on the left, the row actions on the right. Pin nothing else.
+- `DataTable` pins `name` on the left and `actions` on the right by default when those columns exist. Use `columnPinning={{ left: ['select', '<primary column>'], right: ['actions'] }}` when the record has a different primary column id or a selection checkbox needs to stay alongside it. Pin only columns that are present.
 - Native CSS only: the pinned cells are `position: sticky` with the offset TanStack computes from the column `size`. `DataTable` paints every left-pinned column but the last at exactly its `size` (width / min / max), so the next column's sticky `left` matches the painted width — never leave an 8px gap where scrolled text shows through (`dataTableSelectColumn` is 40px; `dataTableExpandColumn` is 32px). Right-pinned columns that are not the outermost edge do the same. No scroll listeners: the theme reads the scroll cue attributes `useScrollRegion` already sets.
 - The theme gives pinned cells the panel background with the row's hover and selected tint on top (the row's tint switches without a transition, so pinned and scrolling cells highlight in the same frame), and a border with a soft shadow on the inner edge **only while columns are hidden under it** (left after scrolling, right while more columns wait). The pinned side drops the scroll-cue fade; the shadow is the cue there.
 - Cells keep their DOM order, so reading order, row and cell semantics and the tab order do not change. Works in light, dark and high contrast.
-- On a phone the pinned primary column (last on the left) must leave room for the right-pinned actions: `DataTable` sets `max-width: min(32rem, 50vw - <rightPinnedWidth>)` from the right-pinned columns' `size` (declare `size` on the actions column, e.g. 72 for two `icon-sm` buttons; truncate the text). Do not add a bare `max-w-[50vw]` on the cell — that ignores the actions width and overlaps them.
-- The playground `data-table` demo and `#/users` screen have it.
+- The pinned primary column leaves room for actions using the width of the table panel, including inside narrow cards on wide screens. Declare `size` for an actions column wider than the 72px default, and truncate long primary labels. The shared table uses one grid of cells, so the headers and body columns stay aligned as it scrolls.
+- The playground `#/api-key-list-row` and `#/users` screens show the pattern.
 
 ### Wide tables on small screens
 
@@ -162,6 +162,10 @@ On a phone most tables are wider than their card. They keep every column and scr
 - Built in: the `table` container and the `TablePanel` scroller both use `useScrollRegion`, which sets `data-scroll-cue-left` / `data-scroll-cue-right` on scroll, resize and content changes; the `theme` draws the fade as a mask (no colour, so it is right in light, dark and high contrast) and animates it only without reduced motion.
 - While it scrolls, the scroller is a focusable region named "Scrollable table" (`a11y.scrollableTable`): Tab reaches it and the arrow keys scroll it. On keyboard focus the fade gives way to the focus ring.
 - Nothing to add per page: no wrapper, no extra classes. Do not stack rows below `sm` or hide columns to avoid the scroll; keep the 41px row and put the row actions last as usual, [pinned](#pinned-columns) when the table scrolls. The playground `table` demo has a wide table in a phone-width card.
+
+### Standards drift
+
+Use `@qiick/data-table` for product data tables. F49 checks literal table markup and direct imports of the table primitive in product `resources/js` and Blade. Shared internal markup, including the screen-reader table for shared charts, is covered by registry drift. If a product needs its own table, record `conventions.divergences.F49` in `qiick-standards.json` with `reason`, `decision` and `review_by`. Name the affected tables and why the shared component does not fit. Verify column alignment, internal scroll and keyboard focus at phone widths in light and dark.
 
 ## Pagination
 

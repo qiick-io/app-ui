@@ -148,6 +148,208 @@ const stagedIds = [
     'F44',
     'F45',
 ];
+
+/** Limit fixtures to the product UI checks so unrelated standards cannot mask a result. */
+function productUiErrors(files, config = { app: true }) {
+    return findConventionViolations(makeRepo(files), config, {
+        today: '2026-12-05',
+    }).filter((error) => /\bF4[89]\b/.test(error));
+}
+
+test('F48 rejects native date and time inputs in TSX, JavaScript and Blade', () => {
+    const errors = productUiErrors({
+        'resources/js/pages/form.tsx': `// Native fields live in the fixture below.
+            <Input placeholder="A > B"
+                type="date" />
+            <input type={'datetime-local'} />
+            <Field.Input type={\`week\`} />`,
+        'resources/js/forms.jsx': 'const control = <input type="time" />;',
+        'resources/views/settings.blade.php':
+            '<x-form.input :type="\'month\'" />',
+        'resources/views/markup.blade.php': '<INPUT TYPE=date>',
+    });
+
+    assert.equal(errors.length, 6);
+    for (const type of ['date', 'datetime-local', 'week', 'time', 'month']) {
+        assert.ok(
+            errors.some((error) => error.includes(`native type="${type}"`)),
+        );
+    }
+    assert.ok(
+        errors.some((error) => error.includes('resources/js/pages/form.tsx:2')),
+    );
+    assert.ok(errors.every((error) => error.includes('F48')));
+});
+
+test('F48 rejects unresolved bound types and parenthesized native literals', () => {
+    const errors = productUiErrors({
+        'resources/js/pages/form.tsx': [
+            'const dynamic = <Input type={dateType} />;',
+            'const conditional = <input type={isDate ? "date" : "text"} />;',
+            'const asserted = <Input type={("month" as const)} />;',
+            'const nested = <Input type={chooseType({ config: { default: "time" } })} />;',
+            'const child = <Field hint={<Input type={dateType} />} />;',
+            'const paired = <Input type="date"></Input>;',
+            "const text = <p>Don't use <Input type={dateType} /> here.</p>;",
+        ].join('\n'),
+        'resources/js/pages/form.jsx':
+            'const control = <Input type={inputType} />;',
+        'resources/views/settings.blade.php': [
+            '<x-form.input :type="$type" />',
+            '<input type="{{ $type }}">',
+            '<input @if($count > 1) required @endif type="week">',
+        ].join('\n'),
+        'resources/js/pages/filter.vue':
+            '<template><input v-bind:type="inputType"></template>',
+    });
+
+    assert.equal(errors.length, 12);
+    assert.ok(
+        errors.some((error) =>
+            error.includes('form.tsx:3 uses native type="month"'),
+        ),
+    );
+    assert.ok(
+        errors.every((error) =>
+            /uses native type|cannot prove.*type/.test(error),
+        ),
+    );
+});
+
+test('F48 ignores markup examples inside source literals and accepts proven safe types', () => {
+    assert.deepEqual(
+        productUiErrors({
+            'resources/js/examples.js': [
+                `const singleQuoted = '<input type="date">';`,
+                `const doubleQuoted = "<input type='week'>";`,
+                'const template = `Avoid <input type="time">`;',
+                'const nested = `${`Avoid <input type="datetime-local">`}`;',
+            ].join('\n'),
+            'resources/js/pages/form.tsx': [
+                'const field = <Input label="Example: <input type=date>" type={("text" as const)} />;',
+                'const help = <p>{`Avoid <input type="month">`}</p>;',
+                'const optional = <Input type={null} />;',
+                'const password = <Input type={isVisible ? "text" : "password"} />;',
+            ].join('\n'),
+            'resources/views/settings.blade.php': [
+                '<x-form.input :type="(\'text\')" />',
+                '{{ \'Example: <input type="date">\' }}',
+                '@php($tip = \'Example: <input type="time">\')',
+            ].join('\n'),
+        }),
+        [],
+    );
+});
+
+test('F48 checks shared input call sites while accepting the registry forwarding expressions', () => {
+    const errors = productUiErrors({
+        'resources/js/components/ui/input.tsx':
+            'const control = <input type={type} />;',
+        'resources/js/components/ui/input-group.tsx':
+            'const control = <Input {...props} />;',
+        'resources/js/components/custom-input.tsx':
+            'const control = <input type={type} />;',
+        'resources/js/pages/form.tsx':
+            'const control = <InputGroupInput type={inputType} />;',
+    });
+
+    assert.equal(errors.length, 2);
+    assert.ok(errors.some((error) => error.includes('custom-input.tsx:1')));
+    assert.ok(errors.some((error) => error.includes('form.tsx:1')));
+});
+
+test('F49 rejects custom tables independently of shared table usage on the same page', () => {
+    const errors = productUiErrors({
+        'resources/js/pages/list.tsx': `import { DataTable } from '@/components/admin/data-table';
+            import { Table as LocalTable } from '../components/ui/table';
+            <DataTable columns={columns} data={records} />
+            <LocalTable />
+            <table><tbody /></table>
+            <div role="table" />`,
+        'resources/views/list.blade.php': '<TABLE></TABLE>\n<x-ui.table />',
+    });
+
+    assert.equal(errors.length, 5);
+    assert.ok(
+        errors.some((error) =>
+            error.includes('resources/js/pages/list.tsx:2 imports'),
+        ),
+    );
+    assert.ok(
+        errors.some((error) =>
+            error.includes('resources/views/list.blade.php:2 renders'),
+        ),
+    );
+    assert.ok(errors.every((error) => error.includes('F49')));
+});
+
+test('product UI drift accepts shared controls and excludes examples, comments and registry internals', () => {
+    assert.deepEqual(
+        productUiErrors({
+            'resources/js/pages/list.tsx': `import { Table } from 'lucide-react';
+            // <input type="date" />
+            {/* <Table><table /></Table> */}
+            <Table />
+            <DataTable />
+            <DatePicker />
+            <TimePicker />
+            <input type="text" placeholder="Example: type='week'" />`,
+            'resources/js/components/admin/data-table.tsx': `import { Table } from '@/components/ui/table';`,
+            'resources/js/components/ui/table.tsx': '<table />',
+            'resources/js/components/charts/chart-data-table.tsx': '<table />',
+            'resources/js/pages/list.test.tsx':
+                '<input type="date" /><table />',
+            'resources/views/list.blade.php':
+                '{{-- <input type="date"> --}}\n<!-- <table> -->',
+            'public/build/demo.js': 'const markup = `<input type="date">`;',
+        }),
+        [],
+    );
+});
+
+test('F48 and F49 require complete current divergences and reject stale ones', () => {
+    const files = {
+        'resources/views/list.blade.php': '<input type="date"><table></table>',
+    };
+    const divergence = {
+        reason: 'One legacy settings view',
+        decision: '#363',
+        review_by: '2027-01-05',
+    };
+    const config = {
+        app: true,
+        conventions: { divergences: { F48: divergence, F49: divergence } },
+    };
+
+    assert.deepEqual(productUiErrors(files, config), []);
+    assert.deepEqual(
+        productUiErrors(files, { package: true, conventions: {} }),
+        [],
+    );
+    assert.equal(
+        productUiErrors({}, config).filter((error) =>
+            error.includes('remove its divergence'),
+        ).length,
+        2,
+    );
+
+    const invalid = productUiErrors(files, {
+        app: true,
+        conventions: {
+            divergences: {
+                F48: { ...divergence, review_by: '2026-12-04' },
+                F49: { reason: 'Legacy' },
+            },
+        },
+    });
+    assert.ok(invalid.some((error) => error.includes('F48 expired')));
+    assert.ok(
+        invalid.some((error) =>
+            error.includes('F49 needs reason, decision and review_by'),
+        ),
+    );
+});
+
 const adopted = { package: true, conventions: { adopted: stagedIds } };
 const asvsRegisterTemplate = fs.readFileSync(
     new URL('../standards/templates/asvs.md', import.meta.url),

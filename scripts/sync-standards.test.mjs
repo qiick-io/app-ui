@@ -1245,6 +1245,17 @@ test('a UI repo without patterns says it adopted none', () => {
     );
 });
 
+test('a formerly optional core pattern remains valid in older product configs', () => {
+    const root = makeRepo({ uiPreset: 'Teal', patterns: ['date-picker'] });
+
+    syncStandards(root, { isCheck: false });
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+    const uiRules = read(root, 'docs/agents/ui.md');
+    assert.match(uiRules, /Optional patterns adopted in this repo: none\./);
+    assert.doesNotMatch(uiRules, /\| `date-picker` \|/);
+});
+
 test('unknown patterns and missing variants fail the sync and the check', () => {
     const root = makeRepo({
         uiPreset: 'Teal',

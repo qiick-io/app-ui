@@ -103,6 +103,8 @@ The repo's own CI runs the rest, each one a step in its workflow:
 | Signed release tags (F23)                                                                                                                  | [`signed-tag.yml`](../.github/workflows/signed-tag.yml) (reusable, on tag push; check `signed-tag / verified`)                                                                                                                                                                                                                 |
 | Repository settings, labels, project, private vulnerability reporting, advisory CVE IDs (F15, F16, F19, F41)                               | `node scripts/check-repo-settings.mjs [<repo> …]` in app-ui (reads `gh api`; `--fix-labels` creates the fleet labels); standard [`repo-settings.json`](repo-settings.json)                                                                                                                                                     |
 
+Product standards drift also checks shared [date and time controls (F48)](../docs/date-picker.md#standards-drift) and [data tables (F49)](../docs/list-page.md#standards-drift).
+
 `i18next/no-literal-string` runs with `{ "mode": "jsx-text-only" }`: JSX text, never attributes. Vite+ apps load `eslint-plugin-i18next` as an Oxlint JS plugin (`.oxlintrc.i18n.json`); repos still on ESLint load it with the rule off and turn it on from the ratchet command (`--rule`).
 
 What CI cannot check (full-word names, docblocks, thin controllers beyond the `DB` rule, the release rules) is in the agent files, so every agent reads it before its first change.

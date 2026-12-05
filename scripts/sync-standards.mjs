@@ -116,7 +116,7 @@ function listFilesRecursive(directory) {
 }
 
 /**
- * @typedef {{ title: string, page: string, variants?: string[] }} OptionalPattern
+ * @typedef {{ title: string, page: string, variants?: string[], isCore?: boolean }} OptionalPattern
  * @typedef {Record<string, OptionalPattern>} PatternCatalogue
  */
 
@@ -190,11 +190,16 @@ export function validatePatterns(config, catalogue) {
  * @param {PatternCatalogue} catalogue
  */
 function describeAdoptedPatterns(adoptedPatterns, catalogue) {
-    if (adoptedPatterns.length === 0) {
+    // Keep old declarations valid when a previously optional pattern goes fleet-wide.
+    const optionalPatterns = adoptedPatterns.filter(
+        (entry) => !catalogue[entry.split(':')[0]]?.isCore,
+    );
+
+    if (optionalPatterns.length === 0) {
         return 'none';
     }
 
-    return adoptedPatterns
+    return optionalPatterns
         .map((entry) => {
             const [name, variant] = entry.split(':');
             const label = variant ? `${name} (${variant})` : name;
@@ -276,7 +281,9 @@ function renderRulePages(config, catalogue) {
  * @param {PatternCatalogue} catalogue
  */
 function renderCatalogueTable(catalogue) {
-    const entries = Object.entries(catalogue);
+    const entries = Object.entries(catalogue).filter(
+        ([, pattern]) => !pattern.isCore,
+    );
 
     if (entries.length === 0) {
         return 'No optional pattern is published yet.';

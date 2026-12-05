@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import registry from '../../registry/registry.json';
 import bluePreset from '../../registry/src/css/qiick-theme-blue.css?inline';
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
+import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
 import TextPreferencesDemo from './demos/text-preferences';
 import { AssistantScreen } from './screens/assistant';
@@ -29,7 +30,7 @@ const NESTED_MODE_CSS = `.light, .dark { ${[
 type PresetName = keyof typeof PRESETS;
 
 const SCREENS: Record<
-    ScreenName | 'date-picker' | 'text-preferences',
+    ScreenName | 'api-key-list-row' | 'date-picker' | 'text-preferences',
     ComponentType
 > = {
     dashboard: DashboardScreen,
@@ -38,6 +39,7 @@ const SCREENS: Record<
     assistant: AssistantScreen,
     chat: ChatScreen,
     files: FilesScreen,
+    'api-key-list-row': ApiKeyListScreen,
     'date-picker': DatePickerScreen,
     'text-preferences': TextPreferencesScreen,
 };
@@ -62,6 +64,16 @@ function LightAndDark({ children }: { children: ReactNode }) {
                 </div>
             ))}
         </div>
+    );
+}
+
+/** Full-page view for checking the API key list and its own horizontal scroll. */
+function ApiKeyListScreen() {
+    return (
+        <main className="mx-auto max-w-5xl space-y-4 p-4">
+            <h1 className="text-xl font-semibold">API keys</h1>
+            <ApiKeyListRowDemo />
+        </main>
     );
 }
 
