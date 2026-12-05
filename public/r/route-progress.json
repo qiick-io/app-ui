@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "route-progress",
+  "title": "Route progress",
+  "description": "Theme-aware options for the built-in Inertia route progress bar.",
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "src/lib/route-progress.ts",
+      "content": "/** The Inertia route bar follows the active brand preset and leaves loading copy to content regions. */\nexport const routeProgress = {\n    color: 'var(--primary)',\n    showSpinner: false,\n};\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

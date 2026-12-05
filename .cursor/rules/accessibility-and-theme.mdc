@@ -66,6 +66,10 @@ Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, th
 | Files grid                                                       | https://github.com/qiick-io/app-ui/blob/develop/docs/files-grid.md          |
 | Theme: tokens, presets, control scale                            | https://github.com/qiick-io/app-ui/blob/develop/docs/theme.md               |
 
+## Loading and errors
+
+Keep route progress active and show table skeletons while a table is awaiting its first rows. Use the shared error page for 403, 404, 500 and 503 and reload with a toast after 419.
+
 ## Optional pattern pages
 
 Adopt one by adding its name (with its variant when it has variants) to `patterns` in `qiick-standards.json`, then re-running the sync. What an optional pattern is and how its page is written: https://github.com/qiick-io/app-ui/blob/develop/docs/optional/README.md

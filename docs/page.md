@@ -6,6 +6,10 @@ Every admin page renders inside the shell as `AppLayout` → `PageLayout`.
 
 **Copy from externa-core:** `components/layout/page-layout.tsx`, `components/layout/page-header.tsx`, `components/admin/header-icon-button.tsx`, `layouts/app-layout.tsx`.
 
+## Loading
+
+Use the built-in [Inertia route progress](https://inertiajs.com/docs/v3/advanced/progress-indicators) for navigations. Install `@qiick/route-progress` and pass `progress: routeProgress` to `createInertiaApp`. Keep the progress setting on for the authenticated shell and guest pages. On deferred content render a placeholder matching the body layout until the data arrives. Use [table skeletons](list-page.md#table-loading) in lists.
+
 ## Structure
 
 ```

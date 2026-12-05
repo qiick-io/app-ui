@@ -174,6 +174,7 @@ export default function DataTableDemo() {
                 onSelectedValuesChange={setStatuses}
                 className="self-start"
             />
+            <DataTableLoadingExample />
             <DataTable
                 columns={COLUMNS}
                 data={rows}
@@ -190,5 +191,17 @@ export default function DataTableDemo() {
                 {openedJob ? `Opened ${openedJob.name}` : null}
             </output>
         </div>
+    );
+}
+
+/** Match the ordinary columns while the first requested page is still pending. */
+function DataTableLoadingExample() {
+    return (
+        <DataTable
+            columns={COLUMNS}
+            data={[]}
+            getRowId={(job) => String(job.id)}
+            isLoading
+        />
     );
 }
