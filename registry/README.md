@@ -116,6 +116,9 @@ The playground has both as full screens (`#/users`, `#/settings`, `#/assistant`,
 
 The code is copied unchanged except:
 
+- `format` copies Externa's format and scalar helpers, using the default i18next instance and localizing the numeric portion of byte counts.
+- `theme-signaculum` uses the approved Rose hue with separate light and dark brand tokens.
+
 - `page-header`, `data-table-toolbar`: the search `maxLength` default is `255` instead of Externa's `STRING_LIMITS.SEARCH` (same value).
 - `settings-form-actions`: without Externa's unsaved-changes toolbar (Excubia's copy).
 - `settings-navigation`: extracts the secondary settings navigation from Excubia's layout, with the fleet labels and manifest order in [the settings standard](../docs/settings.md).

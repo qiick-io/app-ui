@@ -42,7 +42,7 @@ It writes, all pinned to the same `vX.Y.Z`:
 
 The scaffold creates an empty `standards/third-party-origins.json`. Document each required external browser origin in this file under [F47](../standards/rules/operations.md#f47-third-party-browser-origins).
 
-The preset is the product's brand colour. A product without a preset of its own uses Teal until the maintainer adds one to the registry (`@qiick/theme-<colour>`).
+Use `--preset Teal` for the shared Teal base, `--preset Blue` for Excubia Blue, or `--preset Signaculum` for Signaculum Rose. Run `node ../app-ui/scripts/new-product.mjs --help` to see every preset shipped by the checkout. The generator derives the options from the registry's `theme-<name>` items.
 
 ## 3. Agent files
 
@@ -53,9 +53,11 @@ The preset is the product's brand colour. A product without a preset of its own 
 ## 4. UI: theme, shell and the first pages
 
 ```bash
-npx shadcn@latest add @qiick/theme @qiick/shadcn-utilities --overwrite          # + @qiick/theme-blue for Excubia-blue products
+npx shadcn@latest add @qiick/theme @qiick/shadcn-utilities @qiick/format --overwrite
 npx shadcn@latest add @qiick/app-shell @qiick/nav-user @qiick/page-layout @qiick/page-header @qiick/toast @qiick/sonner --overwrite
 ```
+
+For Blue or Signaculum Rose, add `@qiick/theme-blue` or `@qiick/theme-signaculum` respectively to the theme install line. Import the selected preset after `qiick-theme.css` as shown in the [theme guide](theme.md).
 
 Then follow [`registry/README.md`](../registry/README.md#requirements-in-the-app) (CSS imports, `TooltipProvider`, locale keys merged into `en` / `it` / `de`). Every screen starts from a pattern page in [`docs/`](README.md); a screen with no pattern and no externa-core equivalent is a question for the maintainer, never a new design.
 
