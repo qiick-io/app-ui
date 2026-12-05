@@ -242,16 +242,19 @@
         "form": {
             "requiredHint": "Mit * markierte Felder sind Pflichtfelder.",
             "name": "Name",
+            "nameRequired": "Gib einen Namen ein.",
             "nameDescription": "Geben Sie an, was den Schlüssel verwendet, damit er sich beim Rotieren oder Widerrufen finden lässt.",
             "restrictions": "Einschränkungen",
-            "restrictionsDescription": "Optional. Lassen Sie ein Feld leer, um nichts zu begrenzen.",
+            "restrictionsDescription": "Optionale Einschränkungen für die Nutzung des Schlüssels.",
             "expiresAt": "Läuft ab",
             "expiresAtDescription": "Der Schlüssel funktioniert ab diesem Zeitpunkt nicht mehr. Sie werden vorher benachrichtigt.",
             "ipAllowlist": "Erlaubte IP-Adressen",
             "ipAllowlistDescription": "Adressen oder CIDR-Bereiche, durch Kommas getrennt. Anfragen von anderen Adressen werden abgelehnt.",
             "ipAllowlistPlaceholder": "203.0.113.4, 10.0.0.0/8",
             "rateLimit": "Anfragen pro Minute",
-            "rateLimitDescription": "Anfragen über diesem Limit werden bis zum Ende der Minute mit 429 abgelehnt."
+            "rateLimitDescription": "Anfragen über diesem Limit werden bis zum Ende der Minute mit 429 abgelehnt.",
+            "role": "Rolle",
+            "selectRole": "Rolle auswählen"
         },
         "scopes": {
             "legend": "Berechtigungen",

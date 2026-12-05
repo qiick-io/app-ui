@@ -23,6 +23,7 @@ const EMPTY_VALUES: ApiKeyFormValues = {
 export default function ApiKeyFormDemo() {
     const [isOpen, setIsOpen] = useState(false);
     const [values, setValues] = useState(EMPTY_VALUES);
+    const [role, setRole] = useState('');
     const [errors, setErrors] = useState<
         Partial<Record<keyof ApiKeyFormValues, string>>
     >({});
@@ -43,6 +44,14 @@ export default function ApiKeyFormDemo() {
                         id="api-key-create-form"
                         values={values}
                         errors={errors}
+                        role={{
+                            value: role,
+                            onChange: setRole,
+                            options: [
+                                { value: 'editor', label: 'Editor' },
+                                { value: 'reader', label: 'Reader' },
+                            ],
+                        }}
                         resources={[
                             { resource: 'posts', label: 'Posts' },
                             {
@@ -65,7 +74,7 @@ export default function ApiKeyFormDemo() {
                         onSubmit={() =>
                             setErrors({
                                 name:
-                                    values.name === ''
+                                    values.name.trim() === ''
                                         ? 'The name field is required.'
                                         : undefined,
                                 scopes:
@@ -81,7 +90,7 @@ export default function ApiKeyFormDemo() {
                         Cancel
                     </Button>
                     <Button type="submit" form="api-key-create-form">
-                        Create
+                        Create API key
                     </Button>
                 </DialogFooter>
             </DialogContent>

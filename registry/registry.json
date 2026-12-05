@@ -913,6 +913,20 @@
             ]
         },
         {
+            "name": "settings-navigation",
+            "type": "registry:component",
+            "title": "Settings navigation",
+            "description": "Renders the checked settings groups and their links in manifest order, with Report a Bug last.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": ["@qiick/sidebar"],
+            "files": [
+                {
+                    "path": "src/components/settings-navigation.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "settings-form-actions",
             "type": "registry:component",
             "title": "Settings form actions",
@@ -2283,12 +2297,14 @@
             "name": "api-key-form",
             "type": "registry:component",
             "title": "API key form",
-            "description": "ApiKeyForm: the issuing form (name, permissions, then expiry, IP allowlist and rate limit), the <form> only, with a slot for the app's own fields; the app places it in a dialog, drawer or page and owns the submit button.",
+            "description": "ApiKeyForm: name, role where assignable, permissions, localized expiry and optional restrictions. The app supplies product fields, dialog chrome and submission.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/api-key-scope-picker",
                 "@qiick/field",
-                "@qiick/input"
+                "@qiick/input",
+                "@qiick/date-picker",
+                "@qiick/native-select"
             ],
             "files": [
                 {

@@ -1,0 +1,176 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createInstance } from 'i18next';
+import { useState } from 'react';
+import type { ComponentProps } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ApiKeyForm } from '@/components/api-keys/api-key-form';
+import de from '../../../locales/de.json';
+import en from '../../../locales/en.json';
+
+type FormProps = ComponentProps<typeof ApiKeyForm>;
+const CREATE_KEY_LABEL = 'Create API key';
+const ORGANISATION_LABEL = 'Organisation';
+
+afterEach(cleanup);
+
+/** Render a creation flow in the same locale and with the same submit button as a product dialog. */
+async function renderForm(
+    language: 'en' | 'de',
+    options: Partial<FormProps> = {},
+) {
+    const i18n = createInstance();
+    await i18n.init({
+        lng: language,
+        resources: { en: { translation: en }, de: { translation: de } },
+    });
+    const onFieldChange = vi.fn();
+    const onSubmit = vi.fn();
+
+    /** The caller owns the form state, as an Inertia page would. */
+    function ControlledForm() {
+        const [values, setValues] = useState(
+            options.values ?? {
+                name: 'Reports',
+                scopes: [],
+                expires_at: '',
+                ip_allowlist: '',
+                rate_limit_per_minute: '',
+            },
+        );
+
+        return (
+            <I18nextProvider i18n={i18n}>
+                <ApiKeyForm
+                    id="create-key"
+                    resources={[{ resource: 'reports', label: 'Reports' }]}
+                    onSubmit={onSubmit}
+                    {...options}
+                    values={values}
+                    onFieldChange={(field, value) => {
+                        setValues((current) => ({
+                            ...current,
+                            [field]: value,
+                        }));
+                        onFieldChange(field, value);
+                    }}
+                />
+                <button type="submit" form="create-key">
+                    {CREATE_KEY_LABEL}
+                </button>
+            </I18nextProvider>
+        );
+    }
+
+    render(<ControlledForm />);
+
+    return { onFieldChange, onSubmit };
+}
+
+it('uses the UI locale and keeps the existing wall-clock payload', async () => {
+    const { onFieldChange } = await renderForm('de');
+    const expiry = screen.getByRole('textbox', {
+        name: de.apiKeys.form.expiresAt,
+    });
+
+    fireEvent.change(expiry, { target: { value: '31.12.2028 09:30' } });
+
+    expect(onFieldChange).toHaveBeenLastCalledWith(
+        'expires_at',
+        '2028-12-31T09:30',
+    );
+    expect(
+        screen.queryByRole('combobox', { name: de.apiKeys.form.role }),
+    ).toBeNull();
+});
+
+it('blocks missing and malformed expiry drafts before they can submit an older value', async () => {
+    const { onFieldChange, onSubmit } = await renderForm('en', {
+        expiry: { hasTime: false, isRequired: true },
+        hiddenRestrictions: ['ip_allowlist', 'rate_limit_per_minute'],
+    });
+    const submit = screen.getByRole('button', { name: CREATE_KEY_LABEL });
+    const expiry = screen.getByRole('textbox', { name: 'Expires' });
+
+    fireEvent.click(submit);
+    expect(screen.getByRole('alert').textContent).toBe(en.datePicker.required);
+    expect(document.activeElement).toBe(expiry);
+
+    fireEvent.change(expiry, { target: { value: '02/30/2028' } });
+    fireEvent.click(submit);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onFieldChange).not.toHaveBeenCalled();
+
+    fireEvent.change(expiry, { target: { value: '02/29/2028' } });
+    fireEvent.click(submit);
+    expect(onFieldChange).toHaveBeenCalledWith('expires_at', '2028-02-29');
+    expect(onSubmit).toHaveBeenCalledOnce();
+
+    fireEvent.change(expiry, { target: { value: '02/30/2028' } });
+    fireEvent.click(submit);
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(onFieldChange).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+});
+
+it('shows the product slot, grantable role and permissions before expiry', async () => {
+    const onRoleChange = vi.fn();
+    await renderForm('en', {
+        children: (
+            <label>
+                {ORGANISATION_LABEL}
+                <input />
+            </label>
+        ),
+        role: {
+            value: '',
+            options: [{ value: 'reader', label: 'Reader' }],
+            onChange: onRoleChange,
+            error: 'Choose a role you can grant.',
+        },
+    });
+    const role = screen.getByRole('combobox', { name: /Role/ });
+    const organisation = screen.getByRole('textbox', {
+        name: ORGANISATION_LABEL,
+    });
+    const permissions = screen.getByRole('combobox', { name: 'Reports' });
+    const expiry = screen.getByRole('textbox', { name: 'Expires' });
+
+    expect(
+        organisation.compareDocumentPosition(role) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+        role.compareDocumentPosition(permissions) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+        permissions.compareDocumentPosition(expiry) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(role.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(role, { target: { value: 'reader' } });
+    expect(onRoleChange).toHaveBeenCalledWith('reader');
+});
+
+it('blocks an empty name and explains the error after submit', async () => {
+    const { onSubmit } = await renderForm('en');
+    const name = screen.getByRole('textbox', { name: /Name/ });
+    const submit = screen.getByRole('button', { name: CREATE_KEY_LABEL });
+
+    fireEvent.change(name, { target: { value: '' } });
+    expect(name.getAttribute('aria-invalid')).toBe('false');
+
+    fireEvent.click(submit);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(name);
+    expect(name.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert').textContent).toBe(
+        en.apiKeys.form.nameRequired,
+    );
+
+    fireEvent.change(name, { target: { value: 'Reports' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(submit);
+    expect(onSubmit).toHaveBeenCalledOnce();
+});

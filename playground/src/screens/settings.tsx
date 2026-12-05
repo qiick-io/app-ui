@@ -1,8 +1,20 @@
-import { Bug, Info, KeyRound, Palette, Shield, User } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import {
+    Bot,
+    Bug,
+    Globe,
+    History,
+    Info,
+    KeyRound,
+    LockKeyhole,
+    Palette,
+    Shield,
+    User,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { SettingsFormActions } from '@/components/settings-form-actions';
+import { SettingsNavigation } from '@/components/settings-navigation';
 import {
     Field,
     FieldDescription,
@@ -11,35 +23,26 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import {
-    SidebarGroup,
-    SidebarGroupLabel,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from '@/components/ui/sidebar';
 import { Textarea } from '@/components/ui/textarea';
 import { DemoShell } from './demo-shell';
+import navigation from './settings-navigation.json';
 
-const NAV: Array<[string, Array<[string, LucideIcon]>]> = [
-    [
-        'Account',
-        [
-            ['Profile', User],
-            ['Security', Shield],
-            ['Appearance', Palette],
-        ],
-    ],
-    [
-        'Project',
-        [
-            ['General', Info],
-            ['API keys', KeyRound],
-        ],
-    ],
-];
+const links = {
+    profile: { href: '#/settings', icon: User },
+    security: { href: '#/settings', icon: Shield },
+    sessions: { href: '#/settings', icon: History },
+    general: { href: '#/settings', icon: Info, isActive: true },
+    localization: { href: '#/settings', icon: Globe },
+    'authentication-security': { href: '#/settings', icon: LockKeyhole },
+    appearance: { href: '#/settings', icon: Palette },
+    roles: { href: '#/settings', icon: Users },
+    permissions: { href: '#/settings', icon: Shield },
+    'api-keys': { href: '#/api-key-list-row', icon: KeyRound },
+    'ai-general': { href: '#/settings', icon: Bot },
+    'report-a-bug': { href: '#/settings', icon: Bug },
+};
 
-/** externa-core `/settings/project` in the settings layout. */
+/** The shared settings layout with the canonical navigation and sticky form actions. */
 export function SettingsScreen() {
     const [isSaved, setIsSaved] = useState(false);
 
@@ -56,62 +59,24 @@ export function SettingsScreen() {
                 { title: 'General', href: '#/settings' },
             ]}
         >
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-6">
+            <div className="settings-scroll-area flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 lg:overflow-hidden">
                 <div className="mb-8 space-y-0.5">
                     <h2 className="text-xl font-semibold tracking-tight">
                         Settings
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Manage your profile and the project.
+                        Manage your account and settings.
                     </p>
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:space-x-12">
+                <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row lg:space-x-12">
                     <aside className="w-full max-w-xl shrink-0 lg:w-48">
-                        <nav
-                            className="flex flex-col gap-2"
-                            aria-label="Settings"
-                        >
-                            {NAV.map(([label, items]) => (
-                                <SidebarGroup key={label} className="p-0">
-                                    <SidebarGroupLabel>
-                                        {label}
-                                    </SidebarGroupLabel>
-                                    <SidebarMenu>
-                                        {items.map(([title, Icon]) => (
-                                            <SidebarMenuItem key={title}>
-                                                <SidebarMenuButton
-                                                    asChild
-                                                    size="sm"
-                                                    isActive={
-                                                        title === 'General'
-                                                    }
-                                                >
-                                                    <a href="#/settings">
-                                                        <Icon />
-                                                        <span>{title}</span>
-                                                    </a>
-                                                </SidebarMenuButton>
-                                            </SidebarMenuItem>
-                                        ))}
-                                    </SidebarMenu>
-                                </SidebarGroup>
-                            ))}
-                            <SidebarGroup className="p-0">
-                                <SidebarMenu>
-                                    <SidebarMenuItem>
-                                        <SidebarMenuButton asChild size="sm">
-                                            <a href="#/settings">
-                                                <Bug />
-                                                <span>Report a bug</span>
-                                            </a>
-                                        </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                </SidebarMenu>
-                            </SidebarGroup>
-                        </nav>
+                        <SettingsNavigation
+                            navigation={navigation}
+                            links={links}
+                        />
                     </aside>
                     <Separator className="my-6 shrink-0 lg:hidden" />
-                    <div className="min-h-0 flex-1 overflow-y-auto md:max-w-2xl">
+                    <div className="settings-scroll-area md:max-w-2xl lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                         <section className="max-w-xl space-y-12 pb-6">
                             <form className="space-y-12" onSubmit={save}>
                                 <div className="space-y-6">
@@ -120,13 +85,14 @@ export function SettingsScreen() {
                                             General
                                         </h3>
                                         <p className="text-sm text-muted-foreground">
-                                            Name and description of the project.
+                                            Name and description of this
+                                            instance.
                                         </p>
                                     </header>
                                     <FieldGroup className="gap-6">
                                         <Field>
                                             <FieldLabel htmlFor="name">
-                                                Project name
+                                                Instance name
                                             </FieldLabel>
                                             <Input
                                                 id="name"
