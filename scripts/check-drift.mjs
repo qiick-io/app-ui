@@ -39,10 +39,45 @@ import { checkSettingsUi } from './check-settings-ui.mjs';
 
 const OVERRIDES_FILE = 'app-ui.overrides.json';
 const STANDARDS_FILE = 'qiick-standards.json';
+/** Auth drift exceptions that live under top-level divergences with dated decisions. */
+const AUTH_DIVERGENCES = new Set(['fortify-registration']);
 const cwdFlag = process.argv.indexOf('--cwd');
 const appRoot = path.resolve(
     cwdFlag === -1 ? process.cwd() : process.argv[cwdFlag + 1],
 );
+
+/**
+ * Settings-style divergence shape for auth escapes: reason, decision, review_by.
+ * @param {string} name
+ * @param {unknown} divergence
+ * @returns {string | null}
+ */
+function authDivergenceError(name, divergence) {
+    if (
+        !['reason', 'decision', 'review_by'].every(
+            (key) =>
+                typeof divergence?.[key] === 'string' &&
+                divergence[key].trim() !== '',
+        )
+    ) {
+        return `Divergence "${name}" needs reason, decision, and a valid review_by date (YYYY-MM-DD).`;
+    }
+
+    const reviewDate = new Date(divergence.review_by);
+
+    if (
+        !Number.isFinite(reviewDate.getTime()) ||
+        reviewDate.toISOString().slice(0, 10) !== divergence.review_by
+    ) {
+        return `Divergence "${name}" needs a valid review_by date (YYYY-MM-DD).`;
+    }
+
+    if (divergence.review_by < new Date().toISOString().slice(0, 10)) {
+        return `Divergence "${name}" expired on ${divergence.review_by}. Re-review or remove it.`;
+    }
+
+    return null;
+}
 
 /**
  * @param {string} file - Path relative to the app root
@@ -322,6 +357,7 @@ if (standards.app === true) {
     }
 
     const fortifyPath = path.join(appRoot, 'config/fortify.php');
+    const fortifyRegistrationFindings = [];
 
     if (fs.existsSync(fortifyPath)) {
         const fortify = fs
@@ -330,9 +366,31 @@ if (standards.app === true) {
             .replace(/^\s*(?:\/\/|#).*$/gm, '');
 
         if (/Features\s*::\s*registration\s*\(/.test(fortify)) {
-            coverageErrors.push(
+            fortifyRegistrationFindings.push(
                 'Disable public registration in config/fortify.php.',
             );
+        }
+    }
+
+    const fortifyRegistrationDivergence = divergences['fortify-registration'];
+
+    if (fortifyRegistrationDivergence === undefined) {
+        coverageErrors.push(...fortifyRegistrationFindings);
+    } else {
+        if (fortifyRegistrationFindings.length === 0) {
+            coverageErrors.push(
+                'Remove stale divergence "fortify-registration".',
+            );
+        }
+
+        const shapeError = authDivergenceError(
+            'fortify-registration',
+            fortifyRegistrationDivergence,
+        );
+
+        if (shapeError) {
+            coverageErrors.push(shapeError);
+            coverageErrors.push(...fortifyRegistrationFindings);
         }
     }
 }
@@ -379,6 +437,11 @@ if (standards.app === true) {
 }
 
 for (const [name, reason] of Object.entries(divergences)) {
+    // Auth drift escapes (fortify-registration) are validated with the Fortify check.
+    if (AUTH_DIVERGENCES.has(name)) {
+        continue;
+    }
+
     // Conformance check divergences are objects with reason/decision/review_by
     // (validated by the Pest suite). Registry coverage only cares about strings.
     if (

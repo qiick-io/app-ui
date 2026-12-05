@@ -23,7 +23,7 @@ Use the [one settings map](settings.md) and [API key composition](api-keys.md). 
 ## Signaculum
 
 - **Account:** Profile → Security → Sessions → Connected apps → **API keys** (move keys off Admin / Organisations). Admin OAuth clients, if any, are a Connected apps tab.
-- **Instance:** General → Localization → Authentication & Security → Mail → Appearance → Sidebar → Performance → Integrations (Email templates stay product-specific in a domain group if needed; SMTP and sender live on Mail; webhooks content on Integrations).
+- **Instance:** General → Localization → Authentication & Security → Mail → Appearance → Sidebar → Performance → Integrations (SMTP, sender and test email on Mail; email templates are a tab on Mail when the product has them; webhooks content on Integrations).
 - **Access** and **System** with every standard page. Document **Tools** as absent only if the product has no tools UI.
 - Use required date-only expiry with the fleet default and maximum. Record `api-key-rotation` until rotation is supported.
 
