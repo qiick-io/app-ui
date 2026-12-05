@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "upload-queue",
+  "title": "Upload queue",
+  "description": "Per-file transfer progress, cancellation and errors with retry.",
+  "dependencies": [
+    "react-i18next"
+  ],
+  "registryDependencies": [
+    "@qiick/button",
+    "@qiick/progress"
+  ],
+  "files": [
+    {
+      "path": "src/components/admin/files/upload-queue.tsx",
+      "content": "import { useTranslation } from 'react-i18next';\nimport { Button } from '@/components/ui/button';\nimport { Progress } from '@/components/ui/progress';\n\nexport type UploadQueueEntry = { id: string; name: string } & (\n    | { state: 'queued' | 'processing' | 'complete' }\n    | { state: 'uploading'; percentage: number }\n    | { state: 'error'; message: string; canRetry: boolean }\n);\n\ntype UploadQueueProps = {\n    entries: readonly UploadQueueEntry[];\n    onRetry: (id: string) => void;\n    onCancel: (id: string) => void;\n};\n\n/** Show independent progress and recovery for each selected file. The app owns the upload sessions. */\nexport function UploadQueue({ entries, onRetry, onCancel }: UploadQueueProps) {\n    const { t } = useTranslation();\n\n    if (entries.length === 0) {\n        return null;\n    }\n\n    return (\n        <ul\n            aria-label={t('upload.queue')}\n            className=\"divide-y rounded-lg border\"\n        >\n            {entries.map((entry) => (\n                <li key={entry.id} className=\"flex items-start gap-3 p-3\">\n                    <div className=\"min-w-0 flex-1 space-y-1\">\n                        <p className=\"text-sm font-medium break-all\">\n                            {entry.name}\n                        </p>\n                        {entry.state === 'uploading' && (\n                            <Progress\n                                value={entry.percentage}\n                                aria-label={t('upload.progress', {\n                                    name: entry.name,\n                                })}\n                            />\n                        )}\n                        {entry.state === 'error' ? (\n                            <p\n                                role=\"alert\"\n                                className=\"text-sm text-destructive\"\n                            >\n                                <span className=\"sr-only\">{entry.name} </span>\n                                {entry.message}\n                            </p>\n                        ) : (\n                            <p\n                                role=\"status\"\n                                className=\"text-sm text-muted-foreground\"\n                            >\n                                <span className=\"sr-only\">{entry.name} </span>\n                                {t(`upload.${entry.state}`)}\n                            </p>\n                        )}\n                    </div>\n                    {entry.state === 'error' && entry.canRetry && (\n                        <Button\n                            type=\"button\"\n                            variant=\"outline\"\n                            aria-label={t('upload.retryFile', {\n                                name: entry.name,\n                            })}\n                            onClick={() => onRetry(entry.id)}\n                        >\n                            {t('upload.retry')}\n                        </Button>\n                    )}\n                    {(entry.state === 'queued' ||\n                        entry.state === 'uploading') && (\n                        <Button\n                            type=\"button\"\n                            variant=\"ghost\"\n                            aria-label={t('upload.cancelFile', {\n                                name: entry.name,\n                            })}\n                            onClick={() => onCancel(entry.id)}\n                        >\n                            {t('upload.cancel')}\n                        </Button>\n                    )}\n                </li>\n            ))}\n        </ul>\n    );\n}\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}

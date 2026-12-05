@@ -6,7 +6,9 @@ import signaculumPreset from '../../registry/src/css/qiick-theme-signaculum.css?
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
 import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
+import PageLoadStateDemo from './demos/page-load-state';
 import TextPreferencesDemo from './demos/text-preferences';
+import UploadQueueDemo from './demos/upload-queue';
 import { AssistantScreen } from './screens/assistant';
 import { ChatScreen } from './screens/chat';
 import { DashboardScreen } from './screens/dashboard';
@@ -39,7 +41,9 @@ const SCREENS: Record<
     | 'api-key-list-row'
     | 'date-picker'
     | 'mcp-settings'
-    | 'text-preferences',
+    | 'page-load-state'
+    | 'text-preferences'
+    | 'upload-queue',
     ComponentType
 > = {
     dashboard: DashboardScreen,
@@ -51,6 +55,8 @@ const SCREENS: Record<
     files: FilesScreen,
     'api-key-list-row': ApiKeyListScreen,
     'date-picker': DatePickerScreen,
+    'page-load-state': PageLoadStateScreen,
+    'upload-queue': UploadQueueScreen,
     'text-preferences': TextPreferencesScreen,
 };
 
@@ -157,6 +163,24 @@ function DatePickerScreen() {
     return (
         <main className="p-6">
             <DatePickerDemo />
+        </main>
+    );
+}
+
+/** Full-page view for checking pending and failed states in both themes. */
+function PageLoadStateScreen() {
+    return (
+        <main className="mx-auto max-w-3xl p-4">
+            <PageLoadStateDemo />
+        </main>
+    );
+}
+
+/** Full-page view for checking upload feedback independently of the catalogue. */
+function UploadQueueScreen() {
+    return (
+        <main className="mx-auto max-w-3xl p-4">
+            <UploadQueueDemo />
         </main>
     );
 }

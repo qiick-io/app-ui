@@ -2,7 +2,9 @@
 
 **Registry:** `files-grid` (`FileGrid`, `FileCard`), `actions-overflow`, `page-layout`, `page-empty-state`, `context-menu`.
 
-**Copy from externa-core:** `components/admin/files/file-card.tsx`, `file-grid.tsx`, `file-action-menu-items.tsx` (#592, #596; the registry item follows them), `pages/admin/files/index.tsx` (data loading, upload, drag and drop, details panel), `components/admin/files/files-selection-toolbar.tsx`, `lib/files-api.ts`; page size in `app/Http/Controllers/Admin/FileController.php` (`PAGE_SIZE = 48`). The playground `#/files` screen shows the page.
+**Copy from externa-core:** `components/admin/files/file-card.tsx`, `file-grid.tsx`, `file-action-menu-items.tsx` (#592, #596; the registry item follows them), `pages/admin/files/index.tsx` (data loading, drag and drop, details panel), `components/admin/files/files-selection-toolbar.tsx`, `lib/files-api.ts`; page size in `app/Http/Controllers/Admin/FileController.php` (`PAGE_SIZE = 48`). The playground `#/files` screen shows the page.
+
+Use the [loading and recoverable error states](empty-states.md#loading-and-recoverable-errors) for the first page, refresh and pagination. For large or interruption-prone uploads, adopt the [resumable upload pattern](optional/upload.md).
 
 ```tsx
 <PageLayout scrollContent filters={selection ? <SelectionBar … /> : <FilterSearch … />}>

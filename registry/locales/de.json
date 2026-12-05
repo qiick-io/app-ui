@@ -122,6 +122,25 @@
     "confirmDestructive": {
         "typeToConfirm": "Tippe „{{name}}“ zur Bestätigung"
     },
+    "pageLoad": {
+        "loading": "Ergebnisse werden geladen",
+        "error": "Ergebnisse konnten nicht geladen werden",
+        "description": "Versuche erneut, diese Ergebnisse zu laden.",
+        "retrying": "Erneuter Versuch…",
+        "retry": "Erneut versuchen"
+    },
+    "upload": {
+        "queue": "Upload-Warteschlange",
+        "progress": "Upload-Fortschritt für {{name}}",
+        "queued": "In Warteschlange",
+        "uploading": "Wird hochgeladen…",
+        "processing": "Wird verarbeitet…",
+        "complete": "Hochgeladen",
+        "retryFile": "Upload für {{name}} erneut versuchen",
+        "retry": "Erneut versuchen",
+        "cancelFile": "Upload für {{name}} abbrechen",
+        "cancel": "Abbrechen"
+    },
     "files": {
         "card": {
             "select": "{{name}} auswählen",

@@ -26,6 +26,11 @@
             "page": "docs/keyboard-shortcuts.md",
             "isCore": true
         },
+        "resumable-upload": {
+            "title": "Resumable file uploads",
+            "page": "docs/optional/upload.md",
+            "requiredItems": ["upload-queue"]
+        },
         "sidebar-entities": {
             "title": "Sidebar filter, pinned and needs-attention entity lists",
             "page": "docs/optional/sidebar-entities.md"

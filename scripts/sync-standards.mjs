@@ -116,7 +116,7 @@ function listFilesRecursive(directory) {
 }
 
 /**
- * @typedef {{ title: string, page: string, variants?: string[], isCore?: boolean }} OptionalPattern
+ * @typedef {{ title: string, page: string, variants?: string[], isCore?: boolean, requiredItems?: string[] }} OptionalPattern
  * @typedef {Record<string, OptionalPattern>} PatternCatalogue
  */
 
@@ -132,7 +132,7 @@ function readPatternCatalogue() {
  * Checks the `patterns` an app declares against the catalogue: every name must
  * exist, and a pattern with variants needs exactly one of them (`name:variant`),
  * so the agent files can tell which accepted variant this app follows.
- * @param {{ patterns?: unknown }} config
+ * @param {{ patterns?: unknown, requiredItems?: unknown }} config
  * @param {PatternCatalogue} catalogue
  * @returns {string[]} Errors, empty when the declaration is valid
  */
@@ -168,6 +168,18 @@ export function validatePatterns(config, catalogue) {
         }
 
         seenNames.add(name);
+
+        for (const item of pattern.requiredItems ?? []) {
+            if (
+                !Array.isArray(config.requiredItems) ||
+                !config.requiredItems.includes(item)
+            ) {
+                errors.push(
+                    `${CONFIG_FILE}: pattern "${name}" needs "${item}" in "requiredItems".`,
+                );
+            }
+        }
+
         const variants = pattern.variants ?? [];
 
         if (variants.length > 0 && !variants.includes(variant)) {

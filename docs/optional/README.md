@@ -11,6 +11,8 @@ Optional patterns keep the apps from mirroring each other. A new solution lands 
 3. Re-run the standards sync. The app's agent files then name the pattern, so every agent follows it on those screens. An unknown name, or a pattern with variants listed without one, fails the sync and the CI check.
 4. Install the registry items the page names (`npx shadcn add @qiick/<name>`). The drift check covers them like any installed item.
 
+If a pattern declares `requiredItems` in the catalogue, list those names in the app's `requiredItems` too. Standards drift checks that declaration and registry drift checks installation.
+
 Dropping a pattern is the reverse: remove it from `patterns`, re-sync, and remove its items.
 
 ## Writing one
