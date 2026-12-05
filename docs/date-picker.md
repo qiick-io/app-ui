@@ -18,7 +18,9 @@ Install `@qiick/date-picker` for `DatePicker` and `TimePicker`, or `@qiick/date-
 
 ## Standards drift
 
-F48 checks literal native date and time inputs in product `resources/js` and Blade views. If a product requires an exception, declare `conventions.divergences.F48` in `qiick-standards.json` with `reason`, `decision` and `review_by`. Name the affected controls in the reason and link to the decision. Remove the entry when the product passes the check.
+F48 checks input type attributes in product `resources/js` and Blade views. Use a static non-date type for ordinary inputs. The check accepts safe literals in bound types, including parenthesized literals and `as const` assertions. A simple type toggle such as `isVisible ? 'text' : 'password'` passes when both branches are safe. Registry drift verifies the shared `Input` primitive, and F48 checks the types passed at its call sites. The scan skips markup examples inside source strings and template literals.
+
+If a product requires an exception, declare `conventions.divergences.F48` in `qiick-standards.json` with `reason`, `decision` and `review_by`. Name the affected controls in the reason and link to the decision. Remove the entry when the product passes the check.
 
 ## Keyboard and accessibility
 

@@ -163,7 +163,7 @@ test('F48 rejects native date and time inputs in TSX, JavaScript and Blade', () 
                 type="date" />
             <input type={'datetime-local'} />
             <Field.Input type={\`week\`} />`,
-        'resources/js/forms.js': 'const template = `<input type="time">`;',
+        'resources/js/forms.jsx': 'const control = <input type="time" />;',
         'resources/views/settings.blade.php':
             '<x-form.input :type="\'month\'" />',
         'resources/views/markup.blade.php': '<INPUT TYPE=date>',
@@ -179,6 +179,83 @@ test('F48 rejects native date and time inputs in TSX, JavaScript and Blade', () 
         errors.some((error) => error.includes('resources/js/pages/form.tsx:2')),
     );
     assert.ok(errors.every((error) => error.includes('F48')));
+});
+
+test('F48 rejects unresolved bound types and parenthesized native literals', () => {
+    const errors = productUiErrors({
+        'resources/js/pages/form.tsx': [
+            'const dynamic = <Input type={dateType} />;',
+            'const conditional = <input type={isDate ? "date" : "text"} />;',
+            'const asserted = <Input type={("month" as const)} />;',
+            'const nested = <Input type={chooseType({ config: { default: "time" } })} />;',
+            'const child = <Field hint={<Input type={dateType} />} />;',
+            'const paired = <Input type="date"></Input>;',
+            "const text = <p>Don't use <Input type={dateType} /> here.</p>;",
+        ].join('\n'),
+        'resources/js/pages/form.jsx':
+            'const control = <Input type={inputType} />;',
+        'resources/views/settings.blade.php': [
+            '<x-form.input :type="$type" />',
+            '<input type="{{ $type }}">',
+            '<input @if($count > 1) required @endif type="week">',
+        ].join('\n'),
+        'resources/js/pages/filter.vue':
+            '<template><input v-bind:type="inputType"></template>',
+    });
+
+    assert.equal(errors.length, 12);
+    assert.ok(
+        errors.some((error) =>
+            error.includes('form.tsx:3 uses native type="month"'),
+        ),
+    );
+    assert.ok(
+        errors.every((error) =>
+            /uses native type|cannot prove.*type/.test(error),
+        ),
+    );
+});
+
+test('F48 ignores markup examples inside source literals and accepts proven safe types', () => {
+    assert.deepEqual(
+        productUiErrors({
+            'resources/js/examples.js': [
+                `const singleQuoted = '<input type="date">';`,
+                `const doubleQuoted = "<input type='week'>";`,
+                'const template = `Avoid <input type="time">`;',
+                'const nested = `${`Avoid <input type="datetime-local">`}`;',
+            ].join('\n'),
+            'resources/js/pages/form.tsx': [
+                'const field = <Input label="Example: <input type=date>" type={("text" as const)} />;',
+                'const help = <p>{`Avoid <input type="month">`}</p>;',
+                'const optional = <Input type={null} />;',
+                'const password = <Input type={isVisible ? "text" : "password"} />;',
+            ].join('\n'),
+            'resources/views/settings.blade.php': [
+                '<x-form.input :type="(\'text\')" />',
+                '{{ \'Example: <input type="date">\' }}',
+                '@php($tip = \'Example: <input type="time">\')',
+            ].join('\n'),
+        }),
+        [],
+    );
+});
+
+test('F48 checks shared input call sites while accepting the registry forwarding expressions', () => {
+    const errors = productUiErrors({
+        'resources/js/components/ui/input.tsx':
+            'const control = <input type={type} />;',
+        'resources/js/components/ui/input-group.tsx':
+            'const control = <Input {...props} />;',
+        'resources/js/components/custom-input.tsx':
+            'const control = <input type={type} />;',
+        'resources/js/pages/form.tsx':
+            'const control = <InputGroupInput type={inputType} />;',
+    });
+
+    assert.equal(errors.length, 2);
+    assert.ok(errors.some((error) => error.includes('custom-input.tsx:1')));
+    assert.ok(errors.some((error) => error.includes('form.tsx:1')));
 });
 
 test('F49 rejects custom tables independently of shared table usage on the same page', () => {

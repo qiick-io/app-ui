@@ -24,6 +24,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findDateInputViolations } from './check-date-inputs.mjs';
 
 import {
     attestationStepKinds,
@@ -961,7 +962,6 @@ export const CONVENTION_CHECKS = [
     },
 ];
 
-const NATIVE_DATE_TYPES = /^(?:date|datetime-local|time|month|week)$/i;
 const UI_TAG =
     /<(?<name>[a-z][\w.:-]*)(?=[\s/>])(?<attributes>(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^"'{}<>])*)>/gi;
 const UI_ATTRIBUTE =
@@ -1013,58 +1013,42 @@ function findProductUiViolations(root, rule) {
             return [];
         }
 
-        const source = fs
-            .readFileSync(absolutePath, 'utf8')
-            .replace(
-                /(["'`])(?:\\[^]|(?!\1)[^\\])*\1|\/\*[^]*?\*\/|<!--[^]*?-->|\{\{--[^]*?--\}\}|^[\t ]*\/\/[^\n]*/gm,
-                (match, quote) =>
-                    quote ? match : match.replace(/[^\n]/g, ' '),
-            );
+        const sourceText = fs.readFileSync(absolutePath, 'utf8');
+
+        if (rule === 'date') {
+            return findDateInputViolations(relativePath, sourceText);
+        }
+
+        const source = sourceText.replace(
+            /(["'`])(?:\\[^]|(?!\1)[^\\])*\1|\/\*[^]*?\*\/|<!--[^]*?-->|\{\{--[^]*?--\}\}|^[\t ]*\/\/[^\n]*/gm,
+            (match, quote) => (quote ? match : match.replace(/[^\n]/g, ' ')),
+        );
         const location = (index) =>
             `${relativePath}:${source.slice(0, index).split('\n').length}`;
 
-        if (rule === 'table') {
-            const primitiveImport = [
-                ...source.matchAll(TABLE_PRIMITIVE_IMPORT),
-            ].map(
+        const primitiveImport = [
+            ...source.matchAll(TABLE_PRIMITIVE_IMPORT),
+        ].map(
+            (match) =>
+                `${location(match.index)} imports the table primitive. Use @qiick/data-table.`,
+        );
+        const tableMarkup = [...source.matchAll(UI_TAG)].filter(
+            ({ groups }) =>
+                /(?:^|[.:-])table$/.test(
+                    relativePath.endsWith('.blade.php')
+                        ? groups.name.toLowerCase()
+                        : groups.name,
+                ) ||
+                literalUiAttributes(groups.attributes).get('role') === 'table',
+        );
+
+        return [
+            ...primitiveImport,
+            ...tableMarkup.map(
                 (match) =>
-                    `${location(match.index)} imports the table primitive. Use @qiick/data-table.`,
-            );
-            const tableMarkup = [...source.matchAll(UI_TAG)].filter(
-                ({ groups }) =>
-                    /(?:^|[.:-])table$/.test(
-                        relativePath.endsWith('.blade.php')
-                            ? groups.name.toLowerCase()
-                            : groups.name,
-                    ) ||
-                    literalUiAttributes(groups.attributes).get('role') ===
-                        'table',
-            );
-
-            return [
-                ...primitiveImport,
-                ...tableMarkup.map(
-                    (match) =>
-                        `${location(match.index)} renders a custom table. Use @qiick/data-table.`,
-                ),
-            ];
-        }
-
-        return [...source.matchAll(UI_TAG)].flatMap((match) => {
-            if (!/input$/i.test(match.groups.name)) {
-                return [];
-            }
-
-            const attributes = literalUiAttributes(match.groups.attributes);
-            const type =
-                attributes.get('type') ?? attributes.get(':type') ?? '';
-
-            return NATIVE_DATE_TYPES.test(type)
-                ? [
-                      `${location(match.index)} uses native type="${type}". Use @qiick/date-picker or @qiick/date-range-picker.`,
-                  ]
-                : [];
-        });
+                    `${location(match.index)} renders a custom table. Use @qiick/data-table.`,
+            ),
+        ];
     });
 }
 
