@@ -15,6 +15,8 @@
 
 Public registration stays off. Omit `Features::registration()` from `config/fortify.php` and leave both public register routes unavailable. Provision the initial owner with the product's CLI or its single-use `<app>:setup-link`, which opens `/setup#token=…`. Render the owner form in the simple auth layout. Validate the token and consume it on the server when creation commits.
 
+A released product that still offers opt-in registration until a later major (Externa until 2.0) may keep `Features::registration()` only while it documents a top-level `divergences.fortify-registration` entry in `qiick-standards.json` with `reason`, `decision` and `review_by` (`YYYY-MM-DD`). The drift check fails when registration is enabled without that entry, when the entry is incomplete or expired, or when registration is already off and the entry remains.
+
 When setup is closed, return the dedicated auth page at `pages/auth/setup-closed.tsx` with an ordinary successful page response. Use `@qiick/setup-closed` inside the simple auth layout, passing the sign-in URL. The page reads “Already set up” and links to sign-in. Use the [starter setup controller](../standards/templates/product/app/Http/Controllers/SetupController.php) for routing and invalid or expired token handling.
 
 ## Invitations

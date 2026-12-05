@@ -248,6 +248,64 @@ test('auth drift rejects public registration and recognizes the roles divergence
     );
 });
 
+test('auth drift accepts a dated fortify-registration divergence and rejects incomplete or stale ones', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write(
+        'config/fortify.php',
+        '<?php return ["features" => [Features::registration()]];',
+    );
+
+    const fortifyRegistration = {
+        reason: 'Externa keeps an opt-in registration setting until 2.0.',
+        decision: 'https://github.com/qiick-io/app-ui/issues/396',
+        review_by: '2099-12-31',
+    };
+    const withFortifyRegistration = (divergence = fortifyRegistration) =>
+        JSON.stringify({
+            app: true,
+            divergences: { 'fortify-registration': divergence },
+        });
+
+    write('qiick-standards.json', withFortifyRegistration());
+    const accepted = run(app);
+    assert.doesNotMatch(accepted.stderr, /Disable public registration/);
+    assert.doesNotMatch(
+        accepted.stderr,
+        /stale divergence "fortify-registration"|needs reason, decision/,
+    );
+
+    write(
+        'qiick-standards.json',
+        withFortifyRegistration({ ...fortifyRegistration, decision: '' }),
+    );
+    const incomplete = run(app);
+    assert.equal(incomplete.status, 1);
+    assert.match(incomplete.stderr, /needs reason, decision/);
+    assert.match(incomplete.stderr, /Disable public registration/);
+
+    write(
+        'qiick-standards.json',
+        withFortifyRegistration({
+            ...fortifyRegistration,
+            review_by: '2000-12-31',
+        }),
+    );
+    const expired = run(app);
+    assert.equal(expired.status, 1);
+    assert.match(expired.stderr, /expired on 2000-12-31/);
+    assert.match(expired.stderr, /Disable public registration/);
+
+    write('config/fortify.php', '<?php return ["features" => []];');
+    write('qiick-standards.json', withFortifyRegistration());
+    const stale = run(app);
+    assert.equal(stale.status, 1);
+    assert.match(
+        stale.stderr,
+        /Remove stale divergence "fortify-registration"/,
+    );
+});
+
 test('fails on a missing file of an installed item, passes once it is overridden', () => {
     const { app, write } = makeApp();
     const pageLayout = JSON.parse(
