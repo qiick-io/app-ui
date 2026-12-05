@@ -6,7 +6,7 @@ Run the [WCAG 2.2 AA browser checks](accessibility.md) on product flows and repr
 
 These are the **core** patterns: every qiick app follows them. **Optional** patterns, which an app adopts only when they fit the product, are in [`optional/`](optional/README.md).
 
-One page per pattern. Each names the registry item (when it exists) and the exact externa-core `develop` files to copy (paths under `resources/js/` unless noted). The playground renders the full screens: `npm run dev`, then `#/dashboard`, `#/users`, `#/settings`, `#/assistant`, `#/chat`, `#/files` (add `/dark`).
+Each pattern names the registry items and links to the starter files or playground examples that compose them. The playground renders the full screens: `npm run dev`, then `#/dashboard`, `#/users`, `#/settings`, `#/assistant`, `#/chat`, `#/files` (add `/dark`).
 
 | Pattern                                                          | Page                                             |
 | ---------------------------------------------------------------- | ------------------------------------------------ |
@@ -37,4 +37,4 @@ Backend conventions (with the summary in [`standards/rules/backend.md`](../stand
 
 Composer packages: [shared Laravel / PHP compatibility matrix](package-matrix.md) (reusable workflow, add/drop policy, `fromJSON` consumption).
 
-Rules for all of them: [`../AGENTS.md`](../AGENTS.md). Copy the code and the positions; if a screen needs something not listed here and externa-core has no equivalent, ask the maintainer.
+Rules for all of them: [`../AGENTS.md`](../AGENTS.md). Copy the code and the positions; if a screen needs something not covered by a pattern, ask the maintainer.

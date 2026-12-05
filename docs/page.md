@@ -4,7 +4,7 @@ Every admin page renders inside the shell as `AppLayout` → `PageLayout`.
 
 **Registry:** `page-layout`, `page-header`, `header-icon-button`, `tabs`, `toggle-group`, `info-hint`.
 
-**Copy from externa-core:** `components/layout/page-layout.tsx`, `components/layout/page-header.tsx`, `components/admin/header-icon-button.tsx`, `layouts/app-layout.tsx`.
+**App-ui examples:** the [page layout demo](../playground/src/demos/page-layout.tsx) shows the scaffold and the [demo shell](../playground/src/screens/demo-shell.tsx) shows its place in the app layout.
 
 ## Loading
 

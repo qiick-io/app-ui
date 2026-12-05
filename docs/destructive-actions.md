@@ -2,7 +2,7 @@
 
 **Registry:** `confirm-destructive-dialog`, `alert-dialog`, `button` (`destructive`, `destructive-outline`, `destructive-ghost`).
 
-**Copy from externa-core:** `components/confirm-destructive-dialog.tsx`; long-running example: `app/Jobs/EmptyFilesTrashJob.php` with `FileController::emptyTrash` (PHP, repo root).
+**App-ui example:** the [destructive dialog demo](../playground/src/demos/confirm-destructive-dialog.tsx) shows how the registry component is wired. Dispatch long-running writes as jobs from the product action.
 
 - Every destructive action confirms with an `AlertDialog` (`ConfirmDestructiveDialog`): Cancel / Delete; Esc means Cancel; clicking the overlay does not dismiss.
 - **Irreversible** actions (force delete, delete project) pass `typedConfirmation`: the confirm button stays disabled until the user types the name.

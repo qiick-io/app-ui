@@ -2,7 +2,7 @@
 
 **Registry:** `user-avatar` (`ConnectionDot`), `user-hover-card`, `nav-user`.
 
-**Copy from externa-core:** `resources/js/lib/echo.ts`, `resources/js/hooks/use-echo-connection.ts`, `resources/js/lib/online-presence.ts` + `hooks/use-online-users.ts`, `lib/item-presence.ts` + `hooks/use-item-presence.ts`; `routes/channels.php`, `app/Events/ItemChatMessageCreatedEvent.php`, `config/reverb.php`, `config/broadcasting.php` (PHP, repo root).
+**Starting point:** use the official [Laravel broadcasting](https://laravel.com/docs/13.x/broadcasting) and Reverb setup. Compose the shared sidebar connection badge and manage the application channels as described below.
 
 ## Server
 

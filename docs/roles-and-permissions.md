@@ -2,7 +2,7 @@
 
 **Registry:** `@qiick/role-picker` (the user's role field); `@qiick/roles-page` for the shared Roles screen, with the shared form pattern for edit screens.
 
-**Copy from externa-core:** `app/Enums/PermissionEnum.php`, `app/Enums/RoleEnum.php`, `app/Console/Commands/SyncPermissionsCommand.php`, `app/Models/Role.php`, `config/permission.php` (PHP, repo root); `resources/js/hooks/use-can.ts`, `resources/js/lib/permissions.ts`, roles screens `pages/admin/roles/{index,form}.tsx`. Policies: excubia-app `app/Policies/*Policy.php`.
+**Starter:** [RoleEnum](../standards/templates/product/app/Enums/RoleEnum.php), [PermissionEnum](../standards/templates/product/app/Enums/PermissionEnum.php), [SyncPermissionsCommand](../standards/templates/product/app/Console/Commands/SyncPermissionsCommand.php) and its [action](../standards/templates/product/app/Actions/SyncPermissionsAction.php). Wire Spatie and policies as described in the [starter guide](../standards/templates/product/README.md#wire-laravel).
 
 ## Roles page
 
@@ -46,7 +46,7 @@ INITIAL_SUPER_ADMIN_PASSWORD=
 - `config/super_admin.php` is the only reader: `config('super_admin.first_name')`, `config('super_admin.last_name')`, `config('super_admin.email')` and `config('super_admin.password')`. `example.com` is reserved by RFC 2606, so mail to the default address goes nowhere.
 - `CreateSuperAdminSeeder` creates or restores that user with the `super-admin` role. It runs **only** in `local` and `testing`, and **only** when `INITIAL_SUPER_ADMIN_PASSWORD` is non-empty; elsewhere (or with no password) it warns and creates nothing. It is idempotent on the email: an existing user keeps its password and gets the role, verified email and active flag back.
 - On a server the first admin comes from `<app>:install` or `<app>:create-user`, which ask for the password. Never use `db:seed` or `migrate --seed` to get a production login; the install and upgrade paths seed permissions only.
-- Copy from excubia-app `develop`: `config/super_admin.php`, `database/seeders/CreateSuperAdminSeeder.php`, the four keys in `.env.example`, and `tests/Feature/Security/SeededAdminTest.php` (both guards). Adapt the command name in the seeder's warning to `<app>:create-user`.
+- Keep this seeder local to the product. Test that production and an empty password both skip creation. Use the [first-owner setup link](../standards/templates/product/README.md#wire-laravel) in deployed instances.
 
 ## User groups
 
@@ -58,12 +58,7 @@ Every product has groups. A product that truly has no use for them records a div
 - `UserGroup::users()` uses the `UserGroupUser` pivot; `UserGroup::roles()` is a plain `belongsToMany`. `User::groups()` is the inverse membership relation. Admin routes resolve soft-deleted groups so they can be restored.
 - Roles attached to a group are part of a member's effective roles: the effective-permission resolver includes direct and group roles, and the frontend shares the merged names. The six permissions are `CanShowGroups`, `CanCreateGroups`, `CanEditGroups`, `CanDeleteGroups`, `CanRestoreGroups` and `CanForceDeleteGroups`; add them to `PermissionEnum` so `<app>:sync-permissions` writes them to the database and the frontend enum.
 
-**Copy from externa-core `origin/develop`** (verified at `ba50c94`):
-
-- Schema and models: `database/migrations/2026_08_01_000002_create_user_groups_tables.php` (as a new migration in the product), `app/Models/UserGroup.php`, `app/Models/UserGroupUser.php`, `database/factories/UserGroupFactory.php`, `app/Models/User.php` (`groups()` relation only), `app/Enums/PermissionEnum.php` (the six group cases).
-- Admin surface: `app/Http/Controllers/Admin/UserGroupController.php`, `app/Http/Controllers/Admin/UserGroupTrashController.php`, `app/Http/Requests/Admin/BulkUserGroupActionRequest.php`, `app/Http/Requests/Admin/StoreUserGroupRequest.php`, `app/Http/Requests/Admin/UpdateUserGroupRequest.php`, `app/Http/Resources/UserGroupResource.php`, `app/Policies/UserGroupPolicy.php`, `routes/admin.php` (group routes).
-- Screens: `resources/js/pages/admin/groups/index.tsx`, `resources/js/components/admin/group-form-drawer.tsx`, `resources/js/components/admin/user-group-multi-select.tsx`.
-- Tests: `tests/Feature/Admin/UserGroupManagementTest.php`, `tests/Feature/Policies/UserGroupPolicyTest.php`, `tests/Browser/UserGroupBrowserTest.php`.
+Use the schema and model relationships above, the [list and drawer patterns](list-page.md) for administration and the [form patterns](forms.md) for validation. Cover access, membership and restore in a feature test.
 
 ## `<app>:sync-permissions`
 

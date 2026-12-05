@@ -4,7 +4,7 @@ Admin lists: Users, Groups, Roles, API keys, Activity log.
 
 **Registry:** `data-table` (`DataTable`, `DataTableRowActions`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `filter-bar`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
 
-**Copy from externa-core:** `pages/admin/users/index.tsx` (reference list), `components/admin/data-table.tsx`, `components/admin/filter-bar.tsx`, `components/layout/page-layout.tsx`, `components/admin/files/files-selection-toolbar.tsx`, `lib/pagination.ts`.
+**App-ui examples:** the [users screen](../playground/src/screens/users.tsx) and [DataTable demo](../playground/src/demos/data-table.tsx) show how to compose the list, filter and pagination items.
 
 A list people triage (issues, alerts, tickets) rather than browse: the optional [inbox list](optional/inbox-list.md) pattern adds saved views, a fixed filter order and the item beside the list.
 

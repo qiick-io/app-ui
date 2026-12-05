@@ -4,7 +4,7 @@ Chat (`/chat`) and the Assistant (`/ai`) share **one structure**.
 
 **Registry:** `chat-layout` (`ChatLayout`, `ChatListSection`, `ChatListItem`, `ChatThread`, `ChatComposer`), `assistant-panel`, `ai-answer-parts` (with `trace`, `reasoning`, `tool`, `chain-of-thought`, `sources`, `context`, `ai-message-parts`), `suggestion`, `confirmation`, `chat-message-reactions`, `chat-attachment-file`, `chat-reply-quote`, `chat-pinned-bar`, `chat-mention`, `user-hover-card`, `clipboard`, `message`, `bubble`, `page-layout`, `page-header` (`FilterSearch`), `header-icon-button`, `toggle-group`, `empty`.
 
-**Copy from externa-core:** `pages/ai/index.tsx`, `pages/chat/index.tsx`, `components/ai/*` (`ai-chat-messages.tsx`, `ai-composer.tsx`; the panel's streaming, attachments and voice in `ai-assistant-panel.tsx`), `components/chat/*` (`chat-thread-row.tsx`, …).
+**App-ui examples:** [Assistant screen](../playground/src/screens/assistant.tsx) and [chat screen](../playground/src/screens/chat.tsx) compose the registry components. Supply the product's message transport, attachments and authorization.
 
 ## Page
 

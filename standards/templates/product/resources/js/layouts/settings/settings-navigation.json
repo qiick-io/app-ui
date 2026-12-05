@@ -1,0 +1,26 @@
+{
+    "groups": [
+        {
+            "id": "account",
+            "label": "Account",
+            "items": [
+                { "id": "profile", "label": "Profile" },
+                { "id": "security", "label": "Security" }
+            ]
+        },
+        {
+            "id": "instance",
+            "label": "Instance",
+            "items": [
+                { "id": "general", "label": "General" },
+                { "id": "localization", "label": "Localization" },
+                {
+                    "id": "authentication-security",
+                    "label": "Authentication & Security"
+                },
+                { "id": "appearance", "label": "Appearance" }
+            ]
+        }
+    ],
+    "footer": { "id": "report-a-bug", "label": "Report a Bug" }
+}

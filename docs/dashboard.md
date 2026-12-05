@@ -2,7 +2,7 @@
 
 **Registry:** `card`, `kpi-tile`, `stat-card`, `page-layout`, `tabs`, `toggle-group`, `table`, `card-table-scroll`, `info-hint`, `page-empty-state`.
 
-**Copy from externa-core:** `pages/dashboard.tsx`. Key numbers come from the shadcn [`dashboard-01` block](https://ui.shadcn.com/blocks) (`section-cards.tsx`).
+**App-ui example:** the [dashboard screen](../playground/src/screens/dashboard.tsx) composes the registry cards and charts.
 
 The dashboard has no mandatory widgets. Select widgets for the product. Use `KpiTile` for key numbers and `PageEmptyState compact` for an empty dashboard panel.
 

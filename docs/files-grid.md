@@ -2,7 +2,7 @@
 
 **Registry:** `files-grid` (`FileGrid`, `FileCard`), `actions-overflow`, `page-layout`, `page-empty-state`, `context-menu`.
 
-**Copy from externa-core:** `components/admin/files/file-card.tsx`, `file-grid.tsx`, `file-action-menu-items.tsx` (#592, #596; the registry item follows them), `pages/admin/files/index.tsx` (data loading, drag and drop, details panel), `components/admin/files/files-selection-toolbar.tsx`, `lib/files-api.ts`; page size in `app/Http/Controllers/Admin/FileController.php` (`PAGE_SIZE = 48`). The playground `#/files` screen shows the page.
+**App-ui example:** the [files screen](../playground/src/screens/files.tsx) and [grid body](../playground/src/screens/files-grid-body.tsx) show how to compose the registry cards, grid and selection. Wire loading, upload validation, drop targets and details to the product's endpoints. The server page size is 48.
 
 Use the [loading and recoverable error states](empty-states.md#loading-and-recoverable-errors) for the first page, refresh and pagination. For large or interruption-prone uploads, adopt the [resumable upload pattern](optional/upload.md).
 

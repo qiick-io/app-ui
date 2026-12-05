@@ -4,14 +4,7 @@ The frame around every authenticated page: a two-tone sidebar on the left, a fra
 
 **Registry:** `app-shell` (`AppShell`, `AppContent`, `AppSidebarHeader`, `Breadcrumbs`), `sidebar`, `notifications` (`NotificationsBell`), `nav-user` (`NavUser`, `UserMenuContent`, `UserInfo`), `user-avatar` (`UserAvatar`, `ConnectionDot`), `avatar`, `assistant-panel`, `tooltip`.
 
-**Copy from externa-core:**
-
-| What                       | File                                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| Layout composition         | `layouts/app/app-sidebar-layout.tsx`                                                          |
-| Shell, inset panel, header | `components/app-shell.tsx`, `components/app-content.tsx`, `components/app-sidebar-header.tsx` |
-| Sidebar content            | `components/app-sidebar.tsx`                                                                  |
-| Nav groups, footer links   | `components/nav-main.tsx`, `components/nav-footer.tsx`                                        |
+**App-ui example:** the [demo shell](../playground/src/screens/demo-shell.tsx) composes the shared shell, sidebar groups, header and footer. Wire the product's navigation and shared props at the same boundaries.
 
 ## Rules
 

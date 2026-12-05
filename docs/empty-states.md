@@ -2,7 +2,7 @@
 
 **Registry:** `page-empty-state`, `empty`.
 
-**Copy from externa-core:** `components/admin/page-empty-state.tsx`, `components/empty-status.tsx`, reference use in `pages/admin/users/index.tsx`.
+**App-ui examples:** [PageEmptyState](../playground/src/demos/page-empty-state.tsx) and [Empty](../playground/src/demos/empty.tsx).
 
 - One component: lucide icon in a `bg-primary/10 text-primary` tile, title, **one** sentence, **one** primary CTA, optional docs link (link button with `ArrowUpRight`). Dashed light border.
 - **No records yet** (first use): hide the table and its pagination, never the filter bar: it stays in the same row with `isDisabled` (every control `aria-disabled`); the CTA creates the first record. See [list page, empty list](list-page.md#empty-list).
