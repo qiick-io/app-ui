@@ -54,6 +54,90 @@ function edit(file, anchor, replacement) {
     fs.writeFileSync(target, source.replace(anchor, replacement));
 }
 
+/** Prove that forced installs do not bypass the production or runtime guard. */
+function verifyInstall() {
+    const envFile = path.join(app, '.env');
+    const localEnvironment = { ...environment };
+    for (const key of [
+        'APP_ENV',
+        'APP_URL',
+        'DB_CONNECTION',
+        'DB_URL',
+        'DB_HOST',
+        'DB_PORT',
+        'DB_DATABASE',
+        'DB_USERNAME',
+        'DB_PASSWORD',
+        'DB_SOCKET',
+        'LARAVEL_CLOUD',
+    ]) {
+        delete localEnvironment[key];
+    }
+
+    const args = [
+        'artisan',
+        'example:install',
+        '--no-interaction',
+        '--force',
+        '--no-npm',
+    ];
+    // Keep the one-time setup links out of CI logs.
+    const captured = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] };
+    const refused = (error) =>
+        error.status === 1 && /requires --write-env/.test(error.stdout);
+
+    assert.throws(
+        () => run('php', args, { ...captured, env: localEnvironment }),
+        (error) => error.status === 1 && /Configure APP_KEY/.test(error.stdout),
+    );
+    run('php', ['artisan', 'key:generate', '--force'], {
+        env: localEnvironment,
+    });
+    const configured = fs.readFileSync(envFile, 'utf8');
+    const production = configured.replace(
+        /^APP_ENV=.*$/m,
+        'APP_ENV=production',
+    );
+    assert.notEqual(production, configured);
+    fs.writeFileSync(envFile, production);
+    assert.throws(
+        () => run('php', args, { ...captured, env: localEnvironment }),
+        refused,
+    );
+    assert.equal(fs.readFileSync(envFile, 'utf8'), production);
+
+    fs.writeFileSync(envFile, configured);
+    const managed = {
+        ...environment,
+        APP_ENV: 'staging',
+        APP_KEY: configured.match(/^APP_KEY=(.+)$/m)[1],
+    };
+    assert.throws(
+        () => run('php', args, { ...captured, env: managed }),
+        refused,
+    );
+    assert.equal(fs.readFileSync(envFile, 'utf8'), configured);
+    fs.rmSync(envFile);
+    assert.throws(
+        () => run('php', args, { ...captured, env: managed }),
+        refused,
+    );
+    assert.equal(fs.existsSync(envFile), false);
+    assert.equal(fs.statSync(database).size, 0);
+
+    const authorized = run('php', [...args, '--write-env'], {
+        ...captured,
+        env: managed,
+    });
+    assert.match(authorized, /\/setup#token=[A-Za-z0-9]{48}/);
+    assert.equal(fs.existsSync(envFile), false);
+    fs.writeFileSync(envFile, configured);
+
+    const local = run('php', args, { ...captured, env: localEnvironment });
+    assert.match(local, /\/setup#token=[A-Za-z0-9]{48}/);
+    assert.equal(fs.readFileSync(envFile, 'utf8'), configured);
+}
+
 /** Install registry items built from this checkout, using the normal shadcn CLI. */
 async function installRegistry() {
     const server = createServer((request, response) => {
@@ -208,6 +292,24 @@ try {
     );
     edit(
         'bootstrap/app.php',
+        'return Application::configure(',
+        '$application = Application::configure(',
+    );
+    edit(
+        'bootstrap/app.php',
+        '    ->withMiddleware(function (Middleware $middleware): void {',
+        '    ->withMiddleware(function (Middleware $middleware): void {\n' +
+            "        $middleware->preventRequestsDuringMaintenance(except: ['health/live']);\n" +
+            '        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR\n' +
+            '            | Request::HEADER_X_FORWARDED_PROTO\n' +
+            '            | Request::HEADER_X_FORWARDED_PORT);\n',
+    );
+    fs.appendFileSync(
+        path.join(app, 'bootstrap/app.php'),
+        '\n\\App\\Console\\Commands\\InstallCommand::captureRuntimeConfiguration($application);\n\nreturn $application;\n',
+    );
+    edit(
+        'bootstrap/app.php',
         '        $exceptions->shouldRenderJsonWhen(',
         "        $exceptions->dontFlash(['setup_token']);\n        $exceptions->respond(new \\App\\Http\\Responses\\RenderProductErrorResponse);\n\n        $exceptions->shouldRenderJsonWhen(",
     );
@@ -276,19 +378,24 @@ try {
     ]);
     await installRegistry();
 
-    // Do not expose the one-time setup link in CI logs.
-    const installOutput = run(
+    verifyInstall();
+    const proxyIps = run(
         'php',
         [
-            'artisan',
-            'example:install',
-            '--no-interaction',
-            '--force',
-            '--no-npm',
+            '-r',
+            'require "vendor/autoload.php"; echo json_encode((require "config/trustedproxy.php")["proxies"]);',
         ],
-        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
+        {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'inherit'],
+            env: {
+                ...environment,
+                TRUSTED_PROXIES:
+                    '192.0.2.10, 2001:db8::10, *, **, 0.0.0.0/0, ::/0, REMOTE_ADDR',
+            },
+        },
     );
-    assert.match(installOutput, /\/setup#token=[A-Za-z0-9]{48}/);
+    assert.deepEqual(JSON.parse(proxyIps), ['192.0.2.10', '2001:db8::10']);
     run('npm', ['run', 'build']);
     run('npm', ['run', 'types:check']);
     assert.ok(fs.existsSync(path.join(app, 'public/build/manifest.json')));

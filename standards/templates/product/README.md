@@ -29,8 +29,13 @@
     ->withMiddleware(function (Middleware $middleware): void {
         // Keep the starter kit's existing middleware configuration.
         $middleware->preventRequestsDuringMaintenance(except: ['health/live']);
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR
+            | Request::HEADER_X_FORWARDED_PROTO
+            | Request::HEADER_X_FORWARDED_PORT);
     })
     ```
+
+    Import `Illuminate\Http\Request`. The supplied `config/trustedproxy.php` provides Laravel's proxy address list from `TRUSTED_PROXIES`.
 
 4. In the existing `withExceptions()` callback, register the response and keep the JSON rule for API and GraphQL routes. This is also where Laravel is told to keep the setup credential out of flashed input.
 
@@ -45,7 +50,15 @@
     \Illuminate\Support\Facades\Schedule::command('excubia:check')->daily()->onOneServer();
     ```
 
-6. Refresh `composer.lock` with `composer update --lock` after the Composer name changes. The install command owns migrations, permission sync and the optional frontend build. Configure a URL and database in `.env`, then run `php artisan <command>:install`. CI uses `--no-interaction --force --no-npm` when assets are built separately. Local SQLite uses `database/database.sqlite`. Create the empty file first if your installer did not create it.
+6. In `bootstrap/app.php`, assign the existing application builder result to `$application` and capture runtime settings before returning it. This runs before Laravel loads `.env`.
+
+    ```php
+    \App\Console\Commands\InstallCommand::captureRuntimeConfiguration($application);
+
+    return $application;
+    ```
+
+7. Refresh `composer.lock` with `composer update --lock` after the Composer name changes. Configure `APP_KEY`, the public URL and database before running `php artisan <command>:install`. The installer migrates, syncs permissions and optionally builds the frontend. It never writes `.env`, even with `--write-env`. That flag explicitly authorizes bootstrap on a production or runtime-configured host, including one with cached config. For managed deploys, have the deploy process run `migrate --force` and `<command>:sync-permissions`, then issue the link with `<command>:setup-link`. For local CI with preconfigured `.env` and assets built separately, use `--no-interaction --force --no-npm`. If using SQLite, create the empty database file before running the installer.
 
 The installer prints an hour-long `<APP_URL>/setup#token=…` link after a successful install on an empty database. Open it to create the first verified super admin. The fragment travels in the setup form body. The database keeps a digest and expiry until the successful claim, then retains only the closed marker. `php artisan <command>:setup-link` replaces a pending link. Treat the URL like a password and keep it out of deployment logs. Public registration must stay disabled while first-owner setup is open.
 
@@ -63,6 +76,7 @@ Run `php artisan test --filter=ProductScaffoldTest`, build the frontend and chec
 
 ## Distribution and API
 
-- Use the supplied Dockerfile, Compose, Bake and Nginx files as the self-hosted baseline. Set `APP_KEY` and `APP_URL` in the Compose environment. Set `RUN_MIGRATIONS=true` for the initial start or a coordinated schema change, then run `docker compose exec app php artisan <command>:setup-link` on the first install. Put TLS at the reverse proxy. The default container health check uses liveness. Configure traffic admission against `/health/ready`. Run a scheduler and queue worker as separate services with the same configuration where required.
+- Use the supplied Dockerfile, Compose, Bake and Nginx files as the self-hosted baseline. Set `APP_KEY` and `APP_URL` in the Compose environment. Set `RUN_MIGRATIONS=true` for the initial start or a coordinated schema change, then run `docker compose exec app php artisan <command>:setup-link` on the first install. The default container health check uses liveness. Configure traffic admission against `/health/ready`. Run a scheduler and queue worker as separate services with the same configuration where required.
+- Terminate TLS at the reverse proxy and keep the app port private. Set `TRUSTED_PROXIES` to the verified peer IP seen by the app (often the Docker bridge gateway for a proxy on the host). Separate multiple proxy IPs with commas. The starter accepts only literal IPs and ignores `*`, `**` and any CIDR. Leave the setting empty for direct serving. Configure the edge to replace inbound forwarding headers and preserve the public `Host`. Rebuild cached config or recreate the app container after changing the setting. See the [reverse proxy cookbook](https://docs.qiick.io/externa/reverse-proxy).
 - Before a tagged release, build for amd64 and arm64 with `docker buildx bake` and follow the [distribution and provenance rules](../../rules/distribution.md). Set the image name to the real GitHub repository when it differs from the Composer package basename.
 - If the product exposes a public API, populate `resources/openapi/public-v1.yaml` with its routes, responses and resources. Keep the schema and the served export in sync as described in the [API standard](../../../docs/api.md).

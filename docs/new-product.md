@@ -70,7 +70,7 @@ Mount the [command palette](command-palette.md) and [shortcuts dialog](keyboard-
 
 ## 5. Install, health and distribution
 
-Follow the [Laravel wiring](../standards/templates/product/README.md#wire-laravel) to register health and setup routes, errors, Spatie permissions and the Excubia schedule. Configure the instance's URL and database, then run `php artisan <command>:install` and open the one-time setup link to create the first administrator. CI can run `php artisan <command>:install --no-interaction --force --no-npm` and build assets separately.
+Follow the [Laravel wiring](../standards/templates/product/README.md#wire-laravel) to register health and setup routes, proxy trust, errors, Spatie permissions and the Excubia schedule. Configure the app key, public URL and database before running `php artisan <command>:install`. The installer leaves `.env` untouched and requires explicit `--write-env` consent to bootstrap in production or with runtime settings. On a managed host, use the deploy process to run migrations and sync permissions, then issue the one-time link with `php artisan <command>:setup-link`. Create the first administrator through that link. Local CI with a preconfigured `.env` can run `php artisan <command>:install --no-interaction --force --no-npm` and build assets separately.
 
 The supplied Dockerfile, Compose, Bake and Nginx files are the [distribution baseline](../standards/templates/product/README.md#distribution-and-api). The generated upgrade command uses [clear-first config handling](../standards/php/upgrade/README.md). Add the installed packages' schema checks and release-specific upgrade steps.
 

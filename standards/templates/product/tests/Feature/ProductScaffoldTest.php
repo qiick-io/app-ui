@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\SetupLinkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -14,7 +15,7 @@ use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
-/** Exercise the generated setup, permissions and public probe routes. */
+/** Exercise first-run behavior and the generated HTTP trust boundaries. */
 final class ProductScaffoldTest extends TestCase
 {
     use RefreshDatabase;
@@ -60,6 +61,32 @@ final class ProductScaffoldTest extends TestCase
         $this->get('/setup')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/setup-closed'));
         $this->assertNull($setup->issue());
+    }
+
+    public function test_only_configured_proxies_can_forward_client_metadata(): void
+    {
+        Route::get('/proxy-test', fn (Request $request) => [
+            'ip' => $request->ip(),
+            'isSecure' => $request->isSecure(),
+            'host' => $request->getHost(),
+        ]);
+
+        $headers = [
+            'X-Forwarded-For' => '203.0.113.7',
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'other.example.test',
+        ];
+        $url = 'http://product.example.test/proxy-test';
+        $proxy = '192.0.2.10';
+        config(['trustedproxy.proxies' => []]);
+        $this->withServerVariables(['REMOTE_ADDR' => $proxy])->getJson($url, $headers)
+            ->assertExactJson(['ip' => $proxy, 'isSecure' => false, 'host' => 'product.example.test']);
+
+        config(['trustedproxy.proxies' => [$proxy]]);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.11'])->getJson($url, $headers)
+            ->assertExactJson(['ip' => '192.0.2.11', 'isSecure' => false, 'host' => 'product.example.test']);
+        $this->withServerVariables(['REMOTE_ADDR' => $proxy])->getJson($url, $headers)
+            ->assertExactJson(['ip' => '203.0.113.7', 'isSecure' => true, 'host' => 'product.example.test']);
     }
 
     public function test_permission_sync_keeps_an_admins_existing_choices(): void

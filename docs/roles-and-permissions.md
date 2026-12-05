@@ -45,7 +45,7 @@ INITIAL_SUPER_ADMIN_PASSWORD=
 
 - `config/super_admin.php` is the only reader: `config('super_admin.first_name')`, `config('super_admin.last_name')`, `config('super_admin.email')` and `config('super_admin.password')`. `example.com` is reserved by RFC 2606, so mail to the default address goes nowhere.
 - `CreateSuperAdminSeeder` creates or restores that user with the `super-admin` role. It runs **only** in `local` and `testing`, and **only** when `INITIAL_SUPER_ADMIN_PASSWORD` is non-empty; elsewhere (or with no password) it warns and creates nothing. It is idempotent on the email: an existing user keeps its password and gets the role, verified email and active flag back.
-- On a server the first admin comes from `<app>:install` or `<app>:create-user`, which ask for the password. Never use `db:seed` or `migrate --seed` to get a production login; the install and upgrade paths seed permissions only.
+- On a server create the first admin through the one-time browser link printed by `<app>:install` or `<app>:setup-link` after migrations and permission sync. Never use `db:seed` or `migrate --seed` to get a production login. Install and upgrade sync permissions.
 - Keep this seeder local to the product. Test that production and an empty password both skip creation. Use the [first-owner setup link](../standards/templates/product/README.md#wire-laravel) in deployed instances.
 
 ## User groups
