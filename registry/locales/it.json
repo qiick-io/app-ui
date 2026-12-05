@@ -372,6 +372,35 @@
             "confirm": "Revoca"
         }
     },
+    "webhooks": {
+        "create": "Crea webhook",
+        "edit": "Modifica webhook",
+        "formDescription": "Scegli l’indirizzo e gli eventi per questo endpoint.",
+        "url": "URL dell’endpoint",
+        "events": "Eventi",
+        "active": "Attivo",
+        "inactive": "Inattivo",
+        "status": "Stato",
+        "cancel": "Annulla",
+        "save": "Salva",
+        "actions": "Azioni",
+        "actionsFor": "Azioni per {{url}}",
+        "test": "Invia una consegna di prova",
+        "testPending": "Consegna di prova in coda",
+        "showHistory": "Mostra le consegne recenti",
+        "hideHistory": "Nascondi le consegne recenti",
+        "recentDeliveries": "Consegne recenti",
+        "noDeliveries": "Nessuna consegna",
+        "httpStatus": "HTTP {{status}}",
+        "delivery": {
+            "pending": "In attesa",
+            "delivered": "Consegnata",
+            "failed": "Non riuscita",
+            "refused": "Rifiutata",
+            "exhausted": "Tentativi esauriti",
+            "cancelled": "Annullata"
+        }
+    },
     "secretOnce": {
         "description": "È l’unica volta in cui il segreto viene mostrato. Non viene salvato in chiaro e non si può più visualizzare: inseriscilo ora nel tuo gestore di password o di segreti.",
         "label": "Segreto",

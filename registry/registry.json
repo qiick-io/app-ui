@@ -1012,6 +1012,39 @@
             ]
         },
         {
+            "name": "webhook-endpoints",
+            "type": "registry:component",
+            "title": "Webhook endpoints",
+            "description": "Outbound endpoint table, recent delivery summaries, and create and edit drawer.",
+            "dependencies": [
+                "@tanstack/react-table",
+                "lucide-react",
+                "react-i18next"
+            ],
+            "registryDependencies": [
+                "@qiick/app-shell",
+                "@qiick/badge",
+                "@qiick/button",
+                "@qiick/checkbox",
+                "@qiick/data-table",
+                "@qiick/drawer",
+                "@qiick/field",
+                "@qiick/header-icon-button",
+                "@qiick/input",
+                "@qiick/switch"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/webhooks/webhook-endpoint-drawer.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/webhooks/webhook-endpoint-table.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "settings-navigation",
             "type": "registry:component",
             "title": "Settings navigation",

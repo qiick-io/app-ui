@@ -161,6 +161,23 @@ function checkNavigation(navigation, errors) {
             );
 
             if (
+                item.id === 'webhooks' ||
+                /^webhooks$/i.test(item.label.trim())
+            ) {
+                if (item.id !== 'webhooks' || item.label !== 'Webhooks') {
+                    errors.push(
+                        'Use the canonical id "webhooks" and label "Webhooks".',
+                    );
+                }
+
+                if (group.id !== 'instance' && group.id !== 'domain') {
+                    errors.push(
+                        'Webhooks belongs in Instance or its owning product domain.',
+                    );
+                }
+            }
+
+            if (
                 item.id === 'report-a-bug' ||
                 /^report a bug$/i.test(item.label.trim())
             ) {

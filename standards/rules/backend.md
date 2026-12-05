@@ -54,6 +54,10 @@ Broadcasting is optional: `BROADCAST_CONNECTION=null` must leave the app fully u
 
 Use the [shared permission and API scope catalogue](https://github.com/qiick-io/app-ui/blob/develop/docs/permission-catalogue.md). Resolve effective permissions with `qiick/laravel-access` and authorize resources in product policies.
 
+## Outbound webhooks
+
+If the product adopts multi-endpoint webhook management, follow the [outbound webhook pattern](https://github.com/qiick-io/app-ui/blob/develop/docs/optional/webhooks.md). Use `qiick/laravel-outbound`, one product-owned event catalogue, and an explicitly registered policy for the package model.
+
 ## AI
 
 AI writes are on by default: read and reversible write tools work out of the box (in-app with approval, over MCP with an `mcp:write` key), an env switch turns writes off; destructive and security tools are off by default and approved one call at a time, and security actions never reach MCP. Every tool acts with the user's own permissions and every call is logged; tests fake the agent. Details: https://github.com/qiick-io/app-ui/blob/develop/docs/ai-backend.md

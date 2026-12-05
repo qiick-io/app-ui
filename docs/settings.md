@@ -36,6 +36,12 @@ Every new API key requires an expiry. The shared form starts at 90 days and caps
 
 Use `Heading variant="small"` for a title and description, followed by a `FieldGroup className="gap-6"` of `Field`s with their labels, controls, descriptions and errors. Use the shared `Switch` at its default size for booleans. Place `SettingsFormActions` at the end of the form, with a top border, translucent background and **Save** aligned right. The **Saved** status appears to its left.
 
+### Cards and record lists
+
+Use the settings form layout for a singleton configuration, such as a single alert destination. Use a shared `Card` when a section is a distinct settings unit with its own status or action. Put related fields in the same section and save them together.
+
+Use the [list page](list-page.md) with `FilterBar` and `DataTable` when users manage a collection of records with independent create, edit or remove actions. Use the [right drawer](forms.md) for a short record editor. Apply this rule even when the collection has only a few records. Multiple [webhook endpoints](optional/webhooks.md) use the list and drawer. A pattern with its own documented form surface, such as the [API key issuance dialog](api-keys.md), follows that surface.
+
 ## MCP access
 
 The [playground](../playground/src/screens/settings.tsx) shows the form at `#/mcp-settings`.
