@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 const initialEntries: UploadQueueEntry[] = [
     {
         id: 'one',
-        name: 'Spring photos.zip',
+        name: 'Spring photos.webp',
         state: 'uploading',
         percentage: 42,
     },
