@@ -1,4 +1,27 @@
 {
+    "setupClosed": {
+        "title": "Already set up",
+        "signIn": "Sign in"
+    },
+    "invitationFlow": {
+        "title": "Invitation",
+        "unavailable": "This invitation is no longer available.",
+        "signInAs": "Sign in as {{email}} to continue.",
+        "signIn": "Sign in",
+        "join": "Join {{name}}.",
+        "accept": "Accept invitation",
+        "email": "Email",
+        "password": "Password",
+        "confirmPassword": "Confirm password",
+        "setPassword": "Set password",
+        "setPasskey": "Set up a passkey"
+    },
+    "rolesPage": {
+        "name": "Name",
+        "permissions": "Permissions",
+        "actions": "Actions",
+        "system": "System"
+    },
     "a11y": {
         "breadcrumb": "Breadcrumb",
         "close": "Close",

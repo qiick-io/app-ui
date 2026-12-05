@@ -1,4 +1,27 @@
 {
+    "setupClosed": {
+        "title": "Bereits eingerichtet",
+        "signIn": "Anmelden"
+    },
+    "invitationFlow": {
+        "title": "Einladung",
+        "unavailable": "Diese Einladung ist nicht mehr verfügbar.",
+        "signInAs": "Melden Sie sich als {{email}} an, um fortzufahren.",
+        "signIn": "Anmelden",
+        "join": "Treten Sie {{name}} bei.",
+        "accept": "Einladung annehmen",
+        "email": "E-Mail",
+        "password": "Passwort",
+        "confirmPassword": "Passwort bestätigen",
+        "setPassword": "Passwort festlegen",
+        "setPasskey": "Passkey einrichten"
+    },
+    "rolesPage": {
+        "name": "Name",
+        "permissions": "Berechtigungen",
+        "actions": "Aktionen",
+        "system": "System"
+    },
     "a11y": {
         "breadcrumb": "Brotkrümelnavigation",
         "close": "Schließen",

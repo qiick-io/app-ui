@@ -870,6 +870,56 @@
             ]
         },
         {
+            "name": "setup-closed",
+            "type": "registry:component",
+            "title": "Setup closed",
+            "description": "Dedicated auth content for an already provisioned instance.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": ["@qiick/button"],
+            "files": [
+                {
+                    "path": "src/components/auth/setup-closed.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "invitation-flow",
+            "type": "registry:component",
+            "title": "Invitation acceptance",
+            "description": "Invitation acceptance states and password or passkey enrollment.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/field",
+                "@qiick/input"
+            ],
+            "files": [
+                {
+                    "path": "src/components/auth/invitation-flow.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "roles-page",
+            "type": "registry:component",
+            "title": "Roles page",
+            "description": "Shared role list with permission counts and product-authorized actions.",
+            "dependencies": ["@tanstack/react-table@^8.21.3", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/data-table",
+                "@qiick/badge",
+                "@qiick/page-layout"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/roles-page.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "role-picker",
             "type": "registry:component",
             "title": "Role picker",

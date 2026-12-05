@@ -41,6 +41,10 @@ Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, th
 
 <!-- qiick-standards:detail when: changing UI layouts, controls, themes, icons or registry components, or editing Blade, Livewire, React or CSS -->
 
+## Account provisioning
+
+Keep public registration disabled. Closed first-run setup renders the dedicated sign-in page. Products that invite members use the shared acceptance and credential enrollment flow. The Roles page is shared, with Signaculum's organisation access model recorded as a divergence.
+
 ## Core pattern pages
 
 | Pattern                                                          | Page                                                                        |
