@@ -1,4 +1,27 @@
 {
+    "setupClosed": {
+        "title": "Configurazione già completata",
+        "signIn": "Accedi"
+    },
+    "invitationFlow": {
+        "title": "Invito",
+        "unavailable": "Questo invito non è più disponibile.",
+        "signInAs": "Accedi come {{email}} per continuare.",
+        "signIn": "Accedi",
+        "join": "Entra in {{name}}.",
+        "accept": "Accetta invito",
+        "email": "Email",
+        "password": "Password",
+        "confirmPassword": "Conferma password",
+        "setPassword": "Imposta password",
+        "setPasskey": "Configura una passkey"
+    },
+    "rolesPage": {
+        "name": "Nome",
+        "permissions": "Permessi",
+        "actions": "Azioni",
+        "system": "Sistema"
+    },
     "a11y": {
         "breadcrumb": "Percorso di navigazione",
         "close": "Chiudi",
@@ -78,6 +101,7 @@
         "trigger": "Cerca"
     },
     "common": {
+        "loadingTable": "Caricamento tabella",
         "aboutTopic": "Informazioni su {{topic}}",
         "cancel": "Annulla",
         "clearFilters": "Cancella filtri",
@@ -184,7 +208,10 @@
         "unpin": "Togli {{name}} dai fissati",
         "viewAll": "Vedi tutti"
     },
+    "orgSwitcher": { "label": "Cambia organizzazione" },
     "userMenu": {
+        "reportBug": "Segnala un problema",
+        "buildCommit": "Build {{id}}: apri il commit",
         "accessibility": "Accessibilità",
         "accessibilityOff": "Off",
         "accessibilityOnCount": "{{count}} attive",
@@ -213,6 +240,27 @@
         "comfortable": "Comoda",
         "compact": "Compatta",
         "label": "Densità delle tabelle"
+    },
+    "errors": {
+        "403": {
+            "title": "Accesso negato",
+            "description": "Non hai i permessi per visualizzare questa pagina."
+        },
+        "404": {
+            "title": "Pagina non trovata",
+            "description": "Questa pagina potrebbe essere stata spostata o rimossa."
+        },
+        "500": {
+            "title": "Si è verificato un problema",
+            "description": "Il server non ha potuto completare la richiesta."
+        },
+        "503": {
+            "title": "Servizio non disponibile",
+            "description": "Il servizio tornerà disponibile a breve."
+        },
+        "dashboard": "Torna alla dashboard",
+        "signIn": "Accedi",
+        "requestId": "ID richiesta: {{id}}"
     },
     "notifications": {
         "title": "Notifiche",
@@ -354,5 +402,11 @@
         "sheetDescription": "Scegli un campo, poi i suoi valori. Le modifiche si applicano subito.",
         "timeRange": "Periodo",
         "to": "A"
+    },
+    "unsavedChanges": {
+        "title": "Modifiche non salvate",
+        "description": "Vuoi lasciare il modulo e scartare le modifiche?",
+        "discard": "Scarta modifiche",
+        "keepEditing": "Continua a modificare"
     }
 }

@@ -15,9 +15,13 @@ The frame around every authenticated page: a two-tone sidebar on the left, a fra
 
 ## Rules
 
+The Assistant is optional. Products that offer it follow [the Assistant pattern](chat-and-assistant.md). Multi-organisation products can adopt the [sidebar organisation switcher](optional/org-switcher.md).
+
+Use the shared `NavUser` and give its version line the deployed version, short SHA and commit URL. Pass the reporting URL to `UserMenuContent.reportBugHref` so **Report a Bug** is reachable on every authenticated screen.
+
 - `<Sidebar collapsible="icon" variant="inset">`: the sidebar and the frame around the content share `--sidebar`; the content panel is `--background` with a light `border-sidebar-border/40` frame. In dark mode that is the two-tone shell (sidebar `#17232C` over background `#0E171E`).
 - Records under a nav item (pinned, needs attention) and a sidebar filter field: the optional [sidebar entities](optional/sidebar-entities.md) pattern.
-- Sidebar order: logo (size `lg` menu button) → pinned items (Assistant first) → "Platform" group → footer (external links, notifications bell (`docs/notifications.md`), user menu) → app version label (`text-xs text-muted-foreground`, centred) **under** the user menu. See the version line below.
+- Sidebar order: logo (size `lg` menu button) → optional organisation switcher → primary navigation beginning with **Dashboard** → other product groups → footer (external links, notifications bell (`docs/notifications.md`), user menu) → build line rendered by `NavUser` **under** the user menu. See the version line below.
 - **Version line:** `v<version> · <build>`, for example `v0.1.0-beta.1 · 3f9c2ab`. Never a placeholder such as `vdev` in production.
     - **Version:** the `version` of the app's `composer.json`, set by the release. Without it (local development) the line reads `dev`.
     - **Build ID:** it must describe the code that is running, so it comes from the first of these that has one: (1) `APP_BUILD` (`config('app.build')`), set **per deploy** by whatever deploys the app (CI, `docker build --build-arg APP_BUILD=$(git rev-parse HEAD)`, a deploy script that replaces the value each time), never a static value; the product's release workflow passes it to its published image; (2) a file written by the app's own build step when the app is the root of a git checkout, `bootstrap/cache/build.json` (commit and build time), written by an `<app>:record-build` command that Composer runs in `post-autoload-dump`, best effort (no git, no failure), which removes a stale file when it cannot record, and which `.dockerignore` excludes; (3) optionally a hosting platform's own commit variable, never required; (4) nothing: the line shows only the version.

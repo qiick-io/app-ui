@@ -119,6 +119,29 @@ test('fails with a diff on a changed file, passes once it is overridden', () => 
     assert.match(passed.stdout, /1 overridden/);
 });
 
+test('an adopted organisation switcher needs the registry component', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write(
+        'qiick-standards.json',
+        JSON.stringify({ patterns: ['org-switcher'] }),
+    );
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /requires @qiick\/org-switcher/);
+
+    const item = JSON.parse(
+        fs.readFileSync(path.join(root, 'public/r/org-switcher.json'), 'utf8'),
+    );
+    for (const file of item.files) {
+        write(file.path.replace(/^src\//, 'resources/js/'), file.content);
+    }
+
+    const installed = run(app);
+    assert.equal(installed.status, 0, installed.stderr);
+});
+
 test('fails on an override that is no longer needed', () => {
     const { app, write } = makeApp();
 
@@ -131,6 +154,54 @@ test('fails on an override that is no longer needed', () => {
 
     assert.equal(result.status, 1);
     assert.match(result.stderr, /matches the registry again/);
+});
+
+test('auth drift rejects public registration and recognizes the roles divergence', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write('qiick-standards.json', JSON.stringify({ app: true }));
+    write(
+        'config/fortify.php',
+        '<?php return ["features" => [Features::registration()]];',
+    );
+    write(
+        'resources/js/pages/auth/accept-invitation.tsx',
+        '// Product auth wrapper',
+    );
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /Disable public registration/);
+    assert.match(missing.stderr, /requires @qiick\/setup-closed/);
+    assert.match(missing.stderr, /requires @qiick\/invitation-flow/);
+    assert.match(missing.stderr, /roles-page is a required item/);
+
+    write('config/fortify.php', '<?php return ["features" => []];');
+    write(
+        'qiick-standards.json',
+        JSON.stringify({
+            app: true,
+            divergences: { 'roles-page': 'Organisation access' },
+        }),
+    );
+    for (const name of ['setup-closed', 'invitation-flow']) {
+        const item = JSON.parse(
+            fs.readFileSync(
+                path.join(root, 'public/r', `${name}.json`),
+                'utf8',
+            ),
+        );
+
+        for (const file of item.files) {
+            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
+        }
+    }
+
+    const installed = run(app);
+    assert.doesNotMatch(
+        installed.stderr,
+        /Disable public registration|requires @qiick\/(?:setup-closed|invitation-flow)|roles-page is a required item/,
+    );
 });
 
 test('fails on a missing file of an installed item, passes once it is overridden', () => {
@@ -175,6 +246,34 @@ test('passes when every required item is installed', () => {
 
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /2 required items installed, 0 divergent/);
+});
+
+test('product drift requires the shared filter bar and unsaved changes guard', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write('qiick-standards.json', JSON.stringify({ app: true }));
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /require @qiick\/filter-bar/);
+    assert.match(missing.stderr, /require @qiick\/unsaved-changes-guard/);
+
+    for (const name of ['filter-bar', 'unsaved-changes-guard']) {
+        const item = JSON.parse(
+            fs.readFileSync(
+                path.join(root, 'public/r', `${name}.json`),
+                'utf8',
+            ),
+        );
+
+        for (const file of item.files) {
+            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
+        }
+    }
+
+    const installed = run(app);
+    assert.doesNotMatch(installed.stderr, /List and form patterns require/);
+    assert.doesNotMatch(installed.stderr, /differs from the registry/);
 });
 
 test('fails on a required item that is not installed, passes once it is a divergence', () => {
@@ -225,6 +324,34 @@ test('fails on a divergence whose item is installed', () => {
         result.stderr,
         /button is installed: remove it from "divergences" in qiick-standards\.json/,
     );
+});
+
+test('product drift requires route progress options and shared browser errors', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write('qiick-standards.json', JSON.stringify({ app: true }));
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /requires @qiick\/route-progress/);
+    assert.match(missing.stderr, /requires @qiick\/error-page/);
+
+    for (const name of ['route-progress', 'error-page']) {
+        const item = JSON.parse(
+            fs.readFileSync(
+                path.join(root, 'public/r', `${name}.json`),
+                'utf8',
+            ),
+        );
+
+        for (const file of item.files) {
+            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
+        }
+    }
+
+    const installed = run(app);
+    assert.doesNotMatch(installed.stderr, /Product feedback requires/);
+    assert.doesNotMatch(installed.stderr, /differs from the registry/);
 });
 
 test('fails on an unknown required item and on a divergence that is not required or has no reason', () => {

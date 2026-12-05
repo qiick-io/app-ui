@@ -2,7 +2,11 @@
  * Playground stand-in for `@inertiajs/react` (aliased in vite.config.ts):
  * there is no Inertia server, so pages, links and visits are inert.
  */
-import type { AnchorHTMLAttributes } from 'react';
+import type {
+    AnchorHTMLAttributes,
+    FormHTMLAttributes,
+    ReactNode,
+} from 'react';
 
 export function usePage() {
     return { props: { sidebarOpen: true } };
@@ -43,3 +47,20 @@ export const router = {
     visit: (url: string) => console.info('router.visit', url),
     get: (url: string) => console.info('router.get', url),
 };
+
+/** Preview form controls without creating a visit from the static playground. */
+export function Form({
+    children,
+    ...props
+}: Omit<FormHTMLAttributes<HTMLFormElement>, 'children'> & {
+    children: (state: {
+        processing: boolean;
+        errors: Record<string, string>;
+    }) => ReactNode;
+}) {
+    return (
+        <form {...props} onSubmit={(event) => event.preventDefault()}>
+            {children({ processing: false, errors: {} })}
+        </form>
+    );
+}

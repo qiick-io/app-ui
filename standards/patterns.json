@@ -49,6 +49,10 @@
         "timeline": {
             "title": "Timeline: ordered steps with status and chips",
             "page": "docs/optional/timeline.md"
+        },
+        "org-switcher": {
+            "title": "Sidebar organisation switcher",
+            "page": "docs/optional/org-switcher.md"
         }
     }
 }

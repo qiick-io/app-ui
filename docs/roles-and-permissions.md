@@ -1,8 +1,14 @@
 # Roles and permissions
 
-**Registry:** `@qiick/role-picker` (the user's role field); otherwise backend, plus the list and form patterns for the roles screens.
+**Registry:** `@qiick/role-picker` (the user's role field); `@qiick/roles-page` for the shared Roles screen, with the shared form pattern for edit screens.
 
 **Copy from externa-core:** `app/Enums/PermissionEnum.php`, `app/Enums/RoleEnum.php`, `app/Console/Commands/SyncPermissionsCommand.php`, `app/Http/Middleware/EnsureUserHasPermissionMiddleware.php`, `app/Http/Requests/Concerns/AuthorizesWithPermissionTrait.php`, `app/Services/Authorization/EffectivePermissionResolverService.php`, `app/Models/Role.php`, `config/permission.php` (PHP, repo root); `resources/js/hooks/use-can.ts`, `resources/js/lib/permissions.ts`, roles screens `pages/admin/roles/{index,form}.tsx`. Policies: excubia-app `app/Policies/*Policy.php`.
+
+## Roles page
+
+Mount `RolesPage` from `@qiick/roles-page` in the authorized Access settings route. Use the official list filter bar and pass role rows, the paginator and policy-filtered row actions. The primary column is Name, system roles are identified by a badge, and Actions remain on the right. Use the [shared forms](forms.md) for role editing.
+
+Signaculum uses organisation membership and access views in place of instance-wide roles. Record this divergence with `requiredItems: ["roles-page"]` and `divergences: { "roles-page": "Signaculum manages access through organisation membership." }` in `qiick-standards.json`. Remove the divergence when the shared page is installed.
 
 ## Package and names
 

@@ -1,6 +1,6 @@
 # Forms
 
-**Registry:** `field`, `input`, `textarea`, `select`, `native-select`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `settings-form-actions`, `paginated-multi-select`.
+**Registry:** `field`, `input`, `textarea`, `select`, `native-select`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`.
 
 **Copy from externa-core:** drawer form `components/admin/user-form-drawer.tsx` (also `group-form-drawer.tsx`, `collections/collection-form-drawer.tsx`) with `hooks/use-drawer-deep-link.ts` and `hooks/use-unsaved-changes.ts`; full-page form `pages/admin/roles/form.tsx` (`useForm`) and `pages/collections/items/form.tsx` (`<Form>`); settings forms `pages/settings/**`; requests `app/Http/Requests/Admin/StoreUserRequest.php`, `UpdateUserRequest.php`, `Concerns/AuthorizesWithPermissionTrait.php` (PHP, repo root).
 
@@ -43,8 +43,14 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 
 - Drawers and multi-step pages: `useForm` (`setData` / `setDefaults` when the drawer opens, `transform` to drop empty optional values, `preserveScroll: true`, `reset()` on success). Simple pages: `<Form {...store.form()} resetOnSuccess noValidate>{({ processing, errors }) => …}</Form>`. Routes from Wayfinder.
 - The submit button sits bottom-right (drawer footer: Cancel then the primary action), shows `processing` with `Spinner` and is disabled while it runs.
-- Unsaved changes register with `useRegisterUnsavedChanges({ scope: 'drawer', isDirty, onDiscard })`: closing a dirty drawer asks first.
+- Put an [unsaved-changes guard](#unsaved-changes) around every long form.
 - Success: the drawer closes and `toast.success()` confirms (`docs/notifications.md`); errors stay inline, plus `toast.error()` only for failures that are not about a field.
+
+## Unsaved changes
+
+Install `@qiick/unsaved-changes-guard` for forms with multiple sections, tabs, or many fields, including settings forms. Mount one guard for the active editor and pass the form's actual `isDirty` value. On save, update the baseline only after server success. On Discard, reset draft values and then leave.
+
+Use its render argument to guard explicit Cancel and drawer close. The component intercepts Inertia GET navigation away from the editor, and attaches the native unload prompt only while dirty. Inertia cannot cancel same-document back/forward history. Use the app's draft recovery mechanism where browser history is part of the editing flow. Programmatic visits with callbacks should be passed as an explicit guarded action.
 
 ## Server side
 

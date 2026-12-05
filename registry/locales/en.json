@@ -1,4 +1,27 @@
 {
+    "setupClosed": {
+        "title": "Already set up",
+        "signIn": "Sign in"
+    },
+    "invitationFlow": {
+        "title": "Invitation",
+        "unavailable": "This invitation is no longer available.",
+        "signInAs": "Sign in as {{email}} to continue.",
+        "signIn": "Sign in",
+        "join": "Join {{name}}.",
+        "accept": "Accept invitation",
+        "email": "Email",
+        "password": "Password",
+        "confirmPassword": "Confirm password",
+        "setPassword": "Set password",
+        "setPasskey": "Set up a passkey"
+    },
+    "rolesPage": {
+        "name": "Name",
+        "permissions": "Permissions",
+        "actions": "Actions",
+        "system": "System"
+    },
     "a11y": {
         "breadcrumb": "Breadcrumb",
         "close": "Close",
@@ -78,6 +101,7 @@
         "trigger": "Search"
     },
     "common": {
+        "loadingTable": "Loading table",
         "aboutTopic": "About {{topic}}",
         "cancel": "Cancel",
         "clearFilters": "Clear filters",
@@ -184,7 +208,10 @@
         "unpin": "Unpin {{name}}",
         "viewAll": "View all"
     },
+    "orgSwitcher": { "label": "Switch organisation" },
     "userMenu": {
+        "reportBug": "Report a Bug",
+        "buildCommit": "Build {{id}}: open the commit",
         "accessibility": "Accessibility",
         "accessibilityOff": "Off",
         "accessibilityOnCount": "{{count}} on",
@@ -213,6 +240,27 @@
         "comfortable": "Comfortable",
         "compact": "Compact",
         "label": "Table density"
+    },
+    "errors": {
+        "403": {
+            "title": "Access denied",
+            "description": "You do not have permission to view this page."
+        },
+        "404": {
+            "title": "Page not found",
+            "description": "This page may have moved or been removed."
+        },
+        "500": {
+            "title": "Something went wrong",
+            "description": "The server could not complete this request."
+        },
+        "503": {
+            "title": "Service unavailable",
+            "description": "The service will be back soon."
+        },
+        "dashboard": "Back to dashboard",
+        "signIn": "Sign in",
+        "requestId": "Request ID: {{id}}"
     },
     "notifications": {
         "title": "Notifications",
@@ -354,5 +402,11 @@
         "sheetDescription": "Pick a field, then its values. Changes apply right away.",
         "timeRange": "Time range",
         "to": "To"
+    },
+    "unsavedChanges": {
+        "title": "Unsaved changes",
+        "description": "Leave this form and discard your changes?",
+        "discard": "Discard changes",
+        "keepEditing": "Keep editing"
     }
 }

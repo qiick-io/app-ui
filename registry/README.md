@@ -157,8 +157,14 @@ The code is copied unchanged except:
 - Record ids (fleet decision 2026-11-20): `paginated-multi-select`, `chat-pinned-bar`, `user-avatar`, `user-hover-card`, `nav-user` / `user-info`, `files-grid`, `api-key-list-row` and `avatar-tone` take the shared `RecordId` (`string | number`) from the new `record-id` item instead of `number` / `number | string`. APIs expose UUIDs; numbers stay valid, so existing apps compile unchanged. Equality is strict, so `'7'` and `7` are different records and no item coerces an id with `Number()` / `parseInt()`.
 - `data-table`: `onRowClick` adds a focusable row with Enter and Space activation and an inset focus outline, keeping the native table semantics.
 
+- `setup-closed` adapts Instituta’s sign-in handoff. `invitation-flow` adapts Signaculum’s acceptance states and exposes product-owned credential enrollment. `roles-page` extracts the shared list columns from Externa and accepts product authorization and links as props.
+
 - `page-layout` reuses `useScrollRegion` for the vertically scrolling body. The region enters the tab order only while its content overflows.
+- `nav-user` embeds the Excubia build line below the user trigger and receives a product-specific bug reporting URL. The optional `org-switcher` reuses the shadcn sidebar button and dropdown.
+
 - `use-return-focus` comes from Excubia’s controlled overlays. The command dialog and destructive confirmation use it to restore focus. The notifications bell uses the Radix trigger within its sheet root. The [shadcn Command primitive](https://ui.shadcn.com/docs/components/radix/command) keeps its title and description inside the portal so they stay with the dialog.
+
+- `unsaved-changes-guard` adapts Externa’s dialog and Inertia leave guard to a single active form and uses the shared focus restoration hook.
 
 ## How items install
 
@@ -169,3 +175,5 @@ The code is copied unchanged except:
 - `npm run lint` runs `scripts/check-ui-tokens.mjs`: no raw palette utilities, `#hex` classes or arbitrary font sizes anywhere in `src/`.
 - `npm run registry:check`: `public/r` matches the sources, and every item has a playground demo.
 - AI Elements on Trace (2026-11-09): shadcn rebuilt AI Elements on its new `trace` component (ui.shadcn.com/docs/ai-elements/base). `trace` is the radix-nova source (new-york-v4 has no Trace yet) with lucide's `ChevronRightIcon` instead of the icon placeholder. `reasoning`, `tool`, `chain-of-thought` and `sources` follow the shadcn base pages, as components with props instead of the old compound exports; `reasoning` opens while it streams and closes when it finishes, as upstream (#85; it stayed collapsed until then). `suggestion` and `confirmation` are new items from the same pages (`confirmation` on `Item`; Approve is brand for a write and destructive only with `isDestructive`, #83). `use-open-state.ts` is gone; `shimmer` and `code-block` stay as items but no AI Element uses them.
+
+- `error-page` reuses Signaculum’s status mapping with the existing error page copy contract. The product supplies its own shell. `route-progress` configures Inertia’s built-in bar to match the active theme.

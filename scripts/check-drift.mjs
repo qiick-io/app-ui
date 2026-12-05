@@ -176,6 +176,10 @@ if (
     process.exit(1);
 }
 
+if (standards.app === true && !requiredItems.includes('roles-page')) {
+    requiredItems.push('roles-page');
+}
+
 const index = await fetchRegistryJson(template, 'registry');
 /** @type {string[]} */
 const errors = [];
@@ -248,12 +252,37 @@ for (const { name } of index.items) {
     }
 }
 
+if (standards.app === true) {
+    for (const item of ['filter-bar', 'unsaved-changes-guard']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(
+                `List and form patterns require @qiick/${item}.`,
+            );
+        }
+    }
+}
+
 for (const file of Object.keys(overrides)) {
     if (!registryFiles.has(file)) {
         errors.push(
             `${OVERRIDES_FILE}: "${file}" is not a file of an installed registry item.`,
         );
     }
+}
+
+if (standards.app === true && !installedItems.has('nav-user')) {
+    coverageErrors.push(
+        'The authenticated shell requires @qiick/nav-user for version and bug reporting.',
+    );
+}
+
+if (
+    standards.patterns?.includes('org-switcher') &&
+    !installedItems.has('org-switcher')
+) {
+    coverageErrors.push(
+        'The org-switcher pattern requires @qiick/org-switcher.',
+    );
 }
 
 const registryItems = new Set(index.items.map(({ name }) => name));
@@ -271,6 +300,42 @@ if (standards.app === true) {
 coverageErrors.push(
     ...checkSettingsUi({ appRoot, aliasRoot, standards, installedItems }),
 );
+
+if (standards.app === true) {
+    if (!installedItems.has('setup-closed')) {
+        coverageErrors.push('Closed setup requires @qiick/setup-closed.');
+    }
+
+    const invitationPage = path.join(
+        appRoot,
+        aliasRoot,
+        'pages/auth/accept-invitation.tsx',
+    );
+
+    if (
+        fs.existsSync(invitationPage) &&
+        !installedItems.has('invitation-flow')
+    ) {
+        coverageErrors.push(
+            'The invitation acceptance page requires @qiick/invitation-flow.',
+        );
+    }
+
+    const fortifyPath = path.join(appRoot, 'config/fortify.php');
+
+    if (fs.existsSync(fortifyPath)) {
+        const fortify = fs
+            .readFileSync(fortifyPath, 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/^\s*(?:\/\/|#).*$/gm, '');
+
+        if (/Features\s*::\s*registration\s*\(/.test(fortify)) {
+            coverageErrors.push(
+                'Disable public registration in config/fortify.php.',
+            );
+        }
+    }
+}
 
 for (const name of requiredItems) {
     if (seenRequiredItems.has(name)) {
@@ -302,6 +367,14 @@ for (const name of requiredItems) {
         coverageErrors.push(
             `${name} is installed: remove it from "divergences" in ${STANDARDS_FILE} (a file that differs belongs in ${OVERRIDES_FILE}).`,
         );
+    }
+}
+
+if (standards.app === true) {
+    for (const item of ['route-progress', 'error-page']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(`Product feedback requires @qiick/${item}.`);
+        }
     }
 }
 
