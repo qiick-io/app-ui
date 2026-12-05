@@ -7,7 +7,7 @@
         "playground"
     ],
     "engines": {
-        "node": ">=24"
+        "node": ">=26"
     },
     "scripts": {
         "a11y:contrast": "node scripts/a11y-contrast.mjs",
