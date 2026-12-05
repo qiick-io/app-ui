@@ -12,7 +12,7 @@ const GROUPS = {
         'Performance',
         'Integrations',
     ],
-    access: ['Roles', 'Permissions', 'Jobs', 'System', 'API keys'],
+    access: ['Roles', 'Permissions', 'Jobs', 'System', 'API keys', 'MCP'],
     ai: [],
     domain: [],
 };

@@ -545,10 +545,37 @@ test('settings drift requires Connected apps in Account and personal theme insid
     );
 });
 
+test('settings drift puts MCP in Access immediately after instance API keys', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    const access = navigation.groups.find(({ id }) => id === 'access');
+    const mcp = access.items.pop();
+    const apiKeys = access.items.pop();
+
+    access.items.push(mcp, apiKeys);
+    write(settingsNav, JSON.stringify(navigation));
+    assert.match(run(app).stderr, /Settings Access order is .*API keys, MCP/);
+
+    access.items.splice(-2, 1);
+    navigation.groups.find(({ id }) => id === 'ai').items.push(mcp);
+    write(settingsNav, JSON.stringify(navigation));
+    assert.match(run(app).stderr, /MCP does not belong in the AI group/);
+
+    navigation.groups.find(({ id }) => id === 'ai').items.pop();
+    navigation.groups
+        .find(({ id }) => id === 'account')
+        .items.push(access.items.pop());
+    navigation.apiKeyLocation = 'account';
+    access.items.push(mcp);
+    write(settingsNav, JSON.stringify(navigation));
+    const result = run(app);
+
+    assert.equal(result.status, 0, result.stderr);
+});
+
 test('settings drift requires a documented domain location for organisation and agent keys', (testContext) => {
     const { app, write, navigation } = makeSettingsApp(testContext);
     const access = navigation.groups.find(({ id }) => id === 'access');
-    const apiKeys = access.items.pop();
+    const [apiKeys] = access.items.splice(-2, 1);
     navigation.groups.push({ id: 'domain', label: 'Brain', items: [apiKeys] });
     navigation.apiKeyLocation = 'domain';
     write(settingsNav, JSON.stringify(navigation));

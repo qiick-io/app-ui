@@ -47,6 +47,7 @@ A scope is a resource and an action, nothing else:
 - Whitespace, wrong case, duplicates or values outside the product vocabulary fail closed to an empty set (`403 insufficient_scope`), never a silent trim or a `401`.
 - No `read_only` boolean, no `canWrite` flag, no per-feature enum (`files_scope: none | read | all`) carrying permission meaning: each of those is a resource with `read` or `write`.
 - The product lists its resources once, as a string-backed `ApiKeyScopeEnum` whose values are the scopes; `StoreApiKeyRequest` accepts only those values (`Rule::enum`) and nothing outside the pattern reaches the database.
+- Use the [permission and API scope catalogue](permission-catalogue.md) to choose shared resource names and explicitly map each scope to grantor permissions.
 - A product that needs a third action proposes it in app-ui first, as a change to this page, before using it.
 
 ## Behaviour

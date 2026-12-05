@@ -16,7 +16,7 @@
 | ------------------ | --------------------------------------------------------------------------------------------------------------- |
 | **Account**        | Profile, Security, Sessions, Connected apps, API keys                                                           |
 | **Instance**       | General, Localization, Authentication & Security, Appearance, Sidebar, Performance, Integrations, product pages |
-| **Access**         | Roles, Permissions, Jobs, System, API keys, product pages                                                       |
+| **Access**         | Roles, Permissions, Jobs, System, API keys, MCP, product pages                                                  |
 | **AI**             | Product AI pages in product order                                                                               |
 | **Product domain** | At most one group, named for the domain. For example, **Brain** contains Repositories, then API keys.           |
 
@@ -24,15 +24,25 @@
 
 Put **Sessions** and **Connected apps** under **Account** wherever the product exposes session management or OAuth or MCP grants. Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP). Use the enrollment and recovery flows in [auth.md](auth.md).
 
-Include Account (Profile and Security) and Instance (General, Localization, Authentication & Security, and Appearance) in the manifest. Include the other pages where the product has those features. Apply authorization at render time and omit groups that have no visible links. Fix broken settings routes, links and permission wiring so the intended audience can reach each destination. Reserve visibility rules for product capabilities and actual access. Add product pages at the end of their group. Put all AI settings in AI. Finish the settings menu with **Report a Bug**, after any domain group.
+Include Account (Profile and Security) and Instance (General, Localization, Authentication & Security, and Appearance) in the manifest. Include the other pages where the product has those features. Apply authorization at render time and omit groups that have no visible links. Fix broken settings routes, links and permission wiring so the intended audience can reach each destination. Reserve visibility rules for product capabilities and actual access. Add product pages at the end of their group. Put assistant and provider settings in AI. Finish the settings menu with **Report a Bug**, after any domain group.
 
 Use **API keys** in sentence case. Give the screen one home based on ownership. Personal keys go under **Account**, instance-wide keys under **Access** or a dedicated **Admin** area, and organisation or agent keys under their product group with a documented `api-key-domain-location` divergence. A page in Admin has no duplicate link in settings.
+
+If the product exposes MCP, put **MCP** under **Access**, immediately after **API keys** when instance keys are in Access. Where keys live under Account, Admin or a product group, keep their existing home and link to it from the MCP page. Keep **MCP OAuth clients** with MCP where that feature is present.
 
 Every new API key requires an expiry. The shared form starts at 90 days and caps expiry at 365 days. The issuing endpoint validates that the submitted expiry is in the future and within the same 365-day limit for every client. See the [API key expiry contract](api-keys.md#expiry-policy).
 
 ## Form sections
 
 Use `Heading variant="small"` for a title and description, followed by a `FieldGroup className="gap-6"` of `Field`s with their labels, controls, descriptions and errors. Use the shared `Switch` at its default size for booleans. Place `SettingsFormActions` at the end of the form, with a top border, translucent background and **Save** aligned right. The **Saved** status appears to its left.
+
+## MCP access
+
+The [playground](../playground/src/screens/settings.tsx) shows the form at `#/mcp-settings`.
+
+Use a settings form with the shared `Switch` labelled **Enable MCP server** and the standard **Save** actions. Explain that enabling it lets authenticated external clients use the server. Save an instance setting through a policy-protected request requiring `can-manage-mcp`. The loader and endpoint use the same effective boolean, with a default of off. The switch reflects the saved state on reload, and the settings page remains reachable by authorized administrators when the endpoint is off.
+
+Display the endpoint and a link to the key page when MCP is enabled. Keep the scope picker and credential issuance on the key page. Use the `mcp` manifest entry with the localized label and link visibility gated on the administration permission. See the [server and tool authorization rules](ai-backend.md#tools).
 
 ## Registry drift
 

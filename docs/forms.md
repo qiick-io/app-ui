@@ -2,7 +2,7 @@
 
 **Registry:** `field`, `input`, `textarea`, `select`, `native-select`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`.
 
-**Copy from externa-core:** drawer form `components/admin/user-form-drawer.tsx` (also `group-form-drawer.tsx`, `collections/collection-form-drawer.tsx`) with `hooks/use-drawer-deep-link.ts` and `hooks/use-unsaved-changes.ts`; full-page form `pages/admin/roles/form.tsx` (`useForm`) and `pages/collections/items/form.tsx` (`<Form>`); settings forms `pages/settings/**`; requests `app/Http/Requests/Admin/StoreUserRequest.php`, `UpdateUserRequest.php`, `Concerns/AuthorizesWithPermissionTrait.php` (PHP, repo root).
+**Copy from externa-core:** drawer form `components/admin/user-form-drawer.tsx` (also `group-form-drawer.tsx`, `collections/collection-form-drawer.tsx`) with `hooks/use-drawer-deep-link.ts` and `hooks/use-unsaved-changes.ts`; full-page form `pages/admin/roles/form.tsx` (`useForm`) and `pages/collections/items/form.tsx` (`<Form>`); settings forms `pages/settings/**`; requests `app/Http/Requests/Admin/StoreUserRequest.php`, `UpdateUserRequest.php` (PHP, repo root). See [authorization in FormRequests](roles-and-permissions.md#resolver-and-formrequest).
 
 ## Page, drawer or dialog
 
