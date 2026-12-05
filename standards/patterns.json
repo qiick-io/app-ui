@@ -24,10 +24,6 @@
             "title": "Keyboard shortcuts and the ? help dialog",
             "page": "docs/optional/keyboard-shortcuts.md"
         },
-        "org-switcher": {
-            "title": "Sidebar organisation switcher",
-            "page": "docs/optional/org-switcher.md"
-        },
         "sidebar-entities": {
             "title": "Sidebar filter, pinned and needs-attention entity lists",
             "page": "docs/optional/sidebar-entities.md"
@@ -51,6 +47,10 @@
         "timeline": {
             "title": "Timeline: ordered steps with status and chips",
             "page": "docs/optional/timeline.md"
+        },
+        "org-switcher": {
+            "title": "Sidebar organisation switcher",
+            "page": "docs/optional/org-switcher.md"
         }
     }
 }

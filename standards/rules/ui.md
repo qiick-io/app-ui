@@ -12,6 +12,10 @@ Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional**
 4. When a screen needs what an optional pattern solves and this app has not adopted it, ask the maintainer to adopt it (add it to `patterns`). Do not build a variant of your own.
 5. If no core or optional pattern fits, **stop and ask the maintainer**. A new solution is proposed in app-ui as an optional pattern, never designed inside one app.
 
+## Authenticated shell
+
+Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-organisation products can adopt the sidebar organisation switcher. Use `NavUser` to show the release and linked commit under the user. Put **Report a Bug** in the shared user menu.
+
 ## Hard rules
 
 1. **Source of truth.** The `@qiick` registry; until an item ships there, the reference app its pattern page names. Copy, never redesign.
@@ -30,10 +34,6 @@ Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional**
 11. **Shared data tables (F49).** Use `@qiick/data-table`. Keep the record's primary column (usually Name) on the left and Actions on the right. Let the table panel scroll horizontally while the page fits the viewport. Keep headers and rows aligned and focus visible in light, dark and high contrast.
 
 Standards drift checks both rules. A product exception needs `reason`, `decision` and `review_by` under `conventions.divergences.F48` or `conventions.divergences.F49`.
-
-## Authenticated shell
-
-Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-organisation products can adopt the sidebar organisation switcher. Use `NavUser` to show the release and linked commit under the user. Put **Report a Bug** in the shared user menu.
 
 ## Theme
 

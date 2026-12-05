@@ -158,6 +158,8 @@ The code is copied unchanged except:
 - `data-table`: `onRowClick` adds a focusable row with Enter and Space activation and an inset focus outline, keeping the native table semantics.
 
 - `page-layout` reuses `useScrollRegion` for the vertically scrolling body. The region enters the tab order only while its content overflows.
+- `nav-user` embeds the Excubia build line below the user trigger and receives a product-specific bug reporting URL. The optional `org-switcher` reuses the shadcn sidebar button and dropdown.
+
 - `use-return-focus` comes from Excubia’s controlled overlays. The command dialog and destructive confirmation use it to restore focus. The notifications bell uses the Radix trigger within its sheet root. The [shadcn Command primitive](https://ui.shadcn.com/docs/components/radix/command) keeps its title and description inside the portal so they stay with the dialog.
 
 ## How items install
@@ -169,5 +171,3 @@ The code is copied unchanged except:
 - `npm run lint` runs `scripts/check-ui-tokens.mjs`: no raw palette utilities, `#hex` classes or arbitrary font sizes anywhere in `src/`.
 - `npm run registry:check`: `public/r` matches the sources, and every item has a playground demo.
 - AI Elements on Trace (2026-11-09): shadcn rebuilt AI Elements on its new `trace` component (ui.shadcn.com/docs/ai-elements/base). `trace` is the radix-nova source (new-york-v4 has no Trace yet) with lucide's `ChevronRightIcon` instead of the icon placeholder. `reasoning`, `tool`, `chain-of-thought` and `sources` follow the shadcn base pages, as components with props instead of the old compound exports; `reasoning` opens while it streams and closes when it finishes, as upstream (#85; it stayed collapsed until then). `suggestion` and `confirmation` are new items from the same pages (`confirmation` on `Item`; Approve is brand for a write and destructive only with `isDestructive`, #83). `use-open-state.ts` is gone; `shimmer` and `code-block` stay as items but no AI Element uses them.
-
-- `nav-user` embeds the Excubia build line below the user trigger and receives a product-specific bug reporting URL. The optional `org-switcher` reuses the shadcn sidebar button and dropdown.

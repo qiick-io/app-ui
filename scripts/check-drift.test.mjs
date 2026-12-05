@@ -86,6 +86,29 @@ test('fails with a diff on a changed file, passes once it is overridden', () => 
     assert.match(passed.stdout, /1 overridden/);
 });
 
+test('an adopted organisation switcher needs the registry component', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write(
+        'qiick-standards.json',
+        JSON.stringify({ patterns: ['org-switcher'] }),
+    );
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /requires @qiick\/org-switcher/);
+
+    const item = JSON.parse(
+        fs.readFileSync(path.join(root, 'public/r/org-switcher.json'), 'utf8'),
+    );
+    for (const file of item.files) {
+        write(file.path.replace(/^src\//, 'resources/js/'), file.content);
+    }
+
+    const installed = run(app);
+    assert.equal(installed.status, 0, installed.stderr);
+});
+
 test('fails on an override that is no longer needed', () => {
     const { app, write } = makeApp();
 
@@ -510,27 +533,4 @@ test('settings drift requires dated decisions for divergences and rejects stale 
 
     write(apiKeyPage, apiKeyPageSource);
     assert.match(run(app).stderr, /Remove stale divergence "api-keys-flow"/);
-});
-
-test('an adopted organisation switcher needs the registry component', (testContext) => {
-    const { app, write } = makeApp();
-    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
-    write(
-        'qiick-standards.json',
-        JSON.stringify({ patterns: ['org-switcher'] }),
-    );
-
-    const missing = run(app);
-    assert.equal(missing.status, 1);
-    assert.match(missing.stderr, /requires @qiick\/org-switcher/);
-
-    const item = JSON.parse(
-        fs.readFileSync(path.join(root, 'public/r/org-switcher.json'), 'utf8'),
-    );
-    for (const file of item.files) {
-        write(file.path.replace(/^src\//, 'resources/js/'), file.content);
-    }
-
-    const installed = run(app);
-    assert.equal(installed.status, 0, installed.stderr);
 });
