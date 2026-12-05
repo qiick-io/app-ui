@@ -248,6 +248,16 @@ for (const { name } of index.items) {
     }
 }
 
+if (standards.app === true) {
+    for (const item of ['filter-bar', 'unsaved-changes-guard']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(
+                `List and form patterns require @qiick/${item}.`,
+            );
+        }
+    }
+}
+
 for (const file of Object.keys(overrides)) {
     if (!registryFiles.has(file)) {
         errors.push(

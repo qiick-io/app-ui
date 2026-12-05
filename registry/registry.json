@@ -930,6 +930,23 @@
             ]
         },
         {
+            "name": "unsaved-changes-guard",
+            "type": "registry:component",
+            "title": "Unsaved changes guard",
+            "description": "Confirmation on cancel and navigation from a dirty long form, plus the browser unload warning.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/alert-dialog",
+                "@qiick/use-return-focus"
+            ],
+            "files": [
+                {
+                    "path": "src/components/unsaved-changes-guard.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "settings-form-actions",
             "type": "registry:component",
             "title": "Settings form actions",
