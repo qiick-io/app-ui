@@ -318,6 +318,68 @@ test('settings drift accepts the canonical layout, including an Admin-only API k
     assert.equal(result.status, 0, result.stderr);
 });
 
+test('settings drift requires Connected apps in Account and personal theme inside Profile', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    navigation.groups
+        .find(({ id }) => id === 'access')
+        .items.push(
+            { id: 'connected-apps', label: 'Connected apps' },
+            { id: 'personal-theme', label: 'Personal theme' },
+        );
+    write(settingsNav, JSON.stringify(navigation));
+
+    const result = run(app);
+
+    assert.equal(result.status, 1);
+    assert.match(
+        result.stderr,
+        /Connected apps does not belong in the Access group/,
+    );
+    assert.match(
+        result.stderr,
+        /personal theme control inside Account → Profile/,
+    );
+});
+
+test('settings drift requires a documented domain location for organisation and agent keys', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    const access = navigation.groups.find(({ id }) => id === 'access');
+    const apiKeys = access.items.pop();
+    navigation.groups.push({ id: 'domain', label: 'Brain', items: [apiKeys] });
+    navigation.apiKeyLocation = 'domain';
+    write(settingsNav, JSON.stringify(navigation));
+
+    assert.match(
+        run(app).stderr,
+        /Domain API keys need an api-key-domain-location divergence/,
+    );
+
+    write(
+        'qiick-standards.json',
+        JSON.stringify({
+            settingsUi: {
+                divergences: {
+                    'api-key-domain-location': {
+                        reason: 'Brain keys belong to the organisation.',
+                        decision:
+                            'https://github.com/qiick-io/app-ui/issues/367',
+                        review_by: '2099-12-31',
+                    },
+                },
+            },
+        }),
+    );
+
+    const domainResult = run(app);
+    assert.equal(domainResult.status, 0, domainResult.stderr);
+
+    write(settingsNav, JSON.stringify(settingsManifest));
+    assert.match(
+        run(app).stderr,
+        /Remove the stale api-key-domain-location divergence/,
+    );
+});
+
 test('settings drift requires the shared item files and actual usage on the route', (testContext) => {
     const { app, write } = makeSettingsApp(testContext, { withItems: false });
     write(
