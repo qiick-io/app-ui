@@ -38,6 +38,8 @@ export function Link({
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
 export const router = {
+    // Hash navigation has no Inertia events, but the shell still cleans up its subscription.
+    on: () => () => undefined,
     visit: (url: string) => console.info('router.visit', url),
     get: (url: string) => console.info('router.get', url),
 };

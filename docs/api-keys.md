@@ -4,7 +4,7 @@
 
 **Package:** contract mechanics (issue, parse, verify, scopes, IP allowlist, rotation grace, RFC 6750 refusals) live in [`qiick/laravel-api-keys`](https://github.com/qiick-io/laravel-api-keys) (`v0.1.0`). Products own models, migrations, scope enums, tenancy and HTTP middleware. Binding decision: [2026-11-19 shared packages](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-19-shared-packages-for-api-keys-and-outbound-http.md).
 
-**Copy from externa-core:** the page around the items (header action, settings layout, empty state) `pages/admin/api-keys/index.tsx`; the API conventions in [api.md](api.md).
+**Reference:** Excubia’s `resources/js/pages/settings/api-keys.tsx` for composing the registry form, secret dialog, list columns and revoke confirmation. See [settings.md](settings.md) for placement and [api.md](api.md) for API conventions.
 
 The API key screen is the most security-sensitive screen a qiick product ships, and in an AI-first product it is the door agents come through: what a key may do is what an agent may do. Every product implements the same baseline, so a key means the same thing everywhere and an agent holding one can reason about it the same way in every product.
 
@@ -65,28 +65,30 @@ Contract code comes from `qiick/laravel-api-keys` (`TokenCodec`, `ApiKeyAuthenti
 
 ## Screen
 
-**Where** the screen lives follows the product's information architecture: `admin/api-keys` where keys are instance administration, `settings/api-keys` where they belong to a user or workspace. What does not vary is that the **route and the page agree**: `settings/api-keys` renders `pages/settings/api-keys.tsx`, never a page filed under another area.
+Use the [settings navigation rules](settings.md#navigation) to choose one home for **API keys**. Match the Inertia page to the route (`settings/api-keys` renders a page under `pages/settings`, and `admin/api-keys` renders a page under `pages/admin`).
 
 The items are separate so they fit either place:
 
-| Item                    | What it is                                                                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `api-key-form`          | `ApiKeyForm`: name, permissions, then the optional restrictions (expiry, IP allowlist, rate limit). The `<form>` only. |
-| `api-key-scope-picker`  | `ApiKeyScopePicker`: a labelled native select per resource with No access and the available Read / Write choices.      |
-| `api-key-secret-dialog` | `ApiKeySecretDialog`: the show-once secret after create and rotate.                                                    |
-| `api-key-list-row`      | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`.  |
-| `api-key-scopes`        | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.              |
+| Item                    | What it is                                                                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `api-key-form`          | `ApiKeyForm`: name, role where assignable, localized expiry, permissions, and optional IP and rate restrictions. The `<form>` only. |
+| `api-key-scope-picker`  | `ApiKeyScopePicker`: a labelled native select per resource with No access and the available Read / Write choices.                   |
+| `api-key-secret-dialog` | `ApiKeySecretDialog`: the show-once secret after create and rotate.                                                                 |
+| `api-key-list-row`      | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`.               |
+| `api-key-scopes`        | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.                           |
 
 ### Composition
 
 - **Page:** the list page in the settings or admin layout ([list-page.md](list-page.md), [settings.md](settings.md)). **Create API key** (`KeyRound` icon) is the primary action, far right in `headerActions`. No keys yet: `PageEmptyState` with the same action.
 - **List:** `DataTable` with `useApiKeyColumns()`: name, key prefix (`exc_live_7fK2pQ9x…`, monospace), permissions, last used ("Never used"), expires ("Never"), status (`success` Active, `warning` Expired, `muted` Revoked), row actions last. Rotate shows on active keys only; a revoked key has no actions.
 - **Timestamps:** last used and expires show both the date and time to the minute, in the interface language and the browser's time zone.
-- **Create:** a `Dialog` ([forms.md](forms.md): a one-shot result) holding `ApiKeyForm`, Cancel then **Create** bottom right, the submit button outside the form through `form={id}`. On success the dialog closes and `ApiKeySecretDialog` opens with the secret.
+- **Create:** a `Dialog` ([forms.md](forms.md): a one-shot result) holding `ApiKeyForm`, Cancel then **Create API key** bottom right, the submit button outside the form through `form={id}`. On success the dialog closes and `ApiKeySecretDialog` opens with the secret.
 - **Permissions:** pass the actions the current user can grant as `availableActions` and initialize the form with grantable scopes only. A row with no grantable actions shows a disabled **No access** select and explains why. If a selected level becomes unavailable, the row shows that level and lets the user replace or clear it. If the user cannot grant any scopes, the product explains how to get access and disables Create.
 - **Rotate:** the row action posts straight away, without a confirmation: nothing breaks, because the old secret keeps working for the grace window. The secret dialog opens with `reason="rotated"` and `previousSecretValidUntil`.
 - **Revoke:** `ApiKeyRevokeDialog` ([destructive-actions.md](destructive-actions.md)): Cancel / Revoke, no typed confirmation, since the row stays.
-- **Product fields** (an owner picker, a tenancy, a collection list) go in `ApiKeyForm`'s `children`, after the name, and their columns are spliced into the array `useApiKeyColumns()` returns. They are declared divergences (below), not changes to the items.
+- **Role:** pass `role` with the assignable options, selected value, change handler and server error when keys can be issued for a role. Excubia inherits the signed-in user's role, and Signaculum grants scopes directly, so both omit the selector. The product authorizes the role and every selected permission on the server.
+- **Expiry:** the shared `DatePicker` uses the UI locale and keeps the existing `YYYY-MM-DDTHH:mm` wall-clock value. Supply the user's IANA zone with `expiry.timeZone` when the product resolves the timestamp in that zone. A date-only policy sets `expiry.hasTime: false`, returning `YYYY-MM-DD`. The app converts an empty value to `null` and resolves the wall time against its selected zone before storing an instant. Follow the [date picker rules](optional/date-picker.md) for skipped and repeated wall times. Required expiry sets `expiry.isRequired: true` and is also validated by the issuing endpoint. Merge the `datePicker.*` locale keys along with `apiKeys.*`.
+- **Product fields:** put owner, tenancy, allowlists and other product data in `children`, after Name. Add product columns before the actions column in the result of `useApiKeyColumns()`. Products without IP or rate controls use `hiddenRestrictions` so the form only offers fields the issuing endpoint accepts.
 
 ```tsx
 const form = useForm<ApiKeyFormValues>({
@@ -110,6 +112,7 @@ const columns = useApiKeyColumns<ApiKeyRow>({
         errors={form.errors}
         resources={API_KEY_RESOURCES}
         isProcessing={form.processing}
+        expiry={{ timeZone: accountTimeZone }}
         onSubmit={submit}
     />
     <DialogFooter>
@@ -139,4 +142,4 @@ A key an agent uses is an ordinary key with the same vocabulary: `mcp:read` for 
 
 ## Divergence
 
-A product may differ from this page when the difference is written down with its reason, in the same place as any other difference from app-ui (`app-ui.overrides.json`). A tenancy column in a multi-tenant product, a CMS that also scopes keys to collections, or an identity provider that gates its endpoints with scope middleware are design; an undeclared rename, a boolean next to the scopes or a missing behaviour is drift.
+Product slots and the ownership-based nav placement are part of the pattern. Adopt the shared item files and keep them intact. For a temporary departure from the shared flow, use `settingsUi.divergences.api-keys-flow` in `qiick-standards.json`. Use `api-key-expiry-required` for a required-expiry policy, `api-key-rotation` while the product cannot offer rotation, and `api-key-scope-model` for a transitional scope model. Each entry has `reason`, `decision`, and `review_by` as described in [settings.md](settings.md#registry-drift). Use `app-ui.overrides.json` for a change to an installed registry file. See [settings adoption](settings-adoption.md) for each product's rollout.

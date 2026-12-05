@@ -218,3 +218,218 @@ test('fails on an unknown required item and on a divergence that is not required
         /divergence "page-layout" is not in "requiredItems"/,
     );
 });
+
+const settingsLayout = 'resources/js/layouts/settings/layout.tsx';
+const apiKeyPage = 'resources/js/pages/settings/api-keys.tsx';
+const adminApiKeyPage = 'resources/js/pages/admin/api-keys/index.tsx';
+const splitApiKeyForm =
+    'resources/js/components/brain/api-key-create-dialog.tsx';
+const settingsNav = 'resources/js/layouts/settings/settings-navigation.json';
+const settingsManifest = JSON.parse(
+    fs.readFileSync(
+        path.join(root, 'playground/src/screens/settings-navigation.json'),
+        'utf8',
+    ),
+);
+const installedSettingsItems = [
+    'settings-navigation',
+    'api-key-form',
+    'api-key-scope-picker',
+    'api-key-list-row',
+    'api-key-secret-dialog',
+    'api-key-scopes',
+    'date-picker',
+];
+
+const settingsLayoutSource = `
+import { SettingsNavigation } from '@/components/settings-navigation';
+import navigation from './settings-navigation.json';
+export default function Layout() {
+    return <SettingsNavigation navigation={navigation} links={links} />;
+}
+`;
+
+const apiKeyPageSource = `
+import { ApiKeyForm } from '@/components/api-keys/api-key-form';
+import { ApiKeyRevokeDialog, useApiKeyColumns } from '@/components/api-keys/api-key-list-row';
+import { ApiKeySecretDialog } from '@/components/api-keys/api-key-secret-dialog';
+export default function ApiKeys() {
+    const columns = useApiKeyColumns<ApiKeyListRow>({ onRevoke });
+    return <>
+        <ApiKeyForm />
+        <ApiKeySecretDialog />
+        <ApiKeyRevokeDialog />
+    </>;
+}
+`;
+
+/** Check the real registry artifacts with a route, layout and manifest that a product owns. */
+function makeSettingsApp(
+    testContext,
+    { withItems = true, location = 'access' } = {},
+) {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    const navigation = structuredClone(settingsManifest);
+    navigation.apiKeyLocation = location;
+
+    if (location === 'admin') {
+        navigation.groups = navigation.groups.filter(
+            ({ id }) => id === 'account' || id === 'instance',
+        );
+    }
+
+    write(settingsLayout, settingsLayoutSource);
+    write(settingsNav, JSON.stringify(navigation));
+    write(
+        location === 'admin' ? adminApiKeyPage : apiKeyPage,
+        apiKeyPageSource,
+    );
+
+    if (withItems) {
+        for (const name of installedSettingsItems) {
+            const item = JSON.parse(
+                fs.readFileSync(
+                    path.join(root, 'public/r', `${name}.json`),
+                    'utf8',
+                ),
+            );
+
+            for (const file of item.files) {
+                write(
+                    file.target ?? file.path.replace(/^src\//, 'resources/js/'),
+                    file.content,
+                );
+            }
+        }
+    }
+
+    return { app, write, navigation };
+}
+
+test('settings drift accepts the canonical layout, including an Admin-only API key screen', (testContext) => {
+    const { app } = makeSettingsApp(testContext, { location: 'admin' });
+    const result = run(app);
+
+    assert.equal(result.status, 0, result.stderr);
+});
+
+test('settings drift requires the shared item files and actual usage on the route', (testContext) => {
+    const { app, write } = makeSettingsApp(testContext, { withItems: false });
+    write(
+        apiKeyPage,
+        apiKeyPageSource.replace('<ApiKeyForm />', '{/* <ApiKeyForm /> */}'),
+    );
+    const result = run(app);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /requires the installed @qiick\/api-key-form/);
+    assert.match(
+        result.stderr,
+        /must use ApiKeyForm from @qiick\/api-key-form/,
+    );
+    assert.match(
+        result.stderr,
+        /must render the imported settings-navigation.json/,
+    );
+});
+
+test('settings drift catches wrong names, order, appearance placement and duplicate key links', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    const [account, instance, access] = navigation.groups;
+    instance.label = 'Project';
+    instance.items.find(({ id }) => id === 'authentication-security').label =
+        'Authentication & security';
+    account.items.push(instance.items.pop(), {
+        id: 'api-keys',
+        label: 'API Keys',
+    });
+    account.items.find(({ id }) => id === 'sessions').label =
+        'Browser sessions';
+    access.items.reverse();
+    navigation.groups = [account, access, instance];
+    navigation.footer.label = 'Report a bug';
+    write(settingsNav, JSON.stringify(navigation));
+    const result = run(app);
+
+    assert.equal(result.status, 1);
+    for (const finding of [
+        /Settings group order/,
+        /must be labelled "Instance"/,
+        /must be labelled "Authentication & Security"/,
+        /Appearance does not belong/,
+        /Use Sessions/,
+        /appears more than once/,
+        /must be labelled "API keys"/,
+        /Settings Access order/,
+        /must end with the "Report a Bug" footer/,
+    ]) {
+        assert.match(result.stderr, finding);
+    }
+});
+
+test('settings drift accepts imported split components and rejects unrelated source files', (testContext) => {
+    const { app, write } = makeSettingsApp(testContext);
+    write(
+        'qiick-standards.json',
+        JSON.stringify({
+            settingsUi: { apiKeys: [apiKeyPage, splitApiKeyForm] },
+        }),
+    );
+    write(
+        splitApiKeyForm,
+        `
+        import { ApiKeyForm } from '@/components/api-keys/api-key-form';
+        export const ApiKeyCreateDialog = () => <ApiKeyForm />;
+    `,
+    );
+    const pageSource = apiKeyPageSource
+        .replace(
+            "import { ApiKeyForm } from '@/components/api-keys/api-key-form';",
+            '',
+        )
+        .replace('<ApiKeyForm />', '<ApiKeyCreateDialog />');
+    write(apiKeyPage, pageSource);
+
+    const unrelated = run(app);
+    assert.equal(unrelated.status, 1);
+    assert.match(unrelated.stderr, /route page does not import/);
+
+    write(
+        apiKeyPage,
+        `import { ApiKeyCreateDialog } from '@/components/brain/api-key-create-dialog';\n${pageSource}`,
+    );
+    const result = run(app);
+
+    assert.equal(result.status, 0, result.stderr);
+});
+
+test('settings drift requires dated decisions for divergences and rejects stale exceptions', (testContext) => {
+    const { app, write } = makeSettingsApp(testContext);
+    write(apiKeyPage, apiKeyPageSource.replace('<ApiKeyRevokeDialog />', ''));
+    const divergence = {
+        reason: 'Finish migrating an existing revoke dialog.',
+        decision: 'https://github.com/qiick-io/app-ui/issues/361',
+        review_by: '2099-12-31',
+    };
+    const declare = (details) =>
+        write(
+            'qiick-standards.json',
+            JSON.stringify({
+                settingsUi: { divergences: { 'api-keys-flow': details } },
+            }),
+        );
+
+    declare({ ...divergence, decision: '' });
+    assert.match(run(app).stderr, /needs reason, decision/);
+    declare({ ...divergence, review_by: '2099-02-31' });
+    assert.match(run(app).stderr, /needs a valid review_by date/);
+    declare({ ...divergence, review_by: '2000-12-31' });
+    assert.match(run(app).stderr, /expired on 2000-12-31/);
+    declare(divergence);
+    const permitted = run(app);
+    assert.equal(permitted.status, 0, permitted.stderr);
+
+    write(apiKeyPage, apiKeyPageSource);
+    assert.match(run(app).stderr, /Remove stale divergence "api-keys-flow"/);
+});

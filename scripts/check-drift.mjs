@@ -35,6 +35,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { checkSettingsUi } from './check-settings-ui.mjs';
 
 const OVERRIDES_FILE = 'app-ui.overrides.json';
 const STANDARDS_FILE = 'qiick-standards.json';
@@ -257,6 +258,9 @@ for (const file of Object.keys(overrides)) {
 
 const registryItems = new Set(index.items.map(({ name }) => name));
 const seenRequiredItems = new Set();
+coverageErrors.push(
+    ...checkSettingsUi({ appRoot, aliasRoot, standards, installedItems }),
+);
 
 for (const name of requiredItems) {
     if (seenRequiredItems.has(name)) {
