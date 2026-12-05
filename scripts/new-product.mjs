@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Turns a fresh Laravel React starter-kit app into a qiick product in one step
- * (Node 24, no dependencies). Run it from an app-ui checkout at the release the
+ * (Node 26, no dependencies). Run it from an app-ui checkout at the release the
  * app will pin:
  *
  *     node scripts/new-product.mjs --target ../<app> --name <app> [--preset <name>] [--ref vX.Y.Z]

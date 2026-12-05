@@ -53,7 +53,7 @@ Follow these rules from the first task. Read the linked topics when indicated an
 
 ## App UI
 
-The registry and playground use Node 24, npm workspaces, React, TypeScript, Tailwind, Vite and Vitest. Install with `npm ci`.
+The registry and playground use Node 26, npm workspaces, React, TypeScript, Tailwind, Vite and Vitest. Install with `npm ci`.
 
 Run `npm test` for script and component tests. The quality gate before a push or PR is:
 

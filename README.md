@@ -79,7 +79,7 @@ curl -fsSL https://raw.githubusercontent.com/qiick-io/app-ui/vX.Y.Z/scripts/chec
 
 ## Development
 
-Node 24 (`.nvmrc`).
+Node 26 (`.nvmrc`).
 
 ```bash
 npm install
