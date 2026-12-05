@@ -90,11 +90,23 @@ The items are separate so they fit either place:
 
 | Item                    | What it is                                                                                                                        |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `api-key-form`          | `ApiKeyForm`: name, product fields, role where assignable, permissions, localized expiry, then optional IP and rate restrictions. |
+| `api-key-form`          | `ApiKeyForm`: shared create fields in a fixed order (see [Common create shape](#common-create-shape)). |
 | `api-key-scope-picker`  | `ApiKeyScopePicker`: a labelled native select per resource with No access and the available Read / Write choices.                 |
 | `api-key-secret-dialog` | `ApiKeySecretDialog`: the show-once secret after create and rotate.                                                               |
 | `api-key-list-row`      | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`.             |
 | `api-key-scopes`        | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.                         |
+
+### Common create shape
+
+Every product's **Create API key** dialog uses the same field order and copy for the shared part (Excubia is the reference composition):
+
+1. **Intro** in the dialog description: “Name the key after the client that uses it, pick what it may do, and set a required expiry within {{maximum}} days.” (and the form's asterisks hint).
+2. **Name**.
+3. **Permissions** — one row per resource with a Read / Write select (`ApiKeyScopePicker`).
+4. **Expires** — date **and** time in the device time zone, same `DatePicker`, with the shared helper text that the key stops at that time within 365 days.
+5. **Restrictions** — Allowed IP addresses and Requests per minute (laravel-api-keys). Omit only with `hiddenRestrictions` when the issuing endpoint cannot store them.
+
+`children` stays after Name for owner / tenancy picks that belong with the name. Product scoping that is not that (Instituta Brain access: key-for / agent, widest visibility, areas, folder, role) goes in `afterPermissions` under its own heading after Permissions — a documented product exception, not a divergence of the Account → API keys home. When a kill switch refuses Write, keep the Write option **visible but disabled** (`disabledActions`) and name the setting the administrator turns on.
 
 ### Composition
 
@@ -102,12 +114,12 @@ The items are separate so they fit either place:
 - **List:** `DataTable` with `useApiKeyColumns()`: name, key prefix (`exc_live_7fK2pQ9x…`, monospace), permissions, last used ("Never used"), expires ("Never"), status (`success` Active, `warning` Expired, `muted` Revoked), row actions last. Name stays on the left and Actions on the right when the table scrolls. Rotate shows on active keys only; a revoked key has no actions. See the playground at `#/api-key-list-row` or `#/api-key-list-row/dark`.
 - **Timestamps:** last used and expires show both the date and time to the minute, in the interface language and the browser's time zone.
 - **Create:** a `Dialog` ([forms.md](forms.md): a one-shot result) holding `ApiKeyForm`, Cancel then **Create API key** bottom right, the submit button outside the form through `form={id}`. On success the dialog closes and `ApiKeySecretDialog` opens with the secret.
-- **Permissions:** pass the actions the current user can grant as `availableActions` and initialize the form with grantable scopes only. A row with no grantable actions shows a disabled **No access** select and explains why. If a selected level becomes unavailable, the row shows that level and lets the user replace or clear it. If the user cannot grant any scopes, the product explains how to get access and disables Create.
+- **Permissions:** pass the actions the current user can grant as `availableActions` and initialize the form with grantable scopes only. A row with no grantable actions shows a disabled **No access** select and explains why. If a selected level becomes unavailable, the row shows that level and lets the user replace or clear it. If the user cannot grant any scopes, the product explains how to get access and disables Create. Use `disabledActions` when Write must stay visible but unselectable (config kill switch).
 - **Rotate:** the row action posts straight away, without a confirmation: nothing breaks, because the old secret keeps working for the grace window. The secret dialog opens with `reason="rotated"` and `previousSecretValidUntil`.
 - **Revoke:** `ApiKeyRevokeDialog` ([destructive-actions.md](destructive-actions.md)): Cancel / Revoke, no typed confirmation, since the row stays.
-- **Role:** pass `role` with the assignable options, selected value, change handler and server error when keys can be issued for a role. Excubia inherits the signed-in user's role, and Signaculum grants scopes directly, so both omit the selector. The product authorizes the role and every selected permission on the server.
+- **Role:** pass `role` with the assignable options, selected value, change handler and server error when keys can be issued for a role on the shared form. Excubia inherits the signed-in user's role, and Signaculum grants scopes directly, so both omit the selector. Instituta places role inside Brain access (`afterPermissions`). The product authorizes the role and every selected permission on the server.
 - **Expiry:** `ApiKeyForm` sets an empty expiry to the 90-day default when it mounts, and requires a value within the [expiry policy](#expiry-policy) before submit. `DatePicker` uses the UI locale and returns `YYYY-MM-DDTHH:mm` wall time. Supply the user's IANA zone with `expiry.timeZone` and resolve the same zone on submit. A date-only policy sets `expiry.hasTime: false`, returning `YYYY-MM-DD`. Merge the `datePicker.*` locale keys along with `apiKeys.*`.
-- **Product fields:** put owner, tenancy, allowlists and other product data in `children`, after Name. Add product columns before the actions column in the result of `useApiKeyColumns()`. Products without IP or rate controls use `hiddenRestrictions` so the form only offers fields the issuing endpoint accepts.
+- **Product fields:** put owner, tenancy and other name-adjacent product data in `children`, after Name. Put Brain / perimeter scoping after Permissions via `afterPermissions`. Add product columns before the actions column in the result of `useApiKeyColumns()`. Products without IP or rate controls use `hiddenRestrictions` so the form only offers fields the issuing endpoint accepts.
 
 ```tsx
 const form = useForm<ApiKeyFormValues>({
