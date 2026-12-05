@@ -12,6 +12,8 @@ The items target apps on the Laravel React starter kit (Inertia + React 19 + Tai
 - `react-i18next` set up, with the keys in [`locales/`](locales) merged into the app's locale files (en, it, de). Every visible or accessible string in the items goes through these keys.
 - `<TooltipProvider delayDuration={0}>` around the app (starter kit `app.tsx`), for `tooltip`, `sidebar` and everything built on them.
 
+The built-in brand presets are Teal (`@qiick/theme`), Blue (`@qiick/theme-blue`), Signaculum Rose (`@qiick/theme-signaculum`), and Beech (`@qiick/theme-beech`). Beech uses the Foruli palette approved on 2026-10-31.
+
 ## Items
 
 | Item                                                                                                                                         | Type      | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |

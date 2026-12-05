@@ -7,6 +7,8 @@ Design tokens shared by the qiick apps, for Tailwind CSS v4, shipped as the `@qi
 ```bash
 npx shadcn add @qiick/theme        # resources/css/qiick-theme.css
 npx shadcn add @qiick/theme-blue   # resources/css/qiick-theme-blue.css (Excubia)
+npx shadcn add @qiick/theme-signaculum # Signaculum Rose
+npx shadcn add @qiick/theme-beech  # resources/css/qiick-theme-beech.css (Foruli)
 ```
 
 Import the theme once, right after Tailwind, in `resources/css/app.css`, and the brand preset after it if the product is not teal:
@@ -44,7 +46,7 @@ Dark mode is the `.dark` class on an ancestor (`@custom-variant dark (&:is(.dark
 
 The shared base holds the neutral surfaces (backgrounds, the two-tone shell, cards, borders, text). A product changes only its brand colours, in one of two ways:
 
-1. **A preset** (recommended): `@qiick/theme-blue` (`qiick-theme-blue.css`) sets `--primary`, `--ring`, `--chart-1`, `--chart-2` and the sidebar accents for light and dark. Teal is the default and needs no file. Presets are copied from externa-core `config/theme-presets.php`.
+1. **A preset** (recommended): the Blue, Signaculum Rose and Beech presets set `--primary`, `--ring`, `--chart-1`, `--chart-2` and the sidebar accents for light and dark. The Teal default uses the shared base file.
 2. **A single brand colour**: set `--brand-primary` (and optionally `--brand-primary-dark`, `--brand-primary-foreground`, `--brand-primary-dark-foreground`) on `:root`. `--primary` and `--sidebar-primary` follow it.
 
 Focus ring rule (externa-core #453): `--ring` and `--sidebar-ring` stay teal unless the brand colour reaches 3:1 on the page background (`#FFFFFF` light, `#0E171E` dark). If it does, set both rings to the brand colour too; otherwise leave them. The presets already do this.

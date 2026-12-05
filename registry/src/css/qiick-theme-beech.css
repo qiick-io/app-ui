@@ -1,0 +1,30 @@
+/*
+ * Foruli Beech brand palette, approved 2026-10-31.
+ * Import after qiick-theme.css so the brand roles win within the base layer.
+ * The light mark is reserved for the logo. Focus and actions use the darker
+ * accent on light surfaces and the mark on dark surfaces.
+ */
+
+@layer base {
+    :root {
+        --primary: #8a6036;
+        --ring: #8a6036;
+        --chart-1: #8a6036;
+        --chart-2: #1375a7;
+        --sidebar-primary: #8a6036;
+        --sidebar-accent: #faf5ee;
+        --sidebar-accent-foreground: #573d25;
+        --sidebar-ring: #8a6036;
+    }
+
+    .dark {
+        --primary: #c29a66;
+        --ring: #c29a66;
+        --chart-1: #c29a66;
+        --chart-2: #2bb0ed;
+        --sidebar-primary: #c29a66;
+        --sidebar-accent: #2a1d11;
+        --sidebar-accent-foreground: #e6d3b5;
+        --sidebar-ring: #c29a66;
+    }
+}

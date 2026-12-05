@@ -29,6 +29,46 @@ function makeStarterKitApp() {
 const readJson = (root, file) =>
     JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 
+test('the CLI accepts every brand preset published by the registry', (testContext) => {
+    const root = makeStarterKitApp();
+    testContext.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const script = fileURLToPath(new URL('./new-product.mjs', import.meta.url));
+    const registry = JSON.parse(
+        fs.readFileSync(
+            new URL('../registry/registry.json', import.meta.url),
+            'utf8',
+        ),
+    );
+    const presetItems = registry.items.filter(({ name }) =>
+        name.startsWith('theme-'),
+    );
+
+    assert.ok(presetItems.some(({ name }) => name === 'theme-beech'));
+
+    for (const { name } of presetItems) {
+        const brand = name.slice('theme-'.length);
+        const preset = brand[0].toUpperCase() + brand.slice(1);
+        const output = execFileSync(
+            process.execPath,
+            [
+                script,
+                '--target',
+                root,
+                '--name',
+                'example',
+                '--preset',
+                preset,
+                '--ref',
+                'v1.2.3',
+            ],
+            { encoding: 'utf8' },
+        );
+
+        assert.match(output, new RegExp(`@qiick/${name}\\b`));
+        fs.rmSync(path.join(root, 'qiick-standards.json'));
+    }
+});
+
 test('scaffolds a starter-kit app into a synced qiick product pinned to one ref', () => {
     const root = makeStarterKitApp();
 

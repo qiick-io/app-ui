@@ -1,15 +1,13 @@
 # Theme
 
-**Registry:** `@qiick/theme` (the tokens) and one brand preset, such as `@qiick/theme-blue` or `@qiick/theme-signaculum`; every token is listed in [theme-tokens.md](theme-tokens.md).
-
-**Copy from externa-core:** `resources/css/app.css`, `config/theme-presets.php`, `app/Services/Settings/ThemePresetService.php`, `resources/js/lib/theme-css.ts`; tests `tests/Unit/AppCssThemeDefaultsTest.php`, `scripts/a11y-contrast.mjs`.
+**Registry:** `@qiick/theme` (Teal base), `@qiick/theme-blue` (Excubia), `@qiick/theme-signaculum` (Signaculum Rose), and `@qiick/theme-beech` (Foruli). [Theme tokens](theme-tokens.md) shows the imports and every available token.
 
 ## Shared base + brand-only presets
 
 - The **base** holds the 25 surface tokens every app shares: backgrounds, the two-tone shell, cards, popovers, borders, text, status colours. In dark mode the shell is two-tone: sidebar `#17232C` over background `#0E171E`.
 - A **preset** sets the 8 brand tokens only, in light and dark: `primary`, `ring`, `chart-1`, `chart-2`, `sidebar-primary`, `sidebar-accent`, `sidebar-accent-foreground`, `sidebar-ring`. Registry presets never set the `ai` tokens: AI stays violet in every product (`@qiick/theme-blue` is the example).
-- Presets in externa-core: **Teal** (default, Externa), **Blue** (Excubia), Indigo, Violet, Rose, Slate. externa-core's runtime Violet preset re-points the `ai` roles to teal (`ai_override`) so AI never looks like the brand; a registry preset in a violet brand would have to do the same, and needs the maintainer's OK first.
-- `app.css` fallbacks equal Teal (`AppCssThemeDefaultsTest`). A custom brand hex wins over the preset; the ring follows it only when it reaches 3:1 on the background.
+- Run `new-product.mjs --help` to see the presets published by the current checkout. Select the Foruli palette with `--preset Beech`.
+- A custom brand hex wins over the preset. The ring follows it when it reaches 3:1 on the background.
 - Declare one product preset in `qiick-standards.json` and import it after the shared base in `resources/css/app.css`. The built-in Teal uses the base with no extra preset import. Signaculum uses the Rose preset from `@qiick/theme-signaculum`.
 - Registry drift checks byte-for-byte copies, limits the app stylesheet to one registry preset, and requires Signaculum's import when the declared preset is Signaculum. Keep surface tokens in the shared base.
 

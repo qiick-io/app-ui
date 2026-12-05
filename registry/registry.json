@@ -95,6 +95,20 @@
             ]
         },
         {
+            "name": "theme-beech",
+            "type": "registry:item",
+            "title": "Theme: Beech preset",
+            "description": "Beech brand preset (Foruli). Import after qiick-theme.css.",
+            "registryDependencies": ["@qiick/theme"],
+            "files": [
+                {
+                    "path": "src/css/qiick-theme-beech.css",
+                    "type": "registry:file",
+                    "target": "resources/css/qiick-theme-beech.css"
+                }
+            ]
+        },
+        {
             "name": "format",
             "type": "registry:lib",
             "title": "Locale-aware value formatting",
