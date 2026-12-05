@@ -38,6 +38,20 @@ function makeRepo(config, files = {}) {
 
 const read = (root, file) => fs.readFileSync(path.join(root, file), 'utf8');
 
+/** Dependency-aligned Composer package for tests whose warnings concern erasure. */
+const alignedPackageManifest = JSON.stringify({
+    require: { php: '^8.4' },
+    'require-dev': {
+        'orchestra/testbench': '^10.0 || ^11.0',
+        'pestphp/pest': '^4.0',
+        'pestphp/pest-plugin-mutate': '^4.0',
+        'nunomaduro/collision': '^8.5',
+        'larastan/larastan': '^3.3',
+        'phpstan/phpstan': '^2.1',
+        'laravel/pint': '^1.30',
+    },
+});
+
 /** A package CI that consumes the shared matrix and its pull request plan. */
 const packageMatrixWorkflow = `
 on:
@@ -568,13 +582,20 @@ test('PHP repos get the erasure standard; only erasure:true repos get the suite'
 });
 
 test('a package that has not opted in to erasure gets a warning, not an error', () => {
-    const undecidedPackageRepo = makeRepo({ php: true, package: true });
-    const decidedPackageRepo = makeRepo({
-        php: true,
-        package: true,
-        erasure: false,
-        erasureExemptReason: 'The package stores no personal data.',
-    });
+    const dependencyFiles = { 'composer.json': alignedPackageManifest };
+    const undecidedPackageRepo = makeRepo(
+        { php: true, package: true },
+        dependencyFiles,
+    );
+    const decidedPackageRepo = makeRepo(
+        {
+            php: true,
+            package: true,
+            erasure: false,
+            erasureExemptReason: 'The package stores no personal data.',
+        },
+        dependencyFiles,
+    );
     const appRepo = makeRepo({ php: true });
 
     for (const root of [undecidedPackageRepo, decidedPackageRepo, appRepo]) {
@@ -590,7 +611,6 @@ test('a package that has not opted in to erasure gets a warning, not an error', 
         return { warnings, errors };
     };
     const undecided = check(undecidedPackageRepo);
-
     assert.equal(undecided.warnings.length, 1);
     assert.match(undecided.warnings[0], /"erasure": true/);
     assert.deepEqual(
@@ -639,9 +659,13 @@ test('from 1.0 on, a package that has not opted in to erasure fails the check', 
 test('erasure:false needs a written reason, and from 1.0 on the check fails without one', () => {
     const releasedChangelog =
         '# Changelog\n\n## [1.0.0] - 2026-12-01\n\n- Initial release.\n';
+    const releasedFiles = {
+        'CHANGELOG.md': releasedChangelog,
+        'composer.json': alignedPackageManifest,
+    };
     const unexplainedReleasedRepo = makeRepo(
         { php: true, package: true, erasure: false },
-        { 'CHANGELOG.md': releasedChangelog },
+        releasedFiles,
     );
     const blankReasonReleasedRepo = makeRepo(
         {
@@ -650,7 +674,7 @@ test('erasure:false needs a written reason, and from 1.0 on the check fails with
             erasure: false,
             erasureExemptReason: '  ',
         },
-        { 'CHANGELOG.md': releasedChangelog },
+        releasedFiles,
     );
     const explainedReleasedRepo = makeRepo(
         {
@@ -659,13 +683,12 @@ test('erasure:false needs a written reason, and from 1.0 on the check fails with
             erasure: false,
             erasureExemptReason: 'The package stores no personal data.',
         },
-        { 'CHANGELOG.md': releasedChangelog },
+        releasedFiles,
     );
-    const unexplainedBetaRepo = makeRepo({
-        php: true,
-        package: true,
-        erasure: false,
-    });
+    const unexplainedBetaRepo = makeRepo(
+        { php: true, package: true, erasure: false },
+        { 'composer.json': alignedPackageManifest },
+    );
 
     for (const root of [
         unexplainedReleasedRepo,
@@ -970,7 +993,7 @@ test('Composer packages get the dependency rules and documentation template', ()
     );
 });
 
-test('package drift check requires every runtime dependency but ignores require-dev', () => {
+test('package drift keeps the register mandatory and reports baseline ranges as warnings', () => {
     const packageRoot = makeRepo(
         { package: true },
         {
@@ -996,7 +1019,21 @@ test('package drift check requires every runtime dependency but ignores require-
 
     syncStandards(packageRoot, { isCheck: false });
 
-    assert.deepEqual(syncStandards(packageRoot, { isCheck: true }), []);
+    const warnings = [];
+    assert.deepEqual(
+        syncStandards(packageRoot, { isCheck: true, warnings }),
+        [],
+    );
+    assert.ok(
+        warnings.includes(
+            'dependency baseline [REPORT]: composer.json [php] expected require ^8.4 | actual require "^8.3"',
+        ),
+    );
+    assert.ok(
+        warnings.includes(
+            'dependency baseline [REPORT]: composer.json [pestphp/pest] expected require-dev ^4.0 | actual require-dev "^3.0"',
+        ),
+    );
 
     fs.writeFileSync(
         path.join(packageRoot, 'docs/dependencies.md'),
