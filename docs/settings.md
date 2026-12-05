@@ -14,14 +14,12 @@
 
 Every qiick product uses **one** settings map: the same groups, items, order, English labels and Lucide icons. Product-specific pages sit only in the optional product group.
 
-| Group              | Pages in order (Lucide icon)                                                                                                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Account**        | Profile (`User`) · Security (`Shield`) · Sessions (`History`) · Connected apps (`AppWindow`) · API keys (`KeyRound`)                                                                   |
-| **Instance**       | General (`Info`) · Localization (`Globe`) · Authentication & Security (`LockKeyhole`) · Appearance (`Palette`) · Sidebar (`PanelLeft`) · Performance (`Gauge`) · Integrations (`Plug`) |
-| **Access**         | Roles (`Users`) · Permissions (`ShieldCheck`)                                                                                                                                          |
-| **System**         | Jobs (`ListTodo`) · System (`Server`)                                                                                                                                                  |
-| | **AI**             | Models (`Bot`) — required in every product that has AI features                                                                                                                       |
-| **Product domain** | At most one group, named for the domain, holding **only** truly product-specific pages (Instituta: **Brain** → Repositories). Nothing generic belongs here.                            |
+- **Account:** Profile (`User`) · Security (`Shield`) · Sessions (`History`) · Connected apps (`AppWindow`) · API keys (`KeyRound`)
+- **Instance:** General (`Info`) · Localization (`Globe`) · Authentication & Security (`LockKeyhole`) · Appearance (`Palette`) · Sidebar (`PanelLeft`) · Performance (`Gauge`) · Integrations (`Plug`)
+- **Access:** Roles (`Users`) · Permissions (`ShieldCheck`)
+- **System:** Jobs (`ListTodo`) · System (`Server`)
+- **AI:** General (`Bot`) — required in every product that has AI features
+- **Product domain:** at most one group, named for the domain, holding **only** truly product-specific pages (Instituta: **Brain** → Repositories). Nothing generic belongs here.
 
 Finish the menu with **Report a Bug** (`Bug`) in the footer.
 

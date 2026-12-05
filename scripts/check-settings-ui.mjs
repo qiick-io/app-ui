@@ -27,7 +27,7 @@ const GROUPS = {
         ['Jobs', 'ListTodo'],
         ['System', 'Server'],
     ],
-    ai: [['Models', 'Bot']],
+    ai: [['General', 'Bot']],
     domain: [],
 };
 const REQUIRED_PAGES = {
@@ -232,7 +232,7 @@ function checkNavigation(navigation, absentPages, errors) {
                 !(
                     group.id === 'ai' &&
                     item.id === 'ai-general' &&
-                    item.label === 'Models'
+                    item.label === 'General'
                 )
             ) {
                 errors.push(
@@ -304,7 +304,7 @@ function checkNavigation(navigation, absentPages, errors) {
         }
 
         if (isAiGeneral && hasAiGroup) {
-            errors.push('Settings AI needs Models.');
+            errors.push('Settings AI needs General.');
 
             continue;
         }
