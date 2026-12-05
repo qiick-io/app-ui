@@ -199,7 +199,9 @@ function checkDependencies({
                   )
               ];
 
-        if (!selectedRule || exceptions.has(`${ecosystem}:${dependency}`)) {
+        const exception = exceptions.get(`${ecosystem}:${dependency}`);
+
+        if (!selectedRule || (exception && !exception.convention)) {
             continue;
         }
 
@@ -238,12 +240,21 @@ function checkDependencies({
             actualDeclarations[0].section !== rule.section ||
             !hasExpectedRange
         ) {
+            const hasPlannedAdoption =
+                actualDeclarations.length === 0 &&
+                Boolean(rule.convention) &&
+                exception?.convention === rule.convention;
+            const convention = rule.convention ? ` (${rule.convention})` : '';
+            const actual = hasPlannedAdoption
+                ? `planned adoption until ${exception.review_by}. ${exception.reason} ${exception.decision}`
+                : `${describeDeclarations(actualDeclarations)}${hasLockRequirement ? ` (lock ${actualLock})` : ''}`;
+
             findings.push(
                 formatFinding(
                     manifestFile,
                     dependency,
-                    `${rule.section} ${rule.range ?? 'a stable tag or caret range'}`,
-                    `${describeDeclarations(actualDeclarations)}${hasLockRequirement ? ` (lock ${actualLock})` : ''}`,
+                    `${rule.section} ${rule.range ?? 'a stable tag or caret range'}${convention}`,
+                    actual,
                 ),
             );
         }
@@ -366,7 +377,7 @@ function checkNode(root, manifest, rule, findings) {
     }
 }
 
-/** An expired or incomplete decision leaves the original dependency finding visible. */
+/** Keep dated decisions so the report can explain a planned adoption that is still in progress. */
 function activeExceptions(config, repository, today, findings) {
     const local = Object.entries(
         config.dependencyBaseline?.divergences ?? {},
@@ -381,7 +392,7 @@ function activeExceptions(config, repository, today, findings) {
             file: 'standards/dependency-baseline.json',
         }),
     );
-    const active = new Set();
+    const active = new Map();
 
     for (const decision of [...inherited, ...local]) {
         const hasMetadata = ['reason', 'decision', 'review_by'].every(
@@ -405,7 +416,7 @@ function activeExceptions(config, repository, today, findings) {
                     ),
                 );
             } else {
-                active.add(dependency);
+                active.set(dependency, decision);
             }
         }
     }

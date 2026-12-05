@@ -66,6 +66,61 @@ test('reports required dependencies and ignores unused optional capabilities', (
     assert.deepEqual(reportDependencyBaseline(root, {}), []);
 });
 
+test('reports planned F26 adoption only while a documented divergence is current', (testContext) => {
+    const dependency = 'qiick/excubia-core';
+    const externa = application(testContext, {
+        composer: { name: 'qiick/externa-core' },
+    });
+    const instituta = application(testContext, {
+        composer: { name: 'qiick/instituta-core' },
+    });
+    const report = (root, today) =>
+        forDependency(
+            reportDependencyBaseline(root, { app: true }, { today }),
+            dependency,
+        );
+
+    assert.deepEqual(report(externa, '2026-12-31'), [
+        'dependency baseline [REPORT]: composer.json [qiick/excubia-core] expected require a stable tag or caret range (F26) | actual planned adoption until 2026-12-31. Excubia observability has yet to be adopted and is due before Externa 1.6.0. https://github.com/qiick-io/externa-core/issues/853',
+    ]);
+
+    for (const findings of [
+        report(instituta, '2026-12-31'),
+        report(externa, '2027-01-01'),
+    ]) {
+        assert.deepEqual(findings, [
+            'dependency baseline [REPORT]: composer.json [qiick/excubia-core] expected require a stable tag or caret range (F26) | actual missing (lock missing)',
+        ]);
+    }
+});
+
+test('continues checking the F26 package version when the dashboard has installed it', (testContext) => {
+    const dependency = 'qiick/excubia-core';
+    const root = application(testContext, {
+        composer: {
+            name: 'qiick/excubia-app',
+            require: { [dependency]: 'dev-develop as 1.0.0-rc.2' },
+        },
+        composerLock: {
+            packages: [{ name: dependency, version: 'dev-develop' }],
+        },
+    });
+    const findings = forDependency(
+        reportDependencyBaseline(root, { app: true }, { today: '2026-12-05' }),
+        dependency,
+    );
+
+    assert.equal(findings.length, 2);
+    assert.match(
+        findings[0],
+        /require a stable tag or caret range \(F26\).*actual require "dev-develop as 1\.0\.0-rc\.2"/,
+    );
+    assert.match(
+        findings[1],
+        /composer\.lock.*actual packages qiick\/excubia-core@dev-develop/,
+    );
+});
+
 test('compares Composer ranges and lock placement and shows actual prerelease refs', (testContext) => {
     const root = application(testContext, {
         composer: {

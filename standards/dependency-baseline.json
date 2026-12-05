@@ -58,7 +58,9 @@
                 },
                 "qiick/excubia-core": {
                     "section": "require",
-                    "decision": "F26 observability. Select a supported release on the adoption track."
+                    "convention": "F26",
+                    "standard": "rules/operations.md#f26-observability-with-excubia",
+                    "decision": "Select a supported release on the observability adoption track."
                 },
                 "laravel/ai": {
                     "section": "require",
@@ -542,6 +544,22 @@
                     "npm:vite",
                     "npm:vite-plus"
                 ]
+            },
+            {
+                "convention": "F26",
+                "reason": "Excubia observability has yet to be adopted and is due before Externa 1.6.0.",
+                "decision": "https://github.com/qiick-io/externa-core/issues/853",
+                "review_by": "2026-12-31",
+                "dependencies": ["composer:qiick/excubia-core"]
+            }
+        ],
+        "qiick/excubia-app": [
+            {
+                "convention": "F26",
+                "reason": "The dashboard already declares the package. Its self-check configuration and scheduled check are tracked as a dedicated adoption.",
+                "decision": "https://github.com/qiick-io/excubia-app/blob/d407772898bbd10c88446a7cbd9afe7bcb7793b9/qiick-standards.json",
+                "review_by": "2027-05-01",
+                "dependencies": ["composer:qiick/excubia-core"]
             }
         ]
     }
