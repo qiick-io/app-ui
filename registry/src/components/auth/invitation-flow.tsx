@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
@@ -18,6 +19,10 @@ type InvitationFlowProps =
 /** Renders server-authorized acceptance and credential enrollment in the product auth layout. */
 export function InvitationFlow(invitation: InvitationFlowProps) {
     const { t } = useTranslation();
+    const passwordId = useId();
+    const confirmationId = useId();
+    const passwordErrorId = `${passwordId}-error`;
+    const confirmationErrorId = `${confirmationId}-error`;
 
     return (
         <div className="space-y-4">
@@ -86,11 +91,11 @@ export function InvitationFlow(invitation: InvitationFlowProps) {
                                     aria-label={t('invitationFlow.email')}
                                 />
                                 <Field>
-                                    <FieldLabel htmlFor="invitation-password">
+                                    <FieldLabel htmlFor={passwordId}>
                                         {t('invitationFlow.password')}
                                     </FieldLabel>
                                     <Input
-                                        id="invitation-password"
+                                        id={passwordId}
                                         name="password"
                                         type="password"
                                         autoComplete="new-password"
@@ -98,27 +103,40 @@ export function InvitationFlow(invitation: InvitationFlowProps) {
                                         aria-invalid={Boolean(errors.password)}
                                         aria-describedby={
                                             errors.password
-                                                ? 'invitation-password-error'
+                                                ? passwordErrorId
                                                 : undefined
                                         }
                                     />
                                     {errors.password && (
-                                        <FieldError id="invitation-password-error">
+                                        <FieldError id={passwordErrorId}>
                                             {errors.password}
                                         </FieldError>
                                     )}
                                 </Field>
                                 <Field>
-                                    <FieldLabel htmlFor="invitation-password-confirmation">
+                                    <FieldLabel htmlFor={confirmationId}>
                                         {t('invitationFlow.confirmPassword')}
                                     </FieldLabel>
                                     <Input
-                                        id="invitation-password-confirmation"
+                                        id={confirmationId}
                                         name="password_confirmation"
                                         type="password"
                                         autoComplete="new-password"
                                         required
+                                        aria-invalid={Boolean(
+                                            errors.password_confirmation,
+                                        )}
+                                        aria-describedby={
+                                            errors.password_confirmation
+                                                ? confirmationErrorId
+                                                : undefined
+                                        }
                                     />
+                                    {errors.password_confirmation && (
+                                        <FieldError id={confirmationErrorId}>
+                                            {errors.password_confirmation}
+                                        </FieldError>
+                                    )}
                                 </Field>
                                 <Button type="submit" disabled={processing}>
                                     {t('invitationFlow.setPassword')}

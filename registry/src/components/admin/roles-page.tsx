@@ -56,8 +56,7 @@ export function RolesPage({
     ];
 
     return (
-        <PageLayout>
-            {toolbar}
+        <PageLayout filters={toolbar}>
             <DataTable
                 columns={columns}
                 data={roles}

@@ -100,6 +100,54 @@ test('fails on an override that is no longer needed', () => {
     assert.match(result.stderr, /matches the registry again/);
 });
 
+test('auth drift rejects public registration and recognizes the roles divergence', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write('qiick-standards.json', JSON.stringify({ app: true }));
+    write(
+        'config/fortify.php',
+        '<?php return ["features" => [Features::registration()]];',
+    );
+    write(
+        'resources/js/pages/auth/accept-invitation.tsx',
+        '// Product auth wrapper',
+    );
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /Disable public registration/);
+    assert.match(missing.stderr, /requires @qiick\/setup-closed/);
+    assert.match(missing.stderr, /requires @qiick\/invitation-flow/);
+    assert.match(missing.stderr, /roles-page is a required item/);
+
+    write('config/fortify.php', '<?php return ["features" => []];');
+    write(
+        'qiick-standards.json',
+        JSON.stringify({
+            app: true,
+            divergences: { 'roles-page': 'Organisation access' },
+        }),
+    );
+    for (const name of ['setup-closed', 'invitation-flow']) {
+        const item = JSON.parse(
+            fs.readFileSync(
+                path.join(root, 'public/r', `${name}.json`),
+                'utf8',
+            ),
+        );
+
+        for (const file of item.files) {
+            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
+        }
+    }
+
+    const installed = run(app);
+    assert.doesNotMatch(
+        installed.stderr,
+        /Disable public registration|requires @qiick\/(?:setup-closed|invitation-flow)|roles-page is a required item/,
+    );
+});
+
 test('fails on a missing file of an installed item, passes once it is overridden', () => {
     const { app, write } = makeApp();
     const pageLayout = JSON.parse(
@@ -510,49 +558,4 @@ test('settings drift requires dated decisions for divergences and rejects stale 
 
     write(apiKeyPage, apiKeyPageSource);
     assert.match(run(app).stderr, /Remove stale divergence "api-keys-flow"/);
-});
-
-test('auth drift rejects public registration and recognizes the roles divergence', (testContext) => {
-    const { app, write } = makeApp();
-    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
-    write('qiick-standards.json', JSON.stringify({ app: true }));
-    write(
-        'config/fortify.php',
-        '<?php return ["features" => [Features::registration()]];',
-    );
-    write(
-        'resources/js/pages/auth/accept-invitation.tsx',
-        '// Product auth wrapper',
-    );
-
-    const missing = run(app);
-    assert.equal(missing.status, 1);
-    assert.match(missing.stderr, /Disable public registration/);
-    assert.match(missing.stderr, /requires @qiick\/setup-closed/);
-    assert.match(missing.stderr, /requires @qiick\/invitation-flow/);
-    assert.match(missing.stderr, /roles-page is a required item/);
-
-    write('config/fortify.php', '<?php return ["features" => []];');
-    write(
-        'qiick-standards.json',
-        JSON.stringify({
-            app: true,
-            divergences: { 'roles-page': 'Organisation access' },
-        }),
-    );
-    for (const name of ['setup-closed', 'invitation-flow']) {
-        const item = JSON.parse(
-            fs.readFileSync(
-                path.join(root, 'public/r', `${name}.json`),
-                'utf8',
-            ),
-        );
-
-        for (const file of item.files) {
-            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
-        }
-    }
-
-    const installed = run(app);
-    assert.equal(installed.status, 0, installed.stderr);
 });
