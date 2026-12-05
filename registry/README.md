@@ -164,6 +164,8 @@ The code is copied unchanged except:
 
 - `use-return-focus` comes from Excubia’s controlled overlays. The command dialog and destructive confirmation use it to restore focus. The notifications bell uses the Radix trigger within its sheet root. The [shadcn Command primitive](https://ui.shadcn.com/docs/components/radix/command) keeps its title and description inside the portal so they stay with the dialog.
 
+- `unsaved-changes-guard` adapts Externa’s dialog and Inertia leave guard to a single active form and uses the shared focus restoration hook.
+
 ## How items install
 
 `shadcn add` 4.23 writes every file unchanged into a Laravel React starter kit app (tested on a copy of excubia-app: all 46 files byte-identical, `tsc` green). `lib/utils.ts` and `lib/list-per-page.ts` are `registry:file` items with an explicit `resources/js/…` target: shadcn never overwrites a `registry:lib` `utils.ts` in a Laravel app, and its transforms drop a leading comment.

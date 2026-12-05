@@ -380,5 +380,11 @@
         "sheetDescription": "Wählen Sie ein Feld und dann seine Werte. Änderungen gelten sofort.",
         "timeRange": "Zeitraum",
         "to": "Bis"
+    },
+    "unsavedChanges": {
+        "title": "Ungespeicherte Änderungen",
+        "description": "Möchten Sie das Formular verlassen und Ihre Änderungen verwerfen?",
+        "discard": "Änderungen verwerfen",
+        "keepEditing": "Weiter bearbeiten"
     }
 }

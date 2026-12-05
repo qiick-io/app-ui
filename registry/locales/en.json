@@ -380,5 +380,11 @@
         "sheetDescription": "Pick a field, then its values. Changes apply right away.",
         "timeRange": "Time range",
         "to": "To"
+    },
+    "unsavedChanges": {
+        "title": "Unsaved changes",
+        "description": "Leave this form and discard your changes?",
+        "discard": "Discard changes",
+        "keepEditing": "Keep editing"
     }
 }

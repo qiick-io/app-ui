@@ -4,7 +4,7 @@ Admin lists: Users, Groups, Roles, API keys, Activity log.
 
 **Registry:** `data-table` (`DataTable`, `DataTableRowActions`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `filter-bar`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
 
-**Copy from externa-core:** `pages/admin/users/index.tsx` (reference list), `components/admin/data-table.tsx`, `components/admin/data-table-toolbar.tsx`, `components/layout/page-layout.tsx`, `components/admin/files/files-selection-toolbar.tsx`, `lib/pagination.ts`.
+**Copy from externa-core:** `pages/admin/users/index.tsx` (reference list), `components/admin/data-table.tsx`, `components/admin/filter-bar.tsx`, `components/layout/page-layout.tsx`, `components/admin/files/files-selection-toolbar.tsx`, `lib/pagination.ts`.
 
 A list people triage (issues, alerts, tickets) rather than browse: the optional [inbox list](optional/inbox-list.md) pattern adds saved views, a fixed filter order and the item beside the list.
 
@@ -12,7 +12,7 @@ A cell that holds several items (the largest tables, the packages blocking an up
 
 ## Filter bar
 
-Every list page filters through **one compact filter bar**, the `filter-bar` item (`FilterBar`). No wrapping rows of buttons, no segmented control per filter, no second toolbar: a filter is a field in the bar's menu, whatever the product or the language.
+Every list page filters through **one compact filter bar**, the `filter-bar` item (`FilterBar`). Migrate older lists from `data-table-toolbar` to this item. No wrapping rows of buttons, no segmented control per filter, no second toolbar: a filter is a field in the bar's menu, whatever the product or the language.
 
 ```
 [ 🔍 Search exceptions…              ][ Unresolved 9 ▾ ][ 🕒 Last 24 hours ][ ▥ Columns ][ ≡ Filters 3 ]   one row
