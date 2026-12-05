@@ -14,6 +14,10 @@ Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional**
 4. When a screen needs what an optional pattern solves and this app has not adopted it, ask the maintainer to adopt it (add it to `patterns`). Do not build a variant of your own.
 5. If no core or optional pattern fits, **stop and ask the maintainer**. A new solution is proposed in app-ui as an optional pattern, never designed inside one app.
 
+## Authenticated shell
+
+Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-organisation products can adopt the sidebar organisation switcher. Use `NavUser` to show the release and linked commit under the user. Put **Report a Bug** in the shared user menu.
+
 ## Hard rules
 
 1. **Source of truth.** The `@qiick` registry; until an item ships there, the reference app its pattern page names. Copy, never redesign.
@@ -76,3 +80,4 @@ Adopt one by adding its name (with its variant when it has variants) to `pattern
 | Table density preference                                   | `table-density`                                  | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/table-density.md      |
 | Text preferences                                           | `text-preferences`                               | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/text-preferences.md   |
 | Timeline: ordered steps with status and chips              | `timeline`                                       | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/timeline.md           |
+| Sidebar organisation switcher                              | `org-switcher`                                   | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/org-switcher.md       |

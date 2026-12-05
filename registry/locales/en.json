@@ -184,7 +184,10 @@
         "unpin": "Unpin {{name}}",
         "viewAll": "View all"
     },
+    "orgSwitcher": { "label": "Switch organisation" },
     "userMenu": {
+        "reportBug": "Report a Bug",
+        "buildCommit": "Build {{id}}: open the commit",
         "accessibility": "Accessibility",
         "accessibilityOff": "Off",
         "accessibilityOnCount": "{{count}} on",

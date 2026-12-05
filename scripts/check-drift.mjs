@@ -256,6 +256,21 @@ for (const file of Object.keys(overrides)) {
     }
 }
 
+if (standards.app === true && !installedItems.has('nav-user')) {
+    coverageErrors.push(
+        'The authenticated shell requires @qiick/nav-user for version and bug reporting.',
+    );
+}
+
+if (
+    standards.patterns?.includes('org-switcher') &&
+    !installedItems.has('org-switcher')
+) {
+    coverageErrors.push(
+        'The org-switcher pattern requires @qiick/org-switcher.',
+    );
+}
+
 const registryItems = new Set(index.items.map(({ name }) => name));
 const seenRequiredItems = new Set();
 coverageErrors.push(

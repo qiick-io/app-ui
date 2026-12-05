@@ -158,6 +158,8 @@ The code is copied unchanged except:
 - `data-table`: `onRowClick` adds a focusable row with Enter and Space activation and an inset focus outline, keeping the native table semantics.
 
 - `page-layout` reuses `useScrollRegion` for the vertically scrolling body. The region enters the tab order only while its content overflows.
+- `nav-user` embeds the Excubia build line below the user trigger and receives a product-specific bug reporting URL. The optional `org-switcher` reuses the shadcn sidebar button and dropdown.
+
 - `use-return-focus` comes from Excubia’s controlled overlays. The command dialog and destructive confirmation use it to restore focus. The notifications bell uses the Radix trigger within its sheet root. The [shadcn Command primitive](https://ui.shadcn.com/docs/components/radix/command) keeps its title and description inside the portal so they stay with the dialog.
 
 ## How items install

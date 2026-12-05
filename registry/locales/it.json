@@ -184,7 +184,10 @@
         "unpin": "Togli {{name}} dai fissati",
         "viewAll": "Vedi tutti"
     },
+    "orgSwitcher": { "label": "Cambia organizzazione" },
     "userMenu": {
+        "reportBug": "Segnala un problema",
+        "buildCommit": "Build {{id}}: apri il commit",
         "accessibility": "Accessibilità",
         "accessibilityOff": "Off",
         "accessibilityOnCount": "{{count}} attive",

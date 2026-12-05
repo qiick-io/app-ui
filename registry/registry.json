@@ -2128,6 +2128,20 @@
             ]
         },
         {
+            "name": "org-switcher",
+            "type": "registry:component",
+            "title": "Sidebar organisation switcher",
+            "description": "Optional sidebar dropdown for switching between organisations the current user can access.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/sidebar", "@qiick/dropdown-menu"],
+            "files": [
+                {
+                    "path": "src/components/org-switcher.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "sidebar-nav",
             "type": "registry:component",
             "title": "Sidebar navigation with children",

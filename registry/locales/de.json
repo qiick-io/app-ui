@@ -184,7 +184,10 @@
         "unpin": "{{name}} lösen",
         "viewAll": "Alle anzeigen"
     },
+    "orgSwitcher": { "label": "Organisation wechseln" },
     "userMenu": {
+        "reportBug": "Fehler melden",
+        "buildCommit": "Build {{id}}: Commit öffnen",
         "accessibility": "Barrierefreiheit",
         "accessibilityOff": "Aus",
         "accessibilityOnCount": "{{count}} an",
