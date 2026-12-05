@@ -54,6 +54,20 @@ The reusable [`drift-check.yml`](../.github/workflows/drift-check.yml) with `sta
 - `patterns` names an optional pattern that does not exist, or a pattern with variants without one of them;
 - a repo with `"package": true` is missing `docs/dependencies.md`, or a runtime dependency in `composer.json` `require` is missing from its `Dependency` table column.
 
+### Fleet dependency baseline
+
+The [baseline](dependency-baseline.json) has separate `app` and `package` profiles. The same pinned standards check runs it offline in **REPORT** mode. Each warning identifies the path, dependency, expected section and range or lock policy, and the actual declaration or resolution. Pin the consumer to a released app-ui standards ref to pick up the report. The dependency register and package matrix checks keep their existing enforcement.
+
+Rows without a `capability` apply to every repo of that profile. Capability rows apply to existing direct consumers, including optional native npm packages. Application rows compare the canonical manifest range and the stable lock line. `initialLock` records the first alignment target and is the default lock floor. A row can specify a separate `lockMinimum`. Compatible security releases on the approved line can move ahead of the first target. The coordinated Vite alias and its override use the same exact target. The check compares npm lock root sections to the manifest and leaves resolution and platform installs to Composer and npm in CI.
+
+Reviewed exceptions use `reason`, `decision` and `review_by` in YYYY-MM-DD. The baseline records the Externa toolchain exception and the existing observability adoption decisions. Every product needs `qiick/excubia-core` in `require`. If it is absent, a current recorded F26 divergence gives a `planned adoption` warning with the decision and review date. The report still checks the version and section whenever the package is declared. [F26 observability rule](rules/operations.md#f26-observability-with-excubia)
+
+Repo-specific dependency exceptions go under `dependencyBaseline.divergences` in `qiick-standards.json`, keyed by `composer:<name>`, `npm:<name>` or `node`. Expired or incomplete exceptions appear as warnings alongside the underlying drift. Revisit these decisions as the alignment PRs land before making the report blocking.
+
+Use the [Dependabot template](templates/dependabot.yml) for weekly minor and patch groups. Review beta `0.x` releases and temporary Composer refs individually. Coordinate Vite+, its alias and override, and platform-native pairs in one change, with clean Linux and Windows installs. Give an independently versioned SDK its own Dependabot directory and toolchain policy. During a release freeze, a version-update allowlist or `open-pull-requests-limit: 0` can narrow automation while security alerts, security updates, and F24 audits continue. Version groups alone leave majors eligible for individual PRs. The template's major ignores apply to version updates on `develop`. Security PRs target the default branch and follow its policy. Port fixes between maintained branches through normal PRs. [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference)
+
+### Registry drift
+
 With `registry: true` (the default; apps with the `@qiick` registry), it runs `scripts/check-drift.mjs` from the registry tag pinned in `components.json`. Fidelity of what the app installed, file by file, against `app-ui.overrides.json`:
 
 - a file of an installed item differs from the registry, or is missing, and the overrides do not list it with a reason;

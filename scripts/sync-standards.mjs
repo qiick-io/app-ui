@@ -54,6 +54,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findBrowserOriginViolations } from '../standards/scripts/check-browser-origins.mjs';
 import { findConventionViolations } from '../standards/scripts/check-conventions.mjs';
+import { reportDependencyBaseline } from '../standards/scripts/check-dependency-baseline.mjs';
 import { findFleetSecurityViolations } from '../standards/scripts/check-fleet-security.mjs';
 import {
     findPackageMatrixViolations,
@@ -1467,6 +1468,7 @@ export function syncStandards(
         messages.push(
             ...findConventionViolations(targetRoot, config, { warnings }),
         );
+        warnings.push(...reportDependencyBaseline(targetRoot, config));
 
         if (config.fleetSecurity) {
             const { errors, warnings } = findFleetSecurityViolations(

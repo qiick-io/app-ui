@@ -16,15 +16,19 @@
 | ------------------ | --------------------------------------------------------------------------------------------------------------- |
 | **Account**        | Profile, Security, Sessions, Connected apps, API keys                                                           |
 | **Instance**       | General, Localization, Authentication & Security, Appearance, Sidebar, Performance, Integrations, product pages |
-| **Access**         | Roles, Permissions, Jobs, System, API keys, Connected apps, product pages                                       |
+| **Access**         | Roles, Permissions, Jobs, System, API keys, product pages                                                       |
 | **AI**             | Product AI pages in product order                                                                               |
 | **Product domain** | At most one group, named for the domain. For example, **Brain** contains Repositories, then API keys.           |
 
-**Instance** is the label for install-wide settings in every product. **Appearance** comes immediately after **Authentication & Security**. Use **Sessions** where there is session management, and **Connected apps** where the product exposes OAuth or MCP grants. Put Connected apps in Account or Access according to who manages the grants.
+**Instance** is the label for install-wide settings in every product. Put the install theme, colours and logo under **Instance → Appearance**, immediately after **Authentication & Security**. Put the signed-in user's theme preference inside **Account → Profile**.
 
-Include Account (Profile and Security) and Instance (General, Localization, Authentication & Security, and Appearance) in the manifest. Include the other pages where the product has those features. Apply authorization at render time and omit groups that have no visible links. Add product pages at the end of their group. Put all AI settings in AI. Finish the settings menu with **Report a Bug**, after any domain group.
+Put **Sessions** and **Connected apps** under **Account** wherever the product exposes session management or OAuth or MCP grants. Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP). Use the enrollment and recovery flows in [auth.md](auth.md).
 
-Use **API keys** in sentence case. Give the screen one home based on ownership. Personal keys go under **Account**, instance-wide keys under **Access** or a dedicated **Admin** area, and organisation or agent keys under their product domain. A page in Admin has no duplicate link in settings. The [API key screen](api-keys.md) uses the same components in every home.
+Include Account (Profile and Security) and Instance (General, Localization, Authentication & Security, and Appearance) in the manifest. Include the other pages where the product has those features. Apply authorization at render time and omit groups that have no visible links. Fix broken settings routes, links and permission wiring so the intended audience can reach each destination. Reserve visibility rules for product capabilities and actual access. Add product pages at the end of their group. Put all AI settings in AI. Finish the settings menu with **Report a Bug**, after any domain group.
+
+Use **API keys** in sentence case. Give the screen one home based on ownership. Personal keys go under **Account**, instance-wide keys under **Access** or a dedicated **Admin** area, and organisation or agent keys under their product group with a documented `api-key-domain-location` divergence. A page in Admin has no duplicate link in settings.
+
+Every new API key requires an expiry. The shared form starts at 90 days and caps expiry at 365 days. The issuing endpoint validates that the submitted expiry is in the future and within the same 365-day limit for every client. See the [API key expiry contract](api-keys.md#expiry-policy).
 
 ## Form sections
 
@@ -48,7 +52,7 @@ import navigation from './settings-navigation.json';
 
 The manifest uses group IDs `account`, `instance`, `access`, `ai`, `domain` in that order. Use the canonical English labels above and kebab-case item IDs, for example `authentication-security`, `api-keys`, `connected-apps`, and `report-a-bug`. Use `ai-general` for a **General** page in the AI group. Keep `footer` separate from `groups`. Supply the bug-report link in `links['report-a-bug']`. The external support link opens in a new tab. Keep the English labels in the manifest, and localize the nav using `settingsNavigation.title`, `settingsNavigation.groups.<id>`, and `settingsNavigation.items.<id>`.
 
-Set `apiKeyLocation` to `account`, `access`, `domain` or `admin` when the product has API keys. The drift job discovers the standard settings layout and `pages/settings/api-keys.tsx` / `pages/admin/api-keys/index.tsx` (either area supports both file styles) under the app's `@/` root. Add the following to `qiick-standards.json` only for a different layout path or when the API key page splits its flow across files. The first entry in `apiKeys` is the route page. List each file containing part of the shared composition and any intermediate components that import it.
+Set `apiKeyLocation` to `account`, `access`, `domain` or `admin` when the product has API keys. For `domain`, add `settingsUi.divergences.api-key-domain-location` with the reason for organisation or agent ownership, the decision and the review date. The drift job discovers the standard settings layout and `pages/settings/api-keys.tsx` / `pages/admin/api-keys/index.tsx` (either area supports both file styles) under the app's `@/` root. Add the following to `qiick-standards.json` only for a different layout path or when the API key page splits its flow across files. The first entry in `apiKeys` is the route page. List each file containing part of the shared composition and any intermediate components that import it.
 
 ```json
 {
@@ -61,6 +65,6 @@ Set `apiKeyLocation` to `account`, `access`, `domain` or `admin` when the produc
 }
 ```
 
-`check-drift.mjs` checks the manifest, verifies that the layout uses it with the installed shared nav, and checks that the key page or its split files use the installed shared form, secret dialog, columns and revoke dialog. Declare a departure from those checks under `settingsUi.divergences` in `qiick-standards.json` using `settings-navigation` or `api-keys-flow`. Each entry must have a concrete `reason`, a traceable `decision` and a calendar date in `review_by` (`YYYY-MM-DD`). An expired review date fails CI. Remove the exception when the check passes. File-level registry overrides still belong in `app-ui.overrides.json`.
+`check-drift.mjs` checks the manifest, verifies that the layout uses it with the installed shared nav, and checks that the key page or its split files use the installed shared form, secret dialog, columns and revoke dialog. Declare a departure from those checks under `settingsUi.divergences` in `qiick-standards.json` using `settings-navigation` or `api-keys-flow`. Each entry must have a concrete `reason`, a traceable `decision` and a calendar date in `review_by` (`YYYY-MM-DD`). An expired review date fails CI. Remove the exception when the check passes. File-level registry overrides still belong in `app-ui.overrides.json`. Product tests verify that authorized settings links resolve, Security offers TOTP enrollment and login challenges, and the issuing endpoint enforces expiry.
 
 See the [rollout by product](settings-adoption.md).

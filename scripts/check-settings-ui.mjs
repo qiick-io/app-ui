@@ -12,14 +12,7 @@ const GROUPS = {
         'Performance',
         'Integrations',
     ],
-    access: [
-        'Roles',
-        'Permissions',
-        'Jobs',
-        'System',
-        'API keys',
-        'Connected apps',
-    ],
+    access: ['Roles', 'Permissions', 'Jobs', 'System', 'API keys'],
     ai: [],
     domain: [],
 };
@@ -43,7 +36,7 @@ const API_KEY_ITEMS = [
 const UI_DIVERGENCES = [
     'settings-navigation',
     'api-keys-flow',
-    'api-key-expiry-required',
+    'api-key-domain-location',
     'api-key-rotation',
     'api-key-scope-model',
 ];
@@ -179,6 +172,13 @@ function checkNavigation(navigation, errors) {
                 /^browser sessions$/i.test(item.label.trim())
             ) {
                 errors.push('Use Sessions for the browser sessions page.');
+            } else if (
+                item.id === 'personal-theme' ||
+                /^personal theme$/i.test(item.label.trim())
+            ) {
+                errors.push(
+                    'Put the personal theme control inside Account → Profile.',
+                );
             } else if (canonicalLabel && item.label !== canonicalLabel) {
                 errors.push(
                     `Settings item "${item.id}" must be labelled "${canonicalLabel}".`,
@@ -409,6 +409,19 @@ export function checkSettingsUi({
     }
 
     const location = navigation?.apiKeyLocation;
+    const hasDomainDivergence = Object.hasOwn(
+        divergences,
+        'api-key-domain-location',
+    );
+
+    if (location === 'domain' && !hasDomainDivergence) {
+        errors.push(
+            'Domain API keys need an api-key-domain-location divergence under settingsUi.divergences.',
+        );
+    } else if (location !== 'domain' && hasDomainDivergence) {
+        errors.push('Remove the stale api-key-domain-location divergence.');
+    }
+
     const configuredFiles = config.apiKeys;
     const apiKeyErrors = [];
     const hasApiKeys =
