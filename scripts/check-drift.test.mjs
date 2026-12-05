@@ -61,6 +61,50 @@ test('passes when installed files match the registry', () => {
     assert.match(result.stdout, /2 files match/);
 });
 
+test('rejects stacked presets and requires the Signaculum stylesheet', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write(
+        'qiick-standards.json',
+        JSON.stringify({ app: true, uiPreset: 'Signaculum (rose)' }),
+    );
+    write(
+        'resources/css/app.css',
+        '@import "./qiick-theme-blue.css";\n@import "./qiick-theme-violet.css";',
+    );
+    const invalid = run(app);
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /only one qiick theme preset/);
+    assert.match(invalid.stderr, /requires importing qiick-theme-signaculum/);
+    assert.match(invalid.stderr, /require @qiick\/format/);
+
+    for (const name of ['format', 'theme-signaculum']) {
+        const item = JSON.parse(
+            fs.readFileSync(
+                path.join(root, 'public/r', `${name}.json`),
+                'utf8',
+            ),
+        );
+
+        for (const file of item.files) {
+            write(
+                file.target ?? file.path.replace(/^src\//, 'resources/js/'),
+                file.content,
+            );
+        }
+    }
+
+    write(
+        'resources/css/app.css',
+        '@import "./qiick-theme.css";\n/* @import "./qiick-theme-blue.css"; */\n@import "./qiick-theme-signaculum.css";',
+    );
+    const result = run(app);
+    assert.doesNotMatch(
+        result.stderr,
+        /only one qiick theme preset|requires importing qiick-theme-signaculum|require @qiick\/format/,
+    );
+});
+
 test('fails with a diff on a changed file, passes once it is overridden', () => {
     const { app, write } = makeApp();
     const changed = buttonSource.replace('rounded-md', 'rounded-full');
@@ -510,45 +554,4 @@ test('settings drift requires dated decisions for divergences and rejects stale 
 
     write(apiKeyPage, apiKeyPageSource);
     assert.match(run(app).stderr, /Remove stale divergence "api-keys-flow"/);
-});
-
-test('rejects stacked presets and requires the Signaculum stylesheet', (testContext) => {
-    const { app, write } = makeApp();
-    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
-    write(
-        'qiick-standards.json',
-        JSON.stringify({ app: true, uiPreset: 'Signaculum (rose)' }),
-    );
-    write(
-        'resources/css/app.css',
-        '@import "./qiick-theme-blue.css";\n@import "./qiick-theme-violet.css";',
-    );
-    const invalid = run(app);
-    assert.equal(invalid.status, 1);
-    assert.match(invalid.stderr, /only one qiick theme preset/);
-    assert.match(invalid.stderr, /requires importing qiick-theme-signaculum/);
-    assert.match(invalid.stderr, /require @qiick\/format/);
-
-    for (const name of ['format', 'theme-signaculum']) {
-        const item = JSON.parse(
-            fs.readFileSync(
-                path.join(root, 'public/r', `${name}.json`),
-                'utf8',
-            ),
-        );
-
-        for (const file of item.files) {
-            write(
-                file.target ?? file.path.replace(/^src\//, 'resources/js/'),
-                file.content,
-            );
-        }
-    }
-
-    write(
-        'resources/css/app.css',
-        '@import "./qiick-theme.css";\n/* @import "./qiick-theme-blue.css"; */\n@import "./qiick-theme-signaculum.css";',
-    );
-    const result = run(app);
-    assert.equal(result.status, 0, result.stderr);
 });

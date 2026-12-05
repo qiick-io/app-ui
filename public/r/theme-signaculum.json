@@ -9,7 +9,7 @@
   "files": [
     {
       "path": "src/css/qiick-theme-signaculum.css",
-      "content": "/*\n * Signaculum's rose brand preset. Import after qiick-theme.css so the\n * shared surfaces, status roles and AI tokens still come from the base.\n */\n@layer base {\n    :root {\n        --primary: #a92345;\n        --ring: #a92345;\n        --chart-1: #a92345;\n        --chart-2: #74428a;\n        --sidebar-primary: #a92345;\n        --sidebar-accent: #fff0f3;\n        --sidebar-accent-foreground: #851b37;\n        --sidebar-ring: #a92345;\n    }\n\n    .dark {\n        --primary: #f784a0;\n        --ring: #f784a0;\n        --chart-1: #f784a0;\n        --chart-2: #d3a6e5;\n        --sidebar-primary: #f784a0;\n        --sidebar-accent: #451b27;\n        --sidebar-accent-foreground: #ffb8ca;\n        --sidebar-ring: #f784a0;\n    }\n}\n",
+      "content": "/*\n * Signaculum's Rose brand preset (348 degrees). Import after qiick-theme.css so the\n * shared surfaces, status roles and AI tokens still come from the base.\n */\n@layer base {\n    :root {\n        --primary: #a9233e;\n        --ring: #a9233e;\n        --chart-1: #a9233e;\n        --chart-2: #74428a;\n        --sidebar-primary: #a9233e;\n        --sidebar-accent: #fff0f3;\n        --sidebar-accent-foreground: #851b30;\n        --sidebar-ring: #a9233e;\n    }\n\n    .dark {\n        --primary: #f7849b;\n        --ring: #f7849b;\n        --chart-1: #f7849b;\n        --chart-2: #d3a6e5;\n        --sidebar-primary: #f7849b;\n        --sidebar-accent: #451b23;\n        --sidebar-accent-foreground: #ffb8c6;\n        --sidebar-ring: #f7849b;\n    }\n}\n",
       "type": "registry:file",
       "target": "resources/css/qiick-theme-signaculum.css"
     }
