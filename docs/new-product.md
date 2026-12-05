@@ -4,6 +4,8 @@ From an empty repository to a first green CI, in order. The product spec says _w
 
 Throughout: `<app>` is the product's kebab-case name (`externa`, `excubia`), used for the repo `qiick-io/<app>-core` or `<app>-app`, the Composer package `qiick/<app>-…`, the Artisan namespace `<app>:` and the local site `<app>.test`. `vX.Y.Z` is the latest app-ui release (https://github.com/qiick-io/app-ui/releases).
 
+Use the [new-product blueprint checklist](new-product-checklist.md) to review the product surfaces before opening the first PR.
+
 ## 1. Create the app from the starter kit
 
 The exact stack and versions: [`standards/rules/stack.md`](../standards/rules/stack.md).
@@ -60,6 +62,19 @@ npx shadcn@latest add @qiick/app-shell @qiick/nav-user @qiick/page-layout @qiick
 For Blue or Signaculum Rose, add `@qiick/theme-blue` or `@qiick/theme-signaculum` respectively to the theme install line. Import the selected preset after `qiick-theme.css` as shown in the [theme guide](theme.md).
 
 Then follow [`registry/README.md`](../registry/README.md#requirements-in-the-app) (CSS imports, `TooltipProvider`, locale keys merged into `en` / `it` / `de`). Every screen starts from a pattern page in [`docs/`](README.md); a screen with no pattern and no externa-core equivalent is a question for the maintainer, never a new design.
+
+Install the remaining core registry items before wiring the first pages.
+
+```bash
+npx shadcn@latest add @qiick/settings-navigation @qiick/command-palette @qiick/keyboard-shortcuts --overwrite
+npx shadcn@latest add @qiick/data-table @qiick/filter-bar @qiick/date-picker @qiick/date-range-picker @qiick/unsaved-changes-guard --overwrite
+npx shadcn@latest add @qiick/setup-closed @qiick/route-progress @qiick/error-page --overwrite
+npx shadcn@latest add @qiick/roles-page --overwrite
+```
+
+For a product with a [Roles page divergence](roles-and-permissions.md#roles-page), record the divergence and omit the `roles-page` install. Install `@qiick/invitation-flow` when the product [invites users](auth.md#invitations).
+
+Mount the [command palette](command-palette.md) and [shortcuts dialog](keyboard-shortcuts.md) in the authenticated layout and use [route progress](page.md#loading) in the Inertia entry point.
 
 ## 5. Backend skeleton
 

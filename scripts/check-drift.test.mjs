@@ -53,6 +53,39 @@ function makeApp() {
 const run = (app) =>
     spawnSync(process.execPath, [script, '--cwd', app], { encoding: 'utf8' });
 
+test('product drift requires the core command palette and shortcut help', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write('qiick-standards.json', JSON.stringify({ app: true }));
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /requires @qiick\/command-palette/);
+    assert.match(missing.stderr, /requires @qiick\/keyboard-shortcuts/);
+
+    for (const name of ['command-palette', 'keyboard-shortcuts']) {
+        const item = JSON.parse(
+            fs.readFileSync(
+                path.join(root, 'public/r', `${name}.json`),
+                'utf8',
+            ),
+        );
+
+        for (const file of item.files) {
+            write(
+                file.target ?? file.path.replace(/^src\//, 'resources/js/'),
+                file.content,
+            );
+        }
+    }
+
+    const installed = run(app);
+    assert.doesNotMatch(
+        installed.stderr,
+        /The authenticated shell requires @qiick\/(?:command-palette|keyboard-shortcuts)/,
+    );
+});
+
 test('passes when installed files match the registry', () => {
     const { app } = makeApp();
     const result = run(app);

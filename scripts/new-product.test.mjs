@@ -156,3 +156,71 @@ test('keeps an existing qiick-standards.json and refuses a non-Laravel target', 
         /kebab-case/,
     );
 });
+
+test('prints the documented core installs for a fresh product', (testContext) => {
+    const root = makeStarterKitApp();
+    testContext.after(() => fs.rmSync(root, { force: true, recursive: true }));
+    const script = fileURLToPath(new URL('./new-product.mjs', import.meta.url));
+    const output = execFileSync(
+        process.execPath,
+        [script, '--target', root, '--name', 'acme', '--ref', 'v1.2.3'],
+        { encoding: 'utf8' },
+    );
+    const guide = fs.readFileSync(
+        new URL('../docs/new-product.md', import.meta.url),
+        'utf8',
+    );
+    const installLines = (content) =>
+        content
+            .split('\n')
+            .filter((line) =>
+                line.trimStart().startsWith('npx shadcn@latest add '),
+            );
+    const itemNames = (content) =>
+        installLines(content)
+            .flatMap((line) =>
+                [
+                    ...line.split('#', 1)[0].matchAll(/@qiick\/([a-z0-9-]+)/g),
+                ].map((match) => match[1]),
+            )
+            .sort();
+    const printedItems = itemNames(output);
+
+    assert.deepEqual(printedItems, itemNames(guide));
+
+    const registry = JSON.parse(
+        fs.readFileSync(
+            new URL('../registry/registry.json', import.meta.url),
+            'utf8',
+        ),
+    );
+    const publishedItems = new Set(registry.items.map(({ name }) => name));
+
+    for (const printedItem of printedItems) {
+        assert.ok(
+            publishedItems.has(printedItem),
+            `Unpublished item ${printedItem}`,
+        );
+    }
+
+    for (const requiredItem of [
+        'command-palette',
+        'keyboard-shortcuts',
+        'filter-bar',
+        'unsaved-changes-guard',
+        'setup-closed',
+        'roles-page',
+        'route-progress',
+        'error-page',
+    ]) {
+        assert.ok(
+            printedItems.includes(requiredItem),
+            `Missing ${requiredItem}`,
+        );
+    }
+
+    assert.match(
+        output,
+        /roles-page --overwrite +# omit when recording a roles-page divergence/,
+    );
+});

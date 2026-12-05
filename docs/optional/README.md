@@ -1,13 +1,13 @@
 # Optional patterns
 
-The pages in [`docs/`](../README.md) are **core** patterns: every qiick app follows them. The pages here are **optional** patterns: accepted, shared solutions that an app adopts only when they fit the product. A monitoring app with hundreds of items needs a command palette and triage lists; a small admin panel does not.
+The pages in [`docs/`](../README.md) are **core** patterns: every qiick app follows them. The pages here are **optional** patterns: accepted, shared solutions that an app adopts only when they fit the product. Triage lists are useful for monitoring products with many records. All products use the [command palette](../command-palette.md) and [shortcuts dialog](../keyboard-shortcuts.md).
 
 Optional patterns keep the apps from mirroring each other. A new solution lands once here, in the registry and on a page in this folder. Each app adopts it (or not) on its own schedule, when it bumps its app-ui `ref`.
 
 ## Adopting one
 
 1. Pick the pattern, and its variant when it has variants, from the table in [`standards/patterns.json`](../../standards/patterns.json) (also in the app's `docs/agents/ui.md`).
-2. Add it to `patterns` in the app's `qiick-standards.json`: `"patterns": ["command-palette", "grouped-tabs:sub-menu"]`.
+2. Add it to `patterns` in the app's `qiick-standards.json`: `"patterns": ["sidebar-nav", "grouped-tabs:sub-menu"]`.
 3. Re-run the standards sync. The app's agent files then name the pattern, so every agent follows it on those screens. An unknown name, or a pattern with variants listed without one, fails the sync and the CI check.
 4. Install the registry items the page names (`npx shadcn add @qiick/<name>`). The drift check covers them like any installed item.
 
@@ -52,5 +52,5 @@ Only when the pattern needs one: endpoints, authorization, caching.
 Rules for every optional pattern:
 
 - It builds on core patterns and never contradicts them. An app that adopts it still passes every core rule.
-- Its items work with or without the other optional patterns. Where two cooperate (the command palette and keyboard shortcuts share the reserved keys), each page says how.
+- Its items work with or without the other optional patterns. Where an optional pattern uses a core pattern, its page explains how they work together.
 - A variant is a documented choice, never a per-app fork: an app picks one of the listed variants or proposes a new one here.

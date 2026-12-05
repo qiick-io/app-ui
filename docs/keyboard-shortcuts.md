@@ -2,8 +2,7 @@
 
 People who spend long sessions in an app (triaging issues, reviewing records) move faster with the keyboard. This pattern gives every qiick app the same shortcut engine and the same rules, so `j` / `k` and `?` behave identically everywhere and no screen breaks typing or a rich-text editor.
 
-**Use when:** users work through lists for long stretches (triage queues, inboxes, review lists).
-**Skip when:** the app is mostly forms and settings. The reserved ⌘K / ⌘J still apply to every app that has a command palette or the Assistant.
+**Core:** mount this pattern once in every authenticated product shell.
 
 **Registry:** `keyboard-shortcuts` (`ShortcutsProvider`, `useShortcut`, `ShortcutHint`, `lib/shortcut-keys.ts`). **Playground:** the `keyboard-shortcuts` section of the catalogue.
 **Seen in:** externa-core (⌘J for the Assistant panel, ⌘K for links in the rich-text field).
