@@ -33,7 +33,7 @@ Declared as `inbox-list:side-panel` or `inbox-list:full-page`. Every queue of th
 - Saved views are a `nav` of links with `aria-current="page"` on the active one.
 - The sheet is a dialog: focus moves into it, Escape closes it, and focus returns to the row. Its title is the item's title.
 - Sections are disclosure buttons (`Collapsible`) with their state announced.
-- With [keyboard shortcuts](keyboard-shortcuts.md) adopted: `j` / `k` move between rows, Enter opens, `x` selects, and the app's action letters (`e` resolve, `a` assign).
+- Use the shared [keyboard shortcuts](../keyboard-shortcuts.md): `j` / `k` move between rows, Enter opens, `x` selects, and the app's action letters (`e` resolve, `a` assign).
 
 ## i18n
 

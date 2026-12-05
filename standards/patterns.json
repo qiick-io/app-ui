@@ -3,7 +3,7 @@
     "patterns": {
         "command-palette": {
             "title": "Command palette and global search (⌘K)",
-            "page": "docs/optional/command-palette.md",
+            "page": "docs/command-palette.md",
             "isCore": true
         },
         "date-picker": {
@@ -23,7 +23,7 @@
         },
         "keyboard-shortcuts": {
             "title": "Keyboard shortcuts and the ? help dialog",
-            "page": "docs/optional/keyboard-shortcuts.md",
+            "page": "docs/keyboard-shortcuts.md",
             "isCore": true
         },
         "sidebar-entities": {

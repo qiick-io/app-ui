@@ -16,5 +16,5 @@ Use this list with the [new-product guide](new-product.md). Verify user-facing f
 - [ ] Show route progress and table skeletons while loading. Follow the common 403, 404, 419, 500, and 503 behavior. [List pages](list-page.md), [Error pages](error-pages.md)
 - [ ] Format values with the shared locale-aware helpers, and translate interface copy in English, Italian, and German. [Formatting and localization](theme.md)
 - [ ] Import the shared theme and apply one product preset, including the Rose preset for Signaculum. [Theme](theme.md)
-- [ ] Mount the Cmd/Ctrl+K command palette and the `?` shortcuts dialog throughout the authenticated app. [Command palette](optional/command-palette.md), [Keyboard shortcuts](optional/keyboard-shortcuts.md)
+- [ ] Mount the Cmd/Ctrl+K command palette and the `?` shortcuts dialog throughout the authenticated app. [Command palette](command-palette.md), [Keyboard shortcuts](keyboard-shortcuts.md)
 - [ ] Publish API and MCP reference on the docs site. Include an OAuth clients list in the app only when it hosts MCP. [Reference and MCP clients](api.md#reference-and-mcp-clients)

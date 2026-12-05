@@ -1201,9 +1201,9 @@ test('Oxlint and ESLint ratchet the same rules with the same size limits', () =>
 
 /** A catalogue with one plain pattern and one with variants, for the `patterns` tests. */
 const testCatalogue = {
-    'command-palette': {
-        title: 'Command palette',
-        page: 'docs/optional/command-palette.md',
+    'sidebar-nav': {
+        title: 'Sidebar navigation',
+        page: 'docs/optional/sidebar-nav.md',
     },
     'grouped-tabs': {
         title: 'Grouped view tabs',
@@ -1215,7 +1215,7 @@ const testCatalogue = {
 test('adopted optional patterns are named in the UI rules', () => {
     const root = makeRepo({
         uiPreset: 'Blue',
-        patterns: ['command-palette', 'grouped-tabs:two-rows'],
+        patterns: ['sidebar-nav', 'grouped-tabs:two-rows'],
     });
 
     syncStandards(root, { isCheck: false, catalogue: testCatalogue });
@@ -1226,11 +1226,11 @@ test('adopted optional patterns are named in the UI rules', () => {
     );
     assert.match(
         read(root, 'docs/agents/ui.md'),
-        /Optional patterns adopted in this repo: \[command-palette\]\(.+command-palette\.md\), \[grouped-tabs \(two-rows\)\]/,
+        /Optional patterns adopted in this repo: \[sidebar-nav\]\(.+sidebar-nav\.md\), \[grouped-tabs \(two-rows\)\]/,
     );
     assert.match(
         read(root, 'docs/agents/ui.md'),
-        /\| Grouped view tabs \| `grouped-tabs:sub-menu`, `grouped-tabs:two-rows` \|/,
+        /\| Grouped view tabs +\| `grouped-tabs:sub-menu`, `grouped-tabs:two-rows` +\|/,
     );
 });
 
@@ -1246,7 +1246,10 @@ test('a UI repo without patterns says it adopted none', () => {
 });
 
 test('a formerly optional core pattern remains valid in older product configs', () => {
-    const root = makeRepo({ uiPreset: 'Teal', patterns: ['date-picker'] });
+    const root = makeRepo({
+        uiPreset: 'Teal',
+        patterns: ['date-picker', 'command-palette', 'keyboard-shortcuts'],
+    });
 
     syncStandards(root, { isCheck: false });
 
@@ -1254,12 +1257,18 @@ test('a formerly optional core pattern remains valid in older product configs', 
     const uiRules = read(root, 'docs/agents/ui.md');
     assert.match(uiRules, /Optional patterns adopted in this repo: none\./);
     assert.doesNotMatch(uiRules, /\| `date-picker` \|/);
+    assert.match(uiRules, /docs\/command-palette\.md/);
+    assert.match(uiRules, /docs\/keyboard-shortcuts\.md/);
+    assert.doesNotMatch(
+        uiRules,
+        /\| `(?:command-palette|keyboard-shortcuts)` \|/,
+    );
 });
 
 test('unknown patterns and missing variants fail the sync and the check', () => {
     const root = makeRepo({
         uiPreset: 'Teal',
-        patterns: ['sidebar-search', 'grouped-tabs', 'command-palette:big'],
+        patterns: ['sidebar-search', 'grouped-tabs', 'sidebar-nav:big'],
     });
     const errors = syncStandards(root, {
         isCheck: true,
@@ -1269,7 +1278,7 @@ test('unknown patterns and missing variants fail the sync and the check', () => 
     assert.equal(errors.length, 3);
     assert.match(errors[0], /"sidebar-search" is not an optional pattern/);
     assert.match(errors[1], /"grouped-tabs" needs one of its variants/);
-    assert.match(errors[2], /"command-palette" has no variants/);
+    assert.match(errors[2], /"sidebar-nav" has no variants/);
     assert.throws(
         () => syncStandards(root, { isCheck: false, catalogue: testCatalogue }),
         /is not an optional pattern/,

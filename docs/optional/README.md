@@ -1,6 +1,6 @@
 # Optional patterns
 
-The pages in [`docs/`](../README.md) are **core** patterns: every qiick app follows them. The pages here are **optional** patterns: accepted, shared solutions that an app adopts only when they fit the product. Triage lists are useful for monitoring products with many records. All products use the [command palette](command-palette.md) and [shortcuts dialog](keyboard-shortcuts.md).
+The pages in [`docs/`](../README.md) are **core** patterns: every qiick app follows them. The pages here are **optional** patterns: accepted, shared solutions that an app adopts only when they fit the product. Triage lists are useful for monitoring products with many records. All products use the [command palette](../command-palette.md) and [shortcuts dialog](../keyboard-shortcuts.md).
 
 Optional patterns keep the apps from mirroring each other. A new solution lands once here, in the registry and on a page in this folder. Each app adopts it (or not) on its own schedule, when it bumps its app-ui `ref`.
 
@@ -52,5 +52,5 @@ Only when the pattern needs one: endpoints, authorization, caching.
 Rules for every optional pattern:
 
 - It builds on core patterns and never contradicts them. An app that adopts it still passes every core rule.
-- Its items work with or without the other optional patterns. Where two cooperate (the command palette and keyboard shortcuts share the reserved keys), each page says how.
+- Its items work with or without the other optional patterns. Where an optional pattern uses a core pattern, its page explains how they work together.
 - A variant is a documented choice, never a per-app fork: an app picks one of the listed variants or proposes a new one here.

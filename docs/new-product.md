@@ -61,6 +61,19 @@ npx shadcn@latest add @qiick/app-shell @qiick/nav-user @qiick/page-layout @qiick
 
 Then follow [`registry/README.md`](../registry/README.md#requirements-in-the-app) (CSS imports, `TooltipProvider`, locale keys merged into `en` / `it` / `de`). Every screen starts from a pattern page in [`docs/`](README.md); a screen with no pattern and no externa-core equivalent is a question for the maintainer, never a new design.
 
+Install the remaining core registry items before wiring the first pages.
+
+```bash
+npx shadcn@latest add @qiick/settings-navigation @qiick/command-palette @qiick/keyboard-shortcuts --overwrite
+npx shadcn@latest add @qiick/data-table @qiick/filter-bar @qiick/date-picker @qiick/date-range-picker @qiick/unsaved-changes-guard --overwrite
+npx shadcn@latest add @qiick/setup-closed @qiick/route-progress @qiick/error-page --overwrite
+npx shadcn@latest add @qiick/roles-page --overwrite
+```
+
+For a product with a [Roles page divergence](roles-and-permissions.md#roles-page), record the divergence and omit the `roles-page` install. Install `@qiick/invitation-flow` when the product [invites users](auth.md#invitations).
+
+Mount the [command palette](command-palette.md) and [shortcuts dialog](keyboard-shortcuts.md) in the authenticated layout and use [route progress](page.md#loading) in the Inertia entry point.
+
 ## 5. Backend skeleton
 
 Follow [`standards/rules/backend.md`](../standards/rules/backend.md) and these pages, copying the externa-core files they name:

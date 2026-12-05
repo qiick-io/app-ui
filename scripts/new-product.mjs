@@ -253,6 +253,12 @@ Next (docs/new-product.md):
   npx shadcn@latest add @qiick/theme${preset === 'Teal' ? '' : ` @qiick/${PRESETS[preset]}`} @qiick/shadcn-utilities @qiick/app-shell @qiick/nav-user @qiick/page-layout @qiick/toast --overwrite
   fill tests/Arch/naming-architecture.php, then add ${appName}:install, ${appName}:upgrade and /health/live|ready
   ask the maintainer to require the checks listed in the guide`);
+        console.log(`
+Install the remaining core registry items before wiring the first pages:
+  npx shadcn@latest add @qiick/page-header @qiick/sonner @qiick/settings-navigation @qiick/command-palette @qiick/keyboard-shortcuts --overwrite
+  npx shadcn@latest add @qiick/data-table @qiick/filter-bar @qiick/date-picker @qiick/date-range-picker @qiick/unsaved-changes-guard --overwrite
+  npx shadcn@latest add @qiick/setup-closed @qiick/route-progress @qiick/error-page --overwrite
+  npx shadcn@latest add @qiick/roles-page --overwrite   # omit when recording a roles-page divergence`);
     } catch (error) {
         console.error(`new-product: ${error.message}`);
         process.exit(1);

@@ -31,7 +31,7 @@ One page per pattern. Each names the registry item (when it exists) and the exac
 
 Optional patterns: [`optional/README.md`](optional/README.md) explains adopting one (`patterns` in `qiick-standards.json`) and the page template; the list is in [`standards/patterns.json`](../standards/patterns.json).
 
-Core shell controls include the [command palette](optional/command-palette.md) and [keyboard shortcuts dialog](optional/keyboard-shortcuts.md).
+Core shell controls include the [command palette](command-palette.md) and [keyboard shortcuts dialog](keyboard-shortcuts.md).
 
 Backend conventions (with the summary in [`standards/rules/backend.md`](../standards/rules/backend.md)): [roles and permissions](roles-and-permissions.md), [API](api.md), [realtime](realtime.md), [security headers](security-headers.md), [logging and activity log](logging-and-audit.md), [AI backend](ai-backend.md).
 
