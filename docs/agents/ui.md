@@ -28,6 +28,11 @@ Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional**
 8. **Presence.** shadcn `AvatarBadge` inside the `Avatar`, bottom-right. Users: green online, solid grey offline (never transparent). The realtime badge on the signed-in user: green connected, amber connecting, grey disabled, red only when the connection is lost. Member lists show avatars without presence, then `AvatarGroupCount` "+N".
 9. **List pages use the filter bar.** One row of the `FilterBar` (`@qiick/filter-bar`) in a fixed order: search on the left (the only growing element), then right-aligned views dropdown (when defined) → time range → columns / view menu → Filters, always last. Priority+ overflow measured on the bar (no breakpoints): as it narrows, the control next to Filters moves into the Filters menu first, one at a time with its whole UI, and the search last (Filters then opens on it); the Filters badge counts the moved controls' non-default values. Active filters as removable chips under it. The bar **never disappears** and keeps the same row when the list is empty: no results for the current filters keeps every control enabled with `FilterBarNoResults` in place of the table (Clear all filters, widen the time range); first use (no record ever) renders it with `isDisabled` (controls `aria-disabled`) above the onboarding empty state. Row actions sit in the table's last column and are always visible, never revealed on hover. Every filter lives in the Filters menu, and table sorting in the column headers (a sort control only for grid or card views, in the view menu): no standalone filter or sort controls, no wrapping rows of buttons, no segmented controls for filters or views, no icon-only views. Page primary actions stay in the page header.
 
+10. **Shared date and time controls (F48).** Use `@qiick/date-picker` or `@qiick/date-range-picker`. Products cannot use browser inputs of type `date`, `datetime-local`, `time`, `month` or `week`.
+11. **Shared data tables (F49).** Use `@qiick/data-table`. Keep the record's primary column (usually Name) on the left and Actions on the right. Let the table panel scroll horizontally while the page fits the viewport. Keep headers and rows aligned and focus visible in light, dark and high contrast.
+
+Standards drift checks both rules. A product exception needs `reason`, `decision` and `review_by` under `conventions.divergences.F48` or `conventions.divergences.F49`.
+
 ## Theme
 
 Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, the two-tone shell, text, borders) plus brand-only presets (Teal = Externa, Blue = Excubia). An app picks its preset and never edits surface tokens. This repo's preset: **Teal**.
@@ -41,6 +46,7 @@ Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, th
 | List page: toolbar, selection bar, overflow, table, pagination   | https://github.com/qiick-io/app-ui/blob/develop/docs/list-page.md           |
 | Settings page: secondary nav, form, Save bar                     | https://github.com/qiick-io/app-ui/blob/develop/docs/settings.md            |
 | Forms: page vs drawer vs dialog, `Field`, validation errors      | https://github.com/qiick-io/app-ui/blob/develop/docs/forms.md               |
+| Date and time pickers                                            | https://github.com/qiick-io/app-ui/blob/develop/docs/date-picker.md         |
 | Detail page: record header, status, fields                       | https://github.com/qiick-io/app-ui/blob/develop/docs/detail-page.md         |
 | Auth pages and SSO                                               | https://github.com/qiick-io/app-ui/blob/develop/docs/auth.md                |
 | Error pages 403 / 404 / 500 / 503                                | https://github.com/qiick-io/app-ui/blob/develop/docs/error-pages.md         |
@@ -61,7 +67,6 @@ Adopt one by adding its name (with its variant when it has variants) to `pattern
 | Optional pattern                                           | Name in `patterns`                               | Page                                                                                |
 | ---------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | Command palette and global search (⌘K)                     | `command-palette`                                | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/command-palette.md    |
-| Date and date-time picker                                  | `date-picker`                                    | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/date-picker.md        |
 | Grouped view tabs with counts                              | `grouped-tabs:sub-menu`, `grouped-tabs:two-rows` | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/grouped-tabs.md       |
 | Inbox list: saved views, bulk actions, item detail         | `inbox-list:side-panel`, `inbox-list:full-page`  | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/inbox-list.md         |
 | Keyboard shortcuts and the ? help dialog                   | `keyboard-shortcuts`                             | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/keyboard-shortcuts.md |

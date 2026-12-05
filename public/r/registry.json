@@ -791,8 +791,8 @@
         {
             "name": "date-picker",
             "type": "registry:component",
-            "title": "Date and date-time picker",
-            "description": "Optional pattern for typing or picking a Gregorian date or local date-time in the app locale, with inclusive bounds and ISO form values.",
+            "title": "Date and time pickers",
+            "description": "Shared DatePicker for a Gregorian date or date-time, and TimePicker for a 24-hour wall-clock time, with localized labels and validation.",
             "dependencies": [
                 "lucide-react",
                 "react-day-picker",
@@ -808,6 +808,10 @@
             "files": [
                 {
                     "path": "src/components/admin/date-picker.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/time-picker.tsx",
                     "type": "registry:component"
                 },
                 {
@@ -829,8 +833,7 @@
             "registryDependencies": [
                 "@qiick/button",
                 "@qiick/calendar",
-                "@qiick/input",
-                "@qiick/label",
+                "@qiick/date-picker",
                 "@qiick/popover",
                 "@qiick/utils"
             ],

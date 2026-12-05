@@ -81,3 +81,26 @@ it('shows the localized date and time for both timestamps and labels null values
         unusedRow.getByRole('cell', { name: de.apiKeys.list.never }),
     ).toBeTruthy();
 });
+
+it('pins Name and Actions in the shared table without page-specific configuration', async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'de', resources: { de: { translation: de } } });
+
+    render(
+        <I18nextProvider i18n={i18n}>
+            <ApiKeyTable />
+        </I18nextProvider>,
+    );
+
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers[0].textContent).toBe(de.apiKeys.list.name);
+    expect(headers[0].dataset.pinned).toBe('left');
+    expect(headers.at(-1)?.textContent).toBe(de.apiKeys.list.actions);
+    expect(headers.at(-1)?.dataset.pinned).toBe('right');
+
+    const cells = within(
+        screen.getByRole('row', { name: /Backup key/ }),
+    ).getAllByRole('cell');
+    expect(cells[0].dataset.pinned).toBe('left');
+    expect(cells.at(-1)?.dataset.pinned).toBe('right');
+});

@@ -123,6 +123,8 @@
         "previousMonth": "Zum vorherigen Monat",
         "required": "Gib einen Wert ein.",
         "selected": "{{label}}: {{value}}.",
+        "timeFormat": "Verwenden Sie das 24-Stunden-Format, zum Beispiel {{example}}.",
+        "timeFormatError": "Geben Sie eine gültige Uhrzeit im 24-Stunden-Format ein, zum Beispiel {{example}}.",
         "timeZoneError": "Die Zeitzone ist ungültig.",
         "today": "Heute, {{date}}",
         "zonedFormat": "Format: {{example}} ({{timeZone}})."

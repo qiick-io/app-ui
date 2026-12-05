@@ -13,6 +13,8 @@ import { useState } from 'react';
 import { initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { DatePicker } from '@/components/admin/date-picker';
+import { DateRangePicker } from '@/components/admin/date-range-picker';
+import { TimePicker } from '@/components/admin/time-picker';
 import de from '../../../locales/de.json';
 import en from '../../../locales/en.json';
 import itLocale from '../../../locales/it.json';
@@ -66,6 +68,83 @@ afterEach(async () => {
     cleanup();
     vi.useRealTimers();
     await i18n.changeLanguage('en');
+});
+
+/** Use the same time-draft contract as a controlled product form. */
+function TimePickerForm() {
+    const [value, setValue] = useState('08:30');
+
+    return (
+        <form aria-label="Schedule">
+            <TimePicker
+                label="Start time"
+                value={value}
+                onChange={setValue}
+                name="start"
+                required
+            />
+        </form>
+    );
+}
+
+it('validates a labelled time field before submitting a minute-precision value', () => {
+    render(<TimePickerForm />);
+
+    const field = screen.getByRole<HTMLInputElement>('textbox', {
+        name: /Start time/,
+    });
+    const form = screen.getByRole<HTMLFormElement>('form', {
+        name: 'Schedule',
+    });
+    expect(field.type).toBe('text');
+    expect(new FormData(form).get('start')).toBe('08:30');
+
+    fireEvent.change(field, { target: { value: '24:00' } });
+    fireEvent.blur(field);
+    expect(form.checkValidity()).toBe(false);
+    expect(screen.getByRole('alert').textContent).toContain(
+        'valid 24-hour time',
+    );
+
+    fireEvent.change(field, { target: { value: '23:59' } });
+    expect(form.checkValidity()).toBe(true);
+    expect(new FormData(form).get('start')).toBe('23:59');
+    expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('applies a range only with valid times and retains its default end time', () => {
+    const onChange = vi.fn();
+    render(
+        <DateRangePicker
+            aria-label="Date range"
+            clearLabel="Clear"
+            placeholder="Select dates"
+            value={{ from: '2026-11-24T08:30', to: '2026-11-25T18:00' }}
+            onChange={onChange}
+            withTime
+        />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Date range/ }));
+
+    const start = screen.getByRole('textbox', { name: 'Start time' });
+    const end = screen.getByRole('textbox', { name: 'End time' });
+    const apply = screen.getByRole<HTMLButtonElement>('button', {
+        name: 'Apply',
+    });
+
+    fireEvent.change(start, { target: { value: '12:60' } });
+    expect(apply.disabled).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.change(start, { target: { value: '12:59' } });
+    fireEvent.change(end, { target: { value: '' } });
+    expect(apply.disabled).toBe(false);
+    fireEvent.click(apply);
+    expect(onChange).toHaveBeenCalledWith({
+        from: '2026-11-24T12:59',
+        to: '2026-11-25T23:59',
+    });
 });
 
 it('commits real four-digit Gregorian dates and clears to null', () => {

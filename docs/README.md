@@ -15,6 +15,7 @@ One page per pattern. Each names the registry item (when it exists) and the exac
 | List page: toolbar, selection bar, overflow, table, pagination   | [list-page.md](list-page.md)                     |
 | Settings page: secondary nav, form, Save bar                     | [settings.md](settings.md)                       |
 | Forms: page vs drawer vs dialog, `Field`, validation errors      | [forms.md](forms.md)                             |
+| Date and time pickers                                            | [date-picker.md](date-picker.md)                 |
 | Detail page: record header, status, fields                       | [detail-page.md](detail-page.md)                 |
 | Auth pages and SSO                                               | [auth.md](auth.md)                               |
 | Error pages 403 / 404 / 500 / 503                                | [error-pages.md](error-pages.md)                 |
