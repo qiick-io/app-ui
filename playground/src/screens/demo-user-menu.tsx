@@ -17,11 +17,20 @@ export function DemoUserMenu() {
     const [reduceMotion, setReduceMotion] = useState(false);
 
     return (
-        <NavUser user={USER} connectionState="connected">
+        <NavUser
+            user={USER}
+            connectionState="connected"
+            version="0.15.0"
+            build={{
+                id: '6ea17f4',
+                url: 'https://github.com/qiick-io/app-ui/commit/6ea17f4',
+            }}
+        >
             <UserMenuContent
                 user={USER}
                 settingsHref="/settings/profile"
                 logoutHref="/logout"
+                reportBugHref="https://github.com/qiick-io/app-ui/issues/new"
                 locale={{
                     current: locale,
                     options: { en: 'English', it: 'Italiano', de: 'Deutsch' },
