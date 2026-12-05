@@ -176,6 +176,10 @@ if (
     process.exit(1);
 }
 
+if (standards.app === true && !requiredItems.includes('roles-page')) {
+    requiredItems.push('roles-page');
+}
+
 const index = await fetchRegistryJson(template, 'registry');
 /** @type {string[]} */
 const errors = [];
@@ -261,6 +265,42 @@ const seenRequiredItems = new Set();
 coverageErrors.push(
     ...checkSettingsUi({ appRoot, aliasRoot, standards, installedItems }),
 );
+
+if (standards.app === true) {
+    if (!installedItems.has('setup-closed')) {
+        coverageErrors.push('Closed setup requires @qiick/setup-closed.');
+    }
+
+    const invitationPage = path.join(
+        appRoot,
+        aliasRoot,
+        'pages/auth/accept-invitation.tsx',
+    );
+
+    if (
+        fs.existsSync(invitationPage) &&
+        !installedItems.has('invitation-flow')
+    ) {
+        coverageErrors.push(
+            'The invitation acceptance page requires @qiick/invitation-flow.',
+        );
+    }
+
+    const fortifyPath = path.join(appRoot, 'config/fortify.php');
+
+    if (fs.existsSync(fortifyPath)) {
+        const fortify = fs
+            .readFileSync(fortifyPath, 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/^\s*(?:\/\/|#).*$/gm, '');
+
+        if (/Features\s*::\s*registration\s*\(/.test(fortify)) {
+            coverageErrors.push(
+                'Disable public registration in config/fortify.php.',
+            );
+        }
+    }
+}
 
 for (const name of requiredItems) {
     if (seenRequiredItems.has(name)) {

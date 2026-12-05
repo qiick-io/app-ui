@@ -37,6 +37,10 @@ Standards drift checks both rules. A product exception needs `reason`, `decision
 
 Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, the two-tone shell, text, borders) plus brand-only presets (Teal = Externa, Blue = Excubia). An app picks its preset and never edits surface tokens. This repo's preset: **Teal**.
 
+## Account provisioning
+
+Keep public registration disabled. Closed first-run setup renders the dedicated sign-in page. Products that invite members use the shared acceptance and credential enrollment flow. The Roles page is shared, with Signaculum's organisation access model recorded as a divergence.
+
 ## Core pattern pages
 
 | Pattern                                                          | Page                                                                        |
