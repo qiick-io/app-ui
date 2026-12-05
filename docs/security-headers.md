@@ -1,6 +1,6 @@
 # Security headers
 
-**Copy from externa-core:** `app/Http/Middleware/SetSecurityHeadersMiddleware.php`, `config/security.php`, and its place in `bootstrap/app.php` (appended last to the `web` group) (PHP, repo root).
+**Shared package:** use [qiick/laravel-http-basics](https://github.com/qiick-io/laravel-http-basics) and its security headers middleware in the web group. Its nonce CSP is the starting point for new products.
 
 - Applied to `web` responses only; `api/*` and GraphQL are skipped. `SECURITY_HEADERS_ENABLED=false` turns them off for a proxy that sets its own.
 - Headers and defaults (each overridable by env):

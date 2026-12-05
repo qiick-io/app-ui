@@ -2,7 +2,7 @@
 
 **Registry:** `setup-closed`, `invitation-flow`, `field`, `input`, `input-otp`, `button`, `checkbox`, `separator`.
 
-**Copy from externa-core:** `pages/auth/{login,forgot-password,reset-password,two-factor-challenge,confirm-password,verify-email}.tsx`, `layouts/auth-layout.tsx` → `layouts/auth/auth-simple-layout.tsx`; 2FA and passkeys in `pages/settings/security.tsx`, `components/two-factor-setup-modal.tsx`, `components/two-factor-recovery-codes.tsx`, `hooks/use-two-factor-auth.ts`; `config/fortify.php` and `app/Providers/FortifyServiceProvider.php` (PHP, repo root).
+**Starter:** Retain the Laravel React starter kit's Fortify pages, auth layouts, two-factor and passkey components. Wire [first-owner setup](../standards/templates/product/README.md#wire-laravel) and use the OIDC integration below when required.
 
 ## Local login (always on)
 
@@ -15,7 +15,7 @@
 
 Public registration stays off. Omit `Features::registration()` from `config/fortify.php` and leave both public register routes unavailable. Provision the initial owner with the product's CLI or its single-use `<app>:setup-link`, which opens `/setup#token=…`. Render the owner form in the simple auth layout. Validate the token and consume it on the server when creation commits.
 
-When setup is closed, return the dedicated auth page at `pages/auth/setup-closed.tsx` with an ordinary successful page response. Use `@qiick/setup-closed` inside the simple auth layout, passing the sign-in URL. The page reads “Already set up” and links to sign-in. Copy the routing behavior from Instituta. Keep invalid and expired setup tokens on the setup flow and explain how to request a new link.
+When setup is closed, return the dedicated auth page at `pages/auth/setup-closed.tsx` with an ordinary successful page response. Use `@qiick/setup-closed` inside the simple auth layout, passing the sign-in URL. The page reads “Already set up” and links to sign-in. Use the [starter setup controller](../standards/templates/product/app/Http/Controllers/SetupController.php) for routing and invalid or expired token handling.
 
 ## Invitations
 

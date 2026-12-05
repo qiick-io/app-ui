@@ -2,7 +2,7 @@
 
 **Registry:** the API key screen and its baseline (storage, scopes, rotation, the show-once secret) are [api-keys.md](api-keys.md).
 
-**Copy from externa-core:** `routes/api.php`, `app/Http/Controllers/Api/V1/*Controller.php`, `app/Http/Resources/Api/V1/FileResource.php`, `app/Models/ApiKey.php`, `app/Http/Middleware/ResolveApiAccessMiddleware.php`, `app/Http/Middleware/ApiRequestCostMiddleware.php`, `app/Enums/ApiKeyScopeEnum.php`, `config/api.php`, `resources/openapi/public-cms-v1.yaml` with `OpenApiController.php` and `tests/Feature/Api/OpenApiExportTest.php` (PHP, repo root); API keys screen `pages/admin/api-keys/index.tsx`.
+**Starter:** [OpenAPI skeleton](../standards/templates/product/resources/openapi/public-v1.yaml) and [API key contract](api-keys.md). Implement the product routes, controllers and resources against the URI and response shapes below.
 
 Only when the spec asks for a public API; the Inertia UI never calls it.
 
@@ -15,7 +15,7 @@ Only when the spec asks for a public API; the Inertia UI never calls it.
 
 ## OpenAPI
 
-A hand-written OpenAPI 3.1 file in `resources/openapi/<api>-v1.yaml`, served as JSON at `GET /api/v1/openapi.json`. A test checks that every route in `routes/api.php` is in the spec and that the served file parses; an SDK, if any, is generated from it (`openapi-typescript`).
+Fill in the generated OpenAPI 3.1 skeleton in `resources/openapi/public-v1.yaml`. Keep it as a hand-written spec, served as JSON at `GET /api/v1/openapi.json`. A test checks that every route in `routes/api.php` is in the spec and that the served file parses; an SDK, if any, is generated from it (`openapi-typescript`).
 
 ## Reference and MCP clients
 

@@ -6,19 +6,13 @@
  *
  *     node scripts/new-product.mjs --target ../<app> --name <app> [--preset <name>] [--ref vX.Y.Z]
  *
- * It writes `qiick-standards.json`, adds the `@qiick` registry to
- * `components.json`, writes `.github/workflows/qiick.yml` (the reusable qiick
- * checks pinned to the same ref), ensures `.gitignore` ignores `graphify-out/`,
- * and runs the standards sync. It never overwrites a file the app already has,
- * except `components.json`, where it only adds the registry; an existing
- * `qiick-standards.json` keeps its `ref`. Steps it cannot do (`shadcn add`, the
- * install command, health endpoints) are printed at the end and described in
- * `docs/new-product.md`.
+ * See docs/new-product.md for names, product types and integration steps.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { ignoresGraphifyOut, syncStandards } from './sync-standards.mjs';
 
 const appUiRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,11 +60,44 @@ function latestReleaseTag() {
     }
 }
 
+const productTemplates = path.join(appUiRoot, 'standards/templates/product');
+const appItems = [
+    'shadcn-utilities',
+    'app-shell',
+    'nav-user',
+    'page-layout',
+    'page-header',
+    'page-empty-state',
+    'empty',
+    'settings-navigation',
+    'settings-form-actions',
+    'setup-closed',
+    'roles-page',
+    'error-page',
+    'route-progress',
+    'toast',
+    'format',
+    'sonner',
+    'command-palette',
+    'keyboard-shortcuts',
+    'data-table',
+    'filter-bar',
+    'date-picker',
+    'date-range-picker',
+    'unsaved-changes-guard',
+];
+const productItems = {
+    app: appItems,
+    media: [...appItems, 'files-grid'],
+    package: [],
+};
+
 /**
  * @param {string} ref
- * @param {string} appName
+ * @param {string} packageName
+ * @param {string} command
  */
-function renderQiickWorkflow(ref, appName) {
+function renderQiickWorkflow(ref, packageName, command) {
     return `# qiick checks, from qiick-io/app-ui at the pinned release (docs/new-product.md).
 # Bump the ref together with "ref" in qiick-standards.json and the @qiick URL in components.json.
 name: qiick
@@ -107,8 +134,8 @@ jobs:
   distribution-smoke:
     uses: qiick-io/app-ui/.github/workflows/app-distribution-smoke.yml@${ref}
     with:
-      package: qiick/${appName}
-      command: ${appName}
+      package: ${packageName}
+      command: ${command}
 `;
 }
 
@@ -123,7 +150,7 @@ function writeIfMissing(file, content, written) {
     }
 
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, content);
+    fs.writeFileSync(file, content, { flag: 'wx' });
     written.push(file);
 }
 
@@ -155,8 +182,88 @@ function ensureGraphifyOutIgnored(targetRoot, written) {
     written.push(gitignorePath);
 }
 
+/** Copy additive starter files and substitute the two names used across PHP and distribution. */
+function copyProductTemplates(targetRoot, repository, command, written) {
+    for (const template of fs.readdirSync(productTemplates, {
+        recursive: true,
+        withFileTypes: true,
+    })) {
+        if (!template.isFile() || template.name === 'README.md') {
+            continue;
+        }
+
+        const source = path.join(template.parentPath, template.name);
+        const target = path.join(
+            targetRoot,
+            path.relative(productTemplates, source),
+        );
+        const content = fs
+            .readFileSync(source, 'utf8')
+            .replaceAll('__PRODUCT_REPOSITORY__', repository)
+            .replaceAll('__PRODUCT_COMMAND__', command);
+
+        writeIfMissing(target, content, written);
+    }
+
+    // Keep the shared upgrade implementation in one place in app-ui.
+    for (const [file, directory] of [
+        ['ConfigurationCache.php', 'app/Services/Upgrade'],
+        ['UpgradeCacheWorkflow.php', 'app/Services/Upgrade'],
+        ['EnsuresFreshConfigurationForUpgradeTrait.php', 'app/Traits'],
+        ['clear-config-cache.php', 'scripts'],
+    ]) {
+        const source = fs.readFileSync(
+            path.join(appUiRoot, 'standards/php/upgrade', file),
+            'utf8',
+        );
+
+        writeIfMissing(path.join(targetRoot, directory, file), source, written);
+    }
+
+    for (const locale of ['en', 'it', 'de']) {
+        const source = fs.readFileSync(
+            path.join(appUiRoot, 'registry/locales', `${locale}.json`),
+            'utf8',
+        );
+
+        writeIfMissing(
+            path.join(
+                targetRoot,
+                'resources/js/locales/qiick',
+                `${locale}.json`,
+            ),
+            source,
+            written,
+        );
+    }
+}
+
+/** Keep the starter manifest aligned with the distribution workflow. Install owns migrations. */
+function configureComposer(file, packageName, isApp, written) {
+    if (!fs.existsSync(file)) {
+        return;
+    }
+
+    const composer = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const original = JSON.stringify(composer);
+    composer.name = packageName;
+
+    if (isApp && Array.isArray(composer.scripts?.['post-create-project-cmd'])) {
+        composer.scripts['post-create-project-cmd'] = composer.scripts[
+            'post-create-project-cmd'
+        ].filter(
+            (script) => script !== '@php artisan migrate --graceful --ansi',
+        );
+    }
+
+    if (JSON.stringify(composer) !== original) {
+        fs.writeFileSync(file, `${JSON.stringify(composer, null, 4)}\n`);
+        written.push(file);
+    }
+}
+
 /**
- * @param {{ targetRoot: string, appName: string, preset: string, ref: string }} options
+ * @param {{ targetRoot: string, appName: string, preset: string, ref: string, packageName?: string, command?: string, productType?: string }} options
  * @returns {string[]} Files written or changed, relative to the target
  */
 export function scaffoldProduct({
@@ -164,6 +271,9 @@ export function scaffoldProduct({
     appName,
     preset,
     ref: requestedRef,
+    packageName,
+    command,
+    productType = 'app',
 }) {
     if (!/^[a-z][a-z0-9-]*$/.test(appName)) {
         throw new Error(`--name must be kebab-case (got "${appName}").`);
@@ -175,9 +285,40 @@ export function scaffoldProduct({
         );
     }
 
-    if (!fs.existsSync(path.join(targetRoot, 'artisan'))) {
+    if (!Object.hasOwn(productItems, productType)) {
+        throw new Error('--type must be app, media, or package.');
+    }
+
+    const isApp = productType !== 'package';
+    const directoryName = path.basename(targetRoot);
+    const repository = [`${appName}-app`, `${appName}-core`].includes(
+        directoryName,
+    )
+        ? directoryName
+        : appName;
+
+    packageName ??= `qiick/${repository}`;
+    command ??= appName.replace(/-(?:app|core)$/, '');
+
+    if (!/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/.test(packageName)) {
+        throw new Error(
+            '--package must be a Composer name in vendor/package form.',
+        );
+    }
+
+    if (!/^[a-z][a-z0-9-]*$/.test(command)) {
+        throw new Error('--command must be a kebab-case Artisan namespace.');
+    }
+
+    if (isApp && !fs.existsSync(path.join(targetRoot, 'artisan'))) {
         throw new Error(
             `${targetRoot} is not a Laravel app: create it from the React starter kit first (docs/new-product.md, step 1).`,
+        );
+    }
+
+    if (!isApp && !fs.existsSync(path.join(targetRoot, 'composer.json'))) {
+        throw new Error(
+            'Create composer.json before scaffolding a Composer package.',
         );
     }
 
@@ -185,10 +326,14 @@ export function scaffoldProduct({
     const written = [];
     const at = (file) => path.join(targetRoot, file);
     // An app that already pins a ref keeps it: every pin must name the same release.
-    const ref = fs.existsSync(at('qiick-standards.json'))
-        ? (JSON.parse(fs.readFileSync(at('qiick-standards.json'), 'utf8'))
-              .ref ?? requestedRef)
-        : requestedRef;
+    const existing = fs.existsSync(at('qiick-standards.json'))
+        ? JSON.parse(fs.readFileSync(at('qiick-standards.json'), 'utf8'))
+        : {};
+    const ref = existing.ref ?? requestedRef;
+
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/.test(ref)) {
+        throw new Error('--ref must be a Git tag, branch, or commit SHA.');
+    }
 
     writeIfMissing(
         at('qiick-standards.json'),
@@ -197,11 +342,19 @@ export function scaffoldProduct({
                 $comment:
                     'qiick standards pack: https://github.com/qiick-io/app-ui/tree/develop/standards',
                 ref,
-                uiPreset: preset,
                 php: true,
-                frontendRoots: ['resources/js'],
-                oxlint: true,
-                app: true,
+                ...(isApp
+                    ? {
+                          uiPreset: preset,
+                          frontendRoots: ['resources/js'],
+                          oxlint: true,
+                          app: true,
+                          requiredItems: requiredAppItems(preset, productType),
+                      }
+                    : {
+                          package: true,
+                          requiredItems: [],
+                      }),
             },
             null,
             4,
@@ -209,15 +362,9 @@ export function scaffoldProduct({
         written,
     );
 
-    writeIfMissing(
-        at('standards/third-party-origins.json'),
-        '{\n    "origins": {}\n}\n',
-        written,
-    );
-
     const componentsPath = at('components.json');
 
-    if (fs.existsSync(componentsPath)) {
+    if (isApp && fs.existsSync(componentsPath)) {
         const components = JSON.parse(fs.readFileSync(componentsPath, 'utf8'));
         const registryUrl = `https://raw.githubusercontent.com/qiick-io/app-ui/${ref}/public/r/{name}.json`;
 
@@ -234,11 +381,29 @@ export function scaffoldProduct({
         }
     }
 
-    writeIfMissing(
-        at('.github/workflows/qiick.yml'),
-        renderQiickWorkflow(ref, appName),
-        written,
-    );
+    if (isApp) {
+        writeIfMissing(
+            at('standards/third-party-origins.json'),
+            '{\n    "origins": {}\n}\n',
+            written,
+        );
+        writeIfMissing(at('.nvmrc'), '26\n', written);
+        writeIfMissing(
+            at('.github/workflows/qiick.yml'),
+            renderQiickWorkflow(ref, packageName, command),
+            written,
+        );
+        copyProductTemplates(
+            targetRoot,
+            packageName.split('/')[1],
+            command,
+            written,
+        );
+    }
+
+    if (!existing.ref) {
+        configureComposer(at('composer.json'), packageName, isApp, written);
+    }
 
     ensureGraphifyOutIgnored(targetRoot, written);
 
@@ -251,39 +416,82 @@ export function scaffoldProduct({
     return written.map((file) => path.relative(targetRoot, file));
 }
 
+/** Bootstrap each app with the base theme and its chosen brand, followed by its UI items. */
+function requiredAppItems(preset, productType) {
+    return [
+        ...new Set([
+            'theme',
+            presetItems[preset],
+            ...productItems[productType],
+        ]),
+    ];
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    if (process.argv.includes('--help')) {
-        console.log(`Usage: node scripts/new-product.mjs --target <path> --name <app> [--preset <name>] [--ref <ref>]
-Presets: ${presetChoices} (default: Teal)`);
-        process.exit(0);
-    }
-
-    const option = (name, fallback) => {
-        const index = process.argv.indexOf(`--${name}`);
-
-        return index === -1 ? fallback : process.argv[index + 1];
-    };
-    const targetRoot = path.resolve(option('target', process.cwd()));
-    const appName = option('name', path.basename(targetRoot));
-    const preset = option('preset', 'Teal');
-    const ref = option('ref', latestReleaseTag());
-
     try {
-        const written = scaffoldProduct({ targetRoot, appName, preset, ref });
+        const { values } = parseArgs({
+            options: {
+                help: { type: 'boolean' },
+                target: { type: 'string' },
+                name: { type: 'string' },
+                preset: { type: 'string', default: 'Teal' },
+                ref: { type: 'string' },
+                package: { type: 'string' },
+                command: { type: 'string' },
+                type: { type: 'string', default: 'app' },
+            },
+        });
+        if (values.help) {
+            console.log(`Usage: node scripts/new-product.mjs --target <path> --name <product> [--package <vendor/package>] [--command <namespace>] [--type app|media|package] [--preset <name>] [--ref <ref>]
+Presets: ${presetChoices} (default: Teal)`);
+            process.exit(0);
+        }
 
-        console.log(`new-product: ${appName} pinned to app-ui ${ref}`);
+        const targetRoot = path.resolve(values.target ?? process.cwd());
+        const appName = values.name ?? path.basename(targetRoot);
+        const written = scaffoldProduct({
+            targetRoot,
+            appName,
+            preset: values.preset,
+            ref: values.ref ?? latestReleaseTag(),
+            packageName: values.package,
+            command: values.command,
+            productType: values.type,
+        });
+        const standards = JSON.parse(
+            fs.readFileSync(
+                path.join(targetRoot, 'qiick-standards.json'),
+                'utf8',
+            ),
+        );
+
+        console.log(
+            `new-product: ${appName} pinned to app-ui ${standards.ref}`,
+        );
         console.log(written.map((file) => `  wrote ${file}`).join('\n'));
-        console.log(`
-Next (docs/new-product.md):
-  npx shadcn@latest add @qiick/theme${preset === 'Teal' ? '' : ` @qiick/${presetItems[preset]}`} @qiick/shadcn-utilities @qiick/app-shell @qiick/nav-user @qiick/page-layout @qiick/toast @qiick/format --overwrite
-  fill tests/Arch/naming-architecture.php, then add ${appName}:install, ${appName}:upgrade and /health/live|ready
-  ask the maintainer to require the checks listed in the guide`);
-        console.log(`
-Install the remaining core registry items before wiring the first pages:
-  npx shadcn@latest add @qiick/page-header @qiick/sonner @qiick/settings-navigation @qiick/command-palette @qiick/keyboard-shortcuts --overwrite
-  npx shadcn@latest add @qiick/data-table @qiick/filter-bar @qiick/date-picker @qiick/date-range-picker @qiick/unsaved-changes-guard --overwrite
-  npx shadcn@latest add @qiick/setup-closed @qiick/route-progress @qiick/error-page --overwrite
-  npx shadcn@latest add @qiick/roles-page --overwrite   # omit when recording a roles-page divergence`);
+
+        if (values.type !== 'package') {
+            const items =
+                standards.requiredItems ??
+                requiredAppItems(values.preset, values.type);
+
+            const installedItems = items.filter(
+                (item) => item !== 'roles-page',
+            );
+
+            console.log(
+                `  npx shadcn@latest add ${installedItems.map((item) => `@qiick/${item}`).join(' ')} --overwrite`,
+            );
+
+            if (items.includes('roles-page')) {
+                console.log(
+                    '  npx shadcn@latest add @qiick/roles-page --overwrite   # omit when recording a roles-page divergence',
+                );
+            }
+            console.log(
+                '  wire the generated stubs following standards/templates/product/README.md in app-ui',
+            );
+        }
     } catch (error) {
         console.error(`new-product: ${error.message}`);
         process.exit(1);

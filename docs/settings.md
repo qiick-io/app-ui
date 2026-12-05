@@ -2,7 +2,7 @@
 
 **Registry:** `settings-navigation`, `settings-form-actions`, `field`, `input`, `textarea`, `switch`, `select`, `sidebar`, `separator`.
 
-**Reference:** Excubia's `resources/js/layouts/settings/layout.tsx` and `resources/js/hooks/use-settings-nav-groups.ts` for the responsive layout and permission-gated links. The [playground](../playground/src/screens/settings.tsx) shows the shared navigation wired into that layout.
+**Starter:** the [settings layout](../standards/templates/product/resources/js/layouts/settings/product-layout.tsx), [navigation manifest](../standards/templates/product/resources/js/layouts/settings/settings-navigation.json) and [playground](../playground/src/screens/settings.tsx) show the shared navigation wired into the responsive layout.
 
 ## Heading and layout
 

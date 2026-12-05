@@ -1,6 +1,6 @@
 # Backend conventions
 
-How the five layers look in a qiick app. Each topic has a page with the externa-core (or excubia-app) files to copy; read it before touching that area.
+How the five layers look in a qiick app. Each topic has a pattern page with its contract and app-ui starting point.
 
 | Topic                                                  | Page                                                                          |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------- |

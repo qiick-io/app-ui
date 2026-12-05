@@ -2,7 +2,7 @@
 
 **Registry:** the UI side is `docs/chat-and-assistant.md` (`assistant-panel`, `chat-layout`, `ai-answer-parts`, the `ai` tokens).
 
-**Copy from externa-core:** `config/ai.php`, `app/Ai/Agents/AppAssistant.php`, read tool `app/Ai/Tools/QueryActivityLogs.php`, write tool `app/Ai/Tools/ManageUsers.php`, `app/Enums/AiToolKindEnum.php`, `app/Services/Ai/AiToolWriteGateService.php`, `app/Services/Ai/AiToolApprovalService.php`, `app/Services/Ai/AiToolRegistryService.php`, `app/Ai/Support/AiPendingApprovals.php`, `app/Listeners/Ai/LogAiToolApprovalEventsListener.php`, `routes/ai.php`, tests `tests/Feature/Ai/AiAssistantTest.php` and `AiConversationStepsAndApprovalsTest.php` (PHP, repo root); approvals page `pages/admin/pending-tool-calls/index.tsx`.
+**App-ui starting point:** Use the shared [Assistant surface](chat-and-assistant.md) with the tool, approval and audit contracts below. The product supplies its own agent and tools using the official [Laravel AI SDK](https://laravel.com/docs/13.x/ai).
 
 Only when the spec asks for AI.
 

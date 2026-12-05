@@ -2,7 +2,7 @@
 
 **Registry:** the activity page is a list page (`page-layout`, `data-table`, `data-table-toolbar`, `user-hover-card`).
 
-**Copy from externa-core:** `app/Traits/LogsApplicationActivityTrait.php`, `config/activitylog.php`, the activity setup in `app/Providers/AppServiceProvider.php` (`configureActivityLogging()`, `registerAuthActivityListeners()`), `app/Http/Controllers/Admin/ActivityLogController.php` (`index`, `export`), `app/Http/Resources/Admin/ActivityLogResource.php`, `app/Support/Activity/FilterableActivityEvents.php` (PHP, repo root); `pages/admin/activity-logs/index.tsx`.
+**Shared package:** use [qiick/laravel-audit](https://github.com/qiick-io/laravel-audit) and its Spatie integration. Compose the activity log screen from the [list](list-page.md) and [detail](detail-page.md) patterns.
 
 ## Activity (audit) log
 

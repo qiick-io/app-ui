@@ -264,3 +264,120 @@ test('prints the documented core installs for a fresh product', (testContext) =>
         /roles-page --overwrite +# omit when recording a roles-page divergence/,
     );
 });
+
+test('split and integrated app names keep their Composer suffix and strip it from Artisan', (testContext) => {
+    const root = makeStarterKitApp();
+    testContext.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+    for (const suffix of ['app', 'core']) {
+        const target = path.join(root, 'example-' + suffix);
+        fs.mkdirSync(target);
+        fs.writeFileSync(path.join(target, 'artisan'), '');
+        fs.writeFileSync(
+            path.join(target, 'composer.json'),
+            '{"name":"laravel/react-starter-kit"}',
+        );
+
+        scaffoldProduct({
+            targetRoot: target,
+            appName: 'example',
+            preset: 'Blue',
+            ref: 'v1.2.3',
+            productType: 'media',
+        });
+
+        assert.equal(
+            readJson(target, 'composer.json').name,
+            'qiick/example-' + suffix,
+        );
+        assert.ok(
+            readJson(target, 'qiick-standards.json').requiredItems.includes(
+                'files-grid',
+            ),
+        );
+        assert.ok(
+            readJson(target, 'qiick-standards.json').requiredItems.includes(
+                'theme-blue',
+            ),
+        );
+        assert.match(
+            fs.readFileSync(
+                path.join(target, '.github/workflows/qiick.yml'),
+                'utf8',
+            ),
+            /command: example\n/,
+        );
+        assert.match(
+            fs.readFileSync(
+                path.join(target, 'app/Console/Commands/InstallCommand.php'),
+                'utf8',
+            ),
+            /'example:install/,
+        );
+    }
+});
+
+test('explicit names are applied and existing app templates are preserved', (testContext) => {
+    const root = makeStarterKitApp();
+    testContext.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const dockerfile = path.join(root, 'Dockerfile');
+    fs.writeFileSync(dockerfile, '# Existing production image\n');
+
+    const options = {
+        targetRoot: root,
+        appName: 'example-app',
+        packageName: 'acme/example-web',
+        command: 'studio',
+        preset: 'Teal',
+        ref: 'v1.2.3',
+    };
+    scaffoldProduct(options);
+    const workflow = fs.readFileSync(
+        path.join(root, '.github/workflows/qiick.yml'),
+        'utf8',
+    );
+
+    assert.match(workflow, /package: acme\/example-web\n +command: studio\n/);
+    const { requiredItems } = readJson(root, 'qiick-standards.json');
+    assert.ok(requiredItems.includes('settings-navigation'));
+    assert.ok(!requiredItems.includes('files-grid'));
+    assert.equal(
+        fs.readFileSync(dockerfile, 'utf8'),
+        '# Existing production image\n',
+    );
+    assert.match(
+        fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8'),
+        /ghcr.io\/qiick-io\/example-web:/,
+    );
+    assert.match(
+        fs.readFileSync(path.join(root, 'docker/entrypoint.sh'), 'utf8'),
+        /studio:sync-permissions/,
+    );
+    assert.deepEqual(scaffoldProduct(options), []);
+});
+
+test('standalone libraries get the package standards and no app UI or distribution files', (testContext) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'qiick-new-package-'));
+    testContext.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    fs.writeFileSync(
+        path.join(root, 'composer.json'),
+        '{"name":"qiick/example-core"}',
+    );
+
+    scaffoldProduct({
+        targetRoot: root,
+        appName: 'example-core',
+        preset: 'Teal',
+        ref: 'v1.2.3',
+        productType: 'package',
+    });
+
+    const standards = readJson(root, 'qiick-standards.json');
+    assert.equal(standards.package, true);
+    assert.deepEqual(standards.requiredItems, []);
+    assert.equal(
+        fs.existsSync(path.join(root, '.github/workflows/qiick.yml')),
+        false,
+    );
+    assert.equal(fs.existsSync(path.join(root, 'Dockerfile')), false);
+});
