@@ -546,7 +546,7 @@ test('settings drift rejects MCP and Webhooks as separate nav items', (testConte
     write(settingsNav, JSON.stringify(navigation));
     assert.match(
         run(app).stderr,
-        /Put MCP and Webhooks content on Instance → Integrations/,
+        /Webhooks and the MCP server switch belong on Instance → Integrations/,
     );
 
     navigation.groups.find(({ id }) => id === 'access').items.pop();
@@ -556,17 +556,17 @@ test('settings drift rejects MCP and Webhooks as separate nav items', (testConte
     write(settingsNav, JSON.stringify(navigation));
     assert.match(
         run(app).stderr,
-        /Put MCP and Webhooks content on Instance → Integrations/,
+        /Webhooks and the MCP server switch belong on Instance → Integrations/,
     );
 });
 
-test('settings drift requires absentPages for missing standard pages', (testContext) => {
+test('settings drift requires standard pages and allows only Tools as absent', (testContext) => {
     const { app, write, navigation } = makeSettingsApp(testContext);
     const account = navigation.groups.find(({ id }) => id === 'account');
     account.items = account.items.filter(({ id }) => id !== 'sessions');
     write(settingsNav, JSON.stringify(navigation));
 
-    assert.match(run(app).stderr, /missing Sessions \(sessions\).*absentPages/);
+    assert.match(run(app).stderr, /Settings account needs Sessions/);
 
     write(
         'qiick-standards.json',
@@ -583,9 +583,48 @@ test('settings drift requires absentPages for missing standard pages', (testCont
             },
         }),
     );
+    assert.match(run(app).stderr, /absentPages "sessions" is not allowed/);
+
+    const restored = structuredClone(settingsManifest);
+    restored.groups.find(({ id }) => id === 'ai').items = restored.groups
+        .find(({ id }) => id === 'ai')
+        .items.filter(({ id }) => id !== 'tools');
+    write(settingsNav, JSON.stringify(restored));
+    write(
+        'qiick-standards.json',
+        JSON.stringify({
+            settingsUi: {
+                absentPages: {
+                    tools: {
+                        reason: 'No write tools UI yet.',
+                        decision:
+                            'https://github.com/qiick-io/app-ui/issues/394',
+                        review_by: '2099-12-31',
+                    },
+                },
+            },
+        }),
+    );
     const result = run(app);
 
     assert.equal(result.status, 0, result.stderr);
+});
+
+test('settings drift rejects duplicate labels and AI General', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    navigation.groups.find(({ id }) => id === 'ai').items = [
+        { id: 'ai-general', label: 'General', icon: 'Bot' },
+    ];
+    write(settingsNav, JSON.stringify(navigation));
+
+    const result = run(app);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Use Models \(id "models"\)/);
+    assert.match(
+        result.stderr,
+        /labels must be unique|"General" is used more than once/,
+    );
 });
 
 test('settings drift voids API keys outside Account and Jobs under Access', (testContext) => {

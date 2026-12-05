@@ -18,24 +18,24 @@ Every qiick product uses **one** settings map: the same groups, items, order, En
 - **Instance:** General (`Info`) · Localization (`Globe`) · Authentication & Security (`LockKeyhole`) · Appearance (`Palette`) · Sidebar (`PanelLeft`) · Performance (`Gauge`) · Integrations (`Plug`)
 - **Access:** Roles (`Users`) · Permissions (`ShieldCheck`)
 - **System:** Jobs (`ListTodo`) · System (`Server`)
-- **AI:** General (`Bot`) — required in every product that has AI features
+- **AI:** Models (`Bot`) · Tools (`Wrench`) — include the AI group in every product that has AI features
 - **Product domain:** at most one group, named for the domain, holding **only** truly product-specific pages (Instituta: **Brain** → Repositories). Nothing generic belongs here.
 
-Finish the menu with **Report a Bug** (`Bug`) in the footer.
+Finish the menu with **Report a Bug** (`Bug`) in the footer. Every item label must be unique across the whole settings nav (Instance keeps **General**; AI uses **Models**, never a second General).
 
 **Instance** is the install-wide settings label in every product. Put the install theme, colours and logo under **Instance → Appearance**. Put the signed-in user's theme preference inside **Account → Profile**.
 
-**Connected apps** are apps that have access to the signed-in account (OAuth / MCP personal grants). **Integrations** are outgoing connections from the install (webhooks, Slack, the MCP server switch and MCP OAuth clients). They stay separate pages with different icons. Do not add a standalone **MCP** or **Webhooks** nav item; host that content on **Integrations**.
+**Connected apps** are apps that have access to the signed-in account (personal OAuth / MCP grants). Admin-level OAuth or MCP client registries are an **admin tab on the same Connected apps page**, not a separate nav item and not under Integrations. **Integrations** are outgoing connections only (webhooks, Slack, the MCP server switch). Do not add standalone **MCP**, **MCP OAuth clients** or **Webhooks** nav items.
 
 **API keys** live only under **Account → API keys**, in sentence case. Every key type (personal, organisation, agent, instance) uses the same page, the shared `ApiKeyForm` / `SecretOnceDialog` / list row, and an admin filter for organisation or agent keys when the signed-in user may see them. Product-specific key fields go in the form `children` slot. Previous placements under Brain, Access, Admin or Organisations are void.
 
-Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP). Use the enrollment and recovery flows in [auth.md](auth.md). Put **Sessions** under Account wherever the product exposes browser session management.
+Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP). Use the enrollment and recovery flows in [auth.md](auth.md).
+
+Ship every standard Account, Instance, Access and System page in the manifest. Wire each to the real feature (queue jobs, system health, sidebar preferences, cache or performance options, outgoing integrations) or show the shared empty state when the feature is not ready yet. Apply authorization at render time and omit groups that have no visible links for the signed-in user. Products with AI include **AI → Models** (`models`) and **AI → Tools** (`tools`). Finish with **Report a Bug**.
 
 ### Absent pages
 
-A missing standard page is a **gap**, not a design choice. Keep the group order even when some items are not built yet. Document each missing standard page under `settingsUi.absentPages` in `qiick-standards.json` with `reason`, `decision` and `review_by` (`YYYY-MM-DD`). The drift check fails when a standard page is neither in the manifest nor documented, when an absent entry is stale (the page is present), or when a voided placement returns (API keys outside Account, Jobs or System under Access).
-
-Always ship Account (Profile, Security) and Instance (General, Localization, Authentication & Security, Appearance) in the manifest. Apply authorization at render time and omit groups that have no visible links for the signed-in user. Fix broken routes and permission wiring so the intended audience can reach each destination. Products with AI include **AI → General** (`ai-general`). Finish with **Report a Bug**.
+Only **AI → Tools** may be documented under `settingsUi.absentPages` when the product has no tools UI, with `reason`, `decision` and `review_by` (`YYYY-MM-DD`). Sidebar, Performance, Integrations, Jobs, System and the other standard pages are not optional gaps: they must appear in the nav. The drift check fails when a required page is missing, when an absent entry is stale or disallowed, when two items share a label, or when a voided placement returns (API keys outside Account, Jobs or System under Access).
 
 Every new API key requires an expiry. The shared form starts at 90 days and caps expiry at 365 days. See the [API key expiry contract](api-keys.md#expiry-policy).
 
@@ -49,13 +49,13 @@ Use the settings form layout for a singleton configuration, such as a single ale
 
 Use the [list page](list-page.md) with `FilterBar` and `DataTable` when users manage a collection of records with independent create, edit or remove actions. Use the [right drawer](forms.md) for a short record editor. Apply this rule even when the collection has only a few records. Multiple [webhook endpoints](optional/webhooks.md) use the list and drawer on the Integrations page. A pattern with its own documented form surface, such as the [API key issuance dialog](api-keys.md), follows that surface.
 
-## Integrations and MCP
+## Integrations and Connected apps
 
-The [playground](../playground/src/screens/settings.tsx) shows the MCP switch at `#/mcp-settings` as content that belongs on **Instance → Integrations**.
+The [playground](../playground/src/screens/settings.tsx) shows the MCP server switch at `#/mcp-settings` as content that belongs on **Instance → Integrations**.
 
 Use a settings form with the shared `Switch` labelled **Enable MCP server** and the standard **Save** actions. Explain that enabling it lets authenticated external clients use the server. Save an instance setting through a policy-protected request requiring `can-manage-mcp`. The loader and endpoint use the same effective boolean, with a default of off. The switch reflects the saved state on reload, and Integrations remains reachable by authorized administrators when the endpoint is off.
 
-Display the endpoint and a link to **Account → API keys** when MCP is enabled. Keep the scope picker and credential issuance on the key page. See the [server and tool authorization rules](ai-backend.md#tools).
+Display the endpoint and a link to **Account → API keys** when MCP is enabled. Keep the scope picker and credential issuance on the key page. Put admin OAuth / MCP client registries on **Account → Connected apps** as a tab visible to administrators. See the [server and tool authorization rules](ai-backend.md#tools).
 
 ## Registry drift
 
@@ -86,9 +86,9 @@ import navigation from './settings-navigation.json';
 />;
 ```
 
-The manifest uses group IDs `account`, `instance`, `access`, `system`, `ai`, `domain` in that order. Use the canonical English labels above, the Lucide icon names in each item's `icon` field, and kebab-case item IDs (`authentication-security`, `api-keys`, `connected-apps`, `report-a-bug`). Use `ai-general` for **AI → General**. Keep `footer` separate from `groups`. Supply the bug-report link in `links['report-a-bug']`. The external support link opens in a new tab. Keep the English labels in the manifest, and localize the nav using `settingsNavigation.title`, `settingsNavigation.groups.<id>`, and `settingsNavigation.items.<id>`.
+The manifest uses group IDs `account`, `instance`, `access`, `system`, `ai`, `domain` in that order. Use the canonical English labels above, the Lucide icon names in each item's `icon` field, and kebab-case item IDs (`authentication-security`, `api-keys`, `connected-apps`, `models`, `tools`, `report-a-bug`). Keep `footer` separate from `groups`. Supply the bug-report link in `links['report-a-bug']`. The external support link opens in a new tab. Keep the English labels in the manifest, and localize the nav using `settingsNavigation.title`, `settingsNavigation.groups.<id>`, and `settingsNavigation.items.<id>`.
 
-Set `apiKeyLocation` to `account` when the product has API keys. The drift job discovers the standard settings layout and `pages/settings/api-keys.tsx` under the app's `@/` root. Add the following to `qiick-standards.json` only for a different layout path or when the API key page splits its flow across files. The first entry in `apiKeys` is the route page.
+Set `apiKeyLocation` to `account` when the product has API keys. The drift job discovers the standard settings layout and `pages/settings/api-keys.tsx` under the app's `@/` root. Add the following to `qiick-standards.json` only for a different layout path, when the API key page splits its flow across files, or when Tools is not offered yet. The first entry in `apiKeys` is the route page.
 
 ```json
 {
@@ -98,8 +98,8 @@ Set `apiKeyLocation` to `account` when the product has API keys. The drift job d
             "resources/js/components/brain/api-key-create-dialog.tsx"
         ],
         "absentPages": {
-            "sidebar": {
-                "reason": "Sidebar module order is not offered yet.",
+            "tools": {
+                "reason": "Write tools and approvals are not offered yet.",
                 "decision": "https://github.com/qiick-io/app-ui/issues/394",
                 "review_by": "2027-03-01"
             }

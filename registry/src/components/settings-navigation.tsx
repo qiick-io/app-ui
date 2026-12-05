@@ -17,6 +17,7 @@ import {
     ShieldCheck,
     User,
     Users,
+    Wrench,
 } from 'lucide-react';
 import type { ElementType, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -81,7 +82,8 @@ export const settingsNavigationIcons = {
     permissions: ShieldCheck,
     jobs: ListTodo,
     system: Server,
-    'ai-general': Bot,
+    models: Bot,
+    tools: Wrench,
     'report-a-bug': Bug,
 } as const;
 

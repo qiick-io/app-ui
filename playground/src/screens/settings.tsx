@@ -60,9 +60,13 @@ const links = {
     },
     jobs: { href: '#/settings', icon: settingsNavigationIcons.jobs },
     system: { href: '#/settings', icon: settingsNavigationIcons.system },
-    'ai-general': {
+    models: {
         href: '#/settings',
-        icon: settingsNavigationIcons['ai-general'],
+        icon: settingsNavigationIcons.models,
+    },
+    tools: {
+        href: '#/settings',
+        icon: settingsNavigationIcons.tools,
     },
     repositories: {
         href: '#/settings',

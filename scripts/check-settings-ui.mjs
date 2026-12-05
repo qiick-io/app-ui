@@ -27,18 +27,29 @@ const GROUPS = {
         ['Jobs', 'ListTodo'],
         ['System', 'Server'],
     ],
-    ai: [['General', 'Bot']],
+    ai: [
+        ['Models', 'Bot'],
+        ['Tools', 'Wrench'],
+    ],
     domain: [],
 };
+/** Standard pages every product ships (empty state allowed; not absentPages). */
 const REQUIRED_PAGES = {
-    account: ['profile', 'security'],
+    account: ['profile', 'security', 'sessions', 'connected-apps', 'api-keys'],
     instance: [
         'general',
         'localization',
         'authentication-security',
         'appearance',
+        'sidebar',
+        'performance',
+        'integrations',
     ],
+    access: ['roles', 'permissions'],
+    system: ['jobs', 'system'],
 };
+/** Only AI → Tools may be documented absent when the product has no tools UI. */
+const ABSENT_ALLOWED = new Set(['tools']);
 const API_KEY_ITEMS = [
     'api-key-form',
     'api-key-scope-picker',
@@ -74,11 +85,10 @@ function entryId(label) {
 
 const pagesById = new Map(
     Object.entries(GROUPS).flatMap(([groupId, pages]) =>
-        pages.map(([label, icon]) => {
-            const id = groupId === 'ai' ? 'ai-general' : entryId(label);
-
-            return [id, { groupId, label, icon }];
-        }),
+        pages.map(([label, icon]) => [
+            entryId(label),
+            { groupId, label, icon },
+        ]),
     ),
 );
 
@@ -97,6 +107,7 @@ function checkNavigation(navigation, absentPages, errors) {
     const groupIds = navigation.groups.map((group) => group?.id);
     const itemGroups = new Map();
     const presentIds = new Set();
+    const labelsSeen = new Map();
 
     if (
         groupIds.join(',') !==
@@ -161,7 +172,7 @@ function checkNavigation(navigation, absentPages, errors) {
         }
 
         const sharedOrder = GROUPS[group.id].map(([pageLabel]) =>
-            group.id === 'ai' ? 'ai-general' : entryId(pageLabel),
+            entryId(pageLabel),
         );
         let lastIndex = -1;
 
@@ -189,35 +200,58 @@ function checkNavigation(navigation, absentPages, errors) {
             itemGroups.set(item.id, group.id);
             presentIds.add(item.id);
 
+            const itemLabel = item.label.trim();
+            const labelKey = itemLabel.toLowerCase();
+            const previousId = labelsSeen.get(labelKey);
+
+            if (previousId !== undefined && previousId !== item.id) {
+                errors.push(
+                    `Settings item labels must be unique; "${itemLabel}" is used more than once.`,
+                );
+            }
+
+            labelsSeen.set(labelKey, item.id);
+
             const canonical = pagesById.get(item.id);
             const sharedItemWithLabel = [...pagesById.entries()].find(
-                ([, page]) => page.label === item.label.trim(),
+                ([, page]) => page.label === itemLabel,
             )?.[0];
 
             if (
-                item.id === 'webhooks' ||
-                /^webhooks$/i.test(item.label.trim()) ||
-                item.id === 'mcp' ||
-                /^mcp$/i.test(item.label.trim())
+                item.id === 'ai-general' ||
+                (group.id === 'ai' &&
+                    item.id === 'general' &&
+                    /^general$/i.test(itemLabel))
             ) {
                 errors.push(
-                    'Put MCP and Webhooks content on Instance → Integrations; do not add them as separate nav items.',
+                    'Use Models (id "models") for the AI providers page; Instance keeps General.',
+                );
+            } else if (
+                item.id === 'webhooks' ||
+                /^webhooks$/i.test(itemLabel) ||
+                item.id === 'mcp' ||
+                /^mcp$/i.test(itemLabel) ||
+                item.id === 'mcp-oauth-clients' ||
+                /^mcp oauth/i.test(itemLabel)
+            ) {
+                errors.push(
+                    'Webhooks and the MCP server switch belong on Instance → Integrations; admin OAuth/MCP client registries are a tab on Account → Connected apps, never separate nav items.',
                 );
             } else if (
                 item.id === 'report-a-bug' ||
-                /^report a bug$/i.test(item.label.trim())
+                /^report a bug$/i.test(itemLabel)
             ) {
                 errors.push(
                     'Within Settings, Report a Bug belongs in the footer.',
                 );
             } else if (
                 item.id === 'browser-sessions' ||
-                /^browser sessions$/i.test(item.label.trim())
+                /^browser sessions$/i.test(itemLabel)
             ) {
                 errors.push('Use Sessions for the browser sessions page.');
             } else if (
                 item.id === 'personal-theme' ||
-                /^personal theme$/i.test(item.label.trim())
+                /^personal theme$/i.test(itemLabel)
             ) {
                 errors.push(
                     'Put the personal theme control inside Account → Profile.',
@@ -226,17 +260,9 @@ function checkNavigation(navigation, absentPages, errors) {
                 errors.push(
                     `Settings item "${item.id}" must be labelled "${canonical.label}".`,
                 );
-            } else if (
-                sharedItemWithLabel &&
-                !canonical &&
-                !(
-                    group.id === 'ai' &&
-                    item.id === 'ai-general' &&
-                    item.label === 'General'
-                )
-            ) {
+            } else if (sharedItemWithLabel && !canonical) {
                 errors.push(
-                    `Use the canonical id "${sharedItemWithLabel}" for "${item.label}".`,
+                    `Use the canonical id "${sharedItemWithLabel}" for "${itemLabel}".`,
                 );
             }
 
@@ -283,13 +309,14 @@ function checkNavigation(navigation, absentPages, errors) {
         );
     }
 
+    const hasAiGroup = groupIds.includes('ai');
+
     for (const pageId of standardPageIds) {
         const page = pagesById.get(pageId);
         const isRequired = Object.values(REQUIRED_PAGES)
             .flat()
             .includes(pageId);
-        const isAiGeneral = pageId === 'ai-general';
-        const hasAiGroup = groupIds.includes('ai');
+        const isAiPage = page.groupId === 'ai';
 
         if (presentIds.has(pageId)) {
             continue;
@@ -299,12 +326,20 @@ function checkNavigation(navigation, absentPages, errors) {
             continue;
         }
 
-        if (isAiGeneral && !hasAiGroup) {
+        if (isAiPage && !hasAiGroup) {
             continue;
         }
 
-        if (isAiGeneral && hasAiGroup) {
-            errors.push('Settings AI needs General.');
+        if (pageId === 'models' && hasAiGroup) {
+            errors.push('Settings AI needs Models.');
+
+            continue;
+        }
+
+        if (!ABSENT_ALLOWED.has(pageId)) {
+            errors.push(
+                `Settings is missing ${page.label} (${pageId}): add it under ${page.groupId} (empty state allowed); only AI → Tools may use absentPages.`,
+            );
 
             continue;
         }
@@ -331,6 +366,10 @@ function checkNavigation(navigation, absentPages, errors) {
             );
         } else if (!pagesById.has(pageId)) {
             errors.push(`Unknown settingsUi.absentPages entry "${pageId}".`);
+        } else if (!ABSENT_ALLOWED.has(pageId)) {
+            errors.push(
+                `absentPages "${pageId}" is not allowed; ship the page (empty state ok). Only "tools" may be absent.`,
+            );
         }
     }
 

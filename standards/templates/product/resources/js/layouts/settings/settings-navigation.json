@@ -71,7 +71,10 @@
         {
             "id": "ai",
             "label": "AI",
-            "items": [{ "id": "ai-general", "label": "General", "icon": "Bot" }]
+            "items": [
+                { "id": "models", "label": "Models", "icon": "Bot" },
+                { "id": "tools", "label": "Tools", "icon": "Wrench" }
+            ]
         }
     ],
     "footer": { "id": "report-a-bug", "label": "Report a Bug", "icon": "Bug" },
