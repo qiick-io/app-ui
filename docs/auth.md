@@ -19,11 +19,19 @@ When setup is closed, return the dedicated auth page at `pages/auth/setup-closed
 
 ## Invitations
 
-When the product invites users, send one expiry-bound, single-use email link to the intended address. Open the acceptance page in the simple auth layout with `InvitationFlow` from `@qiick/invitation-flow`, based on Signaculum's acceptance page. An existing account signs in and proves it owns the invited address before confirming. A new account confirms the invitation, then sets a password or enrolls a passkey.
+Optional fleet flow for products that invite people by email (Signaculum today). Products that create users only from an admin **New user** drawer declare that choice; they do not invent a second invite UI.
 
-Show expired, invalid and already consumed invitations as unavailable. The verified token and intended email stay bound on the server to the acceptance and credential enrollment. An accepted new-account invitation can enter a short-lived enrollment session limited to that account, with access granted after a credential is registered. A password submission and passkey enrollment are validated on the server. Completion consumes the invitation atomically with the membership grant. Keep product account provisioning and WebAuthn routes in the product and pass their URLs into the registry component.
+| Step             | Behaviour                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Invite           | An authorised admin sends one expiry-bound, single-use email link to the intended address.                                    |
+| Open link        | Render `InvitationFlow` from `@qiick/invitation-flow` in the simple auth layout (`playground` demo: invitation-flow).         |
+| Existing account | `state="sign-in"` → sign in, prove ownership of the invited address, then `state="accept"`.                                   |
+| New account      | `state="accept"` → confirm join, then `state="credentials"` to set a password or enroll a passkey.                            |
+| Unavailable      | Expired, invalid or already consumed tokens use `state="unavailable"`. Never a generic 403 page for a closed or spent invite. |
 
-Product tests cover open and closed setup, disabled public registration, already signed-in and new invitees, wrong accounts, invalid or expired links, credential setup and token replay. Registry drift requires the closed setup item and checks installed invitation files.
+The verified token and intended email stay bound on the server to acceptance and credential enrollment. An accepted new-account invitation may open a short-lived enrollment session limited to that account; access is granted only after a credential is registered. Password and passkey submissions are validated on the server. Completion consumes the invitation atomically with the membership grant. Keep product provisioning and WebAuthn routes in the product and pass their URLs into the registry component.
+
+Product tests cover open and closed setup, disabled public registration, already signed-in and new invitees, wrong accounts, invalid or expired links, credential setup and token replay. Registry drift requires the closed setup item and checks installed invitation files when the product adopts invites.
 
 ## Username is not a login
 

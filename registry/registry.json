@@ -1049,8 +1049,8 @@
             "name": "settings-navigation",
             "type": "registry:component",
             "title": "Settings navigation",
-            "description": "Renders the checked settings groups and their links in manifest order, with Report a Bug last.",
-            "dependencies": ["react-i18next"],
+            "description": "Renders the one fleet settings map in manifest order, with shared Lucide icons and Report a Bug last.",
+            "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": ["@qiick/sidebar"],
             "files": [
                 {

@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking** one settings map for every qiick product (#394, [`docs/settings.md`](docs/settings.md)): Account (Profile · Security · Sessions · Connected apps · API keys) → Instance (General · Localization · Authentication & Security · Appearance · Sidebar · Performance · Integrations) → Access (Roles · Permissions) → System (Jobs · System) → AI (Models · Tools when the product has AI) → optional product-only domain → Report a Bug. Item labels are unique (AI uses **Models**, not a second General). Every standard Account/Instance/Access/System page is required (empty state allowed); only AI → Tools may use `settingsUi.absentPages`. All API keys live under Account; Jobs and System leave Access; Integrations is outgoing only; admin OAuth/MCP client registries are a tab on Connected apps. Voided: API keys under Brain / Admin / Access, and Jobs / System under Access. `settings-navigation` exports `settingsNavigationIcons`; the product template and playground generate the map. Invitation and unsaved-changes flows are spelled out in [`docs/auth.md`](docs/auth.md) and [`docs/forms.md`](docs/forms.md).
+
 ### Security
 
 - `command-palette` recent results (#344, [`docs/command-palette.md`](docs/command-palette.md#rules)): the palette stored every opened result browser-wide with its label and URL, server records included, and showed them without checking access, so another account on the same browser saw the names of records it may not open. It now stores only the ids of pages from `groups`, shows one only while the current `groups` still have it with its current label, and drops entries of the old format. Apps re-pull `command-palette`, key `recentStorageKey` per signed-in user and clear it on sign-out.

@@ -1,30 +1,55 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+/** Canonical fleet settings map: same groups, labels, order and Lucide icons. */
 const GROUPS = {
-    account: ['Profile', 'Security', 'Sessions', 'Connected apps', 'API keys'],
-    instance: [
-        'General',
-        'Localization',
-        'Authentication & Security',
-        'Appearance',
-        'Sidebar',
-        'Performance',
-        'Integrations',
+    account: [
+        ['Profile', 'User'],
+        ['Security', 'Shield'],
+        ['Sessions', 'History'],
+        ['Connected apps', 'AppWindow'],
+        ['API keys', 'KeyRound'],
     ],
-    access: ['Roles', 'Permissions', 'Jobs', 'System', 'API keys', 'MCP'],
-    ai: [],
+    instance: [
+        ['General', 'Info'],
+        ['Localization', 'Globe'],
+        ['Authentication & Security', 'LockKeyhole'],
+        ['Appearance', 'Palette'],
+        ['Sidebar', 'PanelLeft'],
+        ['Performance', 'Gauge'],
+        ['Integrations', 'Plug'],
+    ],
+    access: [
+        ['Roles', 'Users'],
+        ['Permissions', 'ShieldCheck'],
+    ],
+    system: [
+        ['Jobs', 'ListTodo'],
+        ['System', 'Server'],
+    ],
+    ai: [
+        ['Models', 'Bot'],
+        ['Tools', 'Wrench'],
+    ],
     domain: [],
 };
+/** Standard pages every product ships (empty state allowed; not absentPages). */
 const REQUIRED_PAGES = {
-    account: ['profile', 'security'],
+    account: ['profile', 'security', 'sessions', 'connected-apps', 'api-keys'],
     instance: [
         'general',
         'localization',
         'authentication-security',
         'appearance',
+        'sidebar',
+        'performance',
+        'integrations',
     ],
+    access: ['roles', 'permissions'],
+    system: ['jobs', 'system'],
 };
+/** Only AI → Tools may be documented absent when the product has no tools UI. */
+const ABSENT_ALLOWED = new Set(['tools']);
 const API_KEY_ITEMS = [
     'api-key-form',
     'api-key-scope-picker',
@@ -36,9 +61,13 @@ const API_KEY_ITEMS = [
 const UI_DIVERGENCES = [
     'settings-navigation',
     'api-keys-flow',
-    'api-key-domain-location',
     'api-key-rotation',
     'api-key-scope-model',
+];
+const VOID_DIVERGENCES = [
+    'api-key-domain-location',
+    'api-key-admin-location',
+    'api-keys-under-access',
 ];
 const API_KEY_COMPONENTS = {
     ApiKeyForm: 'api-key-form',
@@ -46,36 +75,46 @@ const API_KEY_COMPONENTS = {
     ApiKeyRevokeDialog: 'api-key-list-row',
     useApiKeyColumns: 'api-key-list-row',
 };
+const GROUP_ORDER = Object.keys(GROUPS);
+const FOOTER = { id: 'report-a-bug', label: 'Report a Bug', icon: 'Bug' };
 
 /** Build stable ids from the canonical English labels. */
 function entryId(label) {
     return label.toLowerCase().replace(' & ', ' ').replaceAll(' ', '-');
 }
 
-const labelsById = new Map(
-    Object.values(GROUPS)
-        .flat()
-        .map((label) => [entryId(label), label]),
+const pagesById = new Map(
+    Object.entries(GROUPS).flatMap(([groupId, pages]) =>
+        pages.map(([label, icon]) => [
+            entryId(label),
+            { groupId, label, icon },
+        ]),
+    ),
+);
+
+const standardPageIds = [...pagesById.keys()].filter(
+    (id) => pagesById.get(id).groupId !== 'domain',
 );
 
 /** Check all entries before authorization filters out individual links. */
-function checkNavigation(navigation, errors) {
+function checkNavigation(navigation, absentPages, errors) {
     if (!Array.isArray(navigation?.groups)) {
         errors.push('settings-navigation.json needs an ordered groups array.');
 
         return;
     }
 
-    const order = Object.keys(GROUPS);
     const groupIds = navigation.groups.map((group) => group?.id);
     const itemGroups = new Map();
+    const presentIds = new Set();
+    const labelsSeen = new Map();
 
     if (
         groupIds.join(',') !==
-        order.filter((groupId) => groupIds.includes(groupId)).join(',')
+        GROUP_ORDER.filter((groupId) => groupIds.includes(groupId)).join(',')
     ) {
         errors.push(
-            'Settings group order is Account, Instance, Access, AI, then at most one domain group.',
+            'Settings group order is Account, Instance, Access, System, AI, then at most one domain group.',
         );
     }
 
@@ -90,27 +129,29 @@ function checkNavigation(navigation, errors) {
                 !items.some((item) => item?.id === itemId)
             ) {
                 errors.push(
-                    `Settings ${groupId} needs ${labelsById.get(itemId)}.`,
+                    `Settings ${groupId} needs ${pagesById.get(itemId).label}.`,
                 );
             }
         }
     }
 
     for (const group of navigation.groups) {
-        if (!group || !order.includes(group.id)) {
+        if (!group || !GROUP_ORDER.includes(group.id)) {
             continue;
         }
 
         const label =
             group.id === 'ai'
                 ? 'AI'
-                : group.id[0].toUpperCase() + group.id.slice(1);
+                : group.id === 'domain'
+                  ? group.label
+                  : group.id[0].toUpperCase() + group.id.slice(1);
 
         if (
             group.id === 'domain'
                 ? typeof group.label !== 'string' ||
                   group.label.trim() === '' ||
-                  /^(account|instance|project|access|ai)$/i.test(
+                  /^(account|instance|project|access|system|ai)$/i.test(
                       group.label.trim(),
                   )
                 : group.label !== label
@@ -130,7 +171,9 @@ function checkNavigation(navigation, errors) {
             continue;
         }
 
-        const sharedOrder = GROUPS[group.id].map(entryId);
+        const sharedOrder = GROUPS[group.id].map(([pageLabel]) =>
+            entryId(pageLabel),
+        );
         let lastIndex = -1;
 
         for (const item of group.items) {
@@ -155,77 +198,103 @@ function checkNavigation(navigation, errors) {
             }
 
             itemGroups.set(item.id, group.id);
-            const canonicalLabel = labelsById.get(item.id);
-            const sharedItemWithLabel = labelsById.get(
-                entryId(item.label.trim()),
-            );
+            presentIds.add(item.id);
 
-            if (
-                item.id === 'webhooks' ||
-                /^webhooks$/i.test(item.label.trim())
-            ) {
-                if (item.id !== 'webhooks' || item.label !== 'Webhooks') {
-                    errors.push(
-                        'Use the canonical id "webhooks" and label "Webhooks".',
-                    );
-                }
+            const itemLabel = item.label.trim();
+            const labelKey = itemLabel.toLowerCase();
+            const previousId = labelsSeen.get(labelKey);
 
-                if (group.id !== 'instance' && group.id !== 'domain') {
-                    errors.push(
-                        'Webhooks belongs in Instance or its owning product domain.',
-                    );
-                }
+            if (previousId !== undefined && previousId !== item.id) {
+                errors.push(
+                    `Settings item labels must be unique; "${itemLabel}" is used more than once.`,
+                );
             }
 
+            labelsSeen.set(labelKey, item.id);
+
+            const canonical = pagesById.get(item.id);
+            const sharedItemWithLabel = [...pagesById.entries()].find(
+                ([, page]) => page.label === itemLabel,
+            )?.[0];
+
             if (
+                item.id === 'ai-general' ||
+                (group.id === 'ai' &&
+                    item.id === 'general' &&
+                    /^general$/i.test(itemLabel))
+            ) {
+                errors.push(
+                    'Use Models (id "models") for the AI providers page; Instance keeps General.',
+                );
+            } else if (
+                item.id === 'webhooks' ||
+                /^webhooks$/i.test(itemLabel) ||
+                item.id === 'mcp' ||
+                /^mcp$/i.test(itemLabel) ||
+                item.id === 'mcp-oauth-clients' ||
+                /^mcp oauth/i.test(itemLabel)
+            ) {
+                errors.push(
+                    'Webhooks and the MCP server switch belong on Instance → Integrations; admin OAuth/MCP client registries are a tab on Account → Connected apps, never separate nav items.',
+                );
+            } else if (
                 item.id === 'report-a-bug' ||
-                /^report a bug$/i.test(item.label.trim())
+                /^report a bug$/i.test(itemLabel)
             ) {
                 errors.push(
                     'Within Settings, Report a Bug belongs in the footer.',
                 );
             } else if (
                 item.id === 'browser-sessions' ||
-                /^browser sessions$/i.test(item.label.trim())
+                /^browser sessions$/i.test(itemLabel)
             ) {
                 errors.push('Use Sessions for the browser sessions page.');
             } else if (
                 item.id === 'personal-theme' ||
-                /^personal theme$/i.test(item.label.trim())
+                /^personal theme$/i.test(itemLabel)
             ) {
                 errors.push(
                     'Put the personal theme control inside Account → Profile.',
                 );
-            } else if (canonicalLabel && item.label !== canonicalLabel) {
+            } else if (canonical && item.label !== canonical.label) {
                 errors.push(
-                    `Settings item "${item.id}" must be labelled "${canonicalLabel}".`,
+                    `Settings item "${item.id}" must be labelled "${canonical.label}".`,
                 );
-            } else if (
-                sharedItemWithLabel &&
-                !canonicalLabel &&
-                !(
-                    group.id === 'ai' &&
-                    item.id === 'ai-general' &&
-                    item.label === 'General'
-                )
-            ) {
+            } else if (sharedItemWithLabel && !canonical) {
                 errors.push(
-                    `Use the canonical id "${entryId(sharedItemWithLabel)}" for "${item.label}".`,
+                    `Use the canonical id "${sharedItemWithLabel}" for "${itemLabel}".`,
+                );
+            } else if (!canonical && group.id !== 'domain') {
+                errors.push(
+                    `Settings item "${item.id}" is not a fleet page; put product-specific pages only in the domain group.`,
+                );
+            }
+
+            if (canonical && item.icon !== canonical.icon) {
+                errors.push(
+                    `Settings item "${item.id}" must use the Lucide icon "${canonical.icon}".`,
+                );
+            } else if (!canonical && typeof item.icon !== 'string') {
+                errors.push(
+                    `Every settings item needs a Lucide icon name in "icon".`,
                 );
             }
 
             const index = sharedOrder.indexOf(item.id);
-            const isDomainKey = group.id === 'domain' && item.id === 'api-keys';
 
-            if (canonicalLabel && index < 0 && !isDomainKey) {
+            if (canonical && index < 0) {
                 errors.push(
-                    `${canonicalLabel} does not belong in the ${group.label} group.`,
+                    `${canonical.label} does not belong in the ${group.label ?? label} group.`,
                 );
             }
 
             if (index >= 0 && index < lastIndex) {
                 errors.push(
-                    `Settings ${group.label} order is ${GROUPS[group.id].join(', ')}, then product pages.`,
+                    `Settings ${label} order is ${GROUPS[group.id]
+                        .map(([pageLabel]) => pageLabel)
+                        .join(
+                            ', ',
+                        )}, then product pages only in the domain group.`,
                 );
             }
 
@@ -235,25 +304,148 @@ function checkNavigation(navigation, errors) {
     }
 
     if (
-        navigation.footer?.id !== 'report-a-bug' ||
-        navigation.footer?.label !== 'Report a Bug'
+        navigation.footer?.id !== FOOTER.id ||
+        navigation.footer?.label !== FOOTER.label ||
+        navigation.footer?.icon !== FOOTER.icon
     ) {
-        errors.push('Settings must end with the "Report a Bug" footer.');
+        errors.push(
+            'Settings must end with the "Report a Bug" footer using the Bug icon.',
+        );
+    }
+
+    const hasAiGroup = groupIds.includes('ai');
+
+    for (const pageId of standardPageIds) {
+        const page = pagesById.get(pageId);
+        const isRequired = Object.values(REQUIRED_PAGES)
+            .flat()
+            .includes(pageId);
+        const isAiPage = page.groupId === 'ai';
+
+        if (presentIds.has(pageId)) {
+            continue;
+        }
+
+        if (isRequired) {
+            continue;
+        }
+
+        if (isAiPage && !hasAiGroup) {
+            continue;
+        }
+
+        if (pageId === 'models' && hasAiGroup) {
+            errors.push('Settings AI needs Models.');
+
+            continue;
+        }
+
+        if (!ABSENT_ALLOWED.has(pageId)) {
+            errors.push(
+                `Settings is missing ${page.label} (${pageId}): add it under ${page.groupId} (empty state allowed); only AI → Tools may use absentPages.`,
+            );
+
+            continue;
+        }
+
+        const absent = absentPages[pageId];
+
+        if (absent === undefined) {
+            errors.push(
+                `Settings is missing ${page.label} (${pageId}): add it under ${page.groupId}, or document it in settingsUi.absentPages.`,
+            );
+        } else {
+            const error = divergenceError(pageId, absent);
+
+            if (error) {
+                errors.push(error);
+            }
+        }
+    }
+
+    for (const pageId of Object.keys(absentPages)) {
+        if (presentIds.has(pageId)) {
+            errors.push(
+                `Remove stale absentPages entry "${pageId}" (the page is in the manifest).`,
+            );
+        } else if (!pagesById.has(pageId)) {
+            errors.push(`Unknown settingsUi.absentPages entry "${pageId}".`);
+        } else if (!ABSENT_ALLOWED.has(pageId)) {
+            errors.push(
+                `absentPages "${pageId}" is not allowed; ship the page (empty state ok). Only "tools" may be absent.`,
+            );
+        }
     }
 
     const location = navigation.apiKeyLocation;
     const displayedLocation = itemGroups.get('api-keys');
 
-    if (
-        location === undefined || location === 'admin'
-            ? displayedLocation !== undefined
-            : !['account', 'access', 'domain'].includes(location) ||
-              displayedLocation !== location
-    ) {
-        errors.push(
-            'Set apiKeyLocation to the one API keys group (account, access or domain), or admin for an Admin-only page.',
-        );
+    if (location !== undefined || displayedLocation !== undefined) {
+        if (location !== 'account' || displayedLocation !== 'account') {
+            errors.push(
+                'API keys live only under Account; set apiKeyLocation to "account" and place the page there.',
+            );
+        }
     }
+
+    return presentIds;
+}
+
+/** Candidate Inertia page files for a settings nav id. */
+function settingsPageCandidates(aliasRoot, itemId) {
+    return [
+        path.join(aliasRoot, 'pages', 'settings', `${itemId}.tsx`),
+        path.join(aliasRoot, 'pages', 'settings', itemId, 'index.tsx'),
+    ];
+}
+
+/** Each standard manifest entry must resolve to a real settings page on disk. */
+function checkStandardPageFiles({
+    navigation,
+    absentPages,
+    appRoot,
+    aliasRoot,
+    errors,
+}) {
+    if (!Array.isArray(navigation?.groups)) {
+        return;
+    }
+
+    for (const group of navigation.groups) {
+        if (!group || group.id === 'domain' || !Array.isArray(group.items)) {
+            continue;
+        }
+
+        for (const item of group.items) {
+            if (!item?.id || typeof item.id !== 'string') {
+                continue;
+            }
+
+            if (
+                absentPages[item.id] !== undefined &&
+                ABSENT_ALLOWED.has(item.id)
+            ) {
+                continue;
+            }
+
+            const exists = settingsPageCandidates(aliasRoot, item.id).some(
+                (file) => fs.existsSync(path.join(appRoot, file)),
+            );
+
+            if (!exists) {
+                errors.push(
+                    `Settings page for "${item.id}" is missing under pages/settings (add ${item.id}.tsx or ${item.id}/index.tsx).`,
+                );
+            }
+        }
+    }
+}
+
+/** True when the path is the Account settings API key route. */
+function isSettingsApiKeyRoute(file, aliasRoot) {
+    const normalized = path.normalize(file);
+
+    return settingsPageCandidates(aliasRoot, 'api-keys').includes(normalized);
 }
 
 /** Recognize the direct named import used by the shared composition examples. */
@@ -323,6 +515,7 @@ export function checkSettingsUi({
 }) {
     const config = standards.settingsUi ?? {};
     const divergences = config.divergences ?? {};
+    const absentPages = config.absentPages ?? {};
     const errors = [];
     const layout =
         config.layout ?? path.join(aliasRoot, 'layouts/settings/layout.tsx');
@@ -332,14 +525,24 @@ export function checkSettingsUi({
         Array.isArray(config) ||
         !isSourcePath(layout) ||
         typeof divergences !== 'object' ||
-        Array.isArray(divergences)
+        Array.isArray(divergences) ||
+        typeof absentPages !== 'object' ||
+        Array.isArray(absentPages)
     ) {
         return [
-            'settingsUi needs a relative layout TSX path and a divergences object.',
+            'settingsUi needs a relative layout TSX path, a divergences object and an absentPages object.',
         ];
     }
 
     for (const [name, divergence] of Object.entries(divergences)) {
+        if (VOID_DIVERGENCES.includes(name)) {
+            errors.push(
+                `Divergence "${name}" is void: API keys live under Account; Jobs and System live under System.`,
+            );
+
+            continue;
+        }
+
         const error = UI_DIVERGENCES.includes(name)
             ? divergenceError(name, divergence)
             : `Unknown settingsUi divergence "${name}".`;
@@ -354,10 +557,8 @@ export function checkSettingsUi({
         path.dirname(absoluteLayout),
         'settings-navigation.json',
     );
-    const routePages = ['settings', 'admin'].flatMap((area) =>
-        ['api-keys.tsx', 'api-keys/index.tsx'].map((route) =>
-            path.join(aliasRoot, 'pages', area, route),
-        ),
+    const routePages = ['api-keys.tsx', 'api-keys/index.tsx'].map((route) =>
+        path.join(aliasRoot, 'pages', 'settings', route),
     );
     const existingPages = routePages.filter((file) =>
         fs.existsSync(path.join(appRoot, file)),
@@ -389,7 +590,14 @@ export function checkSettingsUi({
         if (fs.existsSync(manifestPath)) {
             try {
                 navigation = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-                checkNavigation(navigation, navigationErrors);
+                checkNavigation(navigation, absentPages, navigationErrors);
+                checkStandardPageFiles({
+                    navigation,
+                    absentPages,
+                    appRoot,
+                    aliasRoot,
+                    errors: navigationErrors,
+                });
             } catch (error) {
                 navigationErrors.push(
                     `Could not read settings-navigation.json: ${error.message}`,
@@ -423,24 +631,24 @@ export function checkSettingsUi({
                 `${layout} must render the imported settings-navigation.json with @qiick/settings-navigation.`,
             );
         }
+
+        if (
+            hasLayout &&
+            !hasImport(
+                source,
+                'settingsNavigationIcons',
+                '@/components/settings-navigation',
+            )
+        ) {
+            navigationErrors.push(
+                `${layout} must import settingsNavigationIcons so every product uses the same Lucide icons.`,
+            );
+        }
     }
 
     const location = navigation?.apiKeyLocation;
-    const hasDomainDivergence = Object.hasOwn(
-        divergences,
-        'api-key-domain-location',
-    );
-
-    if (location === 'domain' && !hasDomainDivergence) {
-        errors.push(
-            'Domain API keys need an api-key-domain-location divergence under settingsUi.divergences.',
-        );
-    } else if (location !== 'domain' && hasDomainDivergence) {
-        errors.push('Remove the stale api-key-domain-location divergence.');
-    }
-
-    const configuredFiles = config.apiKeys;
     const apiKeyErrors = [];
+    const configuredFiles = config.apiKeys;
     const hasApiKeys =
         location !== undefined ||
         existingPages.length > 0 ||
@@ -449,24 +657,20 @@ export function checkSettingsUi({
     if (hasApiKeys) {
         if (location === undefined) {
             navigationErrors.push(
-                'Declare apiKeyLocation in the settings-navigation.json for the API keys screen.',
+                'Declare apiKeyLocation as "account" in the settings-navigation.json for the API keys screen.',
             );
         }
 
-        const configuredPage = location === 'admin' ? 'admin' : 'settings';
-        const expectedPages = routePages.filter((file) =>
-            file.startsWith(
-                `${path.join(aliasRoot, 'pages', configuredPage)}${path.sep}`,
-            ),
-        );
-        const screenFiles = configuredFiles ?? existingPages;
+        const screenFiles =
+            configuredFiles === undefined ? existingPages : configuredFiles;
+        const routePage =
+            Array.isArray(configuredFiles) && configuredFiles.length > 0
+                ? path.normalize(configuredFiles[0])
+                : existingPages[0];
 
-        if (
-            existingPages.length !== 1 ||
-            !expectedPages.includes(existingPages[0])
-        ) {
+        if (configuredFiles === undefined && existingPages.length !== 1) {
             apiKeyErrors.push(
-                `The API key page must appear only under ${configuredPage}, matching apiKeyLocation.`,
+                'The API key page must appear only under settings, matching apiKeyLocation "account".',
             );
         }
 
@@ -474,10 +678,14 @@ export function checkSettingsUi({
             apiKeyErrors.push(
                 'List the API key page and any split components in settingsUi.apiKeys.',
             );
+        } else if (!routePage || !isSettingsApiKeyRoute(routePage, aliasRoot)) {
+            apiKeyErrors.push(
+                'settingsUi.apiKeys[0] must be the Account settings API key route (pages/settings/api-keys.tsx or api-keys/index.tsx).',
+            );
         } else {
             const sources = apiKeySources(
                 screenFiles,
-                existingPages[0],
+                routePage,
                 appRoot,
                 aliasRoot,
                 apiKeyErrors,

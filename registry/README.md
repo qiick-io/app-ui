@@ -129,7 +129,7 @@ The code is copied unchanged except:
 
 - `page-header`, `data-table-toolbar`: the search `maxLength` default is `255` instead of Externa's `STRING_LIMITS.SEARCH` (same value).
 - `settings-form-actions`: without Externa's unsaved-changes toolbar (Excubia's copy).
-- `settings-navigation`: extracts the secondary settings navigation from Excubia's layout, with the fleet labels and manifest order in [the settings standard](../docs/settings.md).
+- `settings-navigation`: extracts the secondary settings navigation from Excubia's layout, with the one fleet settings map (groups, labels, order and Lucide icons via `settingsNavigationIcons`) in [the settings standard](../docs/settings.md).
 - `api-key-form`: extends Excubia's shared form with the qiick date picker, an optional single-role selector and configurable restrictions for products that do not accept every field.
 - The rows-per-page helpers of Externa's `lib/pagination.ts` are in `lib/list-per-page.ts`. `normalizePaginated` stays in each app's `lib/pagination.ts` (it needs the app's `@/types/admin`), and the name differs because `shadcn add` resolves `@/lib/pagination` to `components/ui/pagination.tsx` when both are installed together.
 - `app-shell`, `app-content`, `breadcrumbs`, `app-sidebar-header`: the `AppVariant` and `BreadcrumbItem` types are declared in the files (`BreadcrumbItemType` is exported from `breadcrumbs.tsx`) instead of imported from `@/types`, because `shadcn add` rewrites `@/types` to `@/resources/js/types` in a Laravel app.

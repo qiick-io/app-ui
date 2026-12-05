@@ -1,21 +1,11 @@
-import {
-    Bot,
-    Bug,
-    Globe,
-    History,
-    Info,
-    KeyRound,
-    LockKeyhole,
-    Palette,
-    Plug,
-    Shield,
-    User,
-    Users,
-} from 'lucide-react';
+import { Library } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { SettingsFormActions } from '@/components/settings-form-actions';
-import { SettingsNavigation } from '@/components/settings-navigation';
+import {
+    SettingsNavigation,
+    settingsNavigationIcons,
+} from '@/components/settings-navigation';
 import {
     Field,
     FieldDescription,
@@ -30,30 +20,73 @@ import { DemoShell } from './demo-shell';
 import navigation from './settings-navigation.json';
 
 const links = {
-    profile: { href: '#/settings', icon: User },
-    security: { href: '#/settings', icon: Shield },
-    sessions: { href: '#/settings', icon: History },
-    general: { href: '#/settings', icon: Info },
-    localization: { href: '#/settings', icon: Globe },
-    'authentication-security': { href: '#/settings', icon: LockKeyhole },
-    appearance: { href: '#/settings', icon: Palette },
-    roles: { href: '#/settings', icon: Users },
-    permissions: { href: '#/settings', icon: Shield },
-    'api-keys': { href: '#/api-key-list-row', icon: KeyRound },
-    mcp: { href: '#/mcp-settings', icon: Plug },
-    'ai-general': { href: '#/settings', icon: Bot },
-    'report-a-bug': { href: '#/settings', icon: Bug },
+    profile: { href: '#/settings', icon: settingsNavigationIcons.profile },
+    security: { href: '#/settings', icon: settingsNavigationIcons.security },
+    sessions: { href: '#/settings', icon: settingsNavigationIcons.sessions },
+    'connected-apps': {
+        href: '#/settings',
+        icon: settingsNavigationIcons['connected-apps'],
+    },
+    'api-keys': {
+        href: '#/api-key-list-row',
+        icon: settingsNavigationIcons['api-keys'],
+    },
+    general: { href: '#/settings', icon: settingsNavigationIcons.general },
+    localization: {
+        href: '#/settings',
+        icon: settingsNavigationIcons.localization,
+    },
+    'authentication-security': {
+        href: '#/settings',
+        icon: settingsNavigationIcons['authentication-security'],
+    },
+    appearance: {
+        href: '#/settings',
+        icon: settingsNavigationIcons.appearance,
+    },
+    sidebar: { href: '#/settings', icon: settingsNavigationIcons.sidebar },
+    performance: {
+        href: '#/settings',
+        icon: settingsNavigationIcons.performance,
+    },
+    integrations: {
+        href: '#/mcp-settings',
+        icon: settingsNavigationIcons.integrations,
+    },
+    roles: { href: '#/settings', icon: settingsNavigationIcons.roles },
+    permissions: {
+        href: '#/settings',
+        icon: settingsNavigationIcons.permissions,
+    },
+    jobs: { href: '#/settings', icon: settingsNavigationIcons.jobs },
+    system: { href: '#/settings', icon: settingsNavigationIcons.system },
+    models: {
+        href: '#/settings',
+        icon: settingsNavigationIcons.models,
+    },
+    tools: {
+        href: '#/settings',
+        icon: settingsNavigationIcons.tools,
+    },
+    repositories: {
+        href: '#/settings',
+        icon: Library,
+    },
+    'report-a-bug': {
+        href: '#/settings',
+        icon: settingsNavigationIcons['report-a-bug'],
+    },
 };
 
 /** The shared settings layout with the canonical navigation and sticky form actions. */
 export function SettingsScreen({
     section = 'general',
 }: {
-    section?: 'general' | 'mcp';
+    section?: 'general' | 'integrations';
 }) {
     const [isSaved, setIsSaved] = useState(false);
     const [isMcpEnabled, setIsMcpEnabled] = useState(false);
-    const title = section === 'mcp' ? 'MCP' : 'General';
+    const title = section === 'integrations' ? 'Integrations' : 'General';
     const currentLink = links[section];
 
     const save = (event: FormEvent) => {
@@ -98,12 +131,12 @@ export function SettingsScreen({
                                             {title}
                                         </h3>
                                         <p className="text-sm text-muted-foreground">
-                                            {section === 'mcp'
-                                                ? 'Manage access for external MCP clients.'
+                                            {section === 'integrations'
+                                                ? 'Outgoing connections: webhooks, Slack and the MCP server.'
                                                 : 'Name and description of this instance.'}
                                         </p>
                                     </header>
-                                    {section === 'mcp' ? (
+                                    {section === 'integrations' ? (
                                         <Field orientation="horizontal">
                                             <div>
                                                 <FieldLabel htmlFor="mcp-enabled">
@@ -177,7 +210,7 @@ export function SettingsScreen({
     );
 }
 
-/** Show the MCP switch in the same layout as the rest of Settings. */
+/** Show the MCP switch under Instance → Integrations. */
 export function McpSettingsScreen() {
-    return <SettingsScreen section="mcp" />;
+    return <SettingsScreen section="integrations" />;
 }

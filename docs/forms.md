@@ -48,9 +48,17 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 
 ## Unsaved changes
 
-Install `@qiick/unsaved-changes-guard` for forms with multiple sections, tabs, or many fields, including settings forms. Mount one guard for the active editor and pass the form's actual `isDirty` value. On save, update the baseline only after server success. On Discard, reset draft values and then leave.
+Core fleet flow for drawer and full-page editors. Install `@qiick/unsaved-changes-guard` (`playground` demo: unsaved-changes-guard).
 
-Use its render argument to guard explicit Cancel and drawer close. The component intercepts Inertia GET navigation away from the editor, and attaches the native unload prompt only while dirty. Inertia cannot cancel same-document back/forward history. Use the app's draft recovery mechanism where browser history is part of the editing flow. Programmatic visits with callbacks should be passed as an explicit guarded action.
+| Step                           | Behaviour                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| Edit                           | Mount one guard around the active editor and pass the form's real `isDirty`.                |
+| Leave while dirty              | Intercept Inertia GET navigation and the native unload prompt; show Keep editing / Discard. |
+| Discard                        | Call `onDiscard` to reset draft values, then complete the leave.                            |
+| Save                           | Update the dirty baseline only after the server succeeds.                                   |
+| Explicit Cancel / drawer close | Pass the leave through the render-prop `confirmLeave`.                                      |
+
+Required on every long form: drawers, multi-section create/edit pages, and settings forms with many fields or tabs. A settings page that is only a short sticky-Save singleton may omit the guard until it grows; document that exemption in the product PR. The component cannot cancel same-document back/forward history — use the app's draft recovery where browser history is part of the editing flow. Programmatic visits with callbacks must go through an explicit guarded action.
 
 ## Server side
 
