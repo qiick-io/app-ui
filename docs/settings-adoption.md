@@ -1,37 +1,42 @@
 # Settings and API key adoption
 
-Use the [settings skeleton](settings.md) and [API key composition](api-keys.md). The paths below are relative to each product's `resources/js`.
+Use the [one settings map](settings.md) and [API key composition](api-keys.md). The paths below are relative to each product's `resources/js`.
 
 ## All four products
 
-1. Install `settings-navigation`, `api-key-form`, `api-key-scope-picker`, `api-key-secret-dialog`, `api-key-list-row`, `api-key-scopes` and `date-picker` from the app-ui version that includes the pattern. The form pulls in `date-picker` as a dependency. Add all seven items to `requiredItems` and merge the new `apiKeys.*` and `datePicker.*` messages in every locale.
-2. Place the manifest beside `layouts/settings/layout.tsx`, use the shared renderer and keep existing route names, URLs and permission gates. Localize the nav and use **Settings** with **Manage your account and settings.** Make the content title and breadcrumb match each nav label. Keep **Report a Bug** as the final nav link.
-3. Use **API keys** for the page and nav label, **Create API key** for the header, empty state and dialog submit actions, and the shared revoke confirmation. Use `PageEmptyState` for zero rows. After issue or rotation, show the plaintext only in `ApiKeySecretDialog` using one-time flash outside browser history. Clear local secret state on acknowledgement. Use the shared columns and keep revoked rows, excluding secrets from table data and audit events.
-4. Run registry drift and product browser tests for light and dark modes. Verify authorized links resolve, Security offers TOTP, and the key form defaults to 90 days. Verify the issuing endpoint requires expiry and enforces the 365-day maximum. Exercise the localized expiry, scoped permissions, one-time secret and revoke. If an adoption requires a staged backend change, record the affected policy in `qiick-standards.json` under `settingsUi.divergences` with the reason, decision and review date.
+1. Install `settings-navigation`, `api-key-form`, `api-key-scope-picker`, `api-key-secret-dialog`, `api-key-list-row`, `api-key-scopes` and `date-picker` from the app-ui version that includes the map. Add all seven items to `requiredItems` and merge the new `apiKeys.*` and `datePicker.*` messages in every locale.
+2. Place the manifest beside `layouts/settings/layout.tsx`, use `SettingsNavigation` with `settingsNavigationIcons`, and keep existing route names, URLs and permission gates. Localize the nav and use **Settings** with **Manage your account and settings.** Make the content title and breadcrumb match each nav label. Keep **Report a Bug** as the final nav link.
+3. Follow the map exactly: **Account** (Profile → Security → Sessions → Connected apps → API keys) → **Instance** (General → Localization → Authentication & Security → Appearance → Sidebar → Performance → Integrations) → **Access** (Roles → Permissions) → **System** (Jobs → System) → **AI** (General, when the product has AI) → optional product domain → Report a Bug. Document every missing standard page under `settingsUi.absentPages` with `reason`, `decision` and `review_by`.
+4. Move **all** API keys to **Account → API keys**. Admins see organisation or agent keys through a filter on the same page. Use the shared form, secret dialog and list row; put product fields in the form slot. Previous Brain / Access / Admin / Organisations key homes are void.
+5. Put Jobs and System under **System**, not Access. Put MCP server and webhook content on **Instance → Integrations**, not as separate nav items. Connected apps stay under Account with the `AppWindow` icon.
+6. Run registry drift and product browser tests for light and dark modes. Verify authorized links resolve, Security offers TOTP, revoked keys stay listed after revoke, closed `/setup` never returns a generic 403, and the key form defaults to 90 days with required expiry within 365 days.
 
 ## Instituta
 
-- **Account:** Profile → Security → Sessions → Connected apps. Move Appearance to **Instance**, after General → Localization → Authentication & Security. Update **Authentication & security** wherever it names this page.
-- Move **Brain** after **Access** (Roles → Permissions). Keep Brain's Repositories → API keys together and set `apiKeyLocation: "domain"`. Record `settingsUi.divergences.api-key-domain-location` for Brain organisation and agent keys. Replace nav groups in `hooks/use-settings-nav-groups.ts` with link metadata for the manifest.
-- Keep `pages/settings/api-keys.tsx` and the create dialog in `components/brain/api-key-create-dialog.tsx`. List both under `settingsUi.apiKeys`. Use `ApiKeyForm` in the dialog, the shared role selector for the grantable Brain role, and required date-only expiry. Hide IP and rate fields until the endpoint supports them. Put Key for, Agent name, Widest visibility, Areas and Folder in the slot.
-- Map **Can propose changes** to a grantable `brain:write` level and read access to `brain:read` only when that mapping preserves the current perimeter. Keep the principal, area, folder, and visibility limits in server authorization. Record `api-key-scope-model` while the server still uses the legacy write flag. Replace the inline secret and custom list/revoke UI. Keep Principal and Role as additional columns. Wire rotation when supported and record `api-key-rotation` until then.
+- **Account:** Profile → Security → Sessions → Connected apps → **API keys** (move keys off Brain; admin filter for organisation and agent keys).
+- **Instance:** General → Localization → Authentication & Security → Appearance (move Appearance off Account). Update **Authentication & security** casing wherever it names this page.
+- **Access:** Roles → Permissions only.
+- **AI:** General (Instituta has AI features).
+- **Brain** domain group: **Repositories** only. Record absent pages for Sidebar, Performance, Integrations, Jobs and System until those screens exist.
+- Keep `pages/settings/api-keys.tsx` and list any split dialog under `settingsUi.apiKeys`. Use `ApiKeyForm` with Brain fields in the slot. Wire rotation when supported and record `api-key-rotation` until then.
 
 ## Signaculum
 
-- **Account:** Profile → Security → Sessions → Connected apps. **Instance:** General → Localization → Authentication & Security → Appearance → Email templates → Webhooks. Omit Access, AI and domain groups where there are no settings pages for them.
-- Keep **Admin → API keys** in `pages/admin/api-keys/index.tsx` and set `apiKeyLocation: "admin"`. Use the Organisation selector in the form slot and omit the role selector. Use required date-only expiry with the fleet default and maximum. Hide IP and rate controls if unsupported.
-- Replace scope checkboxes with the shared picker for the grantable Admin REST resources. Retain the single selected level per resource and validate write-implies-read semantics on the server before migrating existing grants. Use the dialog in place of the inline secret strip, and adapt list data to supply revoked and expiry timestamps. Record `api-key-rotation` until rotation is supported.
+- **Account:** Profile → Security → Sessions → Connected apps → **API keys** (move keys off Admin / Organisations).
+- **Instance:** General → Localization → Authentication & Security → Appearance → Integrations (Email templates stay product-specific in a domain group if needed; webhooks content on Integrations).
+- Omit Access, System or AI only with `absentPages` entries for each missing standard page, or ship the pages.
+- Use required date-only expiry with the fleet default and maximum. Record `api-key-rotation` until rotation is supported.
 
 ## Externa
 
-- Rename **Project** to **Instance**. Order its links General → Localization → Authentication & Security → Appearance → Sidebar → Performance → Integrations → Content → Files & Media → API. Keep Profile → Security under Account, followed by any Sessions and Connected apps pages. Move Connected apps there from Access.
-- **Access:** Roles → Permissions → Jobs → API keys → MCP OAuth clients. Set `apiKeyLocation: "access"` and fix **API Keys** casing in navigation, headings and breadcrumbs. Keep Write tools and Tool approvals under **AI**.
-- Move the screen from `pages/admin/api-keys/index.tsx` to `pages/settings/api-keys.tsx` and update its Inertia render target. Use the shared role selector and put Owner and the collection allowlist in the slot. Use required expiry and keep IP allowlist and rate limit. Map the existing read-only and file access controls to grantable collection and file read/write scopes without expanding owner access. Keep the old payload translation at the boundary during rollout and record `api-key-scope-model` while the mapping depends on legacy fields.
-- Replace the inline issuance banner, list columns and revoke confirmation. Add Role, Owner and imported-key status as product columns. Preserve the service-principal repair action and policy. Show a replacement API key through the shared one-time secret dialog. Wire rotation when supported and record `api-key-rotation` until then.
+- Rename **Project** to **Instance**. Order Instance links per the map; move Content / Files & Media / API into a **CMS** domain group (product-specific only).
+- **Account:** Profile → Security → Sessions → Connected apps → API keys. Add Sessions if missing. Move Connected apps from Access.
+- **Access:** Roles → Permissions. Move Jobs to **System**. Move MCP OAuth clients onto Integrations.
+- Move the API key screen to `pages/settings/api-keys.tsx` with `apiKeyLocation: "account"`.
 
 ## Excubia
 
-- Rename **Project** to **Instance** and order General → Localization → Authentication & Security → Appearance → Sidebar → Performance → Integrations. Rename **Browser sessions** to **Sessions** in navigation, headings and breadcrumbs.
-- Keep Account's Profile → Security → Sessions → API keys, with `apiKeyLocation: "account"`. Keep Roles → Permissions → Jobs → System under **Access**, and General under **AI**. Replace groups in `hooks/use-settings-nav-groups.ts` with link metadata for the manifest.
-- Refresh the existing `api-key-*` registry items used in `pages/settings/api-keys.tsx`. Keep the role implicit, the grantable `mcp` resource, required expiry, IP allowlist and rate limit. Keep the current browser-zone interpretation for expiry if retaining the offset conversion, or resolve the user's configured zone consistently across the picker and request.
-- Keep the existing filters, one-time secret, rotation grace and revocation. Verify that only grantable keys can be rotated and that clearing expiry blocks submission.
+- Rename **Project** to **Instance** and order Instance links per the map. Rename **Browser sessions** to **Sessions**.
+- **Account:** Profile → Security → Sessions → Connected apps → API keys.
+- **Access:** Roles → Permissions only. Move Jobs and System into the **System** group.
+- **AI:** General. Refresh the existing `api-key-*` items. After revoke, keep the row visible with status Revoked; do not leave an Active-only filter that hides it without a cue.

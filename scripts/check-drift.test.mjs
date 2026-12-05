@@ -425,7 +425,6 @@ test('fails on an unknown required item and on a divergence that is not required
 
 const settingsLayout = 'resources/js/layouts/settings/layout.tsx';
 const apiKeyPage = 'resources/js/pages/settings/api-keys.tsx';
-const adminApiKeyPage = 'resources/js/pages/admin/api-keys/index.tsx';
 const splitApiKeyForm =
     'resources/js/components/brain/api-key-create-dialog.tsx';
 const settingsNav = 'resources/js/layouts/settings/settings-navigation.json';
@@ -446,10 +445,13 @@ const installedSettingsItems = [
 ];
 
 const settingsLayoutSource = `
-import { SettingsNavigation } from '@/components/settings-navigation';
+import { SettingsNavigation, settingsNavigationIcons } from '@/components/settings-navigation';
 import navigation from './settings-navigation.json';
 export default function Layout() {
-    return <SettingsNavigation navigation={navigation} links={links} />;
+    return <SettingsNavigation navigation={navigation} links={{
+        profile: { href: '/settings/profile', icon: settingsNavigationIcons.profile },
+        'report-a-bug': { href: '/support', icon: settingsNavigationIcons['report-a-bug'] },
+    }} />;
 }
 `;
 
@@ -468,27 +470,14 @@ export default function ApiKeys() {
 `;
 
 /** Check the real registry artifacts with a route, layout and manifest that a product owns. */
-function makeSettingsApp(
-    testContext,
-    { withItems = true, location = 'access' } = {},
-) {
+function makeSettingsApp(testContext, { withItems = true } = {}) {
     const { app, write } = makeApp();
     testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
     const navigation = structuredClone(settingsManifest);
-    navigation.apiKeyLocation = location;
-
-    if (location === 'admin') {
-        navigation.groups = navigation.groups.filter(
-            ({ id }) => id === 'account' || id === 'instance',
-        );
-    }
 
     write(settingsLayout, settingsLayoutSource);
     write(settingsNav, JSON.stringify(navigation));
-    write(
-        location === 'admin' ? adminApiKeyPage : apiKeyPage,
-        apiKeyPageSource,
-    );
+    write(apiKeyPage, apiKeyPageSource);
 
     if (withItems) {
         for (const name of installedSettingsItems) {
@@ -511,8 +500,8 @@ function makeSettingsApp(
     return { app, write, navigation };
 }
 
-test('settings drift accepts the canonical layout, including an Admin-only API key screen', (testContext) => {
-    const { app, write } = makeSettingsApp(testContext, { location: 'admin' });
+test('settings drift accepts the one settings map with Account API keys', (testContext) => {
+    const { app, write } = makeSettingsApp(testContext);
     write(
         'qiick-standards.json',
         JSON.stringify({ requiredItems: installedSettingsItems }),
@@ -527,8 +516,12 @@ test('settings drift requires Connected apps in Account and personal theme insid
     navigation.groups
         .find(({ id }) => id === 'access')
         .items.push(
-            { id: 'connected-apps', label: 'Connected apps' },
-            { id: 'personal-theme', label: 'Personal theme' },
+            {
+                id: 'connected-apps',
+                label: 'Connected apps',
+                icon: 'AppWindow',
+            },
+            { id: 'personal-theme', label: 'Personal theme', icon: 'Palette' },
         );
     write(settingsNav, JSON.stringify(navigation));
 
@@ -537,7 +530,7 @@ test('settings drift requires Connected apps in Account and personal theme insid
     assert.equal(result.status, 1);
     assert.match(
         result.stderr,
-        /Connected apps does not belong in the Access group/,
+        /Connected apps does not belong in the Access group|appears more than once/,
     );
     assert.match(
         result.stderr,
@@ -545,66 +538,76 @@ test('settings drift requires Connected apps in Account and personal theme insid
     );
 });
 
-test('settings drift puts MCP in Access immediately after instance API keys', (testContext) => {
+test('settings drift rejects MCP and Webhooks as separate nav items', (testContext) => {
     const { app, write, navigation } = makeSettingsApp(testContext);
-    const access = navigation.groups.find(({ id }) => id === 'access');
-    const mcp = access.items.pop();
-    const apiKeys = access.items.pop();
-
-    access.items.push(mcp, apiKeys);
-    write(settingsNav, JSON.stringify(navigation));
-    assert.match(run(app).stderr, /Settings Access order is .*API keys, MCP/);
-
-    access.items.splice(-2, 1);
-    navigation.groups.find(({ id }) => id === 'ai').items.push(mcp);
-    write(settingsNav, JSON.stringify(navigation));
-    assert.match(run(app).stderr, /MCP does not belong in the AI group/);
-
-    navigation.groups.find(({ id }) => id === 'ai').items.pop();
     navigation.groups
-        .find(({ id }) => id === 'account')
-        .items.push(access.items.pop());
-    navigation.apiKeyLocation = 'account';
-    access.items.push(mcp);
+        .find(({ id }) => id === 'access')
+        .items.push({ id: 'mcp', label: 'MCP', icon: 'Plug' });
     write(settingsNav, JSON.stringify(navigation));
-    const result = run(app);
-
-    assert.equal(result.status, 0, result.stderr);
-});
-
-test('settings drift keeps Webhooks in Instance or its owning domain', (testContext) => {
-    const { app, write, navigation } = makeSettingsApp(testContext);
-    const webhooks = { id: 'webhooks', label: 'Webhooks' };
-    const account = navigation.groups.find(({ id }) => id === 'account');
-    const instance = navigation.groups.find(({ id }) => id === 'instance');
-    account.items.push(webhooks);
-    write(settingsNav, JSON.stringify(navigation));
-
-    assert.match(run(app).stderr, /Webhooks belongs in Instance/);
-
-    account.items.pop();
-    instance.items.push(
-        { id: 'email-templates', label: 'Email templates' },
-        webhooks,
-    );
-    write(settingsNav, JSON.stringify(navigation));
-
-    const result = run(app);
-
-    assert.equal(result.status, 0, result.stderr);
-});
-
-test('settings drift requires a documented domain location for organisation and agent keys', (testContext) => {
-    const { app, write, navigation } = makeSettingsApp(testContext);
-    const access = navigation.groups.find(({ id }) => id === 'access');
-    const [apiKeys] = access.items.splice(-2, 1);
-    navigation.groups.push({ id: 'domain', label: 'Brain', items: [apiKeys] });
-    navigation.apiKeyLocation = 'domain';
-    write(settingsNav, JSON.stringify(navigation));
-
     assert.match(
         run(app).stderr,
-        /Domain API keys need an api-key-domain-location divergence/,
+        /Put MCP and Webhooks content on Instance → Integrations/,
+    );
+
+    navigation.groups.find(({ id }) => id === 'access').items.pop();
+    navigation.groups
+        .find(({ id }) => id === 'instance')
+        .items.push({ id: 'webhooks', label: 'Webhooks', icon: 'Webhook' });
+    write(settingsNav, JSON.stringify(navigation));
+    assert.match(
+        run(app).stderr,
+        /Put MCP and Webhooks content on Instance → Integrations/,
+    );
+});
+
+test('settings drift requires absentPages for missing standard pages', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    const account = navigation.groups.find(({ id }) => id === 'account');
+    account.items = account.items.filter(({ id }) => id !== 'sessions');
+    write(settingsNav, JSON.stringify(navigation));
+
+    assert.match(run(app).stderr, /missing Sessions \(sessions\).*absentPages/);
+
+    write(
+        'qiick-standards.json',
+        JSON.stringify({
+            settingsUi: {
+                absentPages: {
+                    sessions: {
+                        reason: 'Sessions page not shipped yet.',
+                        decision:
+                            'https://github.com/qiick-io/app-ui/issues/394',
+                        review_by: '2099-12-31',
+                    },
+                },
+            },
+        }),
+    );
+    const result = run(app);
+
+    assert.equal(result.status, 0, result.stderr);
+});
+
+test('settings drift voids API keys outside Account and Jobs under Access', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    const account = navigation.groups.find(({ id }) => id === 'account');
+    const access = navigation.groups.find(({ id }) => id === 'access');
+    const [apiKeys] = account.items.splice(-1, 1);
+    access.items.push(apiKeys, {
+        id: 'jobs',
+        label: 'Jobs',
+        icon: 'ListTodo',
+    });
+    navigation.apiKeyLocation = 'access';
+    write(settingsNav, JSON.stringify(navigation));
+
+    const result = run(app);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /API keys live only under Account/);
+    assert.match(
+        result.stderr,
+        /Jobs does not belong in the Access group|Settings Access order/,
     );
 
     write(
@@ -613,23 +616,17 @@ test('settings drift requires a documented domain location for organisation and 
             settingsUi: {
                 divergences: {
                     'api-key-domain-location': {
-                        reason: 'Brain keys belong to the organisation.',
-                        decision:
-                            'https://github.com/qiick-io/app-ui/issues/367',
+                        reason: 'old placement',
+                        decision: 'https://example.com',
                         review_by: '2099-12-31',
                     },
                 },
             },
         }),
     );
-
-    const domainResult = run(app);
-    assert.equal(domainResult.status, 0, domainResult.stderr);
-
-    write(settingsNav, JSON.stringify(settingsManifest));
     assert.match(
         run(app).stderr,
-        /Remove the stale api-key-domain-location divergence/,
+        /Divergence "api-key-domain-location" is void/,
     );
 });
 
@@ -667,13 +664,20 @@ test('settings drift requires the shared item files and actual usage on the rout
 
 test('settings drift catches wrong names, order, appearance placement and duplicate key links', (testContext) => {
     const { app, write, navigation } = makeSettingsApp(testContext);
-    const [account, instance, access] = navigation.groups;
+    const account = navigation.groups.find(({ id }) => id === 'account');
+    const instance = navigation.groups.find(({ id }) => id === 'instance');
+    const access = navigation.groups.find(({ id }) => id === 'access');
     instance.label = 'Project';
     instance.items.find(({ id }) => id === 'authentication-security').label =
         'Authentication & security';
-    account.items.push(instance.items.pop(), {
+    const appearanceIndex = instance.items.findIndex(
+        ({ id }) => id === 'appearance',
+    );
+    const [appearance] = instance.items.splice(appearanceIndex, 1);
+    account.items.push(appearance, {
         id: 'api-keys',
         label: 'API Keys',
+        icon: 'KeyRound',
     });
     account.items.find(({ id }) => id === 'sessions').label =
         'Browser sessions';

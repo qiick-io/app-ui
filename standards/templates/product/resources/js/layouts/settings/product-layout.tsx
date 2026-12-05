@@ -1,9 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { Bug, Palette, Shield, User } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
 import Heading from '@/components/heading';
-import { SettingsNavigation } from '@/components/settings-navigation';
+import {
+    SettingsNavigation,
+    settingsNavigationIcons,
+} from '@/components/settings-navigation';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { reportBugHref } from '@/lib/product-info';
@@ -19,22 +21,22 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const links = {
         profile: {
             href: editProfile.url(),
-            icon: User,
+            icon: settingsNavigationIcons.profile,
             isActive: isCurrentOrParentUrl(editProfile()),
         },
         security: {
             href: editSecurity.url(),
-            icon: Shield,
+            icon: settingsNavigationIcons.security,
             isActive: isCurrentOrParentUrl(editSecurity()),
         },
         appearance: {
             href: editAppearance.url(),
-            icon: Palette,
+            icon: settingsNavigationIcons.appearance,
             isActive: isCurrentOrParentUrl(editAppearance()),
         },
         'report-a-bug': {
             href: reportBugHref,
-            icon: Bug,
+            icon: settingsNavigationIcons['report-a-bug'],
         },
     };
 

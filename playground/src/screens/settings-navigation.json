@@ -4,40 +4,87 @@
             "id": "account",
             "label": "Account",
             "items": [
-                { "id": "profile", "label": "Profile" },
-                { "id": "security", "label": "Security" },
-                { "id": "sessions", "label": "Sessions" }
+                { "id": "profile", "label": "Profile", "icon": "User" },
+                { "id": "security", "label": "Security", "icon": "Shield" },
+                { "id": "sessions", "label": "Sessions", "icon": "History" },
+                {
+                    "id": "connected-apps",
+                    "label": "Connected apps",
+                    "icon": "AppWindow"
+                },
+                { "id": "api-keys", "label": "API keys", "icon": "KeyRound" }
             ]
         },
         {
             "id": "instance",
             "label": "Instance",
             "items": [
-                { "id": "general", "label": "General" },
-                { "id": "localization", "label": "Localization" },
+                { "id": "general", "label": "General", "icon": "Info" },
+                {
+                    "id": "localization",
+                    "label": "Localization",
+                    "icon": "Globe"
+                },
                 {
                     "id": "authentication-security",
-                    "label": "Authentication & Security"
+                    "label": "Authentication & Security",
+                    "icon": "LockKeyhole"
                 },
-                { "id": "appearance", "label": "Appearance" }
+                {
+                    "id": "appearance",
+                    "label": "Appearance",
+                    "icon": "Palette"
+                },
+                { "id": "sidebar", "label": "Sidebar", "icon": "PanelLeft" },
+                {
+                    "id": "performance",
+                    "label": "Performance",
+                    "icon": "Gauge"
+                },
+                {
+                    "id": "integrations",
+                    "label": "Integrations",
+                    "icon": "Plug"
+                }
             ]
         },
         {
             "id": "access",
             "label": "Access",
             "items": [
-                { "id": "roles", "label": "Roles" },
-                { "id": "permissions", "label": "Permissions" },
-                { "id": "api-keys", "label": "API keys" },
-                { "id": "mcp", "label": "MCP" }
+                { "id": "roles", "label": "Roles", "icon": "Users" },
+                {
+                    "id": "permissions",
+                    "label": "Permissions",
+                    "icon": "ShieldCheck"
+                }
+            ]
+        },
+        {
+            "id": "system",
+            "label": "System",
+            "items": [
+                { "id": "jobs", "label": "Jobs", "icon": "ListTodo" },
+                { "id": "system", "label": "System", "icon": "Server" }
             ]
         },
         {
             "id": "ai",
             "label": "AI",
-            "items": [{ "id": "ai-general", "label": "General" }]
+            "items": [{ "id": "ai-general", "label": "General", "icon": "Bot" }]
+        },
+        {
+            "id": "domain",
+            "label": "Brain",
+            "items": [
+                {
+                    "id": "repositories",
+                    "label": "Repositories",
+                    "icon": "Library"
+                }
+            ]
         }
     ],
-    "footer": { "id": "report-a-bug", "label": "Report a Bug" },
-    "apiKeyLocation": "access"
+    "footer": { "id": "report-a-bug", "label": "Report a Bug", "icon": "Bug" },
+    "apiKeyLocation": "account"
 }
