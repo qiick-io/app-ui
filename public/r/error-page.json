@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "error-page",
+  "title": "Error page",
+  "description": "Shared browser error content for 403, 404, 500 and 503.",
+  "dependencies": [
+    "@inertiajs/react",
+    "lucide-react",
+    "react-i18next"
+  ],
+  "registryDependencies": [
+    "@qiick/empty",
+    "@qiick/button"
+  ],
+  "files": [
+    {
+      "path": "src/components/error-page.tsx",
+      "content": "import { Link } from '@inertiajs/react';\nimport { FileQuestion, Lock, ServerCrash, Wrench } from 'lucide-react';\nimport { useTranslation } from 'react-i18next';\nimport { Button } from '@/components/ui/button';\nimport {\n    Empty,\n    EmptyContent,\n    EmptyDescription,\n    EmptyHeader,\n    EmptyMedia,\n    EmptyTitle,\n} from '@/components/ui/empty';\n\nconst statusIcons = {\n    403: Lock,\n    404: FileQuestion,\n    500: ServerCrash,\n    503: Wrench,\n};\n\ntype ErrorPageProps = {\n    status: keyof typeof statusIcons;\n    recoveryHref: string;\n    isSignedIn: boolean;\n    /** An opaque support identifier, when the server logged the incident. */\n    requestId?: string;\n};\n\n/** Browser error content for either product layout, with a single recovery action. */\nexport function ErrorPage({\n    status,\n    recoveryHref,\n    isSignedIn,\n    requestId,\n}: ErrorPageProps) {\n    const { t } = useTranslation();\n    const Icon = statusIcons[status];\n    const title = t(`errors.${status}.title`);\n\n    return (\n        <Empty>\n            <EmptyHeader>\n                <p className=\"text-sm font-medium text-muted-foreground\">\n                    {status}\n                </p>\n                <EmptyMedia\n                    variant=\"icon\"\n                    className=\"bg-primary/10 text-primary\"\n                >\n                    <Icon />\n                </EmptyMedia>\n                <EmptyTitle>\n                    <h1>{title}</h1>\n                </EmptyTitle>\n                <EmptyDescription>\n                    {t(`errors.${status}.description`)}\n                </EmptyDescription>\n                {requestId && (\n                    <p className=\"text-sm text-muted-foreground\">\n                        {t('errors.requestId', { id: requestId })}\n                    </p>\n                )}\n            </EmptyHeader>\n            <EmptyContent>\n                <Button asChild>\n                    <Link href={recoveryHref}>\n                        {t(isSignedIn ? 'errors.dashboard' : 'errors.signIn')}\n                    </Link>\n                </Button>\n            </EmptyContent>\n        </Empty>\n    );\n}\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}

@@ -101,6 +101,7 @@
         "trigger": "Search"
     },
     "common": {
+        "loadingTable": "Loading table",
         "aboutTopic": "About {{topic}}",
         "cancel": "Cancel",
         "clearFilters": "Clear filters",
@@ -239,6 +240,27 @@
         "comfortable": "Comfortable",
         "compact": "Compact",
         "label": "Table density"
+    },
+    "errors": {
+        "403": {
+            "title": "Access denied",
+            "description": "You do not have permission to view this page."
+        },
+        "404": {
+            "title": "Page not found",
+            "description": "This page may have moved or been removed."
+        },
+        "500": {
+            "title": "Something went wrong",
+            "description": "The server could not complete this request."
+        },
+        "503": {
+            "title": "Service unavailable",
+            "description": "The service will be back soon."
+        },
+        "dashboard": "Back to dashboard",
+        "signIn": "Sign in",
+        "requestId": "Request ID: {{id}}"
     },
     "notifications": {
         "title": "Notifications",

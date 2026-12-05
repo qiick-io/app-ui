@@ -175,3 +175,7 @@ Use `@qiick/data-table` for product data tables. F49 checks literal table markup
 - **Centre:** page links: Previous, a compact window of page numbers, Next. The window is the first and last page, the current one with a neighbour on each side and an ellipsis for every gap (`1 … 6420 [6421] 6422 … 12854`), at most seven numbers; near an end it keeps five pages (`1 2 3 4 5 … 120`). Below `sm` the numbers give way to "Page 3 of 120". Page buttons are square up to two digits and widen with longer numbers; numbers and the counter use the UI language's number format. Built by `paginationWindow` (`lib/pagination-window.ts`), not taken from Laravel's own window, which overflows at five-digit pages.
 - **Right:** rows-per-page `Select` showing "20 / page", options 10 / 20 / 50 / 100, no label, kept in the `per_page` query param (dropped at the default 20).
 - Shown only when `hasTablePaginationFooter(pagination)`.
+
+## Table loading
+
+Pass `isLoading` to the shared `DataTable` while its rows are pending. It renders skeleton rows in the same columns until initial data arrives and keeps visible rows during a refresh. Treat an empty response as the result only once the request completes. When a list route uses an Inertia deferred prop, render the table with its columns, empty rows and `isLoading` as the fallback.

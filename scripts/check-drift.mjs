@@ -360,6 +360,14 @@ for (const name of requiredItems) {
     }
 }
 
+if (standards.app === true) {
+    for (const item of ['route-progress', 'error-page']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(`Product feedback requires @qiick/${item}.`);
+        }
+    }
+}
+
 for (const [name, reason] of Object.entries(divergences)) {
     // Conformance check divergences are objects with reason/decision/review_by
     // (validated by the Pest suite). Registry coverage only cares about strings.

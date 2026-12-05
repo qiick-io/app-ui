@@ -178,3 +178,44 @@ it('marks sortable headers with aria-sort and leaves the others without it', () 
         screen.getAllByRole('columnheader')[0].getAttribute('aria-sort'),
     ).toBe('none');
 });
+
+it('keeps table headers and renders skeletons instead of the empty result during the initial request', () => {
+    const columns: ColumnDef<typeof record>[] = [
+        { accessorKey: 'name', header: 'Name' },
+    ];
+    const { container, rerender } = render(
+        <DataTable
+            columns={columns}
+            data={[]}
+            getRowId={(row) => row.id}
+            isLoading
+        />,
+    );
+
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeTruthy();
+    expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('status').textContent).toBe(en.common.loadingTable);
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
+        4,
+    );
+    expect(screen.queryByText(en.common.noResults)).toBeNull();
+
+    rerender(
+        <DataTable
+            columns={columns}
+            data={[record]}
+            getRowId={(row) => row.id}
+            isLoading
+        />,
+    );
+    expect(screen.getByRole('row', { name: record.name })).toBeTruthy();
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
+        0,
+    );
+
+    rerender(
+        <DataTable columns={columns} data={[]} getRowId={(row) => row.id} />,
+    );
+    expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('false');
+    expect(screen.getByText(en.common.noResults)).toBeTruthy();
+});

@@ -101,6 +101,7 @@
         "trigger": "Suchen"
     },
     "common": {
+        "loadingTable": "Tabelle wird geladen",
         "aboutTopic": "Über {{topic}}",
         "cancel": "Abbrechen",
         "clearFilters": "Filter zurücksetzen",
@@ -239,6 +240,27 @@
         "comfortable": "Bequem",
         "compact": "Kompakt",
         "label": "Tabellendichte"
+    },
+    "errors": {
+        "403": {
+            "title": "Zugriff verweigert",
+            "description": "Sie haben keine Berechtigung für diese Seite."
+        },
+        "404": {
+            "title": "Seite nicht gefunden",
+            "description": "Diese Seite wurde möglicherweise verschoben oder entfernt."
+        },
+        "500": {
+            "title": "Ein Fehler ist aufgetreten",
+            "description": "Der Server konnte diese Anfrage nicht abschließen."
+        },
+        "503": {
+            "title": "Dienst nicht verfügbar",
+            "description": "Der Dienst ist bald wieder verfügbar."
+        },
+        "dashboard": "Zurück zum Dashboard",
+        "signIn": "Anmelden",
+        "requestId": "Anfrage-ID: {{id}}"
     },
     "notifications": {
         "title": "Benachrichtigungen",
