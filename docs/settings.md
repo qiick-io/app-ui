@@ -31,7 +31,7 @@ Finish the menu with **Report a Bug** (`Bug`) in the footer. Every item label mu
 
 Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP). Use the enrollment and recovery flows in [auth.md](auth.md).
 
-Ship every standard Account, Instance, Access and System page in the manifest. Wire each to the real feature (queue jobs, system health, sidebar preferences, cache or performance options, outgoing integrations) or show the shared empty state when the feature is not ready yet. Apply authorization at render time and omit groups that have no visible links for the signed-in user. Products with AI include **AI → Models** (`models`) and **AI → Tools** (`tools`). Finish with **Report a Bug**.
+Ship every standard Account, Instance, Access and System page in the manifest, each with a real Inertia page at `pages/settings/<id>.tsx` or `pages/settings/<id>/index.tsx`. Wire each to the real feature (queue jobs, system health, sidebar preferences, cache or performance options, outgoing integrations) or show the shared empty state when the feature is not ready yet. Product-specific pages belong only in the domain group. Apply authorization at render time and omit groups that have no visible links for the signed-in user. Products with AI include **AI → Models** (`models`) and **AI → Tools** (`tools`). Finish with **Report a Bug**.
 
 ### Absent pages
 

@@ -264,6 +264,10 @@ function checkNavigation(navigation, absentPages, errors) {
                 errors.push(
                     `Use the canonical id "${sharedItemWithLabel}" for "${itemLabel}".`,
                 );
+            } else if (!canonical && group.id !== 'domain') {
+                errors.push(
+                    `Settings item "${item.id}" is not a fleet page; put product-specific pages only in the domain group.`,
+                );
             }
 
             if (canonical && item.icon !== canonical.icon) {
@@ -383,6 +387,65 @@ function checkNavigation(navigation, absentPages, errors) {
             );
         }
     }
+
+    return presentIds;
+}
+
+/** Candidate Inertia page files for a settings nav id. */
+function settingsPageCandidates(aliasRoot, itemId) {
+    return [
+        path.join(aliasRoot, 'pages', 'settings', `${itemId}.tsx`),
+        path.join(aliasRoot, 'pages', 'settings', itemId, 'index.tsx'),
+    ];
+}
+
+/** Each standard manifest entry must resolve to a real settings page on disk. */
+function checkStandardPageFiles({
+    navigation,
+    absentPages,
+    appRoot,
+    aliasRoot,
+    errors,
+}) {
+    if (!Array.isArray(navigation?.groups)) {
+        return;
+    }
+
+    for (const group of navigation.groups) {
+        if (!group || group.id === 'domain' || !Array.isArray(group.items)) {
+            continue;
+        }
+
+        for (const item of group.items) {
+            if (!item?.id || typeof item.id !== 'string') {
+                continue;
+            }
+
+            if (
+                absentPages[item.id] !== undefined &&
+                ABSENT_ALLOWED.has(item.id)
+            ) {
+                continue;
+            }
+
+            const exists = settingsPageCandidates(aliasRoot, item.id).some(
+                (file) => fs.existsSync(path.join(appRoot, file)),
+            );
+
+            if (!exists) {
+                errors.push(
+                    `Settings page for "${item.id}" is missing under pages/settings (add ${item.id}.tsx or ${item.id}/index.tsx).`,
+                );
+            }
+        }
+    }
+}
+
+/** True when the path is the Account settings API key route. */
+function isSettingsApiKeyRoute(file, aliasRoot) {
+    const normalized = path.normalize(file);
+
+    return settingsPageCandidates(aliasRoot, 'api-keys').includes(normalized);
 }
 
 /** Recognize the direct named import used by the shared composition examples. */
@@ -528,6 +591,13 @@ export function checkSettingsUi({
             try {
                 navigation = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
                 checkNavigation(navigation, absentPages, navigationErrors);
+                checkStandardPageFiles({
+                    navigation,
+                    absentPages,
+                    appRoot,
+                    aliasRoot,
+                    errors: navigationErrors,
+                });
             } catch (error) {
                 navigationErrors.push(
                     `Could not read settings-navigation.json: ${error.message}`,
@@ -591,9 +661,14 @@ export function checkSettingsUi({
             );
         }
 
-        const screenFiles = configuredFiles ?? existingPages;
+        const screenFiles =
+            configuredFiles === undefined ? existingPages : configuredFiles;
+        const routePage =
+            Array.isArray(configuredFiles) && configuredFiles.length > 0
+                ? path.normalize(configuredFiles[0])
+                : existingPages[0];
 
-        if (existingPages.length !== 1) {
+        if (configuredFiles === undefined && existingPages.length !== 1) {
             apiKeyErrors.push(
                 'The API key page must appear only under settings, matching apiKeyLocation "account".',
             );
@@ -603,10 +678,14 @@ export function checkSettingsUi({
             apiKeyErrors.push(
                 'List the API key page and any split components in settingsUi.apiKeys.',
             );
+        } else if (!routePage || !isSettingsApiKeyRoute(routePage, aliasRoot)) {
+            apiKeyErrors.push(
+                'settingsUi.apiKeys[0] must be the Account settings API key route (pages/settings/api-keys.tsx or api-keys/index.tsx).',
+            );
         } else {
             const sources = apiKeySources(
                 screenFiles,
-                existingPages[0],
+                routePage,
                 appRoot,
                 aliasRoot,
                 apiKeyErrors,

@@ -469,6 +469,26 @@ export default function ApiKeys() {
 }
 `;
 
+/** Stub every standard settings page so the drift check can require real files. */
+function writeSettingsPageStubs(write, navigation) {
+    for (const group of navigation.groups) {
+        if (group.id === 'domain') {
+            continue;
+        }
+
+        for (const item of group.items) {
+            if (item.id === 'api-keys') {
+                continue;
+            }
+
+            write(
+                `resources/js/pages/settings/${item.id}.tsx`,
+                `export default function ${item.id.replaceAll(/-([a-z])/g, (_, letter) => letter.toUpperCase())}Page() {\n    return null;\n}\n`,
+            );
+        }
+    }
+}
+
 /** Check the real registry artifacts with a route, layout and manifest that a product owns. */
 function makeSettingsApp(testContext, { withItems = true } = {}) {
     const { app, write } = makeApp();
@@ -478,6 +498,7 @@ function makeSettingsApp(testContext, { withItems = true } = {}) {
     write(settingsLayout, settingsLayoutSource);
     write(settingsNav, JSON.stringify(navigation));
     write(apiKeyPage, apiKeyPageSource);
+    writeSettingsPageStubs(write, navigation);
 
     if (withItems) {
         for (const name of installedSettingsItems) {
@@ -806,4 +827,91 @@ test('settings drift requires dated decisions for divergences and rejects stale 
 
     write(apiKeyPage, apiKeyPageSource);
     assert.match(run(app).stderr, /Remove stale divergence "api-keys-flow"/);
+});
+
+test('settings drift rejects unknown items in standard groups', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    navigation.groups
+        .find(({ id }) => id === 'instance')
+        .items.push({ id: 'billing', label: 'Billing', icon: 'Wallet' });
+    write(settingsNav, JSON.stringify(navigation));
+
+    const result = run(app);
+
+    assert.equal(result.status, 1);
+    assert.match(
+        result.stderr,
+        /"billing" is not a fleet page; put product-specific pages only in the domain group/,
+    );
+});
+
+test('settings drift requires a real page file for each standard nav item', (testContext) => {
+    const { app, write } = makeSettingsApp(testContext);
+    fs.rmSync(path.join(app, 'resources/js/pages/settings/sessions.tsx'));
+
+    const result = run(app);
+
+    assert.equal(result.status, 1);
+    assert.match(
+        result.stderr,
+        /Settings page for "sessions" is missing under pages\/settings/,
+    );
+});
+
+test('settings drift uses settingsUi.apiKeys[0] as the Account route page', (testContext) => {
+    const { app, write } = makeSettingsApp(testContext);
+    const indexRoute = 'resources/js/pages/settings/api-keys/index.tsx';
+    write(
+        apiKeyPage,
+        'export default function StaleApiKeys() { return null; }',
+    );
+    write(
+        splitApiKeyForm,
+        `
+        import { ApiKeyForm } from '@/components/api-keys/api-key-form';
+        export const ApiKeyCreateDialog = () => <ApiKeyForm />;
+    `,
+    );
+    write(
+        indexRoute,
+        `
+        import { ApiKeyCreateDialog } from '@/components/brain/api-key-create-dialog';
+        import { ApiKeyRevokeDialog, useApiKeyColumns } from '@/components/api-keys/api-key-list-row';
+        import { ApiKeySecretDialog } from '@/components/api-keys/api-key-secret-dialog';
+        export default function ApiKeys() {
+            const columns = useApiKeyColumns({ onRevoke() {} });
+            return <>
+                <ApiKeyCreateDialog />
+                <ApiKeySecretDialog />
+                <ApiKeyRevokeDialog />
+            </>;
+        }
+    `,
+    );
+    write(
+        'qiick-standards.json',
+        JSON.stringify({
+            settingsUi: { apiKeys: [indexRoute, splitApiKeyForm] },
+        }),
+    );
+
+    const result = run(app);
+
+    assert.equal(result.status, 0, result.stderr);
+
+    write(
+        'qiick-standards.json',
+        JSON.stringify({
+            settingsUi: {
+                apiKeys: [
+                    'resources/js/pages/admin/api-keys/index.tsx',
+                    splitApiKeyForm,
+                ],
+            },
+        }),
+    );
+    assert.match(
+        run(app).stderr,
+        /settingsUi\.apiKeys\[0\] must be the Account settings API key route/,
+    );
 });
