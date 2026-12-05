@@ -50,6 +50,10 @@ Only when the spec asks for one: REST under `/api/v1`, `*Resource` responses, a 
 
 Broadcasting is optional: `BROADCAST_CONNECTION=null` must leave the app fully usable. Events are `app/Events/*Event.php` with `ShouldBroadcastNow` and a stable `broadcastAs()`; channels are `App.Models.User.{id}` (private), `online` (presence) and `<resource>.{id}` (presence when people collaborate), each authorised in `routes/channels.php` with `is_active` checked. Details: https://github.com/qiick-io/app-ui/blob/develop/docs/realtime.md
 
+## Permissions and API scopes
+
+Use the [shared permission and API scope catalogue](https://github.com/qiick-io/app-ui/blob/develop/docs/permission-catalogue.md). Resolve effective permissions with `qiick/laravel-access` and authorize resources in product policies.
+
 ## AI
 
 AI writes are on by default: read and reversible write tools work out of the box (in-app with approval, over MCP with an `mcp:write` key), an env switch turns writes off; destructive and security tools are off by default and approved one call at a time, and security actions never reach MCP. Every tool acts with the user's own permissions and every call is logged; tests fake the agent. Details: https://github.com/qiick-io/app-ui/blob/develop/docs/ai-backend.md

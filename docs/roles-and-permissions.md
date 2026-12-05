@@ -2,7 +2,7 @@
 
 **Registry:** `@qiick/role-picker` (the user's role field); `@qiick/roles-page` for the shared Roles screen, with the shared form pattern for edit screens.
 
-**Copy from externa-core:** `app/Enums/PermissionEnum.php`, `app/Enums/RoleEnum.php`, `app/Console/Commands/SyncPermissionsCommand.php`, `app/Http/Middleware/EnsureUserHasPermissionMiddleware.php`, `app/Http/Requests/Concerns/AuthorizesWithPermissionTrait.php`, `app/Services/Authorization/EffectivePermissionResolverService.php`, `app/Models/Role.php`, `config/permission.php` (PHP, repo root); `resources/js/hooks/use-can.ts`, `resources/js/lib/permissions.ts`, roles screens `pages/admin/roles/{index,form}.tsx`. Policies: excubia-app `app/Policies/*Policy.php`.
+**Copy from externa-core:** `app/Enums/PermissionEnum.php`, `app/Enums/RoleEnum.php`, `app/Console/Commands/SyncPermissionsCommand.php`, `app/Models/Role.php`, `config/permission.php` (PHP, repo root); `resources/js/hooks/use-can.ts`, `resources/js/lib/permissions.ts`, roles screens `pages/admin/roles/{index,form}.tsx`. Policies: excubia-app `app/Policies/*Policy.php`.
 
 ## Roles page
 
@@ -14,6 +14,16 @@ Signaculum uses organisation membership and access views in place of instance-wi
 
 - `spatie/laravel-permission`. Permissions are cases of a string-backed `PermissionEnum`: `CanShowUsers = 'can-show-users'`, `CanCreateUsers`, `CanEditUsers`, `CanDeleteUsers`, `CanRestoreUsers`, `CanForceDeleteUsers`, `CanShowActivityLogs`, `CanUseAi` (`can-<verb>-<resource>`, kebab-case values).
 - Roles are a `RoleEnum`: `super-admin` (everything, through `Gate::before`), `admin` (every permission it was granted), `reader`, plus product roles. A system role that nobody can be assigned (externa's `public`) says so in the enum.
+
+See the [permission and API scope catalogue](permission-catalogue.md) for shared names and the mapping a product owns.
+
+## Resolver and FormRequest
+
+Use the installed [`qiick/laravel-access` resolver](https://github.com/qiick-io/laravel-access/blob/develop/src/EffectivePermissionResolver.php), `Qiick\Access\EffectivePermissionResolver`, for effective permissions. It accounts for direct and group grants and the configured actor and organisation context. Use the package's [FormRequest trait](https://github.com/qiick-io/laravel-access/blob/develop/src/Http/Concerns/AuthorizesWithPermissionTrait.php), `Qiick\Access\Http\Concerns\AuthorizesWithPermissionTrait`, for a request-level permission gate. It delegates to the same decision and refusal as the `permission:` middleware. For record-specific checks, use the policy via the FormRequest or Gate.
+
+- **Signaculum** uses both package classes directly.
+- **Excubia** wraps the resolver in `app/Services/EffectivePermissionResolverService.php` (`App\Services\EffectivePermissionResolverService`) and calls policies from its requests. Its adapter keeps the API actor's owner ceiling explicit.
+- **Externa** has an existing adapter at `app/Services/Authorization/EffectivePermissionResolverService.php` and an app-owned `app/Http/Requests/Concerns/AuthorizesWithPermissionTrait.php`. Those paths describe Externa's adapter and its legacy compatibility. Use the package namespace in new apps.
 
 ## Role model (decision 2026-11-26)
 
@@ -46,11 +56,11 @@ Every product has groups. A product that truly has no use for them records a div
 - `user_group_user`: unique `(user_group_id, user_id)`, both foreign keys cascade, timestamps.
 - `user_group_role`: unique `(user_group_id, role_id)`, both foreign keys cascade, timestamps; `role_id` points at the table configured in `config/permission.php`.
 - `UserGroup::users()` uses the `UserGroupUser` pivot; `UserGroup::roles()` is a plain `belongsToMany`. `User::groups()` is the inverse membership relation. Admin routes resolve soft-deleted groups so they can be restored.
-- Roles attached to a group are part of a member's effective roles: `EffectivePermissionResolverService` merges direct and group roles, and the frontend shares the merged names. The six permissions are `CanShowGroups`, `CanCreateGroups`, `CanEditGroups`, `CanDeleteGroups`, `CanRestoreGroups` and `CanForceDeleteGroups`; add them to `PermissionEnum` so `<app>:sync-permissions` writes them to the database and the frontend enum.
+- Roles attached to a group are part of a member's effective roles: the effective-permission resolver includes direct and group roles, and the frontend shares the merged names. The six permissions are `CanShowGroups`, `CanCreateGroups`, `CanEditGroups`, `CanDeleteGroups`, `CanRestoreGroups` and `CanForceDeleteGroups`; add them to `PermissionEnum` so `<app>:sync-permissions` writes them to the database and the frontend enum.
 
 **Copy from externa-core `origin/develop`** (verified at `ba50c94`):
 
-- Schema and models: `database/migrations/2026_08_01_000002_create_user_groups_tables.php` (as a new migration in the product), `app/Models/UserGroup.php`, `app/Models/UserGroupUser.php`, `database/factories/UserGroupFactory.php`, `app/Models/User.php` (`groups()` relation only), `app/Services/Authorization/EffectivePermissionResolverService.php`, `app/Enums/PermissionEnum.php` (the six group cases).
+- Schema and models: `database/migrations/2026_08_01_000002_create_user_groups_tables.php` (as a new migration in the product), `app/Models/UserGroup.php`, `app/Models/UserGroupUser.php`, `database/factories/UserGroupFactory.php`, `app/Models/User.php` (`groups()` relation only), `app/Enums/PermissionEnum.php` (the six group cases).
 - Admin surface: `app/Http/Controllers/Admin/UserGroupController.php`, `app/Http/Controllers/Admin/UserGroupTrashController.php`, `app/Http/Requests/Admin/BulkUserGroupActionRequest.php`, `app/Http/Requests/Admin/StoreUserGroupRequest.php`, `app/Http/Requests/Admin/UpdateUserGroupRequest.php`, `app/Http/Resources/UserGroupResource.php`, `app/Policies/UserGroupPolicy.php`, `routes/admin.php` (group routes).
 - Screens: `resources/js/pages/admin/groups/index.tsx`, `resources/js/components/admin/group-form-drawer.tsx`, `resources/js/components/admin/user-group-multi-select.tsx`.
 - Tests: `tests/Feature/Admin/UserGroupManagementTest.php`, `tests/Feature/Policies/UserGroupPolicyTest.php`, `tests/Browser/UserGroupBrowserTest.php`.

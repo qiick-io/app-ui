@@ -28,7 +28,8 @@
             "items": [
                 { "id": "roles", "label": "Roles" },
                 { "id": "permissions", "label": "Permissions" },
-                { "id": "api-keys", "label": "API keys" }
+                { "id": "api-keys", "label": "API keys" },
+                { "id": "mcp", "label": "MCP" }
             ]
         },
         {
