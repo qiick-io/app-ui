@@ -2520,6 +2520,38 @@
                     "type": "registry:component"
                 }
             ]
+        },
+        {
+            "name": "page-load-state",
+            "type": "registry:component",
+            "title": "Page load state",
+            "description": "Initial list and grid skeletons and a recoverable error with retry.",
+            "registryDependencies": [
+                "@qiick/alert",
+                "@qiick/button",
+                "@qiick/skeleton"
+            ],
+            "dependencies": ["lucide-react", "react-i18next"],
+            "files": [
+                {
+                    "path": "src/components/admin/page-load-state.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "upload-queue",
+            "type": "registry:component",
+            "title": "Upload queue",
+            "description": "Per-file transfer progress, cancellation and errors with retry.",
+            "registryDependencies": ["@qiick/button", "@qiick/progress"],
+            "dependencies": ["react-i18next"],
+            "files": [
+                {
+                    "path": "src/components/admin/files/upload-queue.tsx",
+                    "type": "registry:component"
+                }
+            ]
         }
     ]
 }

@@ -122,6 +122,25 @@
     "confirmDestructive": {
         "typeToConfirm": "Type \"{{name}}\" to confirm"
     },
+    "pageLoad": {
+        "loading": "Loading results",
+        "error": "Could not load results",
+        "description": "Try again to load these results.",
+        "retrying": "Trying again…",
+        "retry": "Retry"
+    },
+    "upload": {
+        "queue": "Upload queue",
+        "progress": "Upload progress for {{name}}",
+        "queued": "Queued",
+        "uploading": "Uploading…",
+        "processing": "Processing…",
+        "complete": "Uploaded",
+        "retryFile": "Retry upload for {{name}}",
+        "retry": "Retry",
+        "cancelFile": "Cancel upload for {{name}}",
+        "cancel": "Cancel"
+    },
     "files": {
         "card": {
             "select": "Select {{name}}",

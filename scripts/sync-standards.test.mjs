@@ -1245,6 +1245,19 @@ test('a UI repo without patterns says it adopted none', () => {
     );
 });
 
+test('resumable upload adoption requires the queue in registry drift coverage', () => {
+    const config = { uiPreset: 'Teal', patterns: ['resumable-upload'] };
+    const incomplete = makeRepo(config);
+    const complete = makeRepo({ ...config, requiredItems: ['upload-queue'] });
+
+    assert.match(
+        syncStandards(incomplete, { isCheck: true }).join('\n'),
+        /pattern "resumable-upload" needs "upload-queue" in "requiredItems"/,
+    );
+    syncStandards(complete, { isCheck: false });
+    assert.deepEqual(syncStandards(complete, { isCheck: true }), []);
+});
+
 test('a formerly optional core pattern remains valid in older product configs', () => {
     const root = makeRepo({
         uiPreset: 'Teal',

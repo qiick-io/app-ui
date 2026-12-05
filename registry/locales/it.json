@@ -122,6 +122,25 @@
     "confirmDestructive": {
         "typeToConfirm": "Digita \"{{name}}\" per confermare"
     },
+    "pageLoad": {
+        "loading": "Caricamento dei risultati",
+        "error": "Impossibile caricare i risultati",
+        "description": "Riprova a caricare questi risultati.",
+        "retrying": "Nuovo tentativo…",
+        "retry": "Riprova"
+    },
+    "upload": {
+        "queue": "Coda di caricamento",
+        "progress": "Avanzamento del caricamento di {{name}}",
+        "queued": "In coda",
+        "uploading": "Caricamento in corso…",
+        "processing": "Elaborazione in corso…",
+        "complete": "Caricato",
+        "retryFile": "Riprova il caricamento di {{name}}",
+        "retry": "Riprova",
+        "cancelFile": "Annulla il caricamento di {{name}}",
+        "cancel": "Annulla"
+    },
     "files": {
         "card": {
             "select": "Seleziona {{name}}",
