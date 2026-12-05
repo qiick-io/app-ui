@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { scaffoldProduct } from './new-product.mjs';
 import { syncStandards } from './sync-standards.mjs';
 
@@ -62,6 +64,40 @@ test('scaffolds a starter-kit app into a synced qiick product pinned to one ref'
         /graphify-out/,
     );
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('offers all registry brand presets and prints the selected Signaculum install', (testContext) => {
+    const root = makeStarterKitApp();
+    testContext.after(() => fs.rmSync(root, { force: true, recursive: true }));
+    const script = fileURLToPath(new URL('./new-product.mjs', import.meta.url));
+    const help = execFileSync(process.execPath, [script, '--help'], {
+        encoding: 'utf8',
+    });
+
+    assert.match(help, /Presets: Teal, Blue, Signaculum/);
+
+    const output = execFileSync(
+        process.execPath,
+        [
+            script,
+            '--target',
+            root,
+            '--name',
+            'acme',
+            '--preset',
+            'Signaculum',
+            '--ref',
+            'v1.2.3',
+        ],
+        { encoding: 'utf8' },
+    );
+
+    assert.equal(readJson(root, 'qiick-standards.json').uiPreset, 'Signaculum');
+    assert.match(
+        output,
+        /shadcn@latest add @qiick\/theme @qiick\/theme-signaculum /,
+    );
+    assert.match(output, / @qiick\/format /);
 });
 
 test('keeps an existing qiick-standards.json and refuses a non-Laravel target', () => {

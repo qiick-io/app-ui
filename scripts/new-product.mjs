@@ -4,7 +4,7 @@
  * (Node 24, no dependencies). Run it from an app-ui checkout at the release the
  * app will pin:
  *
- *     node scripts/new-product.mjs --target ../<app> --name <app> [--preset Teal|Blue] [--ref vX.Y.Z]
+ *     node scripts/new-product.mjs --target ../<app> --name <app> [--preset <name>] [--ref vX.Y.Z]
  *
  * It writes `qiick-standards.json`, adds the `@qiick` registry to
  * `components.json`, writes `.github/workflows/qiick.yml` (the reusable qiick
@@ -22,7 +22,26 @@ import { fileURLToPath } from 'node:url';
 import { ignoresGraphifyOut, syncStandards } from './sync-standards.mjs';
 
 const appUiRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PRESETS = { Teal: 'theme', Blue: 'theme-blue' };
+const registry = JSON.parse(
+    fs.readFileSync(path.join(appUiRoot, 'registry/registry.json'), 'utf8'),
+);
+// Teal comes from the base. Every theme-<name> item is an installable preset.
+const presetItems = {
+    Teal: 'theme',
+    ...Object.fromEntries(
+        registry.items
+            .filter(({ name }) => name.startsWith('theme-'))
+            .map(({ name }) => [
+                name
+                    .slice('theme-'.length)
+                    .split('-')
+                    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join('-'),
+                name,
+            ]),
+    ),
+};
+const presetChoices = Object.keys(presetItems).join(', ');
 
 /**
  * The latest `vX.Y.Z` tag of this app-ui checkout, or `develop` before the first release.
@@ -150,9 +169,9 @@ export function scaffoldProduct({
         throw new Error(`--name must be kebab-case (got "${appName}").`);
     }
 
-    if (!(preset in PRESETS)) {
+    if (!Object.hasOwn(presetItems, preset)) {
         throw new Error(
-            `--preset must be one of ${Object.keys(PRESETS).join(', ')}; a new brand preset is added to the registry first.`,
+            `--preset must be one of ${presetChoices}; a new brand preset is added to the registry first.`,
         );
     }
 
@@ -233,6 +252,12 @@ export function scaffoldProduct({
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    if (process.argv.includes('--help')) {
+        console.log(`Usage: node scripts/new-product.mjs --target <path> --name <app> [--preset <name>] [--ref <ref>]
+Presets: ${presetChoices} (default: Teal)`);
+        process.exit(0);
+    }
+
     const option = (name, fallback) => {
         const index = process.argv.indexOf(`--${name}`);
 
@@ -250,7 +275,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         console.log(written.map((file) => `  wrote ${file}`).join('\n'));
         console.log(`
 Next (docs/new-product.md):
-  npx shadcn@latest add @qiick/theme${preset === 'Teal' ? '' : ` @qiick/${PRESETS[preset]}`} @qiick/shadcn-utilities @qiick/app-shell @qiick/nav-user @qiick/page-layout @qiick/toast --overwrite
+  npx shadcn@latest add @qiick/theme${preset === 'Teal' ? '' : ` @qiick/${presetItems[preset]}`} @qiick/shadcn-utilities @qiick/app-shell @qiick/nav-user @qiick/page-layout @qiick/toast @qiick/format --overwrite
   fill tests/Arch/naming-architecture.php, then add ${appName}:install, ${appName}:upgrade and /health/live|ready
   ask the maintainer to require the checks listed in the guide`);
     } catch (error) {
