@@ -115,3 +115,37 @@ Set `apiKeyLocation` to `account` when the product has API keys. The drift job d
 Product tests verify that authorized settings links resolve, Security offers TOTP, revoked API keys stay listed (including after an Active filter), closed first-run setup never returns a generic 403, and the issuing endpoint enforces expiry.
 
 See the [rollout by product](settings-adoption.md).
+
+## Product field exceptions
+
+Document intentional departures from the shared field shape here (catalogue class **(b)**). Fix drift in the product when the difference is accidental.
+
+### Account → Security and Sessions
+
+Every product wraps Account → Security and Account → Sessions with Laravel `RequirePassword` (recent password confirmation) before the page or revoke actions run. There is no product exception for omitting that gate.
+
+### Account → Profile
+
+Shared baseline fields: required `first_name` and `email`, nullable `last_name`, optional `username`, required `locale` and `timezone` on the profile FormRequest. Product-only slots (weekly digest, alert subscriptions, notification sounds) stay in the product.
+
+The separate `PATCH settings/locale` user-menu shortcut may remain as a convenience; the profile form is the canonical place for locale and timezone.
+
+### Instance → General
+
+Canonical payload key for the install display name is `app_name`. Products that previously stored or accepted `name` keep accepting `name` as a legacy alias and dual-write or migrate without dropping data.
+
+`activity_retention_days` belongs on IdP products (Signaculum, Instituta) that retain audit activity on the General page. Consumer apps such as Externa omit it on General; that absence is intentional, not drift.
+
+### Instance → Authentication & Security
+
+Shared block: `password_policy` enum, `login_max_attempts`, `two_factor_required`, and the OIDC client fields (`oidc_enabled`, issuer, client id/secret, button label, JIT, auto-link, oidc-only) on consumer apps that accept SSO.
+
+Externa may keep self-registration fields (`registration_enabled`, `email_verification_required`, `allowed_domains`, `default_user_role`) as a named product exception. Signaculum may keep email-code login and discrete password flags until it adopts the shared enum.
+
+### Instance → Appearance assets
+
+Products may accept branding assets either as multipart uploads (`project_logo`, `project_logo_dark`, `public_favicon`) or as media library file ids (`project_logo_id`, …). Externa uses the media file-id adapter because it already stores logos in its files subsystem; that adapter is an accepted exception. The required set (logo, dark logo, favicon) and theme tokens stay the same.
+
+### Instance → Mail
+
+Until the fleet ships a shared writable SMTP form (encrypted storage, test email, app-ui component), products may keep the empty-state page that shows the configured mailer and from address from the environment. Do not invent a one-off SMTP editor in a single product.
