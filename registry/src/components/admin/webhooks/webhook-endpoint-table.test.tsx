@@ -10,7 +10,10 @@ import { initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import en from '../../../../locales/en.json';
-import { WebhookEndpointTable } from './webhook-endpoint-table';
+import {
+    WebhookEndpointTable,
+    WebhookSecretRotationDialog,
+} from './webhook-endpoint-table';
 import type { WebhookEndpointRow } from './webhook-endpoint-table';
 
 const activeEndpoint: WebhookEndpointRow = {
@@ -71,17 +74,60 @@ it('shows only the five newest summaries from the ordered history', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
     expect(screen.queryByText('record.example_5')).toBeNull();
     expect(screen.queryByRole('button', { name: en.webhooks.test })).toBeNull();
+    expect(
+        screen.queryByRole('button', { name: en.webhooks.rotateSecret }),
+    ).toBeNull();
+});
+
+it('explains grace and only requests rotation after explicit confirmation', () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    const { rerender } = render(
+        <WebhookSecretRotationDialog
+            endpointUrl={activeEndpoint.url}
+            gracePeriodLabel="24 hours"
+            onCancel={onCancel}
+            onConfirm={onConfirm}
+        />,
+    );
+    const dialog = within(
+        screen.getByRole('alertdialog', { name: en.webhooks.rotation.title }),
+    );
+    expect(dialog.getByText(activeEndpoint.url)).toBeTruthy();
+    expect(dialog.getByText(/continues signing for 24 hours/)).toBeTruthy();
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    fireEvent.click(
+        dialog.getByRole('button', { name: en.webhooks.rotateSecret }),
+    );
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    rerender(
+        <WebhookSecretRotationDialog
+            endpointUrl={activeEndpoint.url}
+            gracePeriodLabel={null}
+            isRotating
+            onCancel={onCancel}
+            onConfirm={onConfirm}
+        />,
+    );
+    expect(dialog.getByText(/stops signing immediately/)).toBeTruthy();
+    expect(
+        dialog.getByRole('button', { name: en.webhooks.rotateSecret }),
+    ).toHaveProperty('disabled', true);
 });
 
 it('targets one endpoint, and history stays with the endpoint that received the delivery', () => {
     const onTest = vi.fn();
     const onEdit = vi.fn();
+    const onRotate = vi.fn();
     render(
         <TooltipProvider>
             <WebhookEndpointTable
                 endpoints={[activeEndpoint, inactiveEndpoint]}
                 formatDateTime={(value) => value}
-                actions={{ onEdit, onTest }}
+                actions={{ onEdit, onTest, onRotate }}
             />
         </TooltipProvider>,
     );
@@ -100,6 +146,14 @@ it('targets one endpoint, and history stays with the endpoint that received the 
 
     expect(onTest).toHaveBeenCalledExactlyOnceWith(activeEndpoint.public_id);
     expect(onEdit).toHaveBeenCalledExactlyOnceWith(activeEndpoint);
+    const rotate = inactiveRow.getByRole('button', {
+        name: en.webhooks.rotateSecret,
+    });
+    fireEvent.click(rotate);
+    expect(onRotate).toHaveBeenCalledExactlyOnceWith(
+        inactiveEndpoint,
+        `[id="${rotate.id}"]`,
+    );
     expect(screen.queryByText('HTTP 503')).toBeNull();
 
     fireEvent.click(

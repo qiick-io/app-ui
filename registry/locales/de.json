@@ -373,6 +373,13 @@
         }
     },
     "webhooks": {
+        "rotateSecret": "Signiergeheimnis rotieren",
+        "rotation": {
+            "title": "Dieses Signiergeheimnis rotieren?",
+            "gracePeriod": "Das bisherige Geheimnis signiert nach der Rotation noch {{duration}} lang.",
+            "immediate": "Das bisherige Geheimnis signiert ab sofort nicht mehr.",
+            "shownOnce": "Das neue Geheimnis wird einmal angezeigt."
+        },
         "create": "Webhook erstellen",
         "edit": "Webhook bearbeiten",
         "formDescription": "Wähle die Adresse und Ereignisse für diesen Endpunkt.",

@@ -32,6 +32,7 @@
             "requiredItems": [
                 "webhook-endpoints",
                 "secret-once-dialog",
+                "confirm-destructive-dialog",
                 "filter-bar",
                 "page-empty-state"
             ]

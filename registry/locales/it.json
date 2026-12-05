@@ -373,6 +373,13 @@
         }
     },
     "webhooks": {
+        "rotateSecret": "Ruota il segreto di firma",
+        "rotation": {
+            "title": "Ruotare questo segreto di firma?",
+            "gracePeriod": "Il segreto precedente continua a firmare per {{duration}} dopo la rotazione.",
+            "immediate": "Il segreto precedente smette di firmare immediatamente.",
+            "shownOnce": "Il nuovo segreto viene mostrato una sola volta."
+        },
         "create": "Crea webhook",
         "edit": "Modifica webhook",
         "formDescription": "Scegli l’indirizzo e gli eventi per questo endpoint.",

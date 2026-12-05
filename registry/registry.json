@@ -1015,7 +1015,7 @@
             "name": "webhook-endpoints",
             "type": "registry:component",
             "title": "Webhook endpoints",
-            "description": "Outbound endpoint table, recent delivery summaries, and create and edit drawer.",
+            "description": "Outbound endpoint table, recent deliveries, secret rotation confirmation, and create and edit drawer.",
             "dependencies": [
                 "@tanstack/react-table",
                 "lucide-react",
@@ -1026,6 +1026,7 @@
                 "@qiick/badge",
                 "@qiick/button",
                 "@qiick/checkbox",
+                "@qiick/confirm-destructive-dialog",
                 "@qiick/data-table",
                 "@qiick/drawer",
                 "@qiick/field",

@@ -1,5 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { Pencil, Send } from 'lucide-react';
+import { Pencil, RotateCw, Send } from 'lucide-react';
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,6 +10,7 @@ import {
 } from '@/components/admin/data-table';
 import { HeaderIconButton } from '@/components/admin/header-icon-button';
 import { TruncatedText } from '@/components/admin/truncated-text';
+import { ConfirmDestructiveDialog } from '@/components/confirm-destructive-dialog';
 import type { TablePaginationState } from '@/components/layout/page-layout';
 import { Badge } from '@/components/ui/badge';
 import type { WebhookEndpointValues } from './webhook-endpoint-drawer';
@@ -38,6 +40,10 @@ type WebhookEndpointTableProps = {
     formatDateTime: (dateTime: string) => string;
     actions?: {
         onEdit: (endpoint: WebhookEndpointRow) => void;
+        onRotate: (
+            endpoint: WebhookEndpointRow,
+            returnFocusTargetSelector: string,
+        ) => void;
         onTest: (endpointId: string) => void;
         isTestPending?: (endpointId: string) => boolean;
     };
@@ -52,6 +58,7 @@ export function WebhookEndpointTable({
     actions,
 }: WebhookEndpointTableProps) {
     const { t } = useTranslation();
+    const tableId = useId();
     const columns: ColumnDef<WebhookEndpointRow, unknown>[] = [
         dataTableExpandColumn({
             expandLabel: t('webhooks.showHistory'),
@@ -95,10 +102,13 @@ export function WebhookEndpointTable({
     if (actions) {
         columns.push({
             id: 'actions',
+            // Three 24px buttons, two gaps and cell padding.
+            size: 96,
             header: t('webhooks.actions'),
             meta: { isRowClickIgnored: true },
             cell: ({ row }) => {
                 const endpoint = row.original;
+                const rotateActionId = `${tableId}-rotate-${endpoint.public_id}`;
                 const isTestPending =
                     actions.isTestPending?.(endpoint.public_id) === true;
 
@@ -113,6 +123,20 @@ export function WebhookEndpointTable({
                             onClick={() => actions.onEdit(endpoint)}
                         >
                             <Pencil aria-hidden="true" />
+                        </HeaderIconButton>
+                        <HeaderIconButton
+                            id={rotateActionId}
+                            type="button"
+                            size="icon-sm"
+                            label={t('webhooks.rotateSecret')}
+                            onClick={() =>
+                                actions.onRotate(
+                                    endpoint,
+                                    `[id="${rotateActionId}"]`,
+                                )
+                            }
+                        >
+                            <RotateCw aria-hidden="true" />
                         </HeaderIconButton>
                         <HeaderIconButton
                             label={t(
@@ -189,6 +213,65 @@ export function WebhookEndpointTable({
                     )}
                 </div>
             )}
+        />
+    );
+}
+
+type WebhookSecretRotationDialogProps = {
+    endpointUrl: string | null;
+    returnFocusTargetSelector?: string;
+    /** Localized grace duration applied by the server, or null for immediate retirement. */
+    gracePeriodLabel: string | null;
+    isRotating?: boolean;
+    error?: string;
+    onCancel: () => void;
+    onConfirm: () => void;
+};
+
+/** Confirm replacement of one endpoint's secret before the product requests a new one. */
+export function WebhookSecretRotationDialog({
+    endpointUrl,
+    returnFocusTargetSelector,
+    gracePeriodLabel,
+    isRotating = false,
+    error,
+    onCancel,
+    onConfirm,
+}: WebhookSecretRotationDialogProps) {
+    const { t } = useTranslation();
+    const graceDescription =
+        gracePeriodLabel === null
+            ? t('webhooks.rotation.immediate')
+            : t('webhooks.rotation.gracePeriod', {
+                  duration: gracePeriodLabel,
+              });
+
+    return (
+        <ConfirmDestructiveDialog
+            open={endpointUrl !== null}
+            title={t('webhooks.rotation.title')}
+            description={
+                <>
+                    <p className="break-all">{endpointUrl}</p>
+                    <p className="mt-2">
+                        {graceDescription} {t('webhooks.rotation.shownOnce')}
+                    </p>
+                    {error && (
+                        <p className="mt-2 text-destructive" role="alert">
+                            {error}
+                        </p>
+                    )}
+                </>
+            }
+            confirmLabel={t('webhooks.rotateSecret')}
+            confirming={isRotating}
+            returnFocusTargetSelector={returnFocusTargetSelector}
+            onOpenChange={(isOpen) => {
+                if (!isOpen && !isRotating) {
+                    onCancel();
+                }
+            }}
+            onConfirm={onConfirm}
         />
     );
 }

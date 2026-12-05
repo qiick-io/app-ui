@@ -373,6 +373,13 @@
         }
     },
     "webhooks": {
+        "rotateSecret": "Rotate signing secret",
+        "rotation": {
+            "title": "Rotate this signing secret?",
+            "gracePeriod": "The previous secret continues signing for {{duration}} after rotation.",
+            "immediate": "The previous secret stops signing immediately.",
+            "shownOnce": "The replacement secret is shown once."
+        },
         "create": "Create webhook",
         "edit": "Edit webhook",
         "formDescription": "Choose the address and events for this endpoint.",

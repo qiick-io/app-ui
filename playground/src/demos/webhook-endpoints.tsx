@@ -4,7 +4,10 @@ import { FilterBar, FilterBarNoResults } from '@/components/admin/filter-bar';
 import { PageEmptyState } from '@/components/admin/page-empty-state';
 import { WebhookEndpointDrawer } from '@/components/admin/webhooks/webhook-endpoint-drawer';
 import type { WebhookEndpointValues } from '@/components/admin/webhooks/webhook-endpoint-drawer';
-import { WebhookEndpointTable } from '@/components/admin/webhooks/webhook-endpoint-table';
+import {
+    WebhookEndpointTable,
+    WebhookSecretRotationDialog,
+} from '@/components/admin/webhooks/webhook-endpoint-table';
 import type { WebhookEndpointRow } from '@/components/admin/webhooks/webhook-endpoint-table';
 import { SecretOnceDialog } from '@/components/secrets/secret-once-dialog';
 import { Button } from '@/components/ui/button';
@@ -54,11 +57,17 @@ export default function WebhookEndpointsDemo() {
     } | null>(null);
     const [eventsError, setEventsError] = useState<string>();
     const [secret, setSecret] = useState<string | null>(null);
+    const [rotation, setRotation] = useState<{
+        endpointUrl: string;
+        returnFocusTargetSelector: string;
+    } | null>(null);
     const createButtonRef = useRef<HTMLButtonElement>(null);
+    const rotationFocusSelectorRef = useRef<string>(null);
     const visibleRows = rows.filter((row) =>
         row.url.toLowerCase().includes(search.toLowerCase()),
     );
     const create = () => {
+        rotationFocusSelectorRef.current = null;
         setEventsError(undefined);
         setEditor({ endpointId: null, values: initialValues });
     };
@@ -160,6 +169,12 @@ export default function WebhookEndpointsDemo() {
                                 },
                             });
                         },
+                        onRotate: (endpoint, returnFocusTargetSelector) => {
+                            setRotation({
+                                endpointUrl: endpoint.url,
+                                returnFocusTargetSelector,
+                            });
+                        },
                         onTest: queueTest,
                     }}
                 />
@@ -181,13 +196,32 @@ export default function WebhookEndpointsDemo() {
                 }}
                 onSubmit={save}
             />
+            <WebhookSecretRotationDialog
+                endpointUrl={rotation?.endpointUrl ?? null}
+                returnFocusTargetSelector={rotation?.returnFocusTargetSelector}
+                gracePeriodLabel="24 hours"
+                onCancel={() => setRotation(null)}
+                onConfirm={() => {
+                    rotationFocusSelectorRef.current =
+                        rotation?.returnFocusTargetSelector ?? null;
+                    setRotation(null);
+                    setSecret(['whsec', crypto.randomUUID()].join('_'));
+                }}
+            />
             <SecretOnceDialog
                 secret={secret}
                 onAcknowledge={() => {
                     setSecret(null);
-                    requestAnimationFrame(() =>
-                        createButtonRef.current?.focus(),
-                    );
+                    const selector = rotationFocusSelectorRef.current;
+                    rotationFocusSelectorRef.current = null;
+                    requestAnimationFrame(() => {
+                        const opener = selector
+                            ? document.querySelector<HTMLButtonElement>(
+                                  selector,
+                              )
+                            : null;
+                        (opener ?? createButtonRef.current)?.focus();
+                    });
                 }}
                 title="Webhook signing secret"
                 announcement="Webhook signing secret issued"
