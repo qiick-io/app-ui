@@ -30,6 +30,7 @@
                     "label": "Authentication & Security",
                     "icon": "LockKeyhole"
                 },
+                { "id": "mail", "label": "Mail", "icon": "Mail" },
                 {
                     "id": "appearance",
                     "label": "Appearance",

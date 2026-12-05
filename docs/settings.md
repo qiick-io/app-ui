@@ -15,7 +15,7 @@
 Every qiick product uses **one** settings map: the same groups, items, order, English labels and Lucide icons. Product-specific pages sit only in the optional product group.
 
 - **Account:** Profile (`User`) · Security (`Shield`) · Sessions (`History`) · Connected apps (`AppWindow`) · API keys (`KeyRound`)
-- **Instance:** General (`Info`) · Localization (`Globe`) · Authentication & Security (`LockKeyhole`) · Appearance (`Palette`) · Sidebar (`PanelLeft`) · Performance (`Gauge`) · Integrations (`Plug`)
+- **Instance:** General (`Info`) · Localization (`Globe`) · Authentication & Security (`LockKeyhole`) · Mail (`Mail`) · Appearance (`Palette`) · Sidebar (`PanelLeft`) · Performance (`Gauge`) · Integrations (`Plug`)
 - **Access:** Roles (`Users`) · Permissions (`ShieldCheck`)
 - **System:** Jobs (`ListTodo`) · System (`Server`)
 - **AI:** Models (`Bot`) · Tools (`Wrench`) — include the AI group in every product that has AI features
@@ -31,11 +31,13 @@ Finish the menu with **Report a Bug** (`Bug`) in the footer. Every item label mu
 
 Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP). Use the enrollment and recovery flows in [auth.md](auth.md).
 
-Ship every standard Account, Instance, Access and System page in the manifest, each with a real Inertia page at `pages/settings/<id>.tsx` or `pages/settings/<id>/index.tsx`. Wire each to the real feature (queue jobs, system health, sidebar preferences, cache or performance options, outgoing integrations) or show the shared empty state when the feature is not ready yet. Product-specific pages belong only in the domain group. Apply authorization at render time and omit groups that have no visible links for the signed-in user. Products with AI include **AI → Models** (`models`) and **AI → Tools** (`tools`). Finish with **Report a Bug**.
+**Instance → Mail** holds the install SMTP and sender settings and a test-email action. Every product sends mail, so the page is required: wire SMTP host, port, encryption, credentials, from name and from address, and offer **Send test email**. Product-specific message templates stay in a domain group when needed; they are not this page.
+
+Ship every standard Account, Instance, Access and System page in the manifest, each with a real Inertia page at `pages/settings/<id>.tsx` or `pages/settings/<id>/index.tsx`. Wire each to the real feature (queue jobs, system health, sidebar preferences, cache or performance options, mail, outgoing integrations) or show the shared empty state when the feature is not ready yet. Product-specific pages belong only in the domain group. Apply authorization at render time and omit groups that have no visible links for the signed-in user. Products with AI include **AI → Models** (`models`) and **AI → Tools** (`tools`). Finish with **Report a Bug**.
 
 ### Absent pages
 
-Only **AI → Tools** may be documented under `settingsUi.absentPages` when the product has no tools UI, with `reason`, `decision` and `review_by` (`YYYY-MM-DD`). Sidebar, Performance, Integrations, Jobs, System and the other standard pages are not optional gaps: they must appear in the nav. The drift check fails when a required page is missing, when an absent entry is stale or disallowed, when two items share a label, or when a voided placement returns (API keys outside Account, Jobs or System under Access).
+Only **AI → Tools** may be documented under `settingsUi.absentPages` when the product has no tools UI, with `reason`, `decision` and `review_by` (`YYYY-MM-DD`). Mail, Sidebar, Performance, Integrations, Jobs, System and the other standard pages are not optional gaps: they must appear in the nav. The drift check fails when a required page is missing, when an absent entry is stale or disallowed, when two items share a label, or when a voided placement returns (API keys outside Account, Jobs or System under Access).
 
 Every new API key requires an expiry. The shared form starts at 90 days and caps expiry at 365 days. See the [API key expiry contract](api-keys.md#expiry-policy).
 
@@ -86,7 +88,7 @@ import navigation from './settings-navigation.json';
 />;
 ```
 
-The manifest uses group IDs `account`, `instance`, `access`, `system`, `ai`, `domain` in that order. Use the canonical English labels above, the Lucide icon names in each item's `icon` field, and kebab-case item IDs (`authentication-security`, `api-keys`, `connected-apps`, `models`, `tools`, `report-a-bug`). Keep `footer` separate from `groups`. Supply the bug-report link in `links['report-a-bug']`. The external support link opens in a new tab. Keep the English labels in the manifest, and localize the nav using `settingsNavigation.title`, `settingsNavigation.groups.<id>`, and `settingsNavigation.items.<id>`.
+The manifest uses group IDs `account`, `instance`, `access`, `system`, `ai`, `domain` in that order. Use the canonical English labels above, the Lucide icon names in each item's `icon` field, and kebab-case item IDs (`authentication-security`, `mail`, `api-keys`, `connected-apps`, `models`, `tools`, `report-a-bug`). Keep `footer` separate from `groups`. Supply the bug-report link in `links['report-a-bug']`. The external support link opens in a new tab. Keep the English labels in the manifest, and localize the nav using `settingsNavigation.title`, `settingsNavigation.groups.<id>`, and `settingsNavigation.items.<id>`.
 
 Set `apiKeyLocation` to `account` when the product has API keys. The drift job discovers the standard settings layout and `pages/settings/api-keys.tsx` under the app's `@/` root. Add the following to `qiick-standards.json` only for a different layout path, when the API key page splits its flow across files, or when Tools is not offered yet. The first entry in `apiKeys` is the route page.
 

@@ -40,6 +40,7 @@ const links = {
         href: '#/settings',
         icon: settingsNavigationIcons['authentication-security'],
     },
+    mail: { href: '#/settings', icon: settingsNavigationIcons.mail },
     appearance: {
         href: '#/settings',
         icon: settingsNavigationIcons.appearance,
