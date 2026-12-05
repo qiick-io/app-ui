@@ -144,6 +144,34 @@ test('passes when every required item is installed', () => {
     assert.match(result.stdout, /2 required items installed, 0 divergent/);
 });
 
+test('product drift requires the shared filter bar and unsaved changes guard', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write('qiick-standards.json', JSON.stringify({ app: true }));
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /require @qiick\/filter-bar/);
+    assert.match(missing.stderr, /require @qiick\/unsaved-changes-guard/);
+
+    for (const name of ['filter-bar', 'unsaved-changes-guard']) {
+        const item = JSON.parse(
+            fs.readFileSync(
+                path.join(root, 'public/r', `${name}.json`),
+                'utf8',
+            ),
+        );
+
+        for (const file of item.files) {
+            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
+        }
+    }
+
+    const installed = run(app);
+    assert.doesNotMatch(installed.stderr, /List and form patterns require/);
+    assert.doesNotMatch(installed.stderr, /differs from the registry/);
+});
+
 test('fails on a required item that is not installed, passes once it is a divergence', () => {
     const { app, write } = makeApp();
 
@@ -510,32 +538,4 @@ test('settings drift requires dated decisions for divergences and rejects stale 
 
     write(apiKeyPage, apiKeyPageSource);
     assert.match(run(app).stderr, /Remove stale divergence "api-keys-flow"/);
-});
-
-test('product drift requires the shared filter bar and unsaved changes guard', (testContext) => {
-    const { app, write } = makeApp();
-    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
-    write('qiick-standards.json', JSON.stringify({ app: true }));
-
-    const missing = run(app);
-    assert.equal(missing.status, 1);
-    assert.match(missing.stderr, /require @qiick\/filter-bar/);
-    assert.match(missing.stderr, /require @qiick\/unsaved-changes-guard/);
-
-    for (const name of ['filter-bar', 'unsaved-changes-guard']) {
-        const item = JSON.parse(
-            fs.readFileSync(
-                path.join(root, 'public/r', `${name}.json`),
-                'utf8',
-            ),
-        );
-
-        for (const file of item.files) {
-            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
-        }
-    }
-
-    const installed = run(app);
-    assert.doesNotMatch(installed.stderr, /List and form patterns require/);
-    assert.doesNotMatch(installed.stderr, /differs from the registry/);
 });
