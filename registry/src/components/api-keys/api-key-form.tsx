@@ -18,7 +18,7 @@ import {
     NativeSelect,
     NativeSelectOption,
 } from '@/components/ui/native-select';
-import { dateFromWire, isDatePickerTimeZone } from '@/lib/date-picker';
+import { dateFromWire, isDatePickerTimeZone } from '../../lib/date-picker';
 
 const DEFAULT_EXPIRY_DAYS = 90;
 const MAXIMUM_EXPIRY_DAYS = 365;

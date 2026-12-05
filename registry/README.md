@@ -182,6 +182,8 @@ The code is copied unchanged except:
 
 `shadcn add` 4.23 writes every file unchanged into a Laravel React starter kit app (tested on a copy of excubia-app: all 46 files byte-identical, `tsc` green). `lib/utils.ts` and `lib/list-per-page.ts` are `registry:file` items with an explicit `resources/js/…` target: shadcn never overwrites a `registry:lib` `utils.ts` in a Laravel app, and its transforms drop a leading comment.
 
+The date-picker and filter-bar components use relative imports for their utility modules. When both files share a basename, shadcn 4.23 can resolve an aliased utility import to the TSX component. The relative imports preserve both installed paths.
+
 ## Checks
 
 - `npm run lint` runs `scripts/check-ui-tokens.mjs`: no raw palette utilities, `#hex` classes or arbitrary font sizes anywhere in `src/`.
