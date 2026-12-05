@@ -131,8 +131,7 @@ it('pins columns with sticky offsets and keeps the cell order', () => {
     expect(headers[0].style.maxWidth).toBe('40px');
     expect(headers[1].style.left).toBe('40px');
     expect(headers[1].dataset.pinnedEdge).toBe('');
-    // jsdom may rewrite `calc(50vw - 72px)` to `-72px + 50vw`; both keep the right pin out.
-    expect(headers[1].style.maxWidth).toMatch(/50vw/);
+    expect(headers[1].style.maxWidth).toMatch(/50cqw/);
     expect(headers[1].style.maxWidth).toMatch(/72px/);
     expect(headers[1].style.maxWidth).toMatch(/32rem/);
     expect(headers[2].dataset.pinned).toBeUndefined();

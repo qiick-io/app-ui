@@ -39,7 +39,9 @@ const standardsRoot = path.join(
 export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
-);
+).concat('F48', 'F49'); // F47 uses the browser origin allowlist.
+
+const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49']);
 
 /**
  * Conventions added on 2026-11-29 that a repo adopts one by one: until it
@@ -945,7 +947,126 @@ export const CONVENTION_CHECKS = [
                   )
                 : [],
     },
+    {
+        id: 'F48',
+        title: 'shared date and time controls',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'date'),
+    },
+    {
+        id: 'F49',
+        title: 'shared data tables',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'table'),
+    },
 ];
+
+const NATIVE_DATE_TYPES = /^(?:date|datetime-local|time|month|week)$/i;
+const UI_TAG =
+    /<(?<name>[a-z][\w.:-]*)(?=[\s/>])(?<attributes>(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^"'{}<>])*)>/gi;
+const UI_ATTRIBUTE =
+    /\s+([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(?:"([^"]*)"|'([^']*)'|`([^`$]*)`)\s*(?:as const\s*)?\}|\{(?:[^{}]|\{[^{}]*\})*\}|([^\s"'`=<>{}]+))/g;
+const TABLE_PRIMITIVE_IMPORT =
+    /(?:\bfrom\s*|\b(?:import|require)\(\s*)(["'])(?:[^"'\n]*\/)?ui\/table(?:\.[cm]?[jt]sx?)?\1/g;
+
+// Registry drift verifies these implementations. Their internal markup is part
+// of the shared table or the shared screen-reader equivalent of a chart.
+const SHARED_TABLE_IMPLEMENTATION_FILES =
+    /^resources\/js\/components\/(?:admin\/data-table|ui\/table|charts\/chart-data-table)\.[jt]sx?$/;
+
+/** Read the literal HTML and JSX attributes without matching text inside another attribute. */
+function literalUiAttributes(attributes) {
+    return new Map(
+        Array.from(attributes.matchAll(UI_ATTRIBUTE), ([, name, ...values]) => [
+            name.toLowerCase(),
+            (values.find((value) => value !== undefined) ?? '')
+                .trim()
+                .replace(/^(['"])(.*)\1$/s, '$2')
+                .toLowerCase(),
+        ]),
+    );
+}
+
+/** F48 and F49 check literal markup in shipping JavaScript and Blade; line numbers refer to source. */
+function findProductUiViolations(root, rule) {
+    const files = [
+        ...listFiles(
+            path.join(root, 'resources/js'),
+            /\.(?:[cm]?jsx?|tsx?|vue|svelte)$/i,
+        ),
+        ...listFiles(path.join(root, 'resources'), /\.blade\.php$/i),
+    ];
+
+    return files.flatMap((absolutePath) => {
+        const relativePath = path
+            .relative(root, absolutePath)
+            .split(path.sep)
+            .join('/');
+
+        if (
+            /(?:^|\/)(?:__tests__|__fixtures__|node_modules)\/|\.(?:test|spec|stories)\./.test(
+                relativePath,
+            ) ||
+            (rule === 'table' &&
+                SHARED_TABLE_IMPLEMENTATION_FILES.test(relativePath))
+        ) {
+            return [];
+        }
+
+        const source = fs
+            .readFileSync(absolutePath, 'utf8')
+            .replace(
+                /(["'`])(?:\\[^]|(?!\1)[^\\])*\1|\/\*[^]*?\*\/|<!--[^]*?-->|\{\{--[^]*?--\}\}|^[\t ]*\/\/[^\n]*/gm,
+                (match, quote) =>
+                    quote ? match : match.replace(/[^\n]/g, ' '),
+            );
+        const location = (index) =>
+            `${relativePath}:${source.slice(0, index).split('\n').length}`;
+
+        if (rule === 'table') {
+            const primitiveImport = [
+                ...source.matchAll(TABLE_PRIMITIVE_IMPORT),
+            ].map(
+                (match) =>
+                    `${location(match.index)} imports the table primitive. Use @qiick/data-table.`,
+            );
+            const tableMarkup = [...source.matchAll(UI_TAG)].filter(
+                ({ groups }) =>
+                    /(?:^|[.:-])table$/.test(
+                        relativePath.endsWith('.blade.php')
+                            ? groups.name.toLowerCase()
+                            : groups.name,
+                    ) ||
+                    literalUiAttributes(groups.attributes).get('role') ===
+                        'table',
+            );
+
+            return [
+                ...primitiveImport,
+                ...tableMarkup.map(
+                    (match) =>
+                        `${location(match.index)} renders a custom table. Use @qiick/data-table.`,
+                ),
+            ];
+        }
+
+        return [...source.matchAll(UI_TAG)].flatMap((match) => {
+            if (!/input$/i.test(match.groups.name)) {
+                return [];
+            }
+
+            const attributes = literalUiAttributes(match.groups.attributes);
+            const type =
+                attributes.get('type') ?? attributes.get(':type') ?? '';
+
+            return NATIVE_DATE_TYPES.test(type)
+                ? [
+                      `${location(match.index)} uses native type="${type}". Use @qiick/date-picker or @qiick/date-range-picker.`,
+                  ]
+                : [];
+        });
+    });
+}
 
 /**
  * @param {string} root
@@ -2669,8 +2790,8 @@ export function findDivergenceErrors(divergences, today) {
 }
 
 /**
- * Every convention error for a repo that adopted the conventions; empty when
- * the repo has no `conventions` object.
+ * Product UI rules always run in products. The other rules require a
+ * `conventions` object.
  * @param {string} targetRoot
  * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown> } }} config
  * @param {{ today?: string, checks?: ConventionCheck[] }} [options]
@@ -2686,17 +2807,20 @@ export function findConventionViolations(
         isAlignmentReport = false,
     } = {},
 ) {
-    if (typeof config.conventions !== 'object' || config.conventions === null) {
+    const hasConventions =
+        typeof config.conventions === 'object' && config.conventions !== null;
+
+    if (!hasConventions && config.app !== true) {
         return [];
     }
 
-    const divergences = config.conventions.divergences ?? {};
+    const divergences = config.conventions?.divergences ?? {};
     const repo = {
         ...readRepo(targetRoot, config),
         today,
         isAlignmentReport,
     };
-    const adoptedIds = new Set(config.conventions.adopted ?? []);
+    const adoptedIds = new Set(config.conventions?.adopted ?? []);
     const isStagedOnly = (id) =>
         STAGED_CONVENTION_IDS.has(id) &&
         !isAlignmentReport &&
@@ -2716,7 +2840,10 @@ export function findConventionViolations(
     }
 
     for (const check of checks) {
-        if (!check.appliesTo.includes(repo.kind)) {
+        if (
+            !check.appliesTo.includes(repo.kind) ||
+            (!hasConventions && !PRODUCT_UI_CONVENTION_IDS.has(check.id))
+        ) {
             continue;
         }
 
