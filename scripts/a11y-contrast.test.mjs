@@ -38,6 +38,30 @@ test('the registry theme and badge pass, badges included', () => {
     assert.match(result.stdout, /PASS {2}badge success hover \/ popover: /);
 });
 
+test('Beech uses the approved focus colors and inherits high contrast', () => {
+    const result = runContrastCheck();
+
+    assert.equal(result.status, 0, result.stderr);
+    for (const [mode, ring] of [
+        ['light', '#8a6036'],
+        ['dark', '#c29a66'],
+        ['high-contrast', '#0a6571'],
+        ['high-contrast-dark', '#66d3db'],
+    ]) {
+        const modeOutput = result.stdout
+            .split(`[beech / ${mode}]\n`)[1]
+            ?.split('\n\n')[0];
+
+        assert.ok(modeOutput, `missing Beech ${mode} results`);
+        assert.match(
+            modeOutput,
+            new RegExp(
+                `PASS {2}ring / background \\(focus\\): .+ \\[${ring} on`,
+            ),
+        );
+    }
+});
+
 test('the dark bg-success/20 tint fails on the popover at 4.49:1', () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'qiick-badge-'));
     const badgeWithDarkerTint = path.join(directory, 'badge.tsx');

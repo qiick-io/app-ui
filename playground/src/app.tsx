@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import registry from '../../registry/registry.json';
+import beechPreset from '../../registry/src/css/qiick-theme-beech.css?inline';
 import bluePreset from '../../registry/src/css/qiick-theme-blue.css?inline';
 import signaculumPreset from '../../registry/src/css/qiick-theme-signaculum.css?inline';
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
@@ -19,6 +20,7 @@ const PRESETS = {
     teal: '',
     blue: bluePreset,
     signaculum: signaculumPreset,
+    beech: beechPreset,
 } as const;
 
 /**
@@ -107,11 +109,10 @@ function useRoute() {
     return {
         screen: parts[0] in SCREENS ? (parts[0] as keyof typeof SCREENS) : null,
         isDark: parts.includes('dark'),
-        preset: (parts.includes('signaculum')
-            ? 'signaculum'
-            : parts.includes('blue')
-              ? 'blue'
-              : 'teal') as PresetName,
+        preset:
+            (Object.keys(PRESETS) as PresetName[]).find((preset) =>
+                parts.slice(1).includes(preset),
+            ) ?? 'teal',
         isHighContrast: parts.includes('high-contrast'),
     };
 }
