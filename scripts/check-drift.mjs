@@ -258,14 +258,6 @@ for (const file of Object.keys(overrides)) {
 
 const registryItems = new Set(index.items.map(({ name }) => name));
 const seenRequiredItems = new Set();
-if (standards.app === true) {
-    for (const item of ['route-progress', 'error-page']) {
-        if (!installedItems.has(item)) {
-            coverageErrors.push(`Product feedback requires @qiick/${item}.`);
-        }
-    }
-}
-
 coverageErrors.push(
     ...checkSettingsUi({ appRoot, aliasRoot, standards, installedItems }),
 );
@@ -300,6 +292,14 @@ for (const name of requiredItems) {
         coverageErrors.push(
             `${name} is installed: remove it from "divergences" in ${STANDARDS_FILE} (a file that differs belongs in ${OVERRIDES_FILE}).`,
         );
+    }
+}
+
+if (standards.app === true) {
+    for (const item of ['route-progress', 'error-page']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(`Product feedback requires @qiick/${item}.`);
+        }
     }
 }
 

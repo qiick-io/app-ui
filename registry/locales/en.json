@@ -215,6 +215,27 @@
         "compact": "Compact",
         "label": "Table density"
     },
+    "errors": {
+        "403": {
+            "title": "Access denied",
+            "description": "You do not have permission to view this page."
+        },
+        "404": {
+            "title": "Page not found",
+            "description": "This page may have moved or been removed."
+        },
+        "500": {
+            "title": "Something went wrong",
+            "description": "The server could not complete this request."
+        },
+        "503": {
+            "title": "Service unavailable",
+            "description": "The service will be back soon."
+        },
+        "dashboard": "Back to dashboard",
+        "signIn": "Sign in",
+        "requestId": "Request ID: {{id}}"
+    },
     "notifications": {
         "title": "Notifications",
         "description": "Updates for you, newest first.",
@@ -355,26 +376,5 @@
         "sheetDescription": "Pick a field, then its values. Changes apply right away.",
         "timeRange": "Time range",
         "to": "To"
-    },
-    "errors": {
-        "403": {
-            "title": "Access denied",
-            "description": "You do not have permission to view this page."
-        },
-        "404": {
-            "title": "Page not found",
-            "description": "This page may have moved or been removed."
-        },
-        "500": {
-            "title": "Something went wrong",
-            "description": "The server could not complete this request."
-        },
-        "503": {
-            "title": "Service unavailable",
-            "description": "The service will be back soon."
-        },
-        "dashboard": "Back to dashboard",
-        "signIn": "Sign in",
-        "requestId": "Request ID: {{id}}"
     }
 }

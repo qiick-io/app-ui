@@ -215,6 +215,27 @@
         "compact": "Kompakt",
         "label": "Tabellendichte"
     },
+    "errors": {
+        "403": {
+            "title": "Zugriff verweigert",
+            "description": "Sie haben keine Berechtigung für diese Seite."
+        },
+        "404": {
+            "title": "Seite nicht gefunden",
+            "description": "Diese Seite wurde möglicherweise verschoben oder entfernt."
+        },
+        "500": {
+            "title": "Ein Fehler ist aufgetreten",
+            "description": "Der Server konnte diese Anfrage nicht abschließen."
+        },
+        "503": {
+            "title": "Dienst nicht verfügbar",
+            "description": "Der Dienst ist bald wieder verfügbar."
+        },
+        "dashboard": "Zurück zum Dashboard",
+        "signIn": "Anmelden",
+        "requestId": "Anfrage-ID: {{id}}"
+    },
     "notifications": {
         "title": "Benachrichtigungen",
         "description": "Neuigkeiten für Sie, die neuesten zuerst.",
@@ -355,26 +376,5 @@
         "sheetDescription": "Wählen Sie ein Feld und dann seine Werte. Änderungen gelten sofort.",
         "timeRange": "Zeitraum",
         "to": "Bis"
-    },
-    "errors": {
-        "403": {
-            "title": "Zugriff verweigert",
-            "description": "Sie haben keine Berechtigung für diese Seite."
-        },
-        "404": {
-            "title": "Seite nicht gefunden",
-            "description": "Diese Seite wurde möglicherweise verschoben oder entfernt."
-        },
-        "500": {
-            "title": "Ein Fehler ist aufgetreten",
-            "description": "Der Server konnte diese Anfrage nicht abschließen."
-        },
-        "503": {
-            "title": "Dienst nicht verfügbar",
-            "description": "Der Dienst ist bald wieder verfügbar."
-        },
-        "dashboard": "Zurück zum Dashboard",
-        "signIn": "Anmelden",
-        "requestId": "Anfrage-ID: {{id}}"
     }
 }

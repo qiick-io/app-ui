@@ -215,6 +215,27 @@
         "compact": "Compatta",
         "label": "Densità delle tabelle"
     },
+    "errors": {
+        "403": {
+            "title": "Accesso negato",
+            "description": "Non hai i permessi per visualizzare questa pagina."
+        },
+        "404": {
+            "title": "Pagina non trovata",
+            "description": "Questa pagina potrebbe essere stata spostata o rimossa."
+        },
+        "500": {
+            "title": "Si è verificato un problema",
+            "description": "Il server non ha potuto completare la richiesta."
+        },
+        "503": {
+            "title": "Servizio non disponibile",
+            "description": "Il servizio tornerà disponibile a breve."
+        },
+        "dashboard": "Torna alla dashboard",
+        "signIn": "Accedi",
+        "requestId": "ID richiesta: {{id}}"
+    },
     "notifications": {
         "title": "Notifiche",
         "description": "Aggiornamenti per te, dal più recente.",
@@ -355,26 +376,5 @@
         "sheetDescription": "Scegli un campo, poi i suoi valori. Le modifiche si applicano subito.",
         "timeRange": "Periodo",
         "to": "A"
-    },
-    "errors": {
-        "403": {
-            "title": "Accesso negato",
-            "description": "Non hai i permessi per visualizzare questa pagina."
-        },
-        "404": {
-            "title": "Pagina non trovata",
-            "description": "Questa pagina potrebbe essere stata spostata o rimossa."
-        },
-        "500": {
-            "title": "Si è verificato un problema",
-            "description": "Il server non ha potuto completare la richiesta."
-        },
-        "503": {
-            "title": "Servizio non disponibile",
-            "description": "Il servizio tornerà disponibile a breve."
-        },
-        "dashboard": "Torna alla dashboard",
-        "signIn": "Accedi",
-        "requestId": "ID richiesta: {{id}}"
     }
 }
