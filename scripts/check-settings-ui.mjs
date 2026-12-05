@@ -165,7 +165,7 @@ function checkNavigation(navigation, errors) {
                 /^report a bug$/i.test(item.label.trim())
             ) {
                 errors.push(
-                    'Report a Bug belongs only in the settings footer.',
+                    'Within Settings, Report a Bug belongs in the footer.',
                 );
             } else if (
                 item.id === 'browser-sessions' ||

@@ -785,7 +785,7 @@
             "name": "data-table",
             "type": "registry:component",
             "title": "Data table",
-            "description": "Server-driven TanStack DataTable (sort, filter and paging done by the server), DataTableColumnHeader (sort dropdown), DataTableFacetedFilter (Popover + Command facet), selection and expand columns; pagination footer from page-layout.",
+            "description": "Server-driven TanStack DataTable (sort, filter and paging done by the server), DataTableColumnHeader (sort dropdown), DataTableFacetedFilter (Popover + Command facet), selection and expand columns; pagination footer from page-layout. Supports pending data with skeleton rows.",
             "dependencies": [
                 "@tanstack/react-table@^8.21.3",
                 "lucide-react",
@@ -802,7 +802,8 @@
                 "@qiick/command",
                 "@qiick/popover",
                 "@qiick/separator",
-                "@qiick/utils"
+                "@qiick/utils",
+                "@qiick/skeleton"
             ],
             "files": [
                 {
@@ -901,6 +902,56 @@
             ]
         },
         {
+            "name": "setup-closed",
+            "type": "registry:component",
+            "title": "Setup closed",
+            "description": "Dedicated auth content for an already provisioned instance.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": ["@qiick/button"],
+            "files": [
+                {
+                    "path": "src/components/auth/setup-closed.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "invitation-flow",
+            "type": "registry:component",
+            "title": "Invitation acceptance",
+            "description": "Invitation acceptance states and password or passkey enrollment.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/field",
+                "@qiick/input"
+            ],
+            "files": [
+                {
+                    "path": "src/components/auth/invitation-flow.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "roles-page",
+            "type": "registry:component",
+            "title": "Roles page",
+            "description": "Shared role list with permission counts and product-authorized actions.",
+            "dependencies": ["@tanstack/react-table@^8.21.3", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/data-table",
+                "@qiick/badge",
+                "@qiick/page-layout"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/roles-page.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "role-picker",
             "type": "registry:component",
             "title": "Role picker",
@@ -961,6 +1012,23 @@
             ]
         },
         {
+            "name": "unsaved-changes-guard",
+            "type": "registry:component",
+            "title": "Unsaved changes guard",
+            "description": "Confirmation on cancel and navigation from a dirty long form, plus the browser unload warning.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/alert-dialog",
+                "@qiick/use-return-focus"
+            ],
+            "files": [
+                {
+                    "path": "src/components/unsaved-changes-guard.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "settings-form-actions",
             "type": "registry:component",
             "title": "Settings form actions",
@@ -1003,6 +1071,37 @@
                 {
                     "path": "src/hooks/use-focus-after-navigation.ts",
                     "type": "registry:hook"
+                }
+            ]
+        },
+        {
+            "name": "error-page",
+            "type": "registry:component",
+            "title": "Error page",
+            "description": "Shared browser error content for 403, 404, 500 and 503.",
+            "registryDependencies": ["@qiick/empty", "@qiick/button"],
+            "files": [
+                {
+                    "path": "src/components/error-page.tsx",
+                    "type": "registry:component"
+                }
+            ],
+            "dependencies": [
+                "@inertiajs/react",
+                "lucide-react",
+                "react-i18next"
+            ]
+        },
+        {
+            "name": "route-progress",
+            "type": "registry:lib",
+            "title": "Route progress",
+            "description": "Theme-aware options for the built-in Inertia route progress bar.",
+            "registryDependencies": [],
+            "files": [
+                {
+                    "path": "src/lib/route-progress.ts",
+                    "type": "registry:lib"
                 }
             ]
         },
@@ -2154,6 +2253,20 @@
             "files": [
                 {
                     "path": "src/components/sidebar-entity-list.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "org-switcher",
+            "type": "registry:component",
+            "title": "Sidebar organisation switcher",
+            "description": "Optional sidebar dropdown for switching between organisations the current user can access.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/sidebar", "@qiick/dropdown-menu"],
+            "files": [
+                {
+                    "path": "src/components/org-switcher.tsx",
                     "type": "registry:component"
                 }
             ]

@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import type { RowSelectionState } from '@tanstack/react-table';
-import { ArrowDownAZ, Pencil, Trash2, UserPlus, Users } from 'lucide-react';
+import { Pencil, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import {
     DataTable,
@@ -9,21 +9,12 @@ import {
 } from '@/components/admin/data-table';
 import type { DataTableSort } from '@/components/admin/data-table';
 import { DataTableColumnHeader } from '@/components/admin/data-table-column-header';
-import { DataTableToolbar } from '@/components/admin/data-table-toolbar';
+import { FilterBar } from '@/components/admin/filter-bar';
 import { HeaderIconButton } from '@/components/admin/header-icon-button';
-import { SegmentedIconItem } from '@/components/admin/segmented-icon-item';
 import { UserAvatar } from '@/components/admin/user-avatar';
 import { PageLayout } from '@/components/layout/page-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { ToggleGroup } from '@/components/ui/toggle-group';
 import { DemoShell } from './demo-shell';
 
 const FIRST_NAMES = [
@@ -218,10 +209,30 @@ export function UsersScreen() {
         >
             <PageLayout
                 filters={
-                    <DataTableToolbar
+                    <FilterBar
                         search={search}
                         onSearchChange={setSearch}
                         searchPlaceholder="Search users…"
+                        filters={[
+                            {
+                                key: 'status',
+                                label: 'Status',
+                                type: 'select',
+                                defaultValue: 'active',
+                                options: [
+                                    { value: 'active', label: 'Active users' },
+                                    { value: 'trashed', label: 'Trash' },
+                                ],
+                            },
+                        ]}
+                        values={{ status: listView }}
+                        onValuesChange={(values) =>
+                            setListView(
+                                values.status === 'trashed'
+                                    ? 'trashed'
+                                    : 'active',
+                            )
+                        }
                         selectedCount={selectedCount}
                         onClearSelection={() => setRowSelection({})}
                         bulkActions={
@@ -230,69 +241,6 @@ export function UsersScreen() {
                             </Button>
                         }
                     />
-                }
-                filtersRight={
-                    selectedCount > 0 ? null : (
-                        <div className="flex items-center gap-1.5">
-                            <Select
-                                value={sort.id}
-                                onValueChange={(id) =>
-                                    setSort((current) => ({ ...current, id }))
-                                }
-                            >
-                                <SelectTrigger
-                                    aria-label="Sort by"
-                                    className="w-[7.5rem]"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent align="end">
-                                    <SelectItem value="name">Name</SelectItem>
-                                    <SelectItem value="email">Email</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                aria-label="Reverse sort"
-                                onClick={() =>
-                                    setSort((current) => ({
-                                        ...current,
-                                        direction:
-                                            current.direction === 'asc'
-                                                ? 'desc'
-                                                : 'asc',
-                                    }))
-                                }
-                            >
-                                <ArrowDownAZ className="size-4" />
-                            </Button>
-                            <ToggleGroup
-                                variant="outline"
-                                type="single"
-                                value={listView}
-                                onValueChange={(value) =>
-                                    value && setListView(value)
-                                }
-                            >
-                                <SegmentedIconItem
-                                    value="active"
-                                    label="Active users"
-                                    isActive={listView === 'active'}
-                                >
-                                    <Users className="size-4" />
-                                </SegmentedIconItem>
-                                <SegmentedIconItem
-                                    value="trashed"
-                                    label="Trash"
-                                    isActive={listView === 'trashed'}
-                                >
-                                    <Trash2 className="size-4" />
-                                </SegmentedIconItem>
-                            </ToggleGroup>
-                        </div>
-                    )
                 }
             >
                 <DataTable

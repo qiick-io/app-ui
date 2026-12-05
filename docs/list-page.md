@@ -4,7 +4,7 @@ Admin lists: Users, Groups, Roles, API keys, Activity log.
 
 **Registry:** `data-table` (`DataTable`, `DataTableRowActions`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `filter-bar`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
 
-**Copy from externa-core:** `pages/admin/users/index.tsx` (reference list), `components/admin/data-table.tsx`, `components/admin/data-table-toolbar.tsx`, `components/layout/page-layout.tsx`, `components/admin/files/files-selection-toolbar.tsx`, `lib/pagination.ts`.
+**Copy from externa-core:** `pages/admin/users/index.tsx` (reference list), `components/admin/data-table.tsx`, `components/admin/filter-bar.tsx`, `components/layout/page-layout.tsx`, `components/admin/files/files-selection-toolbar.tsx`, `lib/pagination.ts`.
 
 A list people triage (issues, alerts, tickets) rather than browse: the optional [inbox list](optional/inbox-list.md) pattern adds saved views, a fixed filter order and the item beside the list.
 
@@ -12,7 +12,7 @@ A cell that holds several items (the largest tables, the packages blocking an up
 
 ## Filter bar
 
-Every list page filters through **one compact filter bar**, the `filter-bar` item (`FilterBar`). No wrapping rows of buttons, no segmented control per filter, no second toolbar: a filter is a field in the bar's menu, whatever the product or the language.
+Every list page filters through **one compact filter bar**, the `filter-bar` item (`FilterBar`). Migrate older lists from `data-table-toolbar` to this item. No wrapping rows of buttons, no segmented control per filter, no second toolbar: a filter is a field in the bar's menu, whatever the product or the language.
 
 ```
 [ 🔍 Search exceptions…              ][ Unresolved 9 ▾ ][ 🕒 Last 24 hours ][ ▥ Columns ][ ≡ Filters 3 ]   one row
@@ -175,3 +175,7 @@ Use `@qiick/data-table` for product data tables. F49 checks literal table markup
 - **Centre:** page links: Previous, a compact window of page numbers, Next. The window is the first and last page, the current one with a neighbour on each side and an ellipsis for every gap (`1 … 6420 [6421] 6422 … 12854`), at most seven numbers; near an end it keeps five pages (`1 2 3 4 5 … 120`). Below `sm` the numbers give way to "Page 3 of 120". Page buttons are square up to two digits and widen with longer numbers; numbers and the counter use the UI language's number format. Built by `paginationWindow` (`lib/pagination-window.ts`), not taken from Laravel's own window, which overflows at five-digit pages.
 - **Right:** rows-per-page `Select` showing "20 / page", options 10 / 20 / 50 / 100, no label, kept in the `per_page` query param (dropped at the default 20).
 - Shown only when `hasTablePaginationFooter(pagination)`.
+
+## Table loading
+
+Pass `isLoading` to the shared `DataTable` while its rows are pending. It renders skeleton rows in the same columns until initial data arrives and keeps visible rows during a refresh. Treat an empty response as the result only once the request completes. When a list route uses an Inertia deferred prop, render the table with its columns, empty rows and `isLoading` as the fallback.

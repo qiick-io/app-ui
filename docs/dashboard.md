@@ -4,6 +4,8 @@
 
 **Copy from externa-core:** `pages/dashboard.tsx`. Key numbers come from the shadcn [`dashboard-01` block](https://ui.shadcn.com/blocks) (`section-cards.tsx`).
 
+The dashboard has no mandatory widgets. Select widgets for the product. Use `KpiTile` for key numbers and `PageEmptyState compact` for an empty dashboard panel.
+
 - `PageLayout scrollContent`. Views (Overview / Health) are line tabs under the header, each with its own URL; the period and scope filters are a segmented `ToggleGroup` in the filter row. See [page.md](page.md).
 - Cards are **flat** and sit in a grid: `grid grid-cols-1 gap-4 xl:grid-cols-12`, cards spanning columns (`xl:col-span-4`, `xl:col-span-5`, …).
 - Each card: `CardHeader className="pb-3"` with `CardTitle`, then `CardContent`. A `CardDescription` only when it carries data the title cannot ("8 of 22 open problems", "Last hour"), never a sentence that explains the card: see [Page text](page.md#page-text). No extra icons or coloured headers.

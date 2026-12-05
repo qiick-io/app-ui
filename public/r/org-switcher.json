@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "org-switcher",
+  "title": "Sidebar organisation switcher",
+  "description": "Optional sidebar dropdown for switching between organisations the current user can access.",
+  "dependencies": [
+    "lucide-react",
+    "react-i18next"
+  ],
+  "registryDependencies": [
+    "@qiick/sidebar",
+    "@qiick/dropdown-menu"
+  ],
+  "files": [
+    {
+      "path": "src/components/org-switcher.tsx",
+      "content": "import { Building2, ChevronsUpDown } from 'lucide-react';\nimport { useTranslation } from 'react-i18next';\nimport {\n    DropdownMenu,\n    DropdownMenuContent,\n    DropdownMenuRadioGroup,\n    DropdownMenuRadioItem,\n    DropdownMenuTrigger,\n} from '@/components/ui/dropdown-menu';\nimport {\n    SidebarMenu,\n    SidebarMenuButton,\n    SidebarMenuItem,\n} from '@/components/ui/sidebar';\n\ntype Organisation = { id: string; name: string };\n\ntype OrgSwitcherProps = {\n    organisations: Organisation[];\n    activeOrganisationId: string;\n    onOrganisationChange: (organisationId: string) => void;\n};\n\n/** Switches the organisation context from the sidebar using the product's authorized membership list. */\nexport function OrgSwitcher({\n    organisations,\n    activeOrganisationId,\n    onOrganisationChange,\n}: OrgSwitcherProps) {\n    const { t } = useTranslation();\n    const activeOrganisation = organisations.find(\n        (organisation) => organisation.id === activeOrganisationId,\n    );\n\n    if (!activeOrganisation || organisations.length < 2) {\n        return null;\n    }\n\n    return (\n        <SidebarMenu>\n            <SidebarMenuItem>\n                <DropdownMenu>\n                    <DropdownMenuTrigger asChild>\n                        <SidebarMenuButton\n                            aria-label={`${t('orgSwitcher.label')}: ${activeOrganisation.name}`}\n                        >\n                            <Building2 />\n                            <span className=\"truncate\">\n                                {activeOrganisation.name}\n                            </span>\n                            <ChevronsUpDown className=\"ml-auto\" />\n                        </SidebarMenuButton>\n                    </DropdownMenuTrigger>\n                    <DropdownMenuContent\n                        align=\"start\"\n                        side=\"bottom\"\n                        className=\"min-w-48\"\n                    >\n                        <DropdownMenuRadioGroup\n                            value={activeOrganisationId}\n                            onValueChange={onOrganisationChange}\n                        >\n                            {organisations.map((organisation) => (\n                                <DropdownMenuRadioItem\n                                    key={organisation.id}\n                                    value={organisation.id}\n                                >\n                                    {organisation.name}\n                                </DropdownMenuRadioItem>\n                            ))}\n                        </DropdownMenuRadioGroup>\n                    </DropdownMenuContent>\n                </DropdownMenu>\n            </SidebarMenuItem>\n        </SidebarMenu>\n    );\n}\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}

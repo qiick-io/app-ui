@@ -10,6 +10,10 @@ alwaysApply: false
 
 No agent invents a layout, a component, a colour or a component position in a qiick app. The only exceptions are explicit overrides (rule 2).
 
+## Loading and errors
+
+Keep route progress active and show table skeletons while a table is awaiting its first rows. Use the shared error page for 403, 404, 500 and 503 and reload with a toast after 419.
+
 ## Before any UI change
 
 Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional** patterns are accepted solutions that bind only the apps that adopt them, by listing them in `qiick-standards.json` `patterns`. Optional patterns adopted in this repo: none.
@@ -19,6 +23,10 @@ Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional**
 3. If the registry does not have it yet, copy it from the reference app the page names, file by file.
 4. When a screen needs what an optional pattern solves and this app has not adopted it, ask the maintainer to adopt it (add it to `patterns`). Do not build a variant of your own.
 5. If no core or optional pattern fits, **stop and ask the maintainer**. A new solution is proposed in app-ui as an optional pattern, never designed inside one app.
+
+## Authenticated shell
+
+Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-organisation products can adopt the sidebar organisation switcher. Use `NavUser` to show the release and linked commit under the user. Put **Report a Bug** in the shared user menu.
 
 ## Hard rules
 
@@ -39,9 +47,17 @@ Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional**
 
 Standards drift checks both rules. A product exception needs `reason`, `decision` and `review_by` under `conventions.divergences.F48` or `conventions.divergences.F49`.
 
+## Dashboard and long forms
+
+Dashboard widgets follow product needs. Use the shared KPI tile and compact empty panel where applicable. Long forms use the shared unsaved-changes guard.
+
 ## Theme
 
 Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, the two-tone shell, text, borders) plus brand-only presets (Teal = Externa, Blue = Excubia, Rose = Signaculum). Each product imports one brand preset over the shared base and keeps the shared surface tokens. Translate UI copy through react-i18next in English, Italian and German. Use `@qiick/format` for locale-aware display formatting. This repo's preset: **Teal**.
+
+## Account provisioning
+
+Keep public registration disabled. Closed first-run setup renders the dedicated sign-in page. Products that invite members use the shared acceptance and credential enrollment flow. The Roles page is shared, with Signaculum's organisation access model recorded as a divergence.
 
 ## Core pattern pages
 
@@ -82,3 +98,4 @@ Adopt one by adding its name (with its variant when it has variants) to `pattern
 | Table density preference                                   | `table-density`                                  | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/table-density.md      |
 | Text preferences                                           | `text-preferences`                               | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/text-preferences.md   |
 | Timeline: ordered steps with status and chips              | `timeline`                                       | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/timeline.md           |
+| Sidebar organisation switcher                              | `org-switcher`                                   | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/org-switcher.md       |
