@@ -242,6 +242,7 @@
         "form": {
             "requiredHint": "Fields marked with * are required.",
             "name": "Name",
+            "nameRequired": "Enter a name.",
             "nameDescription": "Say what uses the key, so it can be found when it has to be rotated or revoked.",
             "restrictions": "Restrictions",
             "restrictionsDescription": "Optional limits on how the key can be used.",

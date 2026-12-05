@@ -74,7 +74,7 @@ export default function ApiKeyFormDemo() {
                         onSubmit={() =>
                             setErrors({
                                 name:
-                                    values.name === ''
+                                    values.name.trim() === ''
                                         ? 'The name field is required.'
                                         : undefined,
                                 scopes:

@@ -69,13 +69,13 @@ Use the [settings navigation rules](settings.md#navigation) to choose one home f
 
 The items are separate so they fit either place:
 
-| Item                    | What it is                                                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `api-key-form`          | `ApiKeyForm`: name, role where assignable, localized expiry, permissions, and optional IP and rate restrictions. The `<form>` only. |
-| `api-key-scope-picker`  | `ApiKeyScopePicker`: a labelled native select per resource with No access and the available Read / Write choices.                   |
-| `api-key-secret-dialog` | `ApiKeySecretDialog`: the show-once secret after create and rotate.                                                                 |
-| `api-key-list-row`      | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`.               |
-| `api-key-scopes`        | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.                           |
+| Item                    | What it is                                                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `api-key-form`          | `ApiKeyForm`: name, product fields, role where assignable, permissions, localized expiry, then optional IP and rate restrictions. |
+| `api-key-scope-picker`  | `ApiKeyScopePicker`: a labelled native select per resource with No access and the available Read / Write choices.                 |
+| `api-key-secret-dialog` | `ApiKeySecretDialog`: the show-once secret after create and rotate.                                                               |
+| `api-key-list-row`      | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`.             |
+| `api-key-scopes`        | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.                         |
 
 ### Composition
 

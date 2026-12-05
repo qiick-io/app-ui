@@ -363,6 +363,12 @@ export function checkSettingsUi({
         standards.settingsUi !== undefined ||
         existingPages.length > 0
     ) {
+        if (!installedItems.has('settings-navigation')) {
+            navigationErrors.push(
+                'The settings layout requires the installed @qiick/settings-navigation item.',
+            );
+        }
+
         if (fs.existsSync(manifestPath)) {
             try {
                 navigation = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -385,7 +391,6 @@ export function checkSettingsUi({
         const binding = manifestImport?.[1];
 
         if (
-            !installedItems.has('settings-navigation') ||
             !hasImport(
                 source,
                 'SettingsNavigation',

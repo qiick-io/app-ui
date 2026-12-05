@@ -113,7 +113,7 @@ it('blocks missing and malformed expiry drafts before they can submit an older v
     expect(screen.queryByRole('spinbutton')).toBeNull();
 });
 
-it('renders a product slot and offers only the roles the product supplies', async () => {
+it('shows the product slot, grantable role and permissions before expiry', async () => {
     const onRoleChange = vi.fn();
     await renderForm('en', {
         children: (
@@ -130,11 +130,47 @@ it('renders a product slot and offers only the roles the product supplies', asyn
         },
     });
     const role = screen.getByRole('combobox', { name: /Role/ });
+    const organisation = screen.getByRole('textbox', {
+        name: ORGANISATION_LABEL,
+    });
+    const permissions = screen.getByRole('combobox', { name: 'Reports' });
+    const expiry = screen.getByRole('textbox', { name: 'Expires' });
 
     expect(
-        screen.getByRole('textbox', { name: ORGANISATION_LABEL }),
+        organisation.compareDocumentPosition(role) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+        role.compareDocumentPosition(permissions) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+        permissions.compareDocumentPosition(expiry) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(role.getAttribute('aria-invalid')).toBe('true');
     fireEvent.change(role, { target: { value: 'reader' } });
     expect(onRoleChange).toHaveBeenCalledWith('reader');
+});
+
+it('blocks an empty name and explains the error after submit', async () => {
+    const { onSubmit } = await renderForm('en');
+    const name = screen.getByRole('textbox', { name: /Name/ });
+    const submit = screen.getByRole('button', { name: CREATE_KEY_LABEL });
+
+    fireEvent.change(name, { target: { value: '' } });
+    expect(name.getAttribute('aria-invalid')).toBe('false');
+
+    fireEvent.click(submit);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(name);
+    expect(name.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert').textContent).toBe(
+        en.apiKeys.form.nameRequired,
+    );
+
+    fireEvent.change(name, { target: { value: 'Reports' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(submit);
+    expect(onSubmit).toHaveBeenCalledOnce();
 });

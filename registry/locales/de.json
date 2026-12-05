@@ -242,6 +242,7 @@
         "form": {
             "requiredHint": "Mit * markierte Felder sind Pflichtfelder.",
             "name": "Name",
+            "nameRequired": "Gib einen Namen ein.",
             "nameDescription": "Geben Sie an, was den Schlüssel verwendet, damit er sich beim Rotieren oder Widerrufen finden lässt.",
             "restrictions": "Einschränkungen",
             "restrictionsDescription": "Optionale Einschränkungen für die Nutzung des Schlüssels.",

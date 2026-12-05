@@ -2297,7 +2297,7 @@
             "name": "api-key-form",
             "type": "registry:component",
             "title": "API key form",
-            "description": "ApiKeyForm: name, role where assignable, localized expiry, permissions and optional restrictions. The app supplies product fields, dialog chrome and submission.",
+            "description": "ApiKeyForm: name, role where assignable, permissions, localized expiry and optional restrictions. The app supplies product fields, dialog chrome and submission.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/api-key-scope-picker",

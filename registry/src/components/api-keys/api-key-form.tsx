@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DatePicker } from '@/components/admin/date-picker';
@@ -85,10 +86,19 @@ export function ApiKeyForm({
     children,
 }: ApiKeyFormProps) {
     const { t } = useTranslation();
+    const [shouldShowMissingName, setShouldShowMissingName] = useState(false);
+    const nameError =
+        errors.name ||
+        (shouldShowMissingName && !values.name
+            ? t('apiKeys.form.nameRequired')
+            : undefined);
 
     // Every field has a hint; its error replaces it in the description while it shows.
-    const describedBy = (field: keyof ApiKeyFormValues) =>
-        errors[field] ? `${id}-${field}-error` : `${id}-${field}-hint`;
+    const describedBy = (field: keyof ApiKeyFormValues) => {
+        const error = field === 'name' ? nameError : errors[field];
+
+        return error ? `${id}-${field}-error` : `${id}-${field}-hint`;
+    };
     const hasIpAllowlist = !hiddenRestrictions.includes('ip_allowlist');
     const hasRateLimit = !hiddenRestrictions.includes('rate_limit_per_minute');
 
@@ -119,28 +129,29 @@ export function ApiKeyForm({
                     {t('apiKeys.form.requiredHint')}
                 </p>
 
-                <Field data-invalid={errors.name ? true : undefined}>
+                <Field data-invalid={nameError ? true : undefined}>
                     <FieldLabel htmlFor={`${id}-name`}>
-                        {t('apiKeys.form.name')} *
+                        {t('apiKeys.form.name')}
+                        <span aria-hidden="true">{' *'}</span>
                     </FieldLabel>
                     <Input
                         id={`${id}-name`}
                         value={values.name}
                         autoComplete="off"
                         disabled={isProcessing}
-                        aria-required="true"
-                        aria-invalid={Boolean(errors.name)}
+                        required
+                        aria-invalid={Boolean(nameError)}
                         aria-describedby={describedBy('name')}
-                        onChange={(event) =>
-                            onFieldChange('name', event.target.value)
-                        }
+                        onInvalid={() => setShouldShowMissingName(true)}
+                        onChange={(event) => {
+                            setShouldShowMissingName(false);
+                            onFieldChange('name', event.target.value);
+                        }}
                     />
                     <FieldDescription id={`${id}-name-hint`}>
                         {t('apiKeys.form.nameDescription')}
                     </FieldDescription>
-                    <FieldError id={`${id}-name-error`}>
-                        {errors.name}
-                    </FieldError>
+                    <FieldError id={`${id}-name-error`}>{nameError}</FieldError>
                 </Field>
 
                 {children}
@@ -181,6 +192,14 @@ export function ApiKeyForm({
                     </Field>
                 )}
 
+                <ApiKeyScopePicker
+                    resources={resources}
+                    value={values.scopes}
+                    error={errors.scopes}
+                    isDisabled={isProcessing}
+                    onChange={(scopes) => onFieldChange('scopes', scopes)}
+                />
+
                 <DatePicker
                     label={t('apiKeys.form.expiresAt')}
                     value={values.expires_at || null}
@@ -192,14 +211,6 @@ export function ApiKeyForm({
                     timeZone={expiry?.timeZone}
                     disabled={isProcessing}
                     error={errors.expires_at}
-                />
-
-                <ApiKeyScopePicker
-                    resources={resources}
-                    value={values.scopes}
-                    error={errors.scopes}
-                    isDisabled={isProcessing}
-                    onChange={(scopes) => onFieldChange('scopes', scopes)}
                 />
 
                 {(hasIpAllowlist || hasRateLimit) && (

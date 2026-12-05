@@ -308,7 +308,11 @@ function makeSettingsApp(
 }
 
 test('settings drift accepts the canonical layout, including an Admin-only API key screen', (testContext) => {
-    const { app } = makeSettingsApp(testContext, { location: 'admin' });
+    const { app, write } = makeSettingsApp(testContext, { location: 'admin' });
+    write(
+        'qiick-standards.json',
+        JSON.stringify({ requiredItems: installedSettingsItems }),
+    );
     const result = run(app);
 
     assert.equal(result.status, 0, result.stderr);
@@ -317,6 +321,13 @@ test('settings drift accepts the canonical layout, including an Admin-only API k
 test('settings drift requires the shared item files and actual usage on the route', (testContext) => {
     const { app, write } = makeSettingsApp(testContext, { withItems: false });
     write(
+        settingsLayout,
+        settingsLayoutSource.replace(
+            'navigation={navigation}',
+            'navigation={otherNavigation}',
+        ),
+    );
+    write(
         apiKeyPage,
         apiKeyPageSource.replace('<ApiKeyForm />', '{/* <ApiKeyForm /> */}'),
     );
@@ -324,6 +335,11 @@ test('settings drift requires the shared item files and actual usage on the rout
 
     assert.equal(result.status, 1);
     assert.match(result.stderr, /requires the installed @qiick\/api-key-form/);
+    assert.match(result.stderr, /requires the installed @qiick\/date-picker/);
+    assert.match(
+        result.stderr,
+        /requires the installed @qiick\/settings-navigation/,
+    );
     assert.match(
         result.stderr,
         /must use ApiKeyForm from @qiick\/api-key-form/,

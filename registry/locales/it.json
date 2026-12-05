@@ -242,6 +242,7 @@
         "form": {
             "requiredHint": "I campi contrassegnati da * sono obbligatori.",
             "name": "Nome",
+            "nameRequired": "Inserisci un nome.",
             "nameDescription": "Indica cosa usa la chiave, così la ritrovi quando va ruotata o revocata.",
             "restrictions": "Restrizioni",
             "restrictionsDescription": "Limiti facoltativi all’uso della chiave.",
