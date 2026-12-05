@@ -23,7 +23,7 @@ One `api_keys` table with these columns, named exactly like this:
 | `scopes`                   | json                         | `<resource>:<action>` strings, see below                                                                |
 | `ip_allowlist`             | json, nullable               | addresses and CIDR ranges; null/empty allows every address; malformed entries deny                      |
 | `rate_limit_per_minute`    | unsigned int, nullable       | null falls back to `config('api-keys.default_rate_limit_per_minute')` (60; `0` = off)                   |
-| `expires_at`               | datetime, nullable           | null never expires; use a future-dated datetime, never MySQL `TIMESTAMP`                                |
+| `expires_at`               | datetime, nullable           | required for new keys, nullable for legacy keys. Store a UTC datetime (`DATETIME` in MySQL).            |
 | `last_used_at`             | timestamp, nullable          | written quietly by the authenticator                                                                    |
 | `last_used_ip`             | string, nullable             | last client IP recorded with usage                                                                      |
 | `revoked_at`               | timestamp, nullable, indexed |                                                                                                         |
@@ -63,6 +63,12 @@ A scope is a resource and an action, nothing else:
 
 Contract code comes from `qiick/laravel-api-keys` (`TokenCodec`, `ApiKeyAuthenticator`, `RotationService`, `ScopeSet`, `IpAllowlist`, `ApiKeyRejectionException`). Product write paths stay thin ([`standards/rules/backend.md`](../standards/rules/backend.md)): `StoreApiKeyRequest` → `ApiKeyData` → `CreateApiKeyAction`; `RotateApiKeyAction` and `RevokeApiKeyAction` for the two row actions; `ApiKeyPolicy` decides who may manage which keys; product middleware (or a thin adapter) calls the package authenticator, then records usage. The REST API and the MCP server authenticate through the same path. Tests prove: the plaintext is not in the database, the activity log or a second response; an expired, a revoked and an unknown key get the same `401` error code; the previous secret works inside the grace window and not after it; `write` satisfies a `read` check and `read` does not satisfy `write`; IP refusal returns `ip_not_allowed`.
 
+### Expiry policy
+
+The default for a new key is 90 days from now. The maximum is 365 days from issuance, inclusive. Measure durations as 24-hour days from a UTC instant, then project the form's default and bounds into the chosen time zone. A date-only picker uses the resulting local date, which the server resolves to the start of that date in the same zone.
+
+Require `expires_at` on every issuing surface. Resolve it to an instant, reject missing, unparseable, past or over-limit values, and persist the accepted value in UTC. The server uses its own clock and applies the same checks to API requests and form submissions. Follow the [date picker rules](date-picker.md) for skipped or repeated wall times. Existing rows without an expiry may still be read and shown as **Never**.
+
 ## Screen
 
 Use the [settings navigation rules](settings.md#navigation) to choose one home for **API keys**. Match the Inertia page to the route (`settings/api-keys` renders a page under `pages/settings`, and `admin/api-keys` renders a page under `pages/admin`).
@@ -87,7 +93,7 @@ The items are separate so they fit either place:
 - **Rotate:** the row action posts straight away, without a confirmation: nothing breaks, because the old secret keeps working for the grace window. The secret dialog opens with `reason="rotated"` and `previousSecretValidUntil`.
 - **Revoke:** `ApiKeyRevokeDialog` ([destructive-actions.md](destructive-actions.md)): Cancel / Revoke, no typed confirmation, since the row stays.
 - **Role:** pass `role` with the assignable options, selected value, change handler and server error when keys can be issued for a role. Excubia inherits the signed-in user's role, and Signaculum grants scopes directly, so both omit the selector. The product authorizes the role and every selected permission on the server.
-- **Expiry:** the shared `DatePicker` uses the UI locale and keeps the existing `YYYY-MM-DDTHH:mm` wall-clock value. Supply the user's IANA zone with `expiry.timeZone` when the product resolves the timestamp in that zone. A date-only policy sets `expiry.hasTime: false`, returning `YYYY-MM-DD`. The app converts an empty value to `null` and resolves the wall time against its selected zone before storing an instant. Follow the [date picker rules](date-picker.md) for skipped and repeated wall times. Required expiry sets `expiry.isRequired: true` and is also validated by the issuing endpoint. Merge the `datePicker.*` locale keys along with `apiKeys.*`.
+- **Expiry:** `ApiKeyForm` sets an empty expiry to the 90-day default when it mounts, and requires a value within the [expiry policy](#expiry-policy) before submit. `DatePicker` uses the UI locale and returns `YYYY-MM-DDTHH:mm` wall time. Supply the user's IANA zone with `expiry.timeZone` and resolve the same zone on submit. A date-only policy sets `expiry.hasTime: false`, returning `YYYY-MM-DD`. Merge the `datePicker.*` locale keys along with `apiKeys.*`.
 - **Product fields:** put owner, tenancy, allowlists and other product data in `children`, after Name. Add product columns before the actions column in the result of `useApiKeyColumns()`. Products without IP or rate controls use `hiddenRestrictions` so the form only offers fields the issuing endpoint accepts.
 
 ```tsx
@@ -142,4 +148,4 @@ A key an agent uses is an ordinary key with the same vocabulary: `mcp:read` for 
 
 ## Divergence
 
-Product slots and the ownership-based nav placement are part of the pattern. Adopt the shared item files and keep them intact. For a temporary departure from the shared flow, use `settingsUi.divergences.api-keys-flow` in `qiick-standards.json`. Use `api-key-expiry-required` for a required-expiry policy, `api-key-rotation` while the product cannot offer rotation, and `api-key-scope-model` for a transitional scope model. Each entry has `reason`, `decision`, and `review_by` as described in [settings.md](settings.md#registry-drift). Use `app-ui.overrides.json` for a change to an installed registry file. See [settings adoption](settings-adoption.md) for each product's rollout.
+Product slots and the ownership-based nav placement are part of the pattern. Adopt the shared item files and keep them intact. For a temporary departure from the shared flow, use `settingsUi.divergences.api-keys-flow` in `qiick-standards.json`. Use `api-key-domain-location` for organisation or agent key placement under a domain group, `api-key-rotation` while the product cannot offer rotation, and `api-key-scope-model` for a transitional scope model. Each entry has `reason`, `decision`, and `review_by` as described in [settings.md](settings.md#registry-drift). Use `app-ui.overrides.json` for a change to an installed registry file. See [settings adoption](settings-adoption.md) for each product's rollout.
