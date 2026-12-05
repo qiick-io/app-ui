@@ -34,6 +34,18 @@ One `api_keys` table with these columns, named exactly like this:
 - A key never grants more than its owner can do: every request is checked against the owner's permissions **and** the key's scopes. Deactivating the owner stops their keys.
 - Column names are part of the baseline. A product that needs more (a tenancy column, a separately displayed prefix) **adds** a column; it never renames `key_prefix` / `key_hash` or replaces `scopes`.
 
+## Product prefixes
+
+| Product    | Prefix | Production token starts with |
+| ---------- | ------ | ---------------------------- |
+| Externa    | `ext`  | `ext_live_`                  |
+| Excubia    | `exc`  | `exc_live_`                  |
+| Signaculum | `sig`  | `sig_live_`                  |
+| Instituta  | `ins`  | `ins_live_`                  |
+| Foruli     | `for`  | `for_live_`                  |
+
+Test keys use the same prefix followed by `_test_`.
+
 ## Permission vocabulary
 
 A scope is a resource and an action, nothing else:
