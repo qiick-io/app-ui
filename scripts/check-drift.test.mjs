@@ -194,6 +194,34 @@ test('fails on a divergence whose item is installed', () => {
     );
 });
 
+test('product drift requires route progress options and shared browser errors', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write('qiick-standards.json', JSON.stringify({ app: true }));
+
+    const missing = run(app);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /requires @qiick\/route-progress/);
+    assert.match(missing.stderr, /requires @qiick\/error-page/);
+
+    for (const name of ['route-progress', 'error-page']) {
+        const item = JSON.parse(
+            fs.readFileSync(
+                path.join(root, 'public/r', `${name}.json`),
+                'utf8',
+            ),
+        );
+
+        for (const file of item.files) {
+            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
+        }
+    }
+
+    const installed = run(app);
+    assert.doesNotMatch(installed.stderr, /Product feedback requires/);
+    assert.doesNotMatch(installed.stderr, /differs from the registry/);
+});
+
 test('fails on an unknown required item and on a divergence that is not required or has no reason', () => {
     const { app, write } = makeApp();
 
@@ -510,32 +538,4 @@ test('settings drift requires dated decisions for divergences and rejects stale 
 
     write(apiKeyPage, apiKeyPageSource);
     assert.match(run(app).stderr, /Remove stale divergence "api-keys-flow"/);
-});
-
-test('product drift requires route progress options and shared browser errors', (testContext) => {
-    const { app, write } = makeApp();
-    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
-    write('qiick-standards.json', JSON.stringify({ app: true }));
-
-    const missing = run(app);
-    assert.equal(missing.status, 1);
-    assert.match(missing.stderr, /requires @qiick\/route-progress/);
-    assert.match(missing.stderr, /requires @qiick\/error-page/);
-
-    for (const name of ['route-progress', 'error-page']) {
-        const item = JSON.parse(
-            fs.readFileSync(
-                path.join(root, 'public/r', `${name}.json`),
-                'utf8',
-            ),
-        );
-
-        for (const file of item.files) {
-            write(file.path.replace(/^src\//, 'resources/js/'), file.content);
-        }
-    }
-
-    const installed = run(app);
-    assert.doesNotMatch(installed.stderr, /Product feedback requires/);
-    assert.doesNotMatch(installed.stderr, /differs from the registry/);
 });
