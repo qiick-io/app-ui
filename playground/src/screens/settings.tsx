@@ -59,7 +59,7 @@ export function SettingsScreen() {
                 { title: 'General', href: '#/settings' },
             ]}
         >
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-6">
+            <div className="settings-scroll-area flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 lg:overflow-hidden">
                 <div className="mb-8 space-y-0.5">
                     <h2 className="text-xl font-semibold tracking-tight">
                         Settings
@@ -68,7 +68,7 @@ export function SettingsScreen() {
                         Manage your account and settings.
                     </p>
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:space-x-12">
+                <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row lg:space-x-12">
                     <aside className="w-full max-w-xl shrink-0 lg:w-48">
                         <SettingsNavigation
                             navigation={navigation}
@@ -76,7 +76,7 @@ export function SettingsScreen() {
                         />
                     </aside>
                     <Separator className="my-6 shrink-0 lg:hidden" />
-                    <div className="min-h-0 flex-1 overflow-y-auto md:max-w-2xl">
+                    <div className="settings-scroll-area md:max-w-2xl lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                         <section className="max-w-xl space-y-12 pb-6">
                             <form className="space-y-12" onSubmit={save}>
                                 <div className="space-y-6">

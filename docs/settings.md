@@ -8,7 +8,7 @@
 
 - Put **Settings** above the nav and content, with the localized description **Manage your account and settings.** Use the current page label for the content heading, followed by a short description of what the page controls. Use the same label in the nav and breadcrumbs.
 - Below the heading, put the secondary nav (`lg:w-48`) on the left and the content pane (`max-w-xl`, `md:max-w-2xl`, or up to 4xl for wide pages) on the right. On small screens, stack the nav above a separator and then the content.
-- The content pane scrolls. Its sticky form actions pin to the bottom of the pane.
+- At `lg`, the content pane scrolls and its sticky form actions pin to the bottom of the pane. On small screens the nav and content scroll as one column so a tall menu leaves room to reach every field.
 
 ## Navigation
 
