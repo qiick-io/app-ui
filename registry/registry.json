@@ -2034,7 +2034,7 @@
             "name": "keyboard-shortcuts",
             "type": "registry:component",
             "title": "Keyboard shortcuts",
-            "description": "Optional pattern keyboard-shortcuts: ShortcutsProvider (one document listener, single-key shortcuts off while typing or by user setting), useShortcut, ShortcutHint, the ? help dialog, and lib/shortcut-keys.ts (mod+k definitions, reserved keys).",
+            "description": "Core pattern keyboard-shortcuts: ShortcutsProvider (one document listener, single-key shortcuts off while typing or by user setting), useShortcut, ShortcutHint, the ? help dialog, and lib/shortcut-keys.ts (mod+k definitions, reserved keys).",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/dialog",
@@ -2057,7 +2057,7 @@
             "name": "command-palette",
             "type": "registry:component",
             "title": "Command palette",
-            "description": "Optional pattern command-palette: CommandPalette (⌘K dialog with local groups, debounced server search, recent results, prefix-first ranking), CommandPaletteTrigger for the header, and navigationCommandPaletteItems to generate the pages from the app's menus.",
+            "description": "Core pattern command-palette: CommandPalette (⌘K dialog with local groups, debounced server search, recent results, prefix-first ranking), CommandPaletteTrigger for the header, and navigationCommandPaletteItems to generate the pages from the app's menus.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",

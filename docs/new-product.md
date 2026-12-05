@@ -4,6 +4,8 @@ From an empty repository to a first green CI, in order. The product spec says _w
 
 Throughout: `<app>` is the product's kebab-case name (`externa`, `excubia`), used for the repo `qiick-io/<app>-core` or `<app>-app`, the Composer package `qiick/<app>-…`, the Artisan namespace `<app>:` and the local site `<app>.test`. `vX.Y.Z` is the latest app-ui release (https://github.com/qiick-io/app-ui/releases).
 
+Use the [new-product blueprint checklist](new-product-checklist.md) to review the product surfaces before opening the first PR.
+
 ## 1. Create the app from the starter kit
 
 The exact stack and versions: [`standards/rules/stack.md`](../standards/rules/stack.md).

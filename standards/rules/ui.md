@@ -60,6 +60,10 @@ Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, th
 | Files grid                                                       | https://github.com/qiick-io/app-ui/blob/develop/docs/files-grid.md          |
 | Theme: tokens, presets, control scale                            | https://github.com/qiick-io/app-ui/blob/develop/docs/theme.md               |
 
+| Command palette and global search (Cmd/Ctrl+K) | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/command-palette.md |
+| Keyboard shortcuts and the ? help dialog | https://github.com/qiick-io/app-ui/blob/develop/docs/optional/keyboard-shortcuts.md |
+| API and MCP reference links | https://github.com/qiick-io/app-ui/blob/develop/docs/api.md#reference-and-mcp-clients |
+
 ## Optional pattern pages
 
 Adopt one by adding its name (with its variant when it has variants) to `patterns` in `qiick-standards.json`, then re-running the sync. What an optional pattern is and how its page is written: https://github.com/qiick-io/app-ui/blob/develop/docs/optional/README.md

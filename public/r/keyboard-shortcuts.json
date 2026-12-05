@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "keyboard-shortcuts",
   "title": "Keyboard shortcuts",
-  "description": "Optional pattern keyboard-shortcuts: ShortcutsProvider (one document listener, single-key shortcuts off while typing or by user setting), useShortcut, ShortcutHint, the ? help dialog, and lib/shortcut-keys.ts (mod+k definitions, reserved keys).",
+  "description": "Core pattern keyboard-shortcuts: ShortcutsProvider (one document listener, single-key shortcuts off while typing or by user setting), useShortcut, ShortcutHint, the ? help dialog, and lib/shortcut-keys.ts (mod+k definitions, reserved keys).",
   "dependencies": [
     "react-i18next"
   ],

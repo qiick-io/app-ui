@@ -2,8 +2,7 @@
 
 In an app with many records, people know what they want by name: a project, a user, a setting. The command palette reaches any of them, and any action, from anywhere, without clicking through lists.
 
-**Use when:** users jump between many entities (projects, users, records), or the app has more pages than the sidebar shows comfortably.
-**Skip when:** the app has a handful of pages and short lists.
+**Core:** mount this pattern once in every authenticated product shell.
 
 **Registry:** `command-palette` (`CommandPalette`, `CommandPaletteTrigger`, and `lib/command-palette-search.ts` with `navigationCommandPaletteItems` and `rankCommandPaletteMatch`), on `command` and `keyboard-shortcuts`. **Playground:** the `command-palette` section of the catalogue.
 **Seen in:** excubia-app (from v1.0.0).

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "command-palette",
   "title": "Command palette",
-  "description": "Optional pattern command-palette: CommandPalette (⌘K dialog with local groups, debounced server search, recent results, prefix-first ranking), CommandPaletteTrigger for the header, and navigationCommandPaletteItems to generate the pages from the app's menus.",
+  "description": "Core pattern command-palette: CommandPalette (⌘K dialog with local groups, debounced server search, recent results, prefix-first ranking), CommandPaletteTrigger for the header, and navigationCommandPaletteItems to generate the pages from the app's menus.",
   "dependencies": [
     "lucide-react",
     "react-i18next"

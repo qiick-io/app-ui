@@ -17,6 +17,12 @@ Only when the spec asks for a public API; the Inertia UI never calls it.
 
 A hand-written OpenAPI 3.1 file in `resources/openapi/<api>-v1.yaml`, served as JSON at `GET /api/v1/openapi.json`. A test checks that every route in `routes/api.php` is in the spec and that the served file parses; an SDK, if any, is generated from it (`openapi-typescript`).
 
+## Reference and MCP clients
+
+Publish the human-readable API and MCP reference on the product's docs site. Link there from the app's help navigation. The machine-readable OpenAPI endpoint and the MCP transport stay at their documented endpoints.
+
+The in-app MCP administration surface is the OAuth clients list, available only on a product that hosts MCP. Use the shared [list page](list-page.md) for it and authorize access via the product's policy. Keep MCP tools, schemas, and examples on the docs site.
+
 ## Authentication
 
 - API keys, not user sessions: `{product}_{live|test}_{id}{secret}` (three-letter product, 8-character id, 32-character secret; SHA-256 of the **whole** token; `key_prefix` is `{product}_{live|test}_{id}`). Shown once (`flash.plain_text_api_key`). Sent as `Authorization: Bearer <key>`. Contract code: `qiick/laravel-api-keys`.

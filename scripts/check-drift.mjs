@@ -258,6 +258,16 @@ for (const file of Object.keys(overrides)) {
 
 const registryItems = new Set(index.items.map(({ name }) => name));
 const seenRequiredItems = new Set();
+
+if (standards.app === true) {
+    for (const item of ['command-palette', 'keyboard-shortcuts']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(
+                `The authenticated shell requires @qiick/${item}.`,
+            );
+        }
+    }
+}
 coverageErrors.push(
     ...checkSettingsUi({ appRoot, aliasRoot, standards, installedItems }),
 );
