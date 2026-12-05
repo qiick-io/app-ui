@@ -3,7 +3,7 @@ import { createInstance } from 'i18next';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiKeyForm } from '@/components/api-keys/api-key-form';
 import de from '../../../locales/de.json';
 import en from '../../../locales/en.json';
@@ -12,7 +12,15 @@ type FormProps = ComponentProps<typeof ApiKeyForm>;
 const CREATE_KEY_LABEL = 'Create API key';
 const ORGANISATION_LABEL = 'Organisation';
 
-afterEach(cleanup);
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-07T17:30:45Z'));
+});
+
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
 
 /** Render a creation flow in the same locale and with the same submit button as a product dialog. */
 async function renderForm(
@@ -67,46 +75,63 @@ async function renderForm(
     return { onFieldChange, onSubmit };
 }
 
-it('uses the UI locale and keeps the existing wall-clock payload', async () => {
-    const { onFieldChange } = await renderForm('de');
-    const expiry = screen.getByRole('textbox', {
+it('defaults to 90 days, displaying the elapsed target in the UI locale and chosen zone', async () => {
+    const { onFieldChange } = await renderForm('de', {
+        expiry: { timeZone: 'Europe/Berlin' },
+    });
+    const expiry = screen.getByRole<HTMLInputElement>('textbox', {
         name: de.apiKeys.form.expiresAt,
     });
 
-    fireEvent.change(expiry, { target: { value: '31.12.2028 09:30' } });
+    expect(expiry.value).toBe('05.06.2026 19:30');
+    expect(onFieldChange).toHaveBeenLastCalledWith(
+        'expires_at',
+        '2026-06-05T19:30',
+    );
+
+    fireEvent.change(expiry, { target: { value: '31.12.2026 09:30' } });
 
     expect(onFieldChange).toHaveBeenLastCalledWith(
         'expires_at',
-        '2028-12-31T09:30',
+        '2026-12-31T09:30',
     );
     expect(
         screen.queryByRole('combobox', { name: de.apiKeys.form.role }),
     ).toBeNull();
 });
 
-it('blocks missing and malformed expiry drafts before they can submit an older value', async () => {
+it('blocks missing, malformed and over-limit date-only expiry drafts', async () => {
     const { onFieldChange, onSubmit } = await renderForm('en', {
-        expiry: { hasTime: false, isRequired: true },
+        expiry: { hasTime: false, timeZone: 'UTC' },
         hiddenRestrictions: ['ip_allowlist', 'rate_limit_per_minute'],
     });
     const submit = screen.getByRole('button', { name: CREATE_KEY_LABEL });
-    const expiry = screen.getByRole('textbox', { name: 'Expires' });
+    const expiry = screen.getByRole<HTMLInputElement>('textbox', {
+        name: 'Expires',
+    });
 
+    expect(expiry.value).toBe('06/05/2026');
+    fireEvent.change(expiry, { target: { value: '' } });
+    expect(expiry.value).toBe('');
+    onFieldChange.mockClear();
     fireEvent.click(submit);
     expect(screen.getByRole('alert').textContent).toBe(en.datePicker.required);
     expect(document.activeElement).toBe(expiry);
 
-    fireEvent.change(expiry, { target: { value: '02/30/2028' } });
-    fireEvent.click(submit);
+    for (const invalid of ['04/31/2026', '03/08/2027']) {
+        fireEvent.change(expiry, { target: { value: invalid } });
+        fireEvent.click(submit);
+    }
+
     expect(onSubmit).not.toHaveBeenCalled();
     expect(onFieldChange).not.toHaveBeenCalled();
 
-    fireEvent.change(expiry, { target: { value: '02/29/2028' } });
+    fireEvent.change(expiry, { target: { value: '03/07/2027' } });
     fireEvent.click(submit);
-    expect(onFieldChange).toHaveBeenCalledWith('expires_at', '2028-02-29');
+    expect(onFieldChange).toHaveBeenCalledWith('expires_at', '2027-03-07');
     expect(onSubmit).toHaveBeenCalledOnce();
 
-    fireEvent.change(expiry, { target: { value: '02/30/2028' } });
+    fireEvent.change(expiry, { target: { value: '03/08/2027' } });
     fireEvent.click(submit);
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(onFieldChange).toHaveBeenCalledOnce();
