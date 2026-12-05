@@ -63,3 +63,5 @@ Required on every long form: drawers, multi-section create/edit pages, and setti
 ## Server side
 
 `Store<Model>Request` / `Update<Model>Request` in `app/Http/Requests/<Area>/`; `authorize()` checks the permission (`authorizePermission(PermissionEnum::CanCreateUsers->value)`) or the policy; the controller passes `validated()` as a `*Data` DTO to an `*Action` (`standards/rules/backend.md`).
+
+Shared settings and Access → Users drawer field contracts (`app_name`, `password_policy`, `role_ids` / `group_ids`, Profile slots) live in [settings.md](settings.md#shared-settings-field-contracts). When a payload key changes, accept the old key as a write alias and document it there.
