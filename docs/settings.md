@@ -27,6 +27,22 @@ Finish the menu with **Report a Bug** (`Bug`) in the footer. Every item label mu
 
 **Connected apps** are apps that have access to the signed-in account (personal OAuth / MCP grants). Admin-level OAuth or MCP client registries are an **admin tab on the same Connected apps page**, not a separate nav item and not under Integrations. **Integrations** are outgoing connections only (webhooks, Slack, the MCP server switch). Do not add standalone **MCP**, **MCP OAuth clients** or **Webhooks** nav items.
 
+### Shared settings field contracts
+
+Pin these payload keys across products so catalogue drift stays visible and fixable:
+
+| Surface | Canonical fields | Notes |
+| --- | --- | --- |
+| **Account → Profile** | `first_name` (required), `last_name` (nullable), `email`, `username`, `locale`, `timezone` | Theme preference stays on Profile. Product extras use documented slots (below), never replace the baseline. |
+| **Instance → General** | `app_name` (nullable string), `description`, reporting URLs as the product exposes them | `name` is a write-only alias of `app_name` for older clients; store only `app_name`. IdP-only extras such as `activity_retention_days` stay on General when the product owns audit retention. |
+| **Instance → Authentication & Security** | `password_policy` enum (`weak` / `medium` / `strong`), `login_max_attempts`, `two_factor_required`, plus the shared OIDC block where the product is an OIDC relying party | Discrete Signaculum-style flags (`password_min_length`, `password_require_*`, `password_reject_compromised`) map onto the enum on write and are not stored. Registration / allowed-domains / email-code login are named product exceptions. |
+| **Access → Users** (drawer) | `first_name`, `last_name`, `email`, `username`, `password`, `is_active`, `role_ids[]`, `group_ids[]` | Prefer `role_ids` / `group_ids` on the wire. Products that validate with `ExclusiveSuperAdminRoleRule` still resolve ids to role **names** before that rule. Legacy `roles` name lists remain accepted. Per-user `timezone` is allowed when the product stores it on the user (union with Profile). |
+
+### Product slots and exceptions
+
+- **Account → Profile slots:** optional product fields may sit on Profile when they are preferences of the signed-in user (Excubia: `has_weekly_digest` and alert subscription toggles; Instituta/Externa: notification sounds). Document each slot in the product PR; do not invent a second Account nav item for them.
+- **Instance → Integrations (Excubia alerts):** outgoing webhook / Slack / Telegram destinations stay on Integrations. Excubia may keep **alert threshold** fields on the same page under `can-manage-alerts` because they configure when those outgoing channels fire; they are not a second Integrations pattern and must not become a standalone nav item. Other alert UIs belong in a domain group when they are not tied to outgoing delivery.
+
 **API keys** live only under **Account → API keys**, in sentence case. Every key type (personal, organisation, agent, instance) uses the same page, the shared `ApiKeyForm` / `SecretOnceDialog` / list row, and an admin filter for organisation or agent keys when the signed-in user may see them. Product-specific key fields go in the form `children` slot. Previous placements under Brain, Access, Admin or Organisations are void.
 
 Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP). Use the enrollment and recovery flows in [auth.md](auth.md).
