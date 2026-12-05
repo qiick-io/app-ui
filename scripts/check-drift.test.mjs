@@ -572,6 +572,28 @@ test('settings drift puts MCP in Access immediately after instance API keys', (t
     assert.equal(result.status, 0, result.stderr);
 });
 
+test('settings drift keeps Webhooks in Instance or its owning domain', (testContext) => {
+    const { app, write, navigation } = makeSettingsApp(testContext);
+    const webhooks = { id: 'webhooks', label: 'Webhooks' };
+    const account = navigation.groups.find(({ id }) => id === 'account');
+    const instance = navigation.groups.find(({ id }) => id === 'instance');
+    account.items.push(webhooks);
+    write(settingsNav, JSON.stringify(navigation));
+
+    assert.match(run(app).stderr, /Webhooks belongs in Instance/);
+
+    account.items.pop();
+    instance.items.push(
+        { id: 'email-templates', label: 'Email templates' },
+        webhooks,
+    );
+    write(settingsNav, JSON.stringify(navigation));
+
+    const result = run(app);
+
+    assert.equal(result.status, 0, result.stderr);
+});
+
 test('settings drift requires a documented domain location for organisation and agent keys', (testContext) => {
     const { app, write, navigation } = makeSettingsApp(testContext);
     const access = navigation.groups.find(({ id }) => id === 'access');

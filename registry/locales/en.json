@@ -372,6 +372,42 @@
             "confirm": "Revoke"
         }
     },
+    "webhooks": {
+        "rotateSecret": "Rotate signing secret",
+        "rotation": {
+            "title": "Rotate this signing secret?",
+            "gracePeriod": "The previous secret continues signing for {{duration}} after rotation.",
+            "immediate": "The previous secret stops signing immediately.",
+            "shownOnce": "The replacement secret is shown once."
+        },
+        "create": "Create webhook",
+        "edit": "Edit webhook",
+        "formDescription": "Choose the address and events for this endpoint.",
+        "url": "Endpoint URL",
+        "events": "Events",
+        "active": "Active",
+        "inactive": "Inactive",
+        "status": "Status",
+        "cancel": "Cancel",
+        "save": "Save",
+        "actions": "Actions",
+        "actionsFor": "Actions for {{url}}",
+        "test": "Send test delivery",
+        "testPending": "Queuing test delivery",
+        "showHistory": "Show recent deliveries",
+        "hideHistory": "Hide recent deliveries",
+        "recentDeliveries": "Recent deliveries",
+        "noDeliveries": "No deliveries yet",
+        "httpStatus": "HTTP {{status}}",
+        "delivery": {
+            "pending": "Pending",
+            "delivered": "Delivered",
+            "failed": "Failed",
+            "refused": "Refused",
+            "exhausted": "Exhausted",
+            "cancelled": "Cancelled"
+        }
+    },
     "secretOnce": {
         "description": "This is the only time the secret is shown. It is not stored in plain text and cannot be shown again: put it in your password manager or secret store now.",
         "label": "Secret",

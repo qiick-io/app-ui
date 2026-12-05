@@ -26,6 +26,17 @@
             "page": "docs/keyboard-shortcuts.md",
             "isCore": true
         },
+        "outbound-webhooks": {
+            "title": "Outbound webhook settings",
+            "page": "docs/optional/webhooks.md",
+            "requiredItems": [
+                "webhook-endpoints",
+                "secret-once-dialog",
+                "confirm-destructive-dialog",
+                "filter-bar",
+                "page-empty-state"
+            ]
+        },
         "resumable-upload": {
             "title": "Resumable file uploads",
             "page": "docs/optional/upload.md",

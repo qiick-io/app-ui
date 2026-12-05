@@ -10,6 +10,7 @@ import DatePickerDemo from './demos/date-picker';
 import PageLoadStateDemo from './demos/page-load-state';
 import TextPreferencesDemo from './demos/text-preferences';
 import UploadQueueDemo from './demos/upload-queue';
+import WebhookEndpointsDemo from './demos/webhook-endpoints';
 import { AssistantScreen } from './screens/assistant';
 import { ChatScreen } from './screens/chat';
 import { DashboardScreen } from './screens/dashboard';
@@ -45,7 +46,8 @@ const SCREENS: Record<
     | 'mcp-settings'
     | 'page-load-state'
     | 'text-preferences'
-    | 'upload-queue',
+    | 'upload-queue'
+    | 'webhook-endpoints',
     ComponentType
 > = {
     dashboard: DashboardScreen,
@@ -60,6 +62,7 @@ const SCREENS: Record<
     'page-load-state': PageLoadStateScreen,
     'upload-queue': UploadQueueScreen,
     'text-preferences': TextPreferencesScreen,
+    'webhook-endpoints': WebhookEndpointsScreen,
 };
 
 const demoModules = import.meta.glob<{ default: ComponentType }>(
@@ -182,6 +185,15 @@ function UploadQueueScreen() {
     return (
         <main className="mx-auto max-w-3xl p-4">
             <UploadQueueDemo />
+        </main>
+    );
+}
+
+/** Render endpoint management in a wide settings pane. */
+function WebhookEndpointsScreen() {
+    return (
+        <main className="mx-auto max-w-4xl p-4">
+            <WebhookEndpointsDemo />
         </main>
     );
 }

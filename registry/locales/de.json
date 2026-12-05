@@ -372,6 +372,42 @@
             "confirm": "Widerrufen"
         }
     },
+    "webhooks": {
+        "rotateSecret": "Signiergeheimnis rotieren",
+        "rotation": {
+            "title": "Dieses Signiergeheimnis rotieren?",
+            "gracePeriod": "Das bisherige Geheimnis signiert nach der Rotation noch {{duration}} lang.",
+            "immediate": "Das bisherige Geheimnis signiert ab sofort nicht mehr.",
+            "shownOnce": "Das neue Geheimnis wird einmal angezeigt."
+        },
+        "create": "Webhook erstellen",
+        "edit": "Webhook bearbeiten",
+        "formDescription": "Wähle die Adresse und Ereignisse für diesen Endpunkt.",
+        "url": "Endpunkt-URL",
+        "events": "Ereignisse",
+        "active": "Aktiv",
+        "inactive": "Inaktiv",
+        "status": "Status",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "actions": "Aktionen",
+        "actionsFor": "Aktionen für {{url}}",
+        "test": "Testzustellung senden",
+        "testPending": "Testzustellung wird eingereiht",
+        "showHistory": "Letzte Zustellungen anzeigen",
+        "hideHistory": "Letzte Zustellungen ausblenden",
+        "recentDeliveries": "Letzte Zustellungen",
+        "noDeliveries": "Noch keine Zustellungen",
+        "httpStatus": "HTTP {{status}}",
+        "delivery": {
+            "pending": "Ausstehend",
+            "delivered": "Zugestellt",
+            "failed": "Fehlgeschlagen",
+            "refused": "Abgelehnt",
+            "exhausted": "Versuche ausgeschöpft",
+            "cancelled": "Abgebrochen"
+        }
+    },
     "secretOnce": {
         "description": "Das Geheimnis wird nur dieses eine Mal angezeigt. Es wird nicht im Klartext gespeichert und kann nicht erneut angezeigt werden: Legen Sie es jetzt in Ihrem Passwort- oder Secret-Manager ab.",
         "label": "Geheimnis",

@@ -1258,6 +1258,35 @@ test('resumable upload adoption requires the queue in registry drift coverage', 
     assert.deepEqual(syncStandards(complete, { isCheck: true }), []);
 });
 
+test('outbound webhook adoption requires the list, confirmation and one-time secret in drift coverage', () => {
+    const config = { uiPreset: 'Teal', patterns: ['outbound-webhooks'] };
+    const requiredItems = [
+        'webhook-endpoints',
+        'secret-once-dialog',
+        'confirm-destructive-dialog',
+        'filter-bar',
+        'page-empty-state',
+    ];
+
+    for (const omittedItem of requiredItems) {
+        const incomplete = makeRepo({
+            ...config,
+            requiredItems: requiredItems.filter((item) => item !== omittedItem),
+        });
+
+        assert.ok(
+            syncStandards(incomplete, { isCheck: true }).includes(
+                `qiick-standards.json: pattern "outbound-webhooks" needs "${omittedItem}" in "requiredItems".`,
+            ),
+        );
+    }
+
+    const complete = makeRepo({ ...config, requiredItems });
+
+    syncStandards(complete, { isCheck: false });
+    assert.deepEqual(syncStandards(complete, { isCheck: true }), []);
+});
+
 test('a formerly optional core pattern remains valid in older product configs', () => {
     const root = makeRepo({
         uiPreset: 'Teal',
