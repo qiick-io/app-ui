@@ -169,3 +169,6 @@ The code is copied unchanged except:
 - `npm run lint` runs `scripts/check-ui-tokens.mjs`: no raw palette utilities, `#hex` classes or arbitrary font sizes anywhere in `src/`.
 - `npm run registry:check`: `public/r` matches the sources, and every item has a playground demo.
 - AI Elements on Trace (2026-11-09): shadcn rebuilt AI Elements on its new `trace` component (ui.shadcn.com/docs/ai-elements/base). `trace` is the radix-nova source (new-york-v4 has no Trace yet) with lucide's `ChevronRightIcon` instead of the icon placeholder. `reasoning`, `tool`, `chain-of-thought` and `sources` follow the shadcn base pages, as components with props instead of the old compound exports; `reasoning` opens while it streams and closes when it finishes, as upstream (#85; it stayed collapsed until then). `suggestion` and `confirmation` are new items from the same pages (`confirmation` on `Item`; Approve is brand for a write and destructive only with `isDestructive`, #83). `use-open-state.ts` is gone; `shimmer` and `code-block` stay as items but no AI Element uses them.
+
+- `format` copies Externa's format and scalar helpers, using the default i18next instance and localizing the numeric portion of byte counts.
+- `theme-signaculum` uses the approved Rose hue with separate light and dark brand tokens.

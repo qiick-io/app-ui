@@ -1,0 +1,27 @@
+/*
+ * Signaculum's rose brand preset. Import after qiick-theme.css so the
+ * shared surfaces, status roles and AI tokens still come from the base.
+ */
+@layer base {
+    :root {
+        --primary: #a92345;
+        --ring: #a92345;
+        --chart-1: #a92345;
+        --chart-2: #74428a;
+        --sidebar-primary: #a92345;
+        --sidebar-accent: #fff0f3;
+        --sidebar-accent-foreground: #851b37;
+        --sidebar-ring: #a92345;
+    }
+
+    .dark {
+        --primary: #f784a0;
+        --ring: #f784a0;
+        --chart-1: #f784a0;
+        --chart-2: #d3a6e5;
+        --sidebar-primary: #f784a0;
+        --sidebar-accent: #451b27;
+        --sidebar-accent-foreground: #ffb8ca;
+        --sidebar-ring: #f784a0;
+    }
+}

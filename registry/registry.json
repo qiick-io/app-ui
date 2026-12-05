@@ -81,6 +81,37 @@
             ]
         },
         {
+            "name": "theme-signaculum",
+            "type": "registry:item",
+            "title": "Theme: Signaculum Rose preset",
+            "description": "Rose brand tokens for Signaculum. Import after qiick-theme.css.",
+            "registryDependencies": ["@qiick/theme"],
+            "files": [
+                {
+                    "path": "src/css/qiick-theme-signaculum.css",
+                    "type": "registry:file",
+                    "target": "resources/css/qiick-theme-signaculum.css"
+                }
+            ]
+        },
+        {
+            "name": "format",
+            "type": "registry:lib",
+            "title": "Locale-aware value formatting",
+            "description": "Shared date, number, file size, name and speech locale helpers.",
+            "dependencies": ["i18next"],
+            "files": [
+                {
+                    "path": "src/lib/format.ts",
+                    "type": "registry:lib"
+                },
+                {
+                    "path": "src/lib/scalar-to-string.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
             "name": "alert",
             "type": "registry:ui",
             "title": "Alert",

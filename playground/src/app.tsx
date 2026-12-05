@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import registry from '../../registry/registry.json';
 import bluePreset from '../../registry/src/css/qiick-theme-blue.css?inline';
+import signaculumPreset from '../../registry/src/css/qiick-theme-signaculum.css?inline';
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
 import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
@@ -14,7 +15,11 @@ import { FilesScreen } from './screens/files';
 import { SettingsScreen } from './screens/settings';
 import { UsersScreen } from './screens/users';
 
-const PRESETS = { teal: '', blue: bluePreset } as const;
+const PRESETS = {
+    teal: '',
+    blue: bluePreset,
+    signaculum: signaculumPreset,
+} as const;
 
 /**
  * Tailwind resolves `--color-x: var(--x)` once, on `:root`. The apps put
@@ -97,7 +102,11 @@ function useRoute() {
     return {
         screen: parts[0] in SCREENS ? (parts[0] as keyof typeof SCREENS) : null,
         isDark: parts.includes('dark'),
-        preset: (parts.includes('blue') ? 'blue' : 'teal') as PresetName,
+        preset: (parts.includes('signaculum')
+            ? 'signaculum'
+            : parts.includes('blue')
+              ? 'blue'
+              : 'teal') as PresetName,
         isHighContrast: parts.includes('high-contrast'),
     };
 }

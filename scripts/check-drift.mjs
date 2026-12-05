@@ -325,6 +325,39 @@ for (const [name, reason] of Object.entries(divergences)) {
     }
 }
 
+if (standards.app === true) {
+    if (!installedItems.has('format')) {
+        coverageErrors.push('Products require @qiick/format.');
+    }
+
+    const stylesheetPath = path.join(appRoot, 'resources/css/app.css');
+    const stylesheet = fs.existsSync(stylesheetPath)
+        ? fs
+              .readFileSync(stylesheetPath, 'utf8')
+              .replace(/\/\*[\s\S]*?\*\//g, '')
+        : '';
+    const presetImports = [
+        ...stylesheet.matchAll(
+            /@import\s+(?:url\(\s*)?["'][^"']*?qiick-theme-([a-z0-9-]+)\.css["']/g,
+        ),
+    ].map((match) => match[1]);
+
+    if (presetImports.length > 1) {
+        coverageErrors.push(
+            'The product stylesheet may import only one qiick theme preset.',
+        );
+    }
+
+    if (
+        /^signaculum\b/i.test(standards.uiPreset ?? '') &&
+        !presetImports.includes('signaculum')
+    ) {
+        coverageErrors.push(
+            'The Signaculum preset requires importing qiick-theme-signaculum.css.',
+        );
+    }
+}
+
 console.log(`check-drift: @qiick registry ${version}`);
 
 if (errors.length > 0 || coverageErrors.length > 0) {
