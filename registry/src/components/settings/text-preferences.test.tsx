@@ -25,9 +25,9 @@ it('labels both choices and lets each setting change independently', () => {
             onChange={onChange}
         />,
     );
-    fireEvent.change(screen.getByRole('combobox', { name: 'Text size' }), {
-        target: { value: 'larger' },
-    });
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Text size' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Larger (125%)' }));
     expect(onChange).toHaveBeenLastCalledWith({
         size: 'larger',
         font: 'default',
@@ -39,9 +39,8 @@ it('labels both choices and lets each setting change independently', () => {
             onChange={onChange}
         />,
     );
-    fireEvent.change(screen.getByRole('combobox', { name: 'Text font' }), {
-        target: { value: 'verdana' },
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Text font' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Verdana' }));
     expect(onChange).toHaveBeenLastCalledWith({
         size: 'larger',
         font: 'verdana',

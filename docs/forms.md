@@ -1,6 +1,6 @@
 # Forms
 
-**Registry:** `field`, `input`, `textarea`, `select`, `native-select`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`.
+**Registry:** `field`, `input`, `textarea`, `select`, `combobox`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`. (`native-select` only for the [exceptions](#selection-controls) below.)
 
 **App-ui starting point:** use the starter kit's Settings forms and the shared [settings form demo](../playground/src/demos/settings-form-actions.tsx). Compose create/edit forms in a **right drawer** (or a full page when the URL should be shareable) with the product's typed FormRequest — never a Sheet. See [authorization in FormRequests](roles-and-permissions.md#resolver-and-formrequest).
 
@@ -52,9 +52,28 @@ Every control sits in a shadcn `Field`; the server's errors are the only validat
 - Labels, hints and errors go through `t('…')`; Laravel's validation messages come translated from `lang/<locale>/validation.php`.
 - **Error wording:** say what happened and how to fix it in plain language; match the field label; no jargon, no “please” / “sorry” / “invalid”, no humour. Keep the same string on the field and in any summary. Prefer Laravel `lang/*/validation.php` messages that already follow this.
 
-## Record ids
+## Selection controls
+
+Pick the first row that fits. F50 checks product `resources/js` for native `<select>` / `NativeSelect` outside the exceptions below.
+
+| The choice is                                                                                                            | Use                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a short fixed list (about **ten options or fewer**: sort fields, access levels, two or three statuses)                   | registry **Select** (`@qiick/select`)                                                                                                                                                   |
+| a long or searchable list (time zones, countries, users, projects, anything over ~10, or options loaded from the server) | registry **Combobox** (`@qiick/combobox`, Popover + Command with search). Put the user's current time zone (or other "current" value) first in the options when the list is IANA zones. |
+| multi-choice (several records, chips)                                                                                    | **PaginatedMultiSelect** (`@qiick/paginated-multi-select`); `multiple={false}` is the single server-searched picker                                                                     |
+
+**Selected state.** In every single-choice menu and picker (Select, Combobox, `DropdownMenuRadioItem`, single-select PaginatedMultiSelect) the selected row shows a **check mark at the end of the row**, never a radio dot. Keyboard navigation keeps the active (highlighted) background.
+
+**Native `<select>` / `NativeSelect` is not allowed in product UI.** The registry still ships `native-select` for these named exceptions only:
+
+1. `components/ui/native-select.tsx` — the primitive itself.
+2. `grouped-view-tabs` below `sm` — one native select of every view, as [docs/optional/grouped-tabs.md](optional/grouped-tabs.md) requires.
+
+A product that needs another exception records it under `conventions.divergences.F50` (`reason`, `decision`, `review_by`) and names the path in the PR; do not invent a third call site quietly.
 
 Use the shared [date and time pickers](date-picker.md) for all temporal form fields. F48 checks product source for native date and time inputs.
+
+## Record ids
 
 Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `nav-user`, `api-key-list-row`, `chat-pinned-bar`) type ids as `RecordId` from `@qiick/record-id`: `string | number`. Pass the UUID string an API exposes; numeric ids keep working while an app migrates (fleet decision 2026-11-20). Ids are compared strictly as the same type: `'7'` and `7` are different records, so never coerce one with `Number()` or `parseInt()` before passing it to an item.
 
