@@ -8,7 +8,7 @@ externa-core has no read-only "show" screen of its own: a record opens on its ed
 
 ## Layout
 
-- **Header** (`AppLayout` breadcrumbs + `PageLayout`): the record's name as the last breadcrumb, a status `Badge` next to it (`success`, `warning`, `destructive`, `secondary`, `muted`: status only), the primary action far right in `headerActions`, everything else in a `⋯` `DropdownMenu` (destructive items last, after a separator, confirmed with `ConfirmDestructiveDialog`).
+- **Header** (`AppLayout` breadcrumbs + `PageLayout`): the record's name as the last breadcrumb, a status `Badge` next to it (`success`, `warning`, `destructive`, `secondary`, `muted`: status only), the primary action far right in `headerActions`, everything else in a `⋯` `DropdownMenu` (destructive items last, after a separator; hard-to-reverse items use `ConfirmDestructiveDialog`, while easily reversible soft-deletes may offer Undo instead — see [destructive-actions.md](destructive-actions.md)).
 - **Views** of the record (Overview, Activity, Settings, …) are line `Tabs` under the header, each with its own URL (`docs/page.md`).
 - **Fields** are a description list, two columns from `sm`:
 

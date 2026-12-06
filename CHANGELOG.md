@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Added
+
+- Twenty approved UI/API behaviour rules from the 2026-12-06 fleet gap audit (#409): hide vs disable, confirm vs undo, error wording, optimistic updates, sentence-case microcopy, links vs buttons, list search (300 ms / 2 characters), clipboard feedback, banners, idempotency, list query params, pagination vs infinite scroll, dates / relative time, numbers / money, focus after destroy, responsive breakpoints, session / step-up, transactional mail, `Retry-After` on 429. Registry helpers: `@qiick/use-debounced-search`, `@qiick/external-link`, `copyTextWithFeedback`, `formatRelativeTime`, `formatMoney`. Cheap checks: `scripts/check-sentence-case.mjs`, `scripts/check-external-links.mjs`.
+
 ### Changed
 
 - Forms: create/edit with more than ~3 fields or any section uses a right drawer; a dialog is only for confirmations, one or two fields, or a one-time result (API key secret after the create drawer saves). Drawer and dialog share a sticky header / scrolling body / sticky footer layout (full height on phones); `DialogBody` mirrors `DrawerBody`, playground demos cover long content, and `registry:check` asserts the layout classes (`docs/forms.md`, `docs/api-keys.md`).
@@ -62,6 +66,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 - **Products with conventions enabled.** Before bumping the standards pin, fill `docs/asvs.md` or record an approved F34 divergence with `reason`, `decision` and `review_by` under `conventions.divergences`. The sync creates an empty register when the file is absent, and standards drift fails on its unassessed rows. Re-sync the standards pack after the bump.
 - **Products with a UI.** Re-sync the UI standards. Use the optional `wcag22-test` input to run the product's browser scenarios and record results for the shared checks. Follow the [WCAG 2.2 browser checks and manual review template](docs/accessibility.md).
+- **UI gap rules (#409).** Re-sync the standards pack so product guidance under `.qiick/standards/` (and `docs/agents/` where present) picks up the new UI/API behaviour rules. Pull `@qiick/use-debounced-search` **and re-pull `@qiick/filter-bar`** (its `useFilterBarVisit` now accepts the `AbortSignal`), then wire FilterBar search through them (seed `initialSearch` from the URL `search` param, pass the signal as the second argument to `visit` so Inertia cancels, 300 ms / 2 characters). Pull `@qiick/external-link` for docs/external URLs and merge the new `a11y.opensInNewTab` locale key (en / it / de) **and** the updated `userMenu.buildCommit` string that already includes the new-tab notice. Re-pull `@qiick/format` (relative time is numeric-only; `formatMoney` keeps exact cents on decimal strings), `@qiick/clipboard`, `page-empty-state`, and where installed `nav-user`, `sources`, `chat-attachment-file` and `api-key-list-row` (pass `timeZone` into `useApiKeyColumns`; noopener + new-tab disclosure on source and attachment anchors). Pass the user’s IANA zone into date display helpers; list timestamps are not browser-zone-only. Align public API list endpoints with the documented query params, `Idempotency-Key` on retryable writes, and `Retry-After` on 429. The sentence-case and external-link scripts gate app-ui registry sources only unless you pass an explicit path; product locales may pass `--allow=United States,…` for proper-noun exceptions.
 
 ## [0.15.0] - 2026-11-26
 

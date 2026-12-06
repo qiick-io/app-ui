@@ -51,6 +51,7 @@ export default function ApiKeyListRowDemo() {
     const columns = useApiKeyColumns<ApiKeyListRow>({
         onRotate: () => undefined,
         onRevoke: setPendingRevokeKey,
+        timeZone: 'UTC',
     });
 
     return (

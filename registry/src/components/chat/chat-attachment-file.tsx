@@ -1,6 +1,7 @@
 import { FileText, MoreVertical, Trash2, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { withOpensInNewTabNotice } from '@/components/external-link';
 import {
     Attachment,
     AttachmentAction,
@@ -41,6 +42,12 @@ export function ChatAttachmentFile({
     menuItems,
 }: ChatAttachmentFileProps) {
     const { t } = useTranslation();
+    const newTabNotice = t('a11y.opensInNewTab');
+    const openLabel = withOpensInNewTabNotice(name, newTabNotice);
+    const downloadLabel = withOpensInNewTabNotice(
+        t('chat.download'),
+        newTabNotice,
+    );
 
     return (
         <Attachment
@@ -61,8 +68,8 @@ export function ChatAttachmentFile({
                 <a
                     href={href}
                     target="_blank"
-                    rel="noreferrer"
-                    aria-label={name}
+                    rel="noopener noreferrer"
+                    aria-label={openLabel}
                 />
             </AttachmentTrigger>
             <AttachmentActions>
@@ -77,7 +84,12 @@ export function ChatAttachmentFile({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                            <a href={href} target="_blank" rel="noreferrer">
+                            <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={downloadLabel}
+                            >
                                 {t('chat.download')}
                             </a>
                         </DropdownMenuItem>

@@ -518,7 +518,7 @@ import { ApiKeyForm } from '@/components/api-keys/api-key-form';
 import { ApiKeyRevokeDialog, useApiKeyColumns } from '@/components/api-keys/api-key-list-row';
 import { ApiKeySecretDialog } from '@/components/api-keys/api-key-secret-dialog';
 export default function ApiKeys() {
-    const columns = useApiKeyColumns<ApiKeyListRow>({ onRevoke });
+    const columns = useApiKeyColumns<ApiKeyListRow>({ onRevoke, timeZone: 'UTC' });
     return <>
         <ApiKeyForm />
         <ApiKeySecretDialog />
@@ -937,7 +937,7 @@ test('settings drift uses settingsUi.apiKeys[0] as the Account route page', (tes
         import { ApiKeyRevokeDialog, useApiKeyColumns } from '@/components/api-keys/api-key-list-row';
         import { ApiKeySecretDialog } from '@/components/api-keys/api-key-secret-dialog';
         export default function ApiKeys() {
-            const columns = useApiKeyColumns({ onRevoke() {} });
+            const columns = useApiKeyColumns({ onRevoke() {}, timeZone: 'UTC' });
             return <>
                 <ApiKeyCreateDialog />
                 <ApiKeySecretDialog />

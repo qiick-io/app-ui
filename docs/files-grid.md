@@ -4,7 +4,7 @@
 
 **App-ui example:** the [files screen](../playground/src/screens/files.tsx) and [grid body](../playground/src/screens/files-grid-body.tsx) show how to compose the registry cards, grid and selection. Wire loading, upload validation, drop targets and details to the product's endpoints. The server page size is 48.
 
-Use the [loading and recoverable error states](empty-states.md#loading-and-recoverable-errors) for the first page, refresh and pagination. For large or interruption-prone uploads, adopt the [resumable upload pattern](optional/upload.md).
+Use the [loading and recoverable error states](empty-states.md#loading-and-recoverable-errors) for the first page, refresh and pagination. Infinite scroll is for this media grid only — never for tabular admin lists ([list-page.md](list-page.md#pagination-vs-infinite-scroll)). For large or interruption-prone uploads, adopt the [resumable upload pattern](optional/upload.md).
 
 ```tsx
 <PageLayout scrollContent filters={selection ? <SelectionBar … /> : <FilterSearch … />}>
