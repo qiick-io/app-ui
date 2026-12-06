@@ -1077,12 +1077,33 @@
             ]
         },
         {
+            "name": "form-footer-actions",
+            "type": "registry:component",
+            "title": "Form footer actions",
+            "description": "Shared footer button row for drawers, dialogs, pages and settings: one primary, Cancel, optional auxiliary and destructive.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/spinner",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/form-footer-actions.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "settings-form-actions",
             "type": "registry:component",
             "title": "Settings form actions",
             "description": "Sticky Save bar for settings forms.",
             "dependencies": ["lucide-react", "react-i18next"],
-            "registryDependencies": ["@qiick/button"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/form-footer-actions"
+            ],
             "files": [
                 {
                     "path": "src/components/settings-form-actions.tsx",
@@ -1392,7 +1413,7 @@
             "type": "registry:ui",
             "title": "Drawer",
             "description": "Side drawer (vaul) with a scrolling body between a fixed header and footer. qiick additions to shadcn: DrawerNested (vaul NestedRoot), DrawerContent showOverlay, focus moved into the drawer on open (never left on the trigger), right-side width max-w-md.",
-            "dependencies": ["vaul"],
+            "dependencies": ["vaul", "lucide-react", "react-i18next"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
                 {
