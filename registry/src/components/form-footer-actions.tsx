@@ -36,6 +36,8 @@ export type FormFooterActionsProps = {
     /** Status text (settings "Saved") to the left of Cancel/primary. */
     status?: ReactNode;
     isProcessing?: boolean;
+    /** Extra disable for the primary (for example no grantable scopes yet). */
+    isPrimaryDisabled?: boolean;
     /** Which control shows the spinner while `isProcessing` is true. */
     processingSlot?: FormFooterProcessingSlot;
     className?: string;
@@ -62,6 +64,7 @@ export function FormFooterActions({
     destructive,
     status,
     isProcessing = false,
+    isPrimaryDisabled = false,
     processingSlot = 'primary',
     className,
     'data-test': dataTest,
@@ -96,7 +99,7 @@ export function FormFooterActions({
                     form={primaryForm}
                     variant="default"
                     className="w-full sm:w-auto"
-                    disabled={isProcessing}
+                    disabled={isProcessing || isPrimaryDisabled}
                     aria-busy={
                         isProcessing && processingSlot === 'primary'
                             ? true
