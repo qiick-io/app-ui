@@ -60,4 +60,38 @@ describe('useFilterBarVisit', () => {
 
         expect(routerGet).not.toHaveBeenCalled();
     });
+
+    it('does not cancel an in-flight visit when a pre-aborted signal arrives', () => {
+        const cancel = vi.fn();
+        routerGet.mockImplementation(
+            (
+                _url: string,
+                _data: unknown,
+                options: {
+                    onCancelToken: (token: { cancel: () => void }) => void;
+                },
+            ) => {
+                options.onCancelToken({ cancel });
+            },
+        );
+
+        const { result } = renderHook(() => useFilterBarVisit());
+        const liveController = new AbortController();
+
+        act(() => {
+            result.current({ search: 'users' }, liveController.signal);
+        });
+
+        expect(routerGet).toHaveBeenCalledTimes(1);
+
+        const abortedController = new AbortController();
+        abortedController.abort();
+
+        act(() => {
+            result.current({ search: 'other' }, abortedController.signal);
+        });
+
+        expect(cancel).not.toHaveBeenCalled();
+        expect(routerGet).toHaveBeenCalledTimes(1);
+    });
 });

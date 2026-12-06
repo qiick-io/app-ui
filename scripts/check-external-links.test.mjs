@@ -75,4 +75,21 @@ describe('check-external-links', () => {
         assert.match(result.stderr, /arrow\.tsx:2/);
         assert.match(result.stderr, /arrow\.tsx:3/);
     });
+
+    it('ignores target=_blank text inside unrelated props and still requires a real rel', () => {
+        const falsePositive = runAgainstFiles({
+            'title-only.tsx': `
+                <button title={'Example target="_blank"'}>ok</button>
+            `,
+        });
+        const stillMissingRel = runAgainstFiles({
+            'fake-rel.tsx': `
+                <a href="/bad" target="_blank" title={'Example rel="noopener noreferrer"'}>bad</a>
+            `,
+        });
+
+        assert.equal(falsePositive.status, 0, falsePositive.stderr);
+        assert.equal(stillMissingRel.status, 1);
+        assert.match(stillMissingRel.stderr, /fake-rel\.tsx:2/);
+    });
 });

@@ -302,8 +302,48 @@ export function parseMoneyAmount(amount: string | number): number | null {
 }
 
 /**
+ * Round a major-unit decimal string to the currency's fraction digits with
+ * half-up (away from zero), matching `Intl.NumberFormat` currency rounding,
+ * without converting through `Number`.
+ *
+ * @returns Absolute whole and fraction digit strings after rounding
+ */
+function roundMoneyDecimalParts(
+    absoluteAmount: string,
+    fractionDigits: number,
+): { wholePart: string; fractionPart: string } {
+    const [wholePartRaw, fractionPartRaw = ''] = absoluteAmount.split('.');
+    const wholePart = wholePartRaw.replace(/^0+(?=\d)/, '') || '0';
+    const scale = BigInt(fractionDigits);
+    const power = 10n ** scale;
+    const paddedFraction = fractionPartRaw.padEnd(fractionDigits + 1, '0');
+    const keptFraction = paddedFraction.slice(0, fractionDigits);
+    const remainder = paddedFraction.slice(fractionDigits);
+    let minorUnits =
+        BigInt(wholePart) * power +
+        BigInt(keptFraction === '' ? '0' : keptFraction);
+
+    if (remainder !== '' && remainder[0]! >= '5') {
+        minorUnits += 1n;
+    }
+
+    if (fractionDigits === 0) {
+        return { wholePart: minorUnits.toString(), fractionPart: '' };
+    }
+
+    const roundedWhole = minorUnits / power;
+    const roundedFraction = minorUnits % power;
+
+    return {
+        wholePart: roundedWhole.toString(),
+        fractionPart: roundedFraction.toString().padStart(fractionDigits, '0'),
+    };
+}
+
+/**
  * Format a validated major-unit decimal string as currency without `Number`
- * conversion, so amounts past `Number.MAX_SAFE_INTEGER` keep their cents.
+ * conversion, so amounts past `Number.MAX_SAFE_INTEGER` keep their cents while
+ * still applying the currency's Intl rounding for extra fractional digits.
  */
 function formatMoneyDecimalString(
     amount: string,
@@ -328,11 +368,11 @@ function formatMoneyDecimalString(
         maximumFractionDigits;
     const isNegative = amount.startsWith('-');
     const absoluteAmount = isNegative ? amount.slice(1) : amount;
-    const [wholePartRaw, fractionPartRaw = ''] = absoluteAmount.split('.');
-    const wholePart = wholePartRaw.replace(/^0+(?=\d)/, '') || '0';
-    const fractionPart = fractionPartRaw
-        .padEnd(minimumFractionDigits, '0')
-        .slice(0, maximumFractionDigits);
+    const { wholePart, fractionPart: roundedFraction } = roundMoneyDecimalParts(
+        absoluteAmount,
+        maximumFractionDigits,
+    );
+    const fractionPart = roundedFraction.padEnd(minimumFractionDigits, '0');
 
     let groupedWhole: string;
 

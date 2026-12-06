@@ -57,12 +57,13 @@ export function useFilterBarVisit({
             return;
         }
 
-        activeCancel.current?.();
-        activeCancel.current = null;
-
+        // A pre-aborted signal must not cancel the live visit or start a new one.
         if (signal?.aborted) {
             return;
         }
+
+        activeCancel.current?.();
+        activeCancel.current = null;
 
         pendingVisit.current = url;
 

@@ -14,7 +14,8 @@ type UseDebouncedSearchOptions = {
     /**
      * Search already in the URL (or props). Seeds the field and skips commits
      * until the user edits, so a restored query is not overwritten. When this
-     * value changes (Back / Inertia), the field resyncs unless the user is mid-edit.
+     * value changes (Back / Inertia), the field resyncs and any pending edit is
+     * cancelled so a debounce timer cannot overwrite the restored history entry.
      */
     initialSearch?: string;
 };
@@ -28,8 +29,9 @@ type DebouncedSearchCommit = (search: string, signal: AbortSignal) => void;
  * local and do not fire `onCommit`.
  *
  * Each commit receives a fresh `AbortSignal`. The previous signal is aborted when
- * the typed value changes again, when clearing, and on unmount — pass it to
- * `useFilterBarVisit` (or fetch) so the in-flight visit is cancelled.
+ * the typed value changes again, when clearing, on unmount, and when
+ * `initialSearch` changes (Back) — pass it to `useFilterBarVisit` (or fetch) so
+ * the in-flight visit is cancelled.
  *
  * @param onCommit - Called with the value that should reach the URL / server
  * @param options - Optional debounce, minimum length and URL-seeded initial value
@@ -61,20 +63,12 @@ export function useDebouncedSearch(
             return;
         }
 
-        const previousInitialSearch = initialSearchRef.current;
+        // Back / Inertia restored a different query: drop the draft and cancel
+        // any pending debounce so it cannot overwrite the restored history entry.
         initialSearchRef.current = initialSearch;
-
-        if (
-            hasEditedRef.current &&
-            search !== previousInitialSearch &&
-            search !== initialSearch
-        ) {
-            return;
-        }
-
         hasEditedRef.current = false;
         setSearchState(initialSearch);
-    }, [initialSearch, search]);
+    }, [initialSearch]);
 
     const setSearch = useCallback((value: string) => {
         hasEditedRef.current = true;

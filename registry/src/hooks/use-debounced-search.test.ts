@@ -60,6 +60,31 @@ describe('useDebouncedSearch', () => {
         expect(onCommit).not.toHaveBeenCalled();
     });
 
+    it('cancels a pending edit when Back restores a different URL search', () => {
+        const onCommit = vi.fn();
+        const { result, rerender } = renderHook(
+            ({ initialSearch }) =>
+                useDebouncedSearch(onCommit, { initialSearch }),
+            { initialProps: { initialSearch: 'previous' } },
+        );
+
+        act(() => {
+            result.current.setSearch('pending');
+        });
+
+        expect(result.current.search).toBe('pending');
+
+        rerender({ initialSearch: 'previous-restored' });
+
+        expect(result.current.search).toBe('previous-restored');
+
+        act(() => {
+            vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MILLISECONDS);
+        });
+
+        expect(onCommit).not.toHaveBeenCalled();
+    });
+
     it('commits an empty query immediately and waits for the minimum length', () => {
         const onCommit = vi.fn();
         const { result } = renderHook(() => useDebouncedSearch(onCommit));

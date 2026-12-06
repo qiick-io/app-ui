@@ -56,6 +56,14 @@ describe('fleet display formatting', () => {
         expect(formatMoney('9007199254740993.01', 'USD', 'en')).toBe(
             '$9,007,199,254,740,993.01',
         );
+        expect(formatMoney('12.999', 'USD', 'en')).toBe(
+            formatMoney(12.999, 'USD', 'en'),
+        );
+        expect(formatMoney('12.999', 'USD', 'en')).toBe('$13.00');
+        expect(formatMoney('12.9', 'JPY', 'en')).toBe(
+            formatMoney(12.9, 'JPY', 'en'),
+        );
+        expect(formatMoney('12.9', 'JPY', 'en')).toMatch(/13/);
         expect(formatMoney('bad', 'EUR', 'en')).toBe('');
     });
 });

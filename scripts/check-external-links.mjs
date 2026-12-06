@@ -31,33 +31,176 @@ function stripComments(source) {
 }
 
 /**
- * True when this opening tag's attributes include a compliant `rel` (not `data-rel`).
+ * Parse top-level JSX/HTML attributes from an opening tag (values inside nested
+ * `{...}` or quotes are not scanned for other attribute names).
  *
  * @param {string} openingTag
+ * @returns {Array<{ name: string, value: string | null }>}
  */
-function hasNoopenerNoreferrer(openingTag) {
+function parseJsxAttributes(openingTag) {
+    const attributes = [];
+    const attributeSource = openingTag
+        .replace(/^<[A-Za-z][\w.-]*/, '')
+        .replace(/\/?>$/, '');
+    let index = 0;
+
+    while (index < attributeSource.length) {
+        while (/\s/.test(attributeSource[index] ?? '')) {
+            index += 1;
+        }
+
+        if (index >= attributeSource.length) {
+            break;
+        }
+
+        const nameMatch = /^[A-Za-z_:][\w:.-]*/.exec(
+            attributeSource.slice(index),
+        );
+
+        if (nameMatch === null) {
+            index += 1;
+            continue;
+        }
+
+        const name = nameMatch[0];
+        index += name.length;
+
+        while (/\s/.test(attributeSource[index] ?? '')) {
+            index += 1;
+        }
+
+        if (attributeSource[index] !== '=') {
+            attributes.push({ name, value: null });
+            continue;
+        }
+
+        index += 1;
+
+        while (/\s/.test(attributeSource[index] ?? '')) {
+            index += 1;
+        }
+
+        const opener = attributeSource[index];
+
+        if (opener === '"' || opener === "'" || opener === '`') {
+            index += 1;
+            let value = '';
+
+            while (
+                index < attributeSource.length &&
+                attributeSource[index] !== opener
+            ) {
+                if (attributeSource[index] === '\\') {
+                    value += attributeSource[index] ?? '';
+                    index += 1;
+                }
+
+                value += attributeSource[index] ?? '';
+                index += 1;
+            }
+
+            if (attributeSource[index] === opener) {
+                index += 1;
+            }
+
+            attributes.push({ name, value });
+            continue;
+        }
+
+        if (opener === '{') {
+            let braceDepth = 1;
+            index += 1;
+            let value = '';
+
+            while (index < attributeSource.length && braceDepth > 0) {
+                const current = attributeSource[index];
+
+                if (current === '{') {
+                    braceDepth += 1;
+                } else if (current === '}') {
+                    braceDepth -= 1;
+                }
+
+                if (braceDepth > 0) {
+                    value += current;
+                }
+
+                index += 1;
+            }
+
+            attributes.push({ name, value: value.trim() });
+            continue;
+        }
+
+        attributes.push({ name, value: null });
+    }
+
+    return attributes;
+}
+
+/**
+ * @param {string | null} value
+ */
+function expressionIsBlankTarget(value) {
+    if (value === null) {
+        return false;
+    }
+
+    const trimmedValue = value.trim();
+
     return (
-        /(?<![\w-])rel\s*=\s*["']noopener noreferrer["']/.test(openingTag) ||
-        /(?<![\w-])rel\s*=\s*["']noreferrer noopener["']/.test(openingTag) ||
-        /(?<![\w-])rel\s*=\s*\{\s*["']noopener noreferrer["']\s*\}/.test(
-            openingTag,
-        ) ||
-        /(?<![\w-])rel\s*=\s*\{\s*["']noreferrer noopener["']\s*\}/.test(
-            openingTag,
-        )
+        trimmedValue === '_blank' ||
+        trimmedValue === '"_blank"' ||
+        trimmedValue === "'_blank'" ||
+        trimmedValue === '`_blank`'
     );
 }
 
 /**
- * True when this opening tag sets the real `target` attribute to `_blank`
- * (not `data-target`).
+ * @param {string | null} value
+ */
+function expressionIsNoopenerNoreferrer(value) {
+    if (value === null) {
+        return false;
+    }
+
+    const trimmedValue = value.trim();
+
+    return (
+        trimmedValue === 'noopener noreferrer' ||
+        trimmedValue === 'noreferrer noopener' ||
+        trimmedValue === '"noopener noreferrer"' ||
+        trimmedValue === "'noopener noreferrer'" ||
+        trimmedValue === '"noreferrer noopener"' ||
+        trimmedValue === "'noreferrer noopener'" ||
+        trimmedValue === '`noopener noreferrer`' ||
+        trimmedValue === '`noreferrer noopener`'
+    );
+}
+
+/**
+ * True when this opening tag sets the real `target` attribute to `_blank`.
  *
  * @param {string} openingTag
  */
 function hasBlankTarget(openingTag) {
-    return (
-        /(?<![\w-])target\s*=\s*["']_blank["']/.test(openingTag) ||
-        /(?<![\w-])target\s*=\s*\{\s*["']_blank["']\s*\}/.test(openingTag)
+    return parseJsxAttributes(openingTag).some(
+        (attribute) =>
+            attribute.name === 'target' &&
+            expressionIsBlankTarget(attribute.value),
+    );
+}
+
+/**
+ * True when this opening tag's attributes include a compliant `rel`.
+ *
+ * @param {string} openingTag
+ */
+function hasNoopenerNoreferrer(openingTag) {
+    return parseJsxAttributes(openingTag).some(
+        (attribute) =>
+            attribute.name === 'rel' &&
+            expressionIsNoopenerNoreferrer(attribute.value),
     );
 }
 
