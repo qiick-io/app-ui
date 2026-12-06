@@ -38,6 +38,7 @@
         "scrollableTable": "Scrollbare Tabelle",
         "search": "Suchen",
         "toggleSidebar": "Seitenleiste umschalten",
+        "opensInNewTab": "öffnet in einem neuen Tab",
         "unreadCount": "{{count}} ungelesen"
     },
     "ai": {
@@ -230,7 +231,7 @@
     "orgSwitcher": { "label": "Organisation wechseln" },
     "userMenu": {
         "reportBug": "Fehler melden",
-        "buildCommit": "Build {{id}}: Commit öffnen",
+        "buildCommit": "Build {{id}}: Commit öffnen (öffnet in einem neuen Tab)",
         "accessibility": "Barrierefreiheit",
         "accessibilityOff": "Aus",
         "accessibilityOnCount": "{{count}} an",

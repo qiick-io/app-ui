@@ -31,7 +31,7 @@ How the five layers look in a qiick app. Each topic has a pattern page with its 
 
 ## API
 
-Only when the spec asks for one: REST under `/api/v1`, `*Resource` responses, a hand-written OpenAPI file served at `/api/v1/openapi.json`, named rate limiters. List query params: `page`, `per_page` (cap 100), `sort` (`field` / `-field`), `search`, plus flat snake_case filters. Require `Idempotency-Key` on retryable creates (`qiick/laravel-http-basics`). Emit `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` on 429. Details: https://github.com/qiick-io/app-ui/blob/develop/docs/api.md. API keys (hashed, `<resource>:(read|write)` scopes, show-once secret, rotation): https://github.com/qiick-io/app-ui/blob/develop/docs/api-keys.md
+Only when the spec asks for one: REST under `/api/v1`, `*Resource` responses, a hand-written OpenAPI file served at `/api/v1/openapi.json`, named rate limiters. List query params: `page`, `per_page` (cap 100), `sort` (`field` / `-field`), `search`, plus flat snake_case filters (no `filter[...]` nesting unless OpenAPI declares it). Require `Idempotency-Key` on create and other retryable writes (`qiick/laravel-http-basics`). Emit `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` on 429. Details: https://github.com/qiick-io/app-ui/blob/develop/docs/api.md. API keys (hashed, `<resource>:(read|write)` scopes, show-once secret, rotation): https://github.com/qiick-io/app-ui/blob/develop/docs/api-keys.md
 
 ## Security
 

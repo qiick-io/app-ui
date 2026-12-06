@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 type ExternalLinkProps = Omit<
@@ -8,14 +9,37 @@ type ExternalLinkProps = Omit<
 > & {
     href: string;
     children: ReactNode;
-    /** Extra accessible name when the visible label does not say the link opens elsewhere. */
+    /**
+     * Visible destination name when `children` are not a plain string. Combined
+     * with the localized “opens in a new tab” notice for the accessible name.
+     */
     opensInNewTabLabel?: string;
 };
 
 /**
- * External or docs URL: new tab, `rel="noopener noreferrer"`, and the ArrowUpRight
- * affordance used on empty-state docs links. Pass an accessible name that says the
- * destination opens elsewhere (through children or `opensInNewTabLabel`).
+ * Append the new-tab notice when the base label does not already include it.
+ */
+export function withOpensInNewTabNotice(
+    baseLabel: string,
+    notice: string,
+): string {
+    const trimmedBase = baseLabel.trim();
+    const trimmedNotice = notice.trim();
+
+    if (
+        trimmedBase.toLowerCase().includes(trimmedNotice.toLowerCase()) ||
+        trimmedBase.toLowerCase().includes('opens in a new tab')
+    ) {
+        return trimmedBase;
+    }
+
+    return `${trimmedBase} (${trimmedNotice})`;
+}
+
+/**
+ * External or docs URL: new tab, `rel="noopener noreferrer"`, the ArrowUpRight
+ * affordance, and a localized accessible name that always discloses the new tab
+ * (string children, React-node children, or a caller `aria-label`).
  */
 export function ExternalLink({
     href,
@@ -24,11 +48,19 @@ export function ExternalLink({
     opensInNewTabLabel,
     ...anchorProps
 }: ExternalLinkProps) {
-    const accessibleName =
+    const { t } = useTranslation();
+    const notice = t('a11y.opensInNewTab');
+    const { 'aria-label': callerAriaLabel, ...restAnchorProps } = anchorProps;
+
+    const baseLabel =
         opensInNewTabLabel ??
-        (typeof children === 'string'
-            ? `${children} (opens in a new tab)`
-            : undefined);
+        (typeof callerAriaLabel === 'string' ? callerAriaLabel : undefined) ??
+        (typeof children === 'string' ? children : undefined);
+
+    const accessibleName =
+        baseLabel !== undefined
+            ? withOpensInNewTabNotice(baseLabel, notice)
+            : undefined;
 
     return (
         <a
@@ -40,9 +72,12 @@ export function ExternalLink({
                 className,
             )}
             aria-label={accessibleName}
-            {...anchorProps}
+            {...restAnchorProps}
         >
             {children}
+            {accessibleName === undefined ? (
+                <span className="sr-only"> ({notice})</span>
+            ) : null}
             <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
         </a>
     );

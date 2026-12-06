@@ -1976,8 +1976,8 @@
             "name": "external-link",
             "type": "registry:component",
             "title": "External link",
-            "description": "External or docs URL: new tab, rel=noopener noreferrer, ArrowUpRight affordance and an accessible name that says it opens elsewhere.",
-            "dependencies": ["lucide-react"],
+            "description": "External or docs URL: new tab, rel=noopener noreferrer, ArrowUpRight affordance and a localized accessible name that always discloses the new tab.",
+            "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
                 {
