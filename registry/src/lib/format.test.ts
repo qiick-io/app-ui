@@ -50,7 +50,12 @@ describe('fleet display formatting', () => {
         expect(formatMoney('12.50', 'EUR', 'en')).toMatch(/12[,.]50/);
         expect(formatMoney('12.50', 'EUR', 'en')).toContain('€');
         expect(formatMoney('12.50xyz', 'EUR', 'en')).toBe('');
-        expect(formatMoney('9007199254740993.01', 'USD', 'en')).toBe('');
+        expect(formatMoney('99999999999999.99', 'USD', 'en')).toBe(
+            '$99,999,999,999,999.99',
+        );
+        expect(formatMoney('9007199254740993.01', 'USD', 'en')).toBe(
+            '$9,007,199,254,740,993.01',
+        );
         expect(formatMoney('bad', 'EUR', 'en')).toBe('');
     });
 });

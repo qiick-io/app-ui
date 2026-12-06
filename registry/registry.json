@@ -2131,7 +2131,7 @@
             "title": "Sources",
             "description": "AI Elements Sources on shadcn Trace: \"Used N sources\", opening to one link per source.",
             "dependencies": ["lucide-react", "react-i18next"],
-            "registryDependencies": ["@qiick/trace"],
+            "registryDependencies": ["@qiick/trace", "@qiick/external-link"],
             "files": [
                 {
                     "path": "src/components/ai-elements/sources.tsx",
@@ -2208,6 +2208,7 @@
             "registryDependencies": [
                 "@qiick/attachment",
                 "@qiick/dropdown-menu",
+                "@qiick/external-link",
                 "@qiick/spinner"
             ],
             "files": [

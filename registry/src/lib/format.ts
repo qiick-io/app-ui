@@ -264,11 +264,12 @@ export function formatRelativeTime(
 const MONEY_AMOUNT_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 
 /**
- * Parse a money amount without accepting `parseFloat` junk (`12.50xyz`) or values
- * that lose precision beyond `Number.MAX_SAFE_INTEGER`.
+ * Parse a money amount without accepting `parseFloat` junk (`12.50xyz`).
+ * Prefer `formatMoney` with a decimal string so cents stay exact past the
+ * safe-integer range; this helper still returns a `number` when that is safe.
  *
  * @param amount - Major units as a decimal string or finite number
- * @returns The numeric amount, or null when invalid / unsafe
+ * @returns The numeric amount, or null when invalid / unsafe for `Number`
  */
 export function parseMoneyAmount(amount: string | number): number | null {
     if (typeof amount === 'number') {
@@ -301,8 +302,88 @@ export function parseMoneyAmount(amount: string | number): number | null {
 }
 
 /**
+ * Format a validated major-unit decimal string as currency without `Number`
+ * conversion, so amounts past `Number.MAX_SAFE_INTEGER` keep their cents.
+ */
+function formatMoneyDecimalString(
+    amount: string,
+    currencyCode: string,
+    locale: string,
+): string {
+    let formatter: Intl.NumberFormat;
+
+    try {
+        formatter = new Intl.NumberFormat(locale, {
+            style: 'currency',
+            currency: currencyCode,
+        });
+    } catch {
+        return '';
+    }
+
+    const maximumFractionDigits =
+        formatter.resolvedOptions().maximumFractionDigits ?? 2;
+    const minimumFractionDigits =
+        formatter.resolvedOptions().minimumFractionDigits ??
+        maximumFractionDigits;
+    const isNegative = amount.startsWith('-');
+    const absoluteAmount = isNegative ? amount.slice(1) : amount;
+    const [wholePartRaw, fractionPartRaw = ''] = absoluteAmount.split('.');
+    const wholePart = wholePartRaw.replace(/^0+(?=\d)/, '') || '0';
+    const fractionPart = fractionPartRaw
+        .padEnd(minimumFractionDigits, '0')
+        .slice(0, maximumFractionDigits);
+
+    let groupedWhole: string;
+
+    try {
+        groupedWhole = new Intl.NumberFormat(
+            formatter.resolvedOptions().locale,
+            {
+                maximumFractionDigits: 0,
+                useGrouping: true,
+            },
+        ).format(BigInt(wholePart));
+    } catch {
+        groupedWhole = wholePart;
+    }
+
+    const currencyParts = formatter.formatToParts(isNegative ? -1.1 : 1.1);
+    const decimalSeparator =
+        currencyParts.find((part) => part.type === 'decimal')?.value ?? '.';
+    const formattedAmount =
+        fractionPart.length > 0
+            ? `${groupedWhole}${decimalSeparator}${fractionPart}`
+            : groupedWhole;
+
+    let result = '';
+    let hasEmittedAmount = false;
+
+    for (const part of currencyParts) {
+        if (
+            part.type === 'integer' ||
+            part.type === 'group' ||
+            part.type === 'decimal' ||
+            part.type === 'fraction'
+        ) {
+            if (!hasEmittedAmount) {
+                result += formattedAmount;
+                hasEmittedAmount = true;
+            }
+
+            continue;
+        }
+
+        result += part.value;
+    }
+
+    return result;
+}
+
+/**
  * Money display from a major-unit decimal string or number and an ISO 4217 code.
  * Never hard-code currency symbols in copy; the server supplies the code.
+ * Decimal strings keep exact cents (no `Number` conversion).
  *
  * @param amount - Major units (for example `"12.50"` or `12.5`)
  * @param currencyCode - ISO 4217 code from the server (`EUR`, `USD`, …)
@@ -314,14 +395,32 @@ export function formatMoney(
     currencyCode: string,
     language = i18n.language,
 ): string {
-    const numericAmount = parseMoneyAmount(amount);
-
-    if (numericAmount === null || currencyCode.trim() === '') {
+    if (currencyCode.trim() === '') {
         return '';
     }
 
-    return new Intl.NumberFormat(appLocale(language), {
-        style: 'currency',
-        currency: currencyCode,
-    }).format(numericAmount);
+    const locale = appLocale(language);
+
+    if (typeof amount === 'string') {
+        const trimmedAmount = amount.trim();
+
+        if (!MONEY_AMOUNT_PATTERN.test(trimmedAmount)) {
+            return '';
+        }
+
+        return formatMoneyDecimalString(trimmedAmount, currencyCode, locale);
+    }
+
+    if (!Number.isFinite(amount)) {
+        return '';
+    }
+
+    try {
+        return new Intl.NumberFormat(locale, {
+            style: 'currency',
+            currency: currencyCode,
+        }).format(amount);
+    } catch {
+        return '';
+    }
 }

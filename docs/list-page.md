@@ -74,12 +74,8 @@ const urlSearch =
     new URLSearchParams(window.location.search).get('search') ?? '';
 const { search, setSearch } = useDebouncedSearch(
     (nextSearch, signal) => {
-        // Abort the previous Inertia/fetch when typing resumes (signal.aborted).
-        if (signal.aborted) {
-            return;
-        }
-
-        visit({ search: nextSearch === '' ? null : nextSearch });
+        // Pass the signal so typing again cancels the in-flight Inertia visit.
+        visit({ search: nextSearch === '' ? null : nextSearch }, signal);
     },
     { initialSearch: urlSearch },
 );
@@ -106,7 +102,7 @@ const { search, setSearch } = useDebouncedSearch(
 ```
 
 - `lib/filter-bar.ts`: `parseFilterValues` / `filterValuesToParams` read and write the query (`param` overrides the key; lists as `a,b`; booleans as `1` or their `queryValue` (`assigned=me`); ranges as `from..to`; a filter at its default or unset is dropped, so the default list has a clean URL). The server validates the same parameters; the client never trusts them.
-- `useFilterBarVisit({ only })`: an Inertia **partial reload** of the same page with the new query (page reset, `replace`, scroll and state kept); a change made while a visit is in flight builds on the pending query, so the debounced search never brings back a cleared filter.
+- `useFilterBarVisit({ only })`: an Inertia **partial reload** of the same page with the new query (page reset, `replace`, scroll and state kept); a change made while a visit is in flight builds on the pending query, so the debounced search never brings back a cleared filter. Pass the `AbortSignal` from `useDebouncedSearch` as the second argument so the previous visit is cancelled through Inertia's cancel token.
 - The playground `filter-bar` demo has every filter type, saved views, the time range and a column menu, and prints the query it would visit.
 
 `data-table-toolbar` (`DataTableToolbar`, the measured one-row toolbar of #298) is superseded by `FilterBar`: new list pages use the filter bar, and existing ones move to it when they are next touched. It stays in the registry until no app uses it.

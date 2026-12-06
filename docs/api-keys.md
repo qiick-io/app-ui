@@ -98,12 +98,12 @@ The items are separate so they fit either place:
 
 ### Common create shape
 
-Every product's **Create API key** drawer uses the same field order and copy for the shared part (Excubia is the reference composition):
+Every product's **Create API key** drawer uses the same field order and copy for the shared part (Excubia is the reference composition). Drawer, dialog and footer placement follows [forms.md](forms.md):
 
 1. **Intro** in the drawer description: “Name the key after the client that uses it, pick what it may do, and set a required expiry within {{maximum}} days.” (and the form's asterisks hint).
 2. **Name**.
 3. **Permissions** — one row per resource with a Read / Write select (`ApiKeyScopePicker`).
-4. **Expires** — date **and** time in the device time zone, same `DatePicker`, with the shared helper text that the key stops at that time within 365 days.
+4. **Expires** — date **and** time in the user’s IANA zone, same `DatePicker`, with the shared helper text that the key stops at that time within 365 days.
 5. **Restrictions** — Allowed IP addresses and Requests per minute (laravel-api-keys). Omit only with `hiddenRestrictions` when the issuing endpoint cannot store them.
 
 `children` stays after Name for owner / tenancy picks that belong with the name. Product scoping that is not that (Instituta Brain access: key-for / agent, widest visibility, areas, folder, role) goes in `afterPermissions` under its own heading after Permissions — a documented product exception, not a divergence of the Account → API keys home. When a kill switch refuses Write, keep the Write option **visible but disabled** (`disabledActions`) and name the setting the administrator turns on.
@@ -111,8 +111,8 @@ Every product's **Create API key** drawer uses the same field order and copy for
 ### Composition
 
 - **Page:** the list page in the settings or admin layout ([list-page.md](list-page.md), [settings.md](settings.md)). **Create API key** (`KeyRound` icon) is the primary action, far right in `headerActions`. No keys yet: `PageEmptyState` with the same action.
-- **List:** `DataTable` with `useApiKeyColumns()`: name, key prefix (`exc_live_7fK2pQ9x…`, monospace), permissions, last used ("Never used"), expires ("Never"), status (`success` Active, `warning` Expired, `muted` Revoked), row actions last. Name stays on the left and Actions on the right when the table scrolls. Rotate shows on active keys only; a revoked key has no actions. See the playground at `#/api-key-list-row` or `#/api-key-list-row/dark`.
-- **Timestamps:** last used and expires show both the date and time to the minute, in the interface language and the **user’s IANA time zone** (same contract as [`docs/theme.md`](theme.md#formatting-and-localization)), never the browser zone alone.
+- **List:** `DataTable` with `useApiKeyColumns({ timeZone })`: name, key prefix (`exc_live_7fK2pQ9x…`, monospace), permissions, last used ("Never used"), expires ("Never"), status (`success` Active, `warning` Expired, `muted` Revoked), row actions last. Name stays on the left and Actions on the right when the table scrolls. Rotate shows on active keys only; a revoked key has no actions. See the playground at `#/api-key-list-row` or `#/api-key-list-row/dark`.
+- **Timestamps:** last used and expires show both the date and time to the minute, in the interface language and the **user’s IANA time zone** passed as `timeZone` (same contract as [`docs/theme.md`](theme.md#formatting-and-localization)), never the browser zone alone.
 - **Create:** a right `Drawer` ([forms.md](forms.md): more than ~3 fields) holding `ApiKeyForm` in `DrawerBody`, Cancel then **Create API key** in the sticky footer via `FormFooterActions`, the submit button outside the form through `form={id}`. On success the drawer closes and `ApiKeySecretDialog` opens with the secret (the one-shot dialog).
 - **Permissions:** pass the actions the current user can grant as `availableActions` and initialize the form with grantable scopes only. A row with no grantable actions shows a disabled **No access** select and explains why. If a selected level becomes unavailable, the row shows that level and lets the user replace or clear it. If the user cannot grant any scopes, the product explains how to get access and disables Create. Use `disabledActions` when Write must stay visible but unselectable (config kill switch).
 - **Rotate:** the row action posts straight away, without a confirmation: nothing breaks, because the old secret keeps working for the grace window. The secret dialog opens with `reason="rotated"` and `previousSecretValidUntil`.
@@ -134,6 +134,7 @@ const form = useForm<ApiKeyFormValues>({
 const columns = useApiKeyColumns<ApiKeyRow>({
     onRotate: rotateKey,
     onRevoke: setPendingRevokeKey,
+    timeZone: accountTimeZone,
 });
 
 <UnsavedChangesGuard

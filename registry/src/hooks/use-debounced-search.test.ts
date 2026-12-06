@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     LIST_SEARCH_DEBOUNCE_MILLISECONDS,
@@ -22,6 +23,40 @@ describe('useDebouncedSearch', () => {
         );
 
         expect(result.current.search).toBe('users');
+        expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it('does not commit the seeded URL search under StrictMode remount', () => {
+        const onCommit = vi.fn();
+        const { result } = renderHook(
+            () => useDebouncedSearch(onCommit, { initialSearch: 'users' }),
+            { wrapper: StrictMode },
+        );
+
+        act(() => {
+            vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MILLISECONDS);
+        });
+
+        expect(result.current.search).toBe('users');
+        expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it('resyncs the field when initialSearch changes without a remount', () => {
+        const onCommit = vi.fn();
+        const { result, rerender } = renderHook(
+            ({ initialSearch }) =>
+                useDebouncedSearch(onCommit, { initialSearch }),
+            { initialProps: { initialSearch: 'users' } },
+        );
+
+        rerender({ initialSearch: 'projects' });
+
+        expect(result.current.search).toBe('projects');
+
+        act(() => {
+            vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MILLISECONDS);
+        });
+
         expect(onCommit).not.toHaveBeenCalled();
     });
 

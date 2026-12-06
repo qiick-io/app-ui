@@ -18,9 +18,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = path.resolve(
     process.argv[2] ?? path.join(root, 'registry/src'),
 );
-const findings = [];
 
-/** Strip // and /* * / comments so commented examples do not fail the check. */
+/**
+ * Strip // and /* * / comments so commented examples do not fail the check.
+ *
+ * @param {string} source
+ */
 function stripComments(source) {
     return source
         .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -28,75 +31,174 @@ function stripComments(source) {
 }
 
 /**
- * True when this opening tag's attributes include a compliant rel.
+ * True when this opening tag's attributes include a compliant `rel` (not `data-rel`).
  *
  * @param {string} openingTag
  */
 function hasNoopenerNoreferrer(openingTag) {
     return (
-        /rel\s*=\s*["']noopener noreferrer["']/.test(openingTag) ||
-        /rel\s*=\s*["']noreferrer noopener["']/.test(openingTag) ||
-        /rel\s*=\s*\{\s*["']noopener noreferrer["']\s*\}/.test(openingTag) ||
-        /rel\s*=\s*\{\s*["']noreferrer noopener["']\s*\}/.test(openingTag)
+        /(?<![\w-])rel\s*=\s*["']noopener noreferrer["']/.test(openingTag) ||
+        /(?<![\w-])rel\s*=\s*["']noreferrer noopener["']/.test(openingTag) ||
+        /(?<![\w-])rel\s*=\s*\{\s*["']noopener noreferrer["']\s*\}/.test(
+            openingTag,
+        ) ||
+        /(?<![\w-])rel\s*=\s*\{\s*["']noreferrer noopener["']\s*\}/.test(
+            openingTag,
+        )
     );
 }
 
 /**
- * True when this opening tag opens a new browsing context.
+ * True when this opening tag sets the real `target` attribute to `_blank`
+ * (not `data-target`).
  *
  * @param {string} openingTag
  */
 function hasBlankTarget(openingTag) {
     return (
-        /target\s*=\s*["']_blank["']/.test(openingTag) ||
-        /target\s*=\s*\{\s*["']_blank["']\s*\}/.test(openingTag)
+        /(?<![\w-])target\s*=\s*["']_blank["']/.test(openingTag) ||
+        /(?<![\w-])target\s*=\s*\{\s*["']_blank["']\s*\}/.test(openingTag)
     );
+}
+
+/**
+ * Collect JSX/HTML opening tags, respecting quotes and `{...}` attribute
+ * expressions so an arrow-function prop does not truncate the tag. Top-level
+ * string literals are skipped so example JSX inside a string is not scanned.
+ *
+ * @param {string} source
+ * @returns {Array<{ tag: string, index: number }>}
+ */
+function collectOpeningTags(source) {
+    const openingTags = [];
+    let index = 0;
+
+    while (index < source.length) {
+        const char = source[index];
+
+        if (char === '"' || char === "'" || char === '`') {
+            const quote = char;
+            index += 1;
+
+            while (index < source.length) {
+                if (source[index] === '\\') {
+                    index += 2;
+                    continue;
+                }
+
+                if (source[index] === quote) {
+                    index += 1;
+                    break;
+                }
+
+                index += 1;
+            }
+
+            continue;
+        }
+
+        if (char !== '<' || !/[A-Za-z]/.test(source[index + 1] ?? '')) {
+            index += 1;
+            continue;
+        }
+
+        const start = index;
+        index += 1;
+
+        while (index < source.length && /[\w.-]/.test(source[index])) {
+            index += 1;
+        }
+
+        let braceDepth = 0;
+        let quote = null;
+
+        while (index < source.length) {
+            const current = source[index];
+
+            if (quote !== null) {
+                if (current === '\\') {
+                    index += 2;
+                    continue;
+                }
+
+                if (current === quote) {
+                    quote = null;
+                }
+
+                index += 1;
+                continue;
+            }
+
+            if (current === '"' || current === "'" || current === '`') {
+                quote = current;
+                index += 1;
+                continue;
+            }
+
+            if (current === '{') {
+                braceDepth += 1;
+                index += 1;
+                continue;
+            }
+
+            if (current === '}') {
+                braceDepth = Math.max(0, braceDepth - 1);
+                index += 1;
+                continue;
+            }
+
+            if (braceDepth === 0 && current === '>') {
+                openingTags.push({
+                    tag: source.slice(start, index + 1),
+                    index: start,
+                });
+                index += 1;
+                break;
+            }
+
+            index += 1;
+        }
+    }
+
+    return openingTags;
 }
 
 /**
  * @param {string} filePath
  * @param {string} source
+ * @param {string[]} findings
  */
-function checkFile(filePath, source) {
+function checkFile(filePath, source, findings) {
     const withoutComments = stripComments(source);
-    const tagPattern = /<([A-Za-z][\w.-]*)\b[^>]*\/?>/g;
-    let match = tagPattern.exec(withoutComments);
 
-    while (match) {
-        const openingTag = match[0];
-        const tagName = match[1];
+    for (const { tag, index } of collectOpeningTags(withoutComments)) {
+        const tagNameMatch = /^<([A-Za-z][\w.-]*)/.exec(tag);
+        const tagName = tagNameMatch?.[1];
 
-        if (
-            tagName !== 'a' &&
-            tagName !== 'ExternalLink' &&
-            !hasBlankTarget(openingTag)
-        ) {
-            match = tagPattern.exec(withoutComments);
+        if (tagName === undefined || tagName === 'ExternalLink') {
             continue;
         }
 
-        if (tagName === 'ExternalLink') {
-            match = tagPattern.exec(withoutComments);
+        if (!hasBlankTarget(tag)) {
             continue;
         }
 
-        if (hasBlankTarget(openingTag) && !hasNoopenerNoreferrer(openingTag)) {
-            const line = withoutComments
-                .slice(0, match.index)
-                .split('\n').length;
-            findings.push(
-                `${path.relative(root, filePath)}:${line}: target="_blank" without rel="noopener noreferrer"`,
-            );
+        if (hasNoopenerNoreferrer(tag)) {
+            continue;
         }
 
-        match = tagPattern.exec(withoutComments);
+        const line = withoutComments.slice(0, index).split('\n').length;
+        findings.push(
+            `${path.relative(root, filePath)}:${line}: target="_blank" without rel="noopener noreferrer"`,
+        );
     }
 }
 
 /**
  * @param {string} directory
+ * @param {string[]} findings
  */
-function walk(directory) {
+function walk(directory, findings) {
     if (!fs.existsSync(directory)) {
         console.error(`check-external-links: missing ${directory}`);
         process.exit(1);
@@ -106,7 +208,7 @@ function walk(directory) {
         const fullPath = path.join(directory, entry.name);
 
         if (entry.isDirectory()) {
-            walk(fullPath);
+            walk(fullPath, findings);
             continue;
         }
 
@@ -118,11 +220,12 @@ function walk(directory) {
             continue;
         }
 
-        checkFile(fullPath, fs.readFileSync(fullPath, 'utf8'));
+        checkFile(fullPath, fs.readFileSync(fullPath, 'utf8'), findings);
     }
 }
 
-walk(sourceRoot);
+const findings = [];
+walk(sourceRoot, findings);
 
 if (findings.length > 0) {
     console.error('check-external-links: failures:\n');

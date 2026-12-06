@@ -30,10 +30,13 @@ const keys: ApiKeyListRow[] = [
     },
 ];
 
+const accountTimeZone = 'America/New_York';
+
 /** Renders the registry columns through the same table that product pages use. */
-function ApiKeyTable() {
+function ApiKeyTable({ timeZone = accountTimeZone }: { timeZone?: string }) {
     const columns = useApiKeyColumns<ApiKeyListRow>({
         onRevoke: () => undefined,
+        timeZone,
     });
 
     return (
@@ -47,7 +50,7 @@ function ApiKeyTable() {
 
 afterEach(cleanup);
 
-it('shows the localized date and time for both timestamps and labels null values', async () => {
+it('shows the localized date and time in the caller IANA zone and labels null values', async () => {
     const i18n = createInstance();
     await i18n.init({ lng: 'de', resources: { de: { translation: de } } });
 
@@ -60,13 +63,20 @@ it('shows the localized date and time for both timestamps and labels null values
     const dateTimeFormat = new Intl.DateTimeFormat('de', {
         dateStyle: 'medium',
         timeStyle: 'short',
+        timeZone: accountTimeZone,
+    });
+    const browserZoneFormat = new Intl.DateTimeFormat('de', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
     });
     const usedRow = within(screen.getByRole('row', { name: /Backup key/ }));
     const unusedRow = within(screen.getByRole('row', { name: /Unused key/ }));
+    const expectedLastUsed = dateTimeFormat.format(new Date(lastUsedAt));
+    const browserLastUsed = browserZoneFormat.format(new Date(lastUsedAt));
 
     expect(
         usedRow.getByRole('cell', {
-            name: dateTimeFormat.format(new Date(lastUsedAt)),
+            name: expectedLastUsed,
         }),
     ).toBeTruthy();
     expect(
@@ -74,6 +84,13 @@ it('shows the localized date and time for both timestamps and labels null values
             name: dateTimeFormat.format(new Date(expiresAt)),
         }),
     ).toBeTruthy();
+
+    if (expectedLastUsed !== browserLastUsed) {
+        expect(
+            usedRow.queryByRole('cell', { name: browserLastUsed }),
+        ).toBeNull();
+    }
+
     expect(
         unusedRow.getByRole('cell', { name: de.apiKeys.list.neverUsed }),
     ).toBeTruthy();

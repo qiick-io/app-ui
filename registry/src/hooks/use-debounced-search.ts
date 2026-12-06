@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Default list-search debounce (FilterBar / admin tables). */
 export const LIST_SEARCH_DEBOUNCE_MILLISECONDS = 300;
@@ -12,8 +12,9 @@ type UseDebouncedSearchOptions = {
     /** Characters required before committing a non-empty query (default 2). */
     minLength?: number;
     /**
-     * Search already in the URL (or props). Seeds the field and skips the
-     * mount commit so a restored query is not overwritten with `''`.
+     * Search already in the URL (or props). Seeds the field and skips commits
+     * until the user edits, so a restored query is not overwritten. When this
+     * value changes (Back / Inertia), the field resyncs unless the user is mid-edit.
      */
     initialSearch?: string;
 };
@@ -27,8 +28,8 @@ type DebouncedSearchCommit = (search: string, signal: AbortSignal) => void;
  * local and do not fire `onCommit`.
  *
  * Each commit receives a fresh `AbortSignal`. The previous signal is aborted when
- * the typed value changes again, when clearing, and on unmount — wire it into the
- * Inertia / fetch call the same way the command palette does.
+ * the typed value changes again, when clearing, and on unmount — pass it to
+ * `useFilterBarVisit` (or fetch) so the in-flight visit is cancelled.
  *
  * @param onCommit - Called with the value that should reach the URL / server
  * @param options - Optional debounce, minimum length and URL-seeded initial value
@@ -45,23 +46,47 @@ export function useDebouncedSearch(
         options.debounceMilliseconds ?? LIST_SEARCH_DEBOUNCE_MILLISECONDS;
     const minLength = options.minLength ?? LIST_SEARCH_MIN_LENGTH;
     const initialSearch = options.initialSearch ?? '';
-    const [search, setSearch] = useState(initialSearch);
+    const [search, setSearchState] = useState(initialSearch);
     const onCommitRef = useRef(onCommit);
     const abortControllerRef = useRef<AbortController | null>(null);
-    const shouldSkipMountCommitRef = useRef(true);
+    const hasEditedRef = useRef(false);
+    const initialSearchRef = useRef(initialSearch);
 
     useEffect(() => {
         onCommitRef.current = onCommit;
     }, [onCommit]);
 
     useEffect(() => {
+        if (initialSearch === initialSearchRef.current) {
+            return;
+        }
+
+        const previousInitialSearch = initialSearchRef.current;
+        initialSearchRef.current = initialSearch;
+
+        if (
+            hasEditedRef.current &&
+            search !== previousInitialSearch &&
+            search !== initialSearch
+        ) {
+            return;
+        }
+
+        hasEditedRef.current = false;
+        setSearchState(initialSearch);
+    }, [initialSearch, search]);
+
+    const setSearch = useCallback((value: string) => {
+        hasEditedRef.current = true;
+        setSearchState(value);
+    }, []);
+
+    useEffect(() => {
         abortControllerRef.current?.abort();
         const abortController = new AbortController();
         abortControllerRef.current = abortController;
 
-        if (shouldSkipMountCommitRef.current) {
-            shouldSkipMountCommitRef.current = false;
-
+        if (!hasEditedRef.current) {
             return () => {
                 abortController.abort();
             };

@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
@@ -39,7 +40,7 @@ export function withOpensInNewTabNotice(
 /**
  * External or docs URL: new tab, `rel="noopener noreferrer"`, the ArrowUpRight
  * affordance, and a localized accessible name that always discloses the new tab
- * (string children, React-node children, or a caller `aria-label`).
+ * (string children, React-node children, caller `aria-label`, or `aria-labelledby`).
  */
 export function ExternalLink({
     href,
@@ -50,7 +51,12 @@ export function ExternalLink({
 }: ExternalLinkProps) {
     const { t } = useTranslation();
     const notice = t('a11y.opensInNewTab');
-    const { 'aria-label': callerAriaLabel, ...restAnchorProps } = anchorProps;
+    const noticeId = useId();
+    const {
+        'aria-label': callerAriaLabel,
+        'aria-labelledby': callerAriaLabelledBy,
+        ...restAnchorProps
+    } = anchorProps;
 
     const baseLabel =
         opensInNewTabLabel ??
@@ -58,8 +64,13 @@ export function ExternalLink({
         (typeof children === 'string' ? children : undefined);
 
     const accessibleName =
-        baseLabel !== undefined
+        callerAriaLabelledBy === undefined && baseLabel !== undefined
             ? withOpensInNewTabNotice(baseLabel, notice)
+            : undefined;
+
+    const labelledBy =
+        typeof callerAriaLabelledBy === 'string'
+            ? `${callerAriaLabelledBy} ${noticeId}`
             : undefined;
 
     return (
@@ -72,11 +83,14 @@ export function ExternalLink({
                 className,
             )}
             aria-label={accessibleName}
+            aria-labelledby={labelledBy}
             {...restAnchorProps}
         >
             {children}
             {accessibleName === undefined ? (
-                <span className="sr-only"> ({notice})</span>
+                <span id={noticeId} className="sr-only">
+                    ({notice})
+                </span>
             ) : null}
             <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
         </a>

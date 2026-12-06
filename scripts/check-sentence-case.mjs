@@ -7,19 +7,25 @@
  * sync entry point exists — re-run locally with an explicit path if needed.
  *
  * Flags multi-word labels that look like Title Case, including acronym+Word
- * forms such as "API Keys". Proper nouns and fleet role names are allow-listed.
+ * forms such as "API Keys". Proper nouns and fleet role names are allow-listed;
+ * pass `--allow=United States,Foo Bar` for product-locale exceptions.
  *
  * Usage:
  *   node scripts/check-sentence-case.mjs
  *   node scripts/check-sentence-case.mjs path/to/en.json
+ *   node scripts/check-sentence-case.mjs path/to/en.json --allow=United States
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const argumentsList = process.argv.slice(2);
+const localeArgument = argumentsList.find(
+    (argument) => !argument.startsWith('--'),
+);
 const localePath = path.resolve(
-    process.argv[2] ?? path.join(root, 'registry/locales/en.json'),
+    localeArgument ?? path.join(root, 'registry/locales/en.json'),
 );
 
 /**
@@ -27,6 +33,20 @@ const localePath = path.resolve(
  * Keep this list short and explicit — do not invent fuzzy exceptions.
  */
 const ALLOWED_TITLE_CASE = new Set(['Super Admin', 'New York']);
+
+for (const argument of argumentsList) {
+    if (!argument.startsWith('--allow=')) {
+        continue;
+    }
+
+    for (const allowed of argument.slice('--allow='.length).split(',')) {
+        const trimmed = allowed.trim();
+
+        if (trimmed !== '') {
+            ALLOWED_TITLE_CASE.add(trimmed);
+        }
+    }
+}
 
 /**
  * Classic Title Case ("Delete User") and acronym+Word Title Case ("API Keys").
@@ -86,6 +106,9 @@ if (findings.length > 0) {
     );
     console.error(
         'Scope: app-ui registry locales (or an explicit path). Not a product gate yet.',
+    );
+    console.error(
+        'Product exceptions: pass --allow=United States,Other Name when scanning a product locale.',
     );
     process.exit(1);
 }

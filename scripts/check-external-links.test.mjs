@@ -50,4 +50,29 @@ describe('check-external-links', () => {
         assert.match(result.stderr, /bad\.tsx:3/);
         assert.match(result.stderr, /bad\.tsx:4/);
     });
+
+    it('ignores example JSX inside strings and data-target / data-rel', () => {
+        const result = runAgainstFiles({
+            'examples.tsx': `
+                const docs = '<a href="/x" target="_blank">example</a>';
+                <div data-target="_blank" data-rel="noopener noreferrer" />
+                <a href="/ok" target="_blank" rel="noopener noreferrer">ok</a>
+            `,
+        });
+
+        assert.equal(result.status, 0, result.stderr);
+    });
+
+    it('flags a blank target after an arrow-function prop and rejects data-rel as rel', () => {
+        const result = runAgainstFiles({
+            'arrow.tsx': `
+                <a onClick={() => doSomething()} href="/bad" target="_blank">bad</a>
+                <a href="/worse" target="_blank" data-rel="noopener noreferrer">worse</a>
+            `,
+        });
+
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /arrow\.tsx:2/);
+        assert.match(result.stderr, /arrow\.tsx:3/);
+    });
 });

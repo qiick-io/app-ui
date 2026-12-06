@@ -111,4 +111,26 @@ describe('ExternalLink', () => {
             ),
         ).toBe('Docs (opens in a new tab)');
     });
+
+    it('extends aria-labelledby with the localized new-tab notice', () => {
+        const docsLabel = 'Docs';
+
+        render(
+            <I18nextProvider i18n={i18n}>
+                <span id="docs-title">{docsLabel}</span>
+                <ExternalLink
+                    href="https://example.com"
+                    aria-labelledby="docs-title"
+                >
+                    {docsLabel}
+                </ExternalLink>
+            </I18nextProvider>,
+        );
+
+        expect(
+            screen.getByRole('link', {
+                name: /docs.*opens in a new tab/i,
+            }),
+        ).toBeTruthy();
+    });
 });
