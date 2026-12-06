@@ -3,6 +3,9 @@
  * Drift check: each JSX/HTML element with target="_blank" must set
  * rel="noopener noreferrer" on that same element (or use `@qiick/external-link`).
  *
+ * Walks the TypeScript AST so anchors nested in JSX prop expressions and
+ * attributes after quoted braces are still checked.
+ *
  * Scope: `registry/src` by default. Pass a directory to scan another tree in this
  * repo; product apps are not gated until a sync entry point exists.
  *
@@ -13,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = path.resolve(
@@ -20,122 +24,38 @@ const sourceRoot = path.resolve(
 );
 
 /**
- * Strip // and /* * / comments so commented examples do not fail the check.
- *
- * @param {string} source
+ * @param {ts.JsxAttributeValue | undefined} initializer
+ * @param {ts.SourceFile} sourceFile
  */
-function stripComments(source) {
-    return source
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/(^|[^:])\/\/.*$/gm, '$1');
-}
-
-/**
- * Parse top-level JSX/HTML attributes from an opening tag (values inside nested
- * `{...}` or quotes are not scanned for other attribute names).
- *
- * @param {string} openingTag
- * @returns {Array<{ name: string, value: string | null }>}
- */
-function parseJsxAttributes(openingTag) {
-    const attributes = [];
-    const attributeSource = openingTag
-        .replace(/^<[A-Za-z][\w.-]*/, '')
-        .replace(/\/?>$/, '');
-    let index = 0;
-
-    while (index < attributeSource.length) {
-        while (/\s/.test(attributeSource[index] ?? '')) {
-            index += 1;
-        }
-
-        if (index >= attributeSource.length) {
-            break;
-        }
-
-        const nameMatch = /^[A-Za-z_:][\w:.-]*/.exec(
-            attributeSource.slice(index),
-        );
-
-        if (nameMatch === null) {
-            index += 1;
-            continue;
-        }
-
-        const name = nameMatch[0];
-        index += name.length;
-
-        while (/\s/.test(attributeSource[index] ?? '')) {
-            index += 1;
-        }
-
-        if (attributeSource[index] !== '=') {
-            attributes.push({ name, value: null });
-            continue;
-        }
-
-        index += 1;
-
-        while (/\s/.test(attributeSource[index] ?? '')) {
-            index += 1;
-        }
-
-        const opener = attributeSource[index];
-
-        if (opener === '"' || opener === "'" || opener === '`') {
-            index += 1;
-            let value = '';
-
-            while (
-                index < attributeSource.length &&
-                attributeSource[index] !== opener
-            ) {
-                if (attributeSource[index] === '\\') {
-                    value += attributeSource[index] ?? '';
-                    index += 1;
-                }
-
-                value += attributeSource[index] ?? '';
-                index += 1;
-            }
-
-            if (attributeSource[index] === opener) {
-                index += 1;
-            }
-
-            attributes.push({ name, value });
-            continue;
-        }
-
-        if (opener === '{') {
-            let braceDepth = 1;
-            index += 1;
-            let value = '';
-
-            while (index < attributeSource.length && braceDepth > 0) {
-                const current = attributeSource[index];
-
-                if (current === '{') {
-                    braceDepth += 1;
-                } else if (current === '}') {
-                    braceDepth -= 1;
-                }
-
-                if (braceDepth > 0) {
-                    value += current;
-                }
-
-                index += 1;
-            }
-
-            attributes.push({ name, value: value.trim() });
-            continue;
-        }
-
-        attributes.push({ name, value: null });
+function attributeStringValue(initializer, sourceFile) {
+    if (initializer === undefined) {
+        return null;
     }
 
-    return attributes;
+    if (
+        ts.isStringLiteral(initializer) ||
+        ts.isNoSubstitutionTemplateLiteral(initializer)
+    ) {
+        return initializer.text;
+    }
+
+    if (
+        !ts.isJsxExpression(initializer) ||
+        initializer.expression === undefined
+    ) {
+        return null;
+    }
+
+    const expression = initializer.expression;
+
+    if (
+        ts.isStringLiteral(expression) ||
+        ts.isNoSubstitutionTemplateLiteral(expression)
+    ) {
+        return expression.text;
+    }
+
+    return expression.getText(sourceFile).trim();
 }
 
 /**
@@ -179,131 +99,55 @@ function expressionIsNoopenerNoreferrer(value) {
 }
 
 /**
- * True when this opening tag sets the real `target` attribute to `_blank`.
- *
- * @param {string} openingTag
+ * @param {ts.JsxOpeningLikeElement} element
+ * @param {ts.SourceFile} sourceFile
  */
-function hasBlankTarget(openingTag) {
-    return parseJsxAttributes(openingTag).some(
-        (attribute) =>
-            attribute.name === 'target' &&
-            expressionIsBlankTarget(attribute.value),
-    );
-}
-
-/**
- * True when this opening tag's attributes include a compliant `rel`.
- *
- * @param {string} openingTag
- */
-function hasNoopenerNoreferrer(openingTag) {
-    return parseJsxAttributes(openingTag).some(
-        (attribute) =>
-            attribute.name === 'rel' &&
-            expressionIsNoopenerNoreferrer(attribute.value),
-    );
-}
-
-/**
- * Collect JSX/HTML opening tags, respecting quotes and `{...}` attribute
- * expressions so an arrow-function prop does not truncate the tag. Top-level
- * string literals are skipped so example JSX inside a string is not scanned.
- *
- * @param {string} source
- * @returns {Array<{ tag: string, index: number }>}
- */
-function collectOpeningTags(source) {
-    const openingTags = [];
-    let index = 0;
-
-    while (index < source.length) {
-        const char = source[index];
-
-        if (char === '"' || char === "'" || char === '`') {
-            const quote = char;
-            index += 1;
-
-            while (index < source.length) {
-                if (source[index] === '\\') {
-                    index += 2;
-                    continue;
-                }
-
-                if (source[index] === quote) {
-                    index += 1;
-                    break;
-                }
-
-                index += 1;
-            }
-
+function elementHasBlankTarget(element, sourceFile) {
+    for (const property of element.attributes.properties) {
+        if (!ts.isJsxAttribute(property)) {
             continue;
         }
 
-        if (char !== '<' || !/[A-Za-z]/.test(source[index + 1] ?? '')) {
-            index += 1;
+        if (property.name.getText(sourceFile) !== 'target') {
             continue;
         }
 
-        const start = index;
-        index += 1;
-
-        while (index < source.length && /[\w.-]/.test(source[index])) {
-            index += 1;
-        }
-
-        let braceDepth = 0;
-        let quote = null;
-
-        while (index < source.length) {
-            const current = source[index];
-
-            if (quote !== null) {
-                if (current === '\\') {
-                    index += 2;
-                    continue;
-                }
-
-                if (current === quote) {
-                    quote = null;
-                }
-
-                index += 1;
-                continue;
-            }
-
-            if (current === '"' || current === "'" || current === '`') {
-                quote = current;
-                index += 1;
-                continue;
-            }
-
-            if (current === '{') {
-                braceDepth += 1;
-                index += 1;
-                continue;
-            }
-
-            if (current === '}') {
-                braceDepth = Math.max(0, braceDepth - 1);
-                index += 1;
-                continue;
-            }
-
-            if (braceDepth === 0 && current === '>') {
-                openingTags.push({
-                    tag: source.slice(start, index + 1),
-                    index: start,
-                });
-                index += 1;
-                break;
-            }
-
-            index += 1;
+        if (
+            expressionIsBlankTarget(
+                attributeStringValue(property.initializer, sourceFile),
+            )
+        ) {
+            return true;
         }
     }
 
-    return openingTags;
+    return false;
+}
+
+/**
+ * @param {ts.JsxOpeningLikeElement} element
+ * @param {ts.SourceFile} sourceFile
+ */
+function elementHasNoopenerNoreferrer(element, sourceFile) {
+    for (const property of element.attributes.properties) {
+        if (!ts.isJsxAttribute(property)) {
+            continue;
+        }
+
+        if (property.name.getText(sourceFile) !== 'rel') {
+            continue;
+        }
+
+        if (
+            expressionIsNoopenerNoreferrer(
+                attributeStringValue(property.initializer, sourceFile),
+            )
+        ) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /**
@@ -312,29 +156,46 @@ function collectOpeningTags(source) {
  * @param {string[]} findings
  */
 function checkFile(filePath, source, findings) {
-    const withoutComments = stripComments(source);
+    const scriptKind = /\.tsx?$/.test(filePath)
+        ? filePath.endsWith('x')
+            ? ts.ScriptKind.TSX
+            : ts.ScriptKind.TS
+        : filePath.endsWith('x')
+          ? ts.ScriptKind.JSX
+          : ts.ScriptKind.JS;
+    const sourceFile = ts.createSourceFile(
+        filePath,
+        source,
+        ts.ScriptTarget.Latest,
+        true,
+        scriptKind,
+    );
 
-    for (const { tag, index } of collectOpeningTags(withoutComments)) {
-        const tagNameMatch = /^<([A-Za-z][\w.-]*)/.exec(tag);
-        const tagName = tagNameMatch?.[1];
+    /**
+     * @param {ts.Node} node
+     */
+    function visit(node) {
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+            const tagName = node.tagName.getText(sourceFile);
 
-        if (tagName === undefined || tagName === 'ExternalLink') {
-            continue;
+            if (
+                tagName !== 'ExternalLink' &&
+                elementHasBlankTarget(node, sourceFile) &&
+                !elementHasNoopenerNoreferrer(node, sourceFile)
+            ) {
+                const { line } = sourceFile.getLineAndCharacterOfPosition(
+                    node.getStart(sourceFile),
+                );
+                findings.push(
+                    `${path.relative(root, filePath)}:${line + 1}: target="_blank" without rel="noopener noreferrer"`,
+                );
+            }
         }
 
-        if (!hasBlankTarget(tag)) {
-            continue;
-        }
-
-        if (hasNoopenerNoreferrer(tag)) {
-            continue;
-        }
-
-        const line = withoutComments.slice(0, index).split('\n').length;
-        findings.push(
-            `${path.relative(root, filePath)}:${line}: target="_blank" without rel="noopener noreferrer"`,
-        );
+        ts.forEachChild(node, visit);
     }
+
+    visit(sourceFile);
 }
 
 /**

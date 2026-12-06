@@ -92,4 +92,22 @@ describe('check-external-links', () => {
         assert.equal(stillMissingRel.status, 1);
         assert.match(stillMissingRel.stderr, /fake-rel\.tsx:2/);
     });
+
+    it('flags blank-target anchors nested in a prop or after a quoted brace', () => {
+        const nested = runAgainstFiles({
+            'nested.tsx': `
+                <Row action={<a href="/docs" target="_blank">Docs</a>} />
+            `,
+        });
+        const quotedBrace = runAgainstFiles({
+            'brace.tsx': `
+                <a title={'{'} target="_blank">Docs</a>
+            `,
+        });
+
+        assert.equal(nested.status, 1, nested.stderr);
+        assert.match(nested.stderr, /nested\.tsx:/);
+        assert.equal(quotedBrace.status, 1, quotedBrace.stderr);
+        assert.match(quotedBrace.stderr, /brace\.tsx:/);
+    });
 });

@@ -85,6 +85,33 @@ describe('useDebouncedSearch', () => {
         expect(onCommit).not.toHaveBeenCalled();
     });
 
+    it('cancels a pending commit when Back restores the same text as the draft', () => {
+        const onCommit = vi.fn();
+        const { result, rerender } = renderHook(
+            ({ initialSearch }) =>
+                useDebouncedSearch(onCommit, { initialSearch }),
+            { initialProps: { initialSearch: 'current' } },
+        );
+
+        act(() => {
+            result.current.setSearch('previous');
+        });
+
+        expect(result.current.search).toBe('previous');
+
+        // Restored query equals the draft; the displayed value does not change,
+        // but the pending timer must still be cleared so it cannot replace history.
+        rerender({ initialSearch: 'previous' });
+
+        expect(result.current.search).toBe('previous');
+
+        act(() => {
+            vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MILLISECONDS);
+        });
+
+        expect(onCommit).not.toHaveBeenCalled();
+    });
+
     it('commits an empty query immediately and waits for the minimum length', () => {
         const onCommit = vi.fn();
         const { result } = renderHook(() => useDebouncedSearch(onCommit));
