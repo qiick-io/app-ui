@@ -21,15 +21,15 @@ API key create (name, permissions, expiry, restrictions, product scoping) is a *
 
 ### Sticky header and footer
 
-Create/edit drawers and **sticky** dialogs (`DialogContent layout="sticky"` with `DialogHeader` / `DialogBody` / `DialogFooter`) share the same chrome:
+Create/edit drawers and dialogs share the same chrome by default (`DialogHeader` / `DialogBody` / `DialogFooter`):
 
 - **Sticky header** (title, description, close) and **sticky footer** (actions) stay visible.
 - Only the **body** scrolls (`DrawerBody` / `DialogBody`).
-- The overlay is capped to the viewport (`max-h-dvh` / `max-h-[min(90dvh,…)]`); on phones a sticky dialog or drawer is **full height**.
+- The overlay is capped to the viewport (`max-h-dvh` / `max-h-[min(90dvh,…)]`); on phones a drawer or dialog is **full height**.
 
-`DialogContent` defaults to the **legacy** centred grid (no viewport clip) so existing one-shot and short dialogs without `DialogBody` keep working. Opt into sticky with `layout="sticky"` when the dialog uses `DialogBody`.
+Short one- or two-field dialogs use the same default: they simply do not scroll. Call sites without `DialogBody` stay compatible — non-header/footer children are wrapped in a scrolling body automatically. Use `DialogContent layout="legacy"` only for special panels that manage their own overflow (command palette).
 
-This sticky/full-height rule does **not** apply to `AlertDialog` confirmations or one-time secret results (`ApiKeySecretDialog` / `SecretOnceDialog`): those stay compact centred panels.
+This sticky/full-height rule does **not** apply to `AlertDialog` confirmations or one-time secret results (`ApiKeySecretDialog` / `SecretOnceDialog`): those stay compact centred panels. The secret acknowledgment can still block Esc.
 
 Do not put `max-h-* overflow-y-auto` on a hand-rolled wrapper around the form: use `DrawerBody` / `DialogBody` so header and footer never scroll away.
 
@@ -68,14 +68,14 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 
 One shared component, `FormFooterActions` (`form-footer-actions`), for drawer, dialog, page and settings footers (settings wraps it in `SettingsFormActions`). Do not invent a second layout. Pass structured `auxiliaryAction` / `destructiveAction` (not raw buttons) so variants and the processing disable/spinner are enforced.
 
-| Slot            | Placement                                        | Variant       | Rules                                                                                                                                                                               |
-| --------------- | ------------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Primary**     | Rightmost (top of the stack on phones)           | `default`     | Exactly one. Label is verb + object ("Save credential", "Create API key"). `type="submit"` (or `form={id}` when the button sits outside the `<form>`). Enter activates it.          |
-| **Cancel**      | Immediately left of the primary (last on phones) | `outline`     | Esc equals Cancel in overlays, except one-shot secret / acknowledgment dialogs that block Esc ([api-keys.md](api-keys.md#the-secret-dialog)). Omit only on Save-only settings bars. |
-| **Auxiliary**   | Start (left) of the footer                       | `secondary`   | Test connection, Preview, Send test email, and similar; separated from Cancel/primary. See [Test action results](#test-action-results).                                             |
-| **Destructive** | Start of the footer                              | `destructive` | Always opens [`ConfirmDestructiveDialog`](destructive-actions.md) first, except when the control _is_ that dialog's confirm (then it is the primary of the confirmation).           |
+| Slot            | Placement                                        | Variant       | Rules                                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Primary**     | Rightmost (top of the stack on phones)           | `default`     | Exactly one. Label is verb + object ("Save credential", "Create API key"). `type="submit"` (or `form={id}` when the button sits outside the `<form>`). Enter activates it.                                        |
+| **Cancel**      | Immediately left of the primary (last on phones) | `outline`     | Esc equals Cancel in overlays, except one-shot secret / acknowledgment dialogs that block Esc ([api-keys.md](api-keys.md#the-secret-dialog)). Omit only on Save-only settings bars.                               |
+| **Auxiliary**   | Start (left) of the footer                       | `secondary`   | Test connection, Preview, Send test email, and similar; separated from Cancel/primary. See [Test action results](#test-action-results).                                                                           |
+| **Destructive** | Start of the footer                              | `destructive` | `FormFooterActions` always opens [`ConfirmDestructiveDialog`](destructive-actions.md) before calling `onClick`. Inside that confirmation the destructive control is the primary (AlertDialog), not a footer slot. |
 
-While any footer action runs: the clicked control shows a `Spinner`, and every footer button is `disabled`. On phones the footer stacks full width (primary on top, start actions, Cancel last). Visible order and Tab order match.
+While any footer action runs: the clicked control shows a `Spinner`, and every footer button is `disabled`. On phones the footer stacks full width (primary on top, start actions, Cancel last). Visible order and Tab order match on each viewport (the component switches DOM order at the `sm` breakpoint; CSS `order` alone is not enough). Enter activates the primary when it is `type="submit"` inside a form (or `form={id}`).
 
 ### Test action results
 

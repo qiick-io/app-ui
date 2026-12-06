@@ -1080,10 +1080,11 @@
             "name": "form-footer-actions",
             "type": "registry:component",
             "title": "Form footer actions",
-            "description": "Shared footer button row for drawers, dialogs, pages and settings: one primary, Cancel, optional auxiliary and destructive.",
+            "description": "Shared footer button row for drawers, dialogs, pages and settings: one primary, Cancel, optional auxiliary and destructive with built-in confirmation.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
+                "@qiick/confirm-destructive-dialog",
                 "@qiick/spinner",
                 "@qiick/utils"
             ],

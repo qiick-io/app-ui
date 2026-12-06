@@ -12,12 +12,32 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+function mockMatchMedia(isDesktop: boolean): void {
+    Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: (query: string) => ({
+            matches: isDesktop && query.includes('min-width: 640px'),
+            media: query,
+            onchange: null,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        }),
+    });
+}
+
 afterEach(() => {
     cleanup();
+    mockMatchMedia(true);
 });
 
 describe('FormFooterActions', () => {
     it('disables every slot and spins the auxiliary while it is processing', () => {
+        mockMatchMedia(true);
+
         const onPrimaryClick = vi.fn();
         const onCancel = vi.fn();
         const onAuxiliaryClick = vi.fn();
@@ -62,7 +82,9 @@ describe('FormFooterActions', () => {
         expect(onAuxiliaryClick).not.toHaveBeenCalled();
     });
 
-    it('keeps Cancel before the primary in the accessibility tree', () => {
+    it('keeps desktop Tab order as auxiliary, Cancel, primary', () => {
+        mockMatchMedia(true);
+
         render(
             <FormFooterActions
                 primaryLabel="Create API key"
@@ -84,5 +106,86 @@ describe('FormFooterActions', () => {
             'common.cancel',
             'Create API key',
         ]);
+    });
+
+    it('keeps phone Tab order as primary, auxiliary, Cancel', () => {
+        mockMatchMedia(false);
+
+        render(
+            <FormFooterActions
+                primaryLabel="Create API key"
+                primaryType="button"
+                onCancel={() => undefined}
+                auxiliaryAction={{
+                    label: 'Test connection',
+                    onClick: () => undefined,
+                }}
+            />,
+        );
+
+        const labels = within(screen.getByRole('group'))
+            .getAllByRole('button')
+            .map((button) => button.textContent);
+
+        expect(labels).toEqual([
+            'Create API key',
+            'Test connection',
+            'common.cancel',
+        ]);
+    });
+
+    it('opens ConfirmDestructiveDialog before running the destructive action', () => {
+        mockMatchMedia(true);
+
+        const onDestructiveClick = vi.fn();
+
+        render(
+            <FormFooterActions
+                primaryLabel="Save credential"
+                primaryType="button"
+                onCancel={() => undefined}
+                destructiveAction={{
+                    label: 'Delete credential',
+                    confirmTitle: 'Delete this credential?',
+                    confirmDescription: 'The secret stops working.',
+                    onClick: onDestructiveClick,
+                }}
+            />,
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Delete credential' }),
+        );
+
+        expect(onDestructiveClick).not.toHaveBeenCalled();
+
+        const confirmDialog = screen.getByRole('alertdialog', {
+            name: 'Delete this credential?',
+        });
+
+        fireEvent.click(
+            within(confirmDialog).getByRole('button', {
+                name: 'Delete credential',
+            }),
+        );
+
+        expect(onDestructiveClick).toHaveBeenCalledOnce();
+    });
+
+    it('keeps an empty polite status region mounted when status is null', () => {
+        mockMatchMedia(true);
+
+        render(
+            <FormFooterActions
+                primaryLabel="Save"
+                primaryType="submit"
+                status={null}
+            />,
+        );
+
+        const status = screen.getByRole('status');
+
+        expect(status).toBeTruthy();
+        expect(status.textContent).toBe('');
     });
 });

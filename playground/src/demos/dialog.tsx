@@ -26,7 +26,7 @@ export default function DialogDemo() {
                 <DialogTrigger asChild>
                     <Button variant="outline">Rename</Button>
                 </DialogTrigger>
-                <DialogContent layout="sticky">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Rename file</DialogTitle>
                         <DialogDescription>
@@ -52,7 +52,7 @@ export default function DialogDemo() {
                 <DialogTrigger asChild>
                     <Button variant="outline">Long content</Button>
                 </DialogTrigger>
-                <DialogContent layout="sticky">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Review checklist</DialogTitle>
                         <DialogDescription>

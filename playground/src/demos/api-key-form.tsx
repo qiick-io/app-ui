@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiKeyForm } from '@/components/api-keys/api-key-form';
 import type { ApiKeyFormValues } from '@/components/api-keys/api-key-form';
 import { FormFooterActions } from '@/components/form-footer-actions';
@@ -22,14 +22,22 @@ const EMPTY_VALUES: ApiKeyFormValues = {
     rate_limit_per_minute: '',
 };
 
-function isFormDirty(values: ApiKeyFormValues, role: string): boolean {
+function isFormDirty(
+    values: ApiKeyFormValues,
+    role: string,
+    baseline: ApiKeyFormValues,
+    baselineRole: string,
+): boolean {
     return (
-        values.name !== EMPTY_VALUES.name ||
-        values.scopes.length > 0 ||
-        values.expires_at !== EMPTY_VALUES.expires_at ||
-        values.ip_allowlist !== EMPTY_VALUES.ip_allowlist ||
-        values.rate_limit_per_minute !== EMPTY_VALUES.rate_limit_per_minute ||
-        role !== ''
+        values.name !== baseline.name ||
+        values.scopes.length !== baseline.scopes.length ||
+        values.scopes.some(
+            (scope, index) => scope !== baseline.scopes[index],
+        ) ||
+        values.expires_at !== baseline.expires_at ||
+        values.ip_allowlist !== baseline.ip_allowlist ||
+        values.rate_limit_per_minute !== baseline.rate_limit_per_minute ||
+        role !== baselineRole
     );
 }
 
@@ -37,20 +45,46 @@ function isFormDirty(values: ApiKeyFormValues, role: string): boolean {
 export default function ApiKeyFormDemo() {
     const [isOpen, setIsOpen] = useState(false);
     const [values, setValues] = useState(EMPTY_VALUES);
+    const [baselineValues, setBaselineValues] = useState(EMPTY_VALUES);
     const [role, setRole] = useState('');
+    const [baselineRole, setBaselineRole] = useState('');
     const [errors, setErrors] = useState<
         Partial<Record<keyof ApiKeyFormValues, string>>
     >({});
 
     const resetForm = (): void => {
         setValues(EMPTY_VALUES);
+        setBaselineValues(EMPTY_VALUES);
         setRole('');
+        setBaselineRole('');
         setErrors({});
     };
 
+    // ApiKeyForm seeds expires_at on mount; adopt that as the clean baseline
+    // so an untouched drawer does not trip the unsaved-changes guard.
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        if (
+            baselineValues.expires_at === '' &&
+            values.expires_at !== '' &&
+            values.name === '' &&
+            values.scopes.length === 0 &&
+            role === ''
+        ) {
+            setBaselineValues(values);
+            setBaselineRole(role);
+        }
+    }, [baselineValues.expires_at, isOpen, role, values]);
+
     return (
         <UnsavedChangesGuard
-            isDirty={isOpen && isFormDirty(values, role)}
+            isDirty={
+                isOpen &&
+                isFormDirty(values, role, baselineValues, baselineRole)
+            }
             onDiscard={resetForm}
         >
             {(confirmLeave) => {

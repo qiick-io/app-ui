@@ -88,14 +88,16 @@ assertOverlayLayout('registry/src/components/ui/dialog.tsx', [
     'shrink-0',
     'max-h-[min(90dvh',
     'max-sm:h-dvh',
+    'layout = "sticky"',
+    'layout?: "sticky" | "legacy"',
 ]);
 assertOverlayLayout('registry/src/components/form-footer-actions.tsx', [
     'FormFooterActions',
     'variant="default"',
     'variant="outline"',
     'variant="secondary"',
-    'flex-col',
-    'contents',
+    'ConfirmDestructiveDialog',
+    'useIsDesktopFooterLayout',
     'Spinner',
 ]);
 

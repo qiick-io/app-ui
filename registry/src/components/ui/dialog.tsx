@@ -45,23 +45,74 @@ function DialogOverlay({
   )
 }
 
+function isDialogSlot(
+  child: React.ReactNode,
+  slot: string
+): child is React.ReactElement {
+  if (!React.isValidElement(child)) {
+    return false
+  }
+
+  const props = child.props as { "data-slot"?: string }
+
+  return props["data-slot"] === slot
+}
+
+/**
+ * Sticky header / scrolling body / sticky footer is the default. Call sites
+ * without `DialogBody` keep working: non-header/footer children are wrapped in
+ * a scrolling body automatically. Use `layout="legacy"` only for special
+ * panels (command palette) that manage their own overflow.
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
-  /**
-   * `default` keeps the legacy grid panel (callers without `DialogBody`).
-   * `sticky` is the forms.md chrome: sticky header / scrolling `DialogBody` /
-   * sticky footer, full height on phones.
-   */
-  layout = "default",
+  layout = "sticky",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  layout?: "default" | "sticky"
+  layout?: "sticky" | "legacy"
 }) {
   const { t } = useTranslation()
   const isStickyLayout = layout === "sticky"
+
+  const childNodes = React.Children.toArray(children)
+  const headerNodes: React.ReactNode[] = []
+  const bodyNodes: React.ReactNode[] = []
+  const footerNodes: React.ReactNode[] = []
+  const otherNodes: React.ReactNode[] = []
+
+  for (const child of childNodes) {
+    if (isDialogSlot(child, "dialog-header")) {
+      headerNodes.push(child)
+    } else if (isDialogSlot(child, "dialog-body")) {
+      bodyNodes.push(child)
+    } else if (isDialogSlot(child, "dialog-footer")) {
+      footerNodes.push(child)
+    } else {
+      otherNodes.push(child)
+    }
+  }
+
+  const contentChildren = isStickyLayout ? (
+    <>
+      {headerNodes}
+      {bodyNodes.length > 0 ? (
+        bodyNodes
+      ) : otherNodes.length > 0 ? (
+        <div
+          data-slot="dialog-body"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-6"
+        >
+          {otherNodes}
+        </div>
+      ) : null}
+      {footerNodes}
+    </>
+  ) : (
+    children
+  )
 
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -73,20 +124,20 @@ function DialogContent({
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed z-50 border shadow-lg duration-200",
           isStickyLayout
             ? cn(
-                // Sticky forms.md layout: clip to the viewport; only DialogBody scrolls.
+                // Default forms.md chrome: clip to the viewport; only the body scrolls.
                 "top-[50%] left-[50%] flex w-full max-w-none flex-col overflow-hidden rounded-lg",
                 "max-h-[min(90dvh,calc(100%-2rem))] translate-x-[-50%] translate-y-[-50%] sm:max-w-lg",
                 "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0"
               )
             : cn(
-                // Legacy centred grid: no overflow clip, so long children still reach.
+                // Escape hatch for panels that own overflow (command palette).
                 "top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg p-6 sm:max-w-lg"
               ),
           className
         )}
         {...props}
       >
-        {children}
+        {contentChildren}
         {showCloseButton && (
           <DialogPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-3 right-3 inline-flex size-control-sm items-center justify-center rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
             <XIcon aria-hidden="true" />
@@ -104,7 +155,6 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="dialog-header"
       className={cn(
         "flex flex-col gap-2 text-center sm:text-left",
-        // Sticky chrome when the parent uses layout="sticky" (padding lives here).
         "[[data-layout=sticky]_&]:bg-background [[data-layout=sticky]_&]:shrink-0 [[data-layout=sticky]_&]:border-b [[data-layout=sticky]_&]:px-6 [[data-layout=sticky]_&]:pt-6 [[data-layout=sticky]_&]:pb-5",
         className
       )}

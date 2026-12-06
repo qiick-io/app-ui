@@ -129,6 +129,8 @@ const form = useForm<ApiKeyFormValues>({
     ip_allowlist: '',
     rate_limit_per_minute: '',
 });
+// After ApiKeyForm seeds the 90-day default into expires_at, call
+// form.setDefaults(form.data) once so an untouched drawer is not dirty.
 const columns = useApiKeyColumns<ApiKeyRow>({
     onRotate: rotateKey,
     onRevoke: setPendingRevokeKey,

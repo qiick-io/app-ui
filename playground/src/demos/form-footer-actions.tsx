@@ -27,6 +27,7 @@ import { toast } from '@/lib/toast';
 /**
  * Shared footer button rule for drawers and dialogs: auxiliary left,
  * Cancel outline, one primary rightmost; phones stack primary on top.
+ * The rename dialog uses a real `<form>` so Enter submits the primary.
  */
 export default function FormFooterActionsDemo() {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -89,6 +90,16 @@ export default function FormFooterActionsDemo() {
                                 label: 'Test connection',
                                 onClick: runTest,
                             }}
+                            destructiveAction={{
+                                label: 'Delete draft',
+                                confirmTitle: 'Delete this draft?',
+                                confirmDescription:
+                                    'The draft is removed. This cannot be undone.',
+                                onClick: () => {
+                                    setIsDrawerOpen(false);
+                                    toast.success('Draft deleted');
+                                },
+                            }}
                         />
                     </DrawerFooter>
                 </DrawerContent>
@@ -98,28 +109,38 @@ export default function FormFooterActionsDemo() {
                 <DialogTrigger asChild>
                     <Button variant="outline">Dialog footer</Button>
                 </DialogTrigger>
-                <DialogContent layout="sticky">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Rename file</DialogTitle>
                         <DialogDescription>
                             One or two fields: Cancel and a single primary.
+                            Enter saves.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogBody>
-                        <Input
-                            value={fileName}
-                            onChange={(event) =>
-                                setFileName(event.target.value)
-                            }
-                            aria-label="File name"
-                        />
+                        <form
+                            id="rename-file-form"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                runPrimary();
+                            }}
+                        >
+                            <Input
+                                value={fileName}
+                                onChange={(event) =>
+                                    setFileName(event.target.value)
+                                }
+                                aria-label="File name"
+                                name="fileName"
+                            />
+                        </form>
                     </DialogBody>
                     <DialogFooter className="border-0 p-0 sm:justify-stretch">
                         <FormFooterActions
                             primaryLabel="Save name"
+                            primaryType="submit"
+                            primaryForm="rename-file-form"
                             onCancel={() => setIsDialogOpen(false)}
-                            onPrimaryClick={runPrimary}
-                            primaryType="button"
                             isProcessing={isProcessing}
                             processingSlot={processingSlot}
                         />
