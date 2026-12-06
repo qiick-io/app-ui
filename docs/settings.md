@@ -59,6 +59,11 @@ Use a settings form with the shared `Switch` labelled **Enable MCP server** and 
 
 Display the endpoint and a link to **Account → API keys** when MCP is enabled. Keep the scope picker and credential issuance on the key page. Put admin OAuth / MCP client registries on **Account → Connected apps** as a tab visible to administrators. See the [server and tool authorization rules](ai-backend.md#tools).
 
+### Product slots on Integrations
+
+- **Excubia alert thresholds:** outgoing webhook / Slack / Telegram destinations stay on Integrations. Excubia may keep **alert threshold** fields on the same page under `can-manage-alerts` because they configure when those outgoing channels fire; they are not a second Integrations pattern and must not become a standalone nav item.
+- **Instituta Git credentials:** Instituta may keep **organisation Git credentials** (host-scoped, expiring tokens for brain repository sync) on Integrations under `can-manage-git-credentials` because they are outgoing auth for sync, not Connected apps. Do not invent a second Integrations nav item for them. Wire the MCP server switch when the install exposes MCP; webhook destinations follow the [optional webhooks pattern](optional/webhooks.md) when the product adopts multi-endpoint management.
+
 ## Registry drift
 
 Place `settings-navigation.json` beside `resources/js/layouts/settings/layout.tsx`. See the [complete example](../playground/src/screens/settings-navigation.json). Render that JSON directly with `SettingsNavigation`. Keep Wayfinder routes, active state and access checks in the `links` prop, and take each icon from `settingsNavigationIcons` so every product uses the same Lucide glyph.
