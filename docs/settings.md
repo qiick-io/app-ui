@@ -43,7 +43,7 @@ Every new API key requires an expiry. The shared form starts at 90 days and caps
 
 ## Form sections
 
-Use `Heading variant="small"` for a title and description, followed by a `FieldGroup className="gap-6"` of `Field`s with their labels, controls, descriptions and errors. Use the shared `Switch` at its default size for booleans. Place `SettingsFormActions` at the end of the form, with a top border, translucent background and **Save** aligned right. The **Saved** status appears to its left. Wrap multi-section settings editors with the [unsaved-changes guard](forms.md#unsaved-changes); the sticky Save bar alone does not replace it when the form has many fields or tabs.
+Use `Heading variant="small"` for a title and description, followed by a `FieldGroup className="gap-6"` of `Field`s with their labels, controls, descriptions and errors. Use the shared `Switch` at its default size for booleans. Place `SettingsFormActions` at the end of the form (sticky bar wrapping [`FormFooterActions`](forms.md#footer-actions)): one primary **Save**, **Saved** status to its left, no Cancel on Save-only bars. Wrap multi-section settings editors with the [unsaved-changes guard](forms.md#unsaved-changes); the sticky Save bar alone does not replace it when the form has many fields or tabs.
 
 ### Cards and record lists
 

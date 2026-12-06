@@ -153,10 +153,13 @@ const columns = useApiKeyColumns<ApiKeyRow>({
             />
         </DrawerBody>
         <DrawerFooter>
-            <DrawerClose asChild>
-                <Button variant="outline">…</Button>
-            </DrawerClose>
-            <Button type="submit" form="api-key-create-form" disabled={form.processing}>…</Button>
+            <FormFooterActions
+                primaryLabel={t('…create')}
+                primaryType="submit"
+                primaryForm="api-key-create-form"
+                isProcessing={form.processing}
+                onCancel={closeCreateDrawer}
+            />
         </DrawerFooter>
     </DrawerContent>
 </Drawer>

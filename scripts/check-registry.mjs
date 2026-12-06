@@ -89,6 +89,14 @@ assertOverlayLayout('registry/src/components/ui/dialog.tsx', [
     'max-h-[min(90dvh',
     'max-sm:h-dvh',
 ]);
+assertOverlayLayout('registry/src/components/form-footer-actions.tsx', [
+    'FormFooterActions',
+    'variant="default"',
+    'variant="outline"',
+    'flex-col',
+    'sm:flex-row-reverse',
+    'Spinner',
+]);
 
 if (errors.length > 0) {
     console.error('check-registry: failed\n');

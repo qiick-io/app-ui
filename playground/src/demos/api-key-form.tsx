@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { ApiKeyForm } from '@/components/api-keys/api-key-form';
 import type { ApiKeyFormValues } from '@/components/api-keys/api-key-form';
+import { FormFooterActions } from '@/components/form-footer-actions';
 import { Button } from '@/components/ui/button';
 import {
     Drawer,
     DrawerBody,
-    DrawerClose,
     DrawerContent,
     DrawerDescription,
     DrawerFooter,
@@ -88,12 +88,12 @@ export default function ApiKeyFormDemo() {
                     />
                 </DrawerBody>
                 <DrawerFooter>
-                    <DrawerClose asChild>
-                        <Button variant="outline">Cancel</Button>
-                    </DrawerClose>
-                    <Button type="submit" form="api-key-create-form">
-                        Create API key
-                    </Button>
+                    <FormFooterActions
+                        primaryLabel="Create API key"
+                        primaryType="submit"
+                        primaryForm="api-key-create-form"
+                        onCancel={() => setIsOpen(false)}
+                    />
                 </DrawerFooter>
             </DrawerContent>
         </Drawer>

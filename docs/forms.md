@@ -54,9 +54,22 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 ## Submitting
 
 - Drawers and multi-step pages: `useForm` (`setData` / `setDefaults` when the drawer opens, `transform` to drop empty optional values, `preserveScroll: true`, `reset()` on success). Simple pages: `<Form {...store.form()} resetOnSuccess noValidate>{({ processing, errors }) => …}</Form>`. Routes from Wayfinder.
-- The submit button sits bottom-right (drawer footer: Cancel then the primary action), shows `processing` with `Spinner` and is disabled while it runs.
+- Put footer actions through `FormFooterActions` ([Footer actions](#footer-actions)), never a hand-rolled button row.
 - Put an [unsaved-changes guard](#unsaved-changes) around every long form.
 - Success: the drawer closes and `toast.success()` confirms (`docs/notifications.md`); errors stay inline, plus `toast.error()` only for failures that are not about a field.
+
+## Footer actions
+
+One shared component, `FormFooterActions` (`form-footer-actions`), for drawer, dialog, page and settings footers (settings wraps it in `SettingsFormActions`). Do not invent a second layout.
+
+| Slot            | Placement                                        | Variant       | Rules                                                                                                                                                                      |
+| --------------- | ------------------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Primary**     | Rightmost (top of the stack on phones)           | `default`     | Exactly one. Label is verb + object ("Save credential", "Create API key"). `type="submit"` (or `form={id}` when the button sits outside the `<form>`). Enter activates it. |
+| **Cancel**      | Immediately left of the primary (last on phones) | `outline`     | Esc equals Cancel in overlays. Omit only on Save-only settings bars.                                                                                                       |
+| **Auxiliary**   | Start (left) of the footer                       | `secondary`   | Test connection, Preview, Send test email, and similar; separated from Cancel/primary.                                                                                     |
+| **Destructive** | Start of the footer                              | `destructive` | Always opens [`ConfirmDestructiveDialog`](destructive-actions.md) first, except when the control _is_ that dialog's confirm (then it is the primary of the confirmation).  |
+
+While any footer action runs: the clicked control shows a `Spinner`, and every footer button is `disabled`. On phones the footer stacks full width (primary on top, Cancel last).
 
 ## Unsaved changes
 
