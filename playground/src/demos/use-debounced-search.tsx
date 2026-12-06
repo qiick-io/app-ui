@@ -5,10 +5,10 @@ import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 /** Shows the list-search debounce, URL seed and abort signal. */
 export default function UseDebouncedSearchDemo() {
     const [committedSearch, setCommittedSearch] = useState('seed');
-    const [wasAborted, setWasAborted] = useState(false);
+    const [isAborted, setIsAborted] = useState(false);
     const { search, setSearch } = useDebouncedSearch(
         (nextSearch, signal) => {
-            setWasAborted(signal.aborted);
+            setIsAborted(signal.aborted);
             setCommittedSearch(nextSearch);
         },
         { initialSearch: 'seed' },
@@ -27,8 +27,7 @@ export default function UseDebouncedSearchDemo() {
                 {committedSearch === '' ? '(empty)' : committedSearch}
             </p>
             <p className="text-sm text-muted-foreground">
-                Last signal aborted while committing:{' '}
-                {wasAborted ? 'yes' : 'no'}
+                Last signal aborted while committing: {isAborted ? 'yes' : 'no'}
             </p>
         </div>
     );
