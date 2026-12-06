@@ -48,10 +48,10 @@ export async function copyTextToClipboard(
         textarea.focus();
         textarea.select();
         textarea.setSelectionRange(0, textarea.value.length);
-        const copied = document.execCommand('copy');
+        const hasCopied = document.execCommand('copy');
         document.body.removeChild(textarea);
 
-        return copied;
+        return hasCopied;
     } catch {
         return false;
     }
@@ -93,16 +93,16 @@ type CopyTextWithFeedbackOptions = {
 export async function copyTextWithFeedback(
     options: CopyTextWithFeedbackOptions,
 ): Promise<boolean> {
-    const didCopy = await copyTextToClipboard(
+    const hasCopied = await copyTextToClipboard(
         options.text,
         options.sourceField,
     );
 
-    if (didCopy) {
+    if (hasCopied) {
         options.onSuccess();
     } else {
         options.onFailure();
     }
 
-    return didCopy;
+    return hasCopied;
 }
