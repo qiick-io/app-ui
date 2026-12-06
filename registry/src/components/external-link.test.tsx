@@ -34,9 +34,12 @@ afterEach(async () => {
 
 describe('ExternalLink', () => {
     it('discloses the new tab for string and React-node labels', () => {
+        const docsLabel = 'Docs';
         const { rerender } = render(
             <I18nextProvider i18n={i18n}>
-                <ExternalLink href="https://example.com">Docs</ExternalLink>
+                <ExternalLink href="https://example.com">
+                    {docsLabel}
+                </ExternalLink>
             </I18nextProvider>,
         );
 
@@ -49,7 +52,7 @@ describe('ExternalLink', () => {
         rerender(
             <I18nextProvider i18n={i18n}>
                 <ExternalLink href="https://example.com">
-                    <span>Docs</span>
+                    <span>{docsLabel}</span>
                 </ExternalLink>
             </I18nextProvider>,
         );
@@ -60,13 +63,16 @@ describe('ExternalLink', () => {
     });
 
     it('keeps a caller aria-label and still appends the notice', () => {
+        const buildId = '3f9c2ab';
+        const buildLabel = 'Build 3f9c2ab: open the commit';
+
         render(
             <I18nextProvider i18n={i18n}>
                 <ExternalLink
                     href="https://example.com"
-                    aria-label="Build 3f9c2ab: open the commit"
+                    aria-label={buildLabel}
                 >
-                    3f9c2ab
+                    {buildId}
                 </ExternalLink>
             </I18nextProvider>,
         );
@@ -80,10 +86,13 @@ describe('ExternalLink', () => {
 
     it('localizes the notice', async () => {
         await i18n.changeLanguage('it');
+        const docsLabel = 'Docs';
 
         render(
             <I18nextProvider i18n={i18n}>
-                <ExternalLink href="https://example.com">Docs</ExternalLink>
+                <ExternalLink href="https://example.com">
+                    {docsLabel}
+                </ExternalLink>
             </I18nextProvider>,
         );
 
