@@ -85,7 +85,7 @@ export function Combobox({
     id,
     name,
     required = false,
-    'aria-invalid': ariaInvalid,
+    'aria-invalid': isInvalid,
     'aria-describedby': ariaDescribedBy,
     shouldFilter = true,
     onSearchChange,
@@ -121,7 +121,7 @@ export function Combobox({
                         role="combobox"
                         aria-expanded={isOpen}
                         aria-label={ariaLabel}
-                        aria-invalid={ariaInvalid === true ? true : undefined}
+                        aria-invalid={isInvalid === true ? true : undefined}
                         aria-describedby={ariaDescribedBy}
                         aria-required={required ? true : undefined}
                         disabled={disabled}
