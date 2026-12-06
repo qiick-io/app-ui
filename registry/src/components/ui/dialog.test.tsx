@@ -109,6 +109,42 @@ describe('DialogContent sticky slots', () => {
         ).toBeTruthy();
     });
 
+    it('keeps sibling alerts when an explicit DialogBody is present', () => {
+        render(
+            <Dialog open>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Save changes</DialogTitle>
+                    </DialogHeader>
+                    <p role="alert">This action affects all users.</p>
+                    <DialogBody>
+                        <Input aria-label="Name" defaultValue="Acme" />
+                    </DialogBody>
+                    <DialogFooter>
+                        <Button type="button">Save</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>,
+        );
+
+        const body = document.querySelector('[data-slot="dialog-body"]');
+        const warning = screen.getByRole('alert');
+
+        expect(warning.textContent).toBe('This action affects all users.');
+        expect(body?.contains(warning)).toBe(true);
+        expect(body?.querySelector('input')).toBeTruthy();
+        expect(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'Save',
+            }),
+        ).toBeTruthy();
+        expect(
+            document.querySelector('[data-slot="dialog-footer"]')?.contains(
+                screen.getByRole('button', { name: 'Save' }),
+            ),
+        ).toBe(true);
+    });
+
     it('pins a bare FormFooterActions child as the footer', () => {
         render(
             <Dialog open>

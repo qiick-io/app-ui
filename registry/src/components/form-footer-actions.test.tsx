@@ -188,4 +188,33 @@ describe('FormFooterActions', () => {
         expect(status).toBeTruthy();
         expect(status.textContent).toBe('');
     });
+
+    it('keeps the Cancel/primary cluster right-aligned for wrapped desktop rows', () => {
+        mockMatchMedia(true);
+
+        render(
+            <FormFooterActions
+                primaryLabel="Create API key"
+                primaryType="button"
+                onCancel={() => undefined}
+                auxiliaryAction={{
+                    label: 'Test connection',
+                    onClick: () => undefined,
+                }}
+                destructiveAction={{
+                    label: 'Delete draft',
+                    confirmTitle: 'Delete?',
+                    confirmDescription: 'Gone.',
+                    onClick: () => undefined,
+                }}
+            />,
+        );
+
+        const primary = screen.getByRole('button', { name: 'Create API key' });
+        const endCluster = primary.parentElement;
+
+        expect(endCluster?.className).toContain('ml-auto');
+        expect(endCluster?.className).toContain('justify-end');
+        expect(endCluster?.className).toContain('grow');
+    });
 });

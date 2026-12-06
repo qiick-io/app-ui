@@ -104,10 +104,12 @@ assertOverlayLayout('registry/src/components/form-footer-actions.tsx', [
     'variant="secondary"',
     'ConfirmDestructiveDialog',
     'useIsDesktopFooterLayout',
-    'shrink-0',
+    'ml-auto',
+    'justify-end',
     'flex-wrap',
     'Spinner',
 ]);
+
 
 if (errors.length > 0) {
     console.error('check-registry: failed\n');
