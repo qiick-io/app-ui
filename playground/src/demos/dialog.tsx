@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogBody,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -16,13 +18,15 @@ import { Input } from '@/components/ui/input';
  * sticky header / scrolling body / sticky footer layout from docs/forms.md.
  */
 export default function DialogDemo() {
+    const [isLongOpen, setIsLongOpen] = useState(false);
+
     return (
         <div className="flex flex-wrap gap-3">
             <Dialog>
                 <DialogTrigger asChild>
                     <Button variant="outline">Rename</Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent layout="sticky">
                     <DialogHeader>
                         <DialogTitle>Rename file</DialogTitle>
                         <DialogDescription>
@@ -36,16 +40,19 @@ export default function DialogDemo() {
                         />
                     </DialogBody>
                     <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="outline">Cancel</Button>
+                        </DialogClose>
                         <Button>Save</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
-            <Dialog>
+            <Dialog open={isLongOpen} onOpenChange={setIsLongOpen}>
                 <DialogTrigger asChild>
                     <Button variant="outline">Long content</Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent layout="sticky">
                     <DialogHeader>
                         <DialogTitle>Review checklist</DialogTitle>
                         <DialogDescription>
@@ -62,8 +69,19 @@ export default function DialogDemo() {
                         ))}
                     </DialogBody>
                     <DialogFooter>
-                        <Button variant="outline">Cancel</Button>
-                        <Button>Confirm</Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setIsLongOpen(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => setIsLongOpen(false)}
+                        >
+                            Confirm
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

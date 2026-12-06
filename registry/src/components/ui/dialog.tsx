@@ -49,22 +49,39 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  /**
+   * `default` keeps the legacy grid panel (callers without `DialogBody`).
+   * `sticky` is the forms.md chrome: sticky header / scrolling `DialogBody` /
+   * sticky footer, full height on phones.
+   */
+  layout = "default",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  layout?: "default" | "sticky"
 }) {
   const { t } = useTranslation()
+  const isStickyLayout = layout === "sticky"
 
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-layout={layout}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed z-50 flex w-full flex-col overflow-hidden border shadow-lg duration-200",
-          // Desktop: centred, capped to the viewport. Phones: full-height sheet.
-          "top-[50%] left-[50%] max-h-[min(90dvh,calc(100%-2rem))] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] rounded-lg sm:max-w-lg",
-          "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed z-50 border shadow-lg duration-200",
+          isStickyLayout
+            ? cn(
+                // Sticky forms.md layout: clip to the viewport; only DialogBody scrolls.
+                "top-[50%] left-[50%] flex w-full max-w-none flex-col overflow-hidden rounded-lg",
+                "max-h-[min(90dvh,calc(100%-2rem))] translate-x-[-50%] translate-y-[-50%] sm:max-w-lg",
+                "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0"
+              )
+            : cn(
+                // Legacy centred grid: no overflow clip, so long children still reach.
+                "top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg p-6 sm:max-w-lg"
+              ),
           className
         )}
         {...props}
@@ -86,7 +103,9 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       className={cn(
-        "bg-background flex shrink-0 flex-col gap-2 border-b px-6 pt-6 pb-5 text-center sm:text-left",
+        "flex flex-col gap-2 text-center sm:text-left",
+        // Sticky chrome when the parent uses layout="sticky" (padding lives here).
+        "[[data-layout=sticky]_&]:bg-background [[data-layout=sticky]_&]:shrink-0 [[data-layout=sticky]_&]:border-b [[data-layout=sticky]_&]:px-6 [[data-layout=sticky]_&]:pt-6 [[data-layout=sticky]_&]:pb-5",
         className
       )}
       {...props}
@@ -116,7 +135,8 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "bg-background mt-auto flex shrink-0 flex-col-reverse gap-2 border-t px-6 py-4 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "[[data-layout=sticky]_&]:bg-background [[data-layout=sticky]_&]:mt-auto [[data-layout=sticky]_&]:shrink-0 [[data-layout=sticky]_&]:border-t [[data-layout=sticky]_&]:px-6 [[data-layout=sticky]_&]:py-4",
         className
       )}
       {...props}

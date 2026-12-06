@@ -12,6 +12,7 @@ import {
     DrawerHeader,
     DrawerTitle,
 } from '@/components/ui/drawer';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 
 const EMPTY_VALUES: ApiKeyFormValues = {
     name: '',
@@ -20,6 +21,17 @@ const EMPTY_VALUES: ApiKeyFormValues = {
     ip_allowlist: '',
     rate_limit_per_minute: '',
 };
+
+function isFormDirty(values: ApiKeyFormValues, role: string): boolean {
+    return (
+        values.name !== EMPTY_VALUES.name ||
+        values.scopes.length > 0 ||
+        values.expires_at !== EMPTY_VALUES.expires_at ||
+        values.ip_allowlist !== EMPTY_VALUES.ip_allowlist ||
+        values.rate_limit_per_minute !== EMPTY_VALUES.rate_limit_per_minute ||
+        role !== ''
+    );
+}
 
 /** The create drawer of docs/api-keys.md; the server's errors are faked on submit. */
 export default function ApiKeyFormDemo() {
@@ -30,72 +42,117 @@ export default function ApiKeyFormDemo() {
         Partial<Record<keyof ApiKeyFormValues, string>>
     >({});
 
+    const resetForm = (): void => {
+        setValues(EMPTY_VALUES);
+        setRole('');
+        setErrors({});
+    };
+
     return (
-        <Drawer direction="right" open={isOpen} onOpenChange={setIsOpen}>
-            <Button onClick={() => setIsOpen(true)}>Create API key</Button>
-            <DrawerContent className="sm:max-w-lg">
-                <DrawerHeader>
-                    <DrawerTitle>Create API key</DrawerTitle>
-                    <DrawerDescription>
-                        The key acts with your permissions, narrowed to the ones
-                        you pick.
-                    </DrawerDescription>
-                </DrawerHeader>
-                <DrawerBody>
-                    <ApiKeyForm
-                        id="api-key-create-form"
-                        values={values}
-                        errors={errors}
-                        role={{
-                            value: role,
-                            onChange: setRole,
-                            options: [
-                                { value: 'editor', label: 'Editor' },
-                                { value: 'reader', label: 'Reader' },
-                            ],
+        <UnsavedChangesGuard
+            isDirty={isOpen && isFormDirty(values, role)}
+            onDiscard={resetForm}
+        >
+            {(confirmLeave) => {
+                const closeDrawer = (): void => {
+                    confirmLeave(() => {
+                        resetForm();
+                        setIsOpen(false);
+                    });
+                };
+
+                return (
+                    <Drawer
+                        direction="right"
+                        open={isOpen}
+                        onOpenChange={(nextOpen) => {
+                            if (nextOpen) {
+                                setIsOpen(true);
+
+                                return;
+                            }
+
+                            closeDrawer();
                         }}
-                        resources={[
-                            { resource: 'posts', label: 'Posts' },
-                            {
-                                resource: 'mcp',
-                                label: 'AI clients (MCP server)',
-                                description: 'Tools for AI clients',
-                            },
-                            {
-                                resource: 'audit-logs',
-                                label: 'Audit logs',
-                                availableActions: [],
-                            },
-                        ]}
-                        onFieldChange={(field, value) =>
-                            setValues((current) => ({
-                                ...current,
-                                [field]: value,
-                            }))
-                        }
-                        onSubmit={() =>
-                            setErrors({
-                                name:
-                                    values.name.trim() === ''
-                                        ? 'The name field is required.'
-                                        : undefined,
-                                scopes:
-                                    values.scopes.length === 0
-                                        ? 'Pick at least one permission.'
-                                        : undefined,
-                            })
-                        }
-                    />
-                </DrawerBody>
-                <DrawerFooter>
-                    <FormFooterActions
-                        primaryLabel="Create API key"
-                        primaryType="submit"
-                        primaryForm="api-key-create-form"
-                        onCancel={() => setIsOpen(false)}
-                    />
-                </DrawerFooter>
-            </DrawerContent>
-        </Drawer>
+                    >
+                        <Button onClick={() => setIsOpen(true)}>
+                            Create API key
+                        </Button>
+                        <DrawerContent className="sm:max-w-lg">
+                            <DrawerHeader>
+                                <DrawerTitle>Create API key</DrawerTitle>
+                                <DrawerDescription>
+                                    The key acts with your permissions, narrowed
+                                    to the ones you pick.
+                                </DrawerDescription>
+                            </DrawerHeader>
+                            <DrawerBody>
+                                <ApiKeyForm
+                                    id="api-key-create-form"
+                                    values={values}
+                                    errors={errors}
+                                    role={{
+                                        value: role,
+                                        onChange: setRole,
+                                        options: [
+                                            {
+                                                value: 'editor',
+                                                label: 'Editor',
+                                            },
+                                            {
+                                                value: 'reader',
+                                                label: 'Reader',
+                                            },
+                                        ],
+                                    }}
+                                    resources={[
+                                        {
+                                            resource: 'posts',
+                                            label: 'Posts',
+                                        },
+                                        {
+                                            resource: 'mcp',
+                                            label: 'AI clients (MCP server)',
+                                            description: 'Tools for AI clients',
+                                        },
+                                        {
+                                            resource: 'audit-logs',
+                                            label: 'Audit logs',
+                                            availableActions: [],
+                                        },
+                                    ]}
+                                    onFieldChange={(field, value) =>
+                                        setValues((current) => ({
+                                            ...current,
+                                            [field]: value,
+                                        }))
+                                    }
+                                    onSubmit={() =>
+                                        setErrors({
+                                            name:
+                                                values.name.trim() === ''
+                                                    ? 'The name field is required.'
+                                                    : undefined,
+                                            scopes:
+                                                values.scopes.length === 0
+                                                    ? 'Pick at least one permission.'
+                                                    : undefined,
+                                        })
+                                    }
+                                />
+                            </DrawerBody>
+                            <DrawerFooter>
+                                <FormFooterActions
+                                    primaryLabel="Create API key"
+                                    primaryType="submit"
+                                    primaryForm="api-key-create-form"
+                                    onCancel={closeDrawer}
+                                />
+                            </DrawerFooter>
+                        </DrawerContent>
+                    </Drawer>
+                );
+            }}
+        </UnsavedChangesGuard>
     );
 }

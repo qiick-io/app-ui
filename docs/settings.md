@@ -49,7 +49,7 @@ Use `Heading variant="small"` for a title and description, followed by a `FieldG
 
 Use the settings form layout for a singleton configuration, such as a single alert destination. Use a shared `Card` when a section is a distinct settings unit with its own status or action. Put related fields in the same section and save them together.
 
-Use the [list page](list-page.md) with `FilterBar` and `DataTable` when users manage a collection of records with independent create, edit or remove actions. Use the [right drawer](forms.md) for a short record editor. Apply this rule even when the collection has only a few records. Multiple [webhook endpoints](optional/webhooks.md) use the list and drawer on the Integrations page. A pattern with its own documented form surface, such as the [API key issuance dialog](api-keys.md), follows that surface.
+Use the [list page](list-page.md) with `FilterBar` and `DataTable` when users manage a collection of records with independent create, edit or remove actions. Use the [right drawer](forms.md) for a short record editor. Apply this rule even when the collection has only a few records. Multiple [webhook endpoints](optional/webhooks.md) use the list and drawer on the Integrations page. A pattern with its own documented form surface, such as [API key issuance](api-keys.md) (create drawer, then one-shot secret dialog), follows that surface.
 
 ## Integrations and Connected apps
 

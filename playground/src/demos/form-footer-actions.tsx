@@ -21,6 +21,8 @@ import {
     DrawerTitle,
     DrawerTrigger,
 } from '@/components/ui/drawer';
+import { Input } from '@/components/ui/input';
+import { toast } from '@/lib/toast';
 
 /**
  * Shared footer button rule for drawers and dialogs: auxiliary left,
@@ -30,13 +32,27 @@ export default function FormFooterActionsDemo() {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [processingSlot, setProcessingSlot] = useState<
+        'primary' | 'auxiliary'
+    >('primary');
+    const [fileName, setFileName] = useState('report.pdf');
 
     const runPrimary = (): void => {
+        setProcessingSlot('primary');
         setIsProcessing(true);
         window.setTimeout(() => {
             setIsProcessing(false);
             setIsDrawerOpen(false);
             setIsDialogOpen(false);
+        }, 800);
+    };
+
+    const runTest = (): void => {
+        setProcessingSlot('auxiliary');
+        setIsProcessing(true);
+        window.setTimeout(() => {
+            setIsProcessing(false);
+            toast.success('Connection works for demo.host');
         }, 800);
     };
 
@@ -68,16 +84,11 @@ export default function FormFooterActionsDemo() {
                             onPrimaryClick={runPrimary}
                             primaryType="button"
                             isProcessing={isProcessing}
-                            auxiliary={
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    className="w-full sm:w-auto"
-                                    disabled={isProcessing}
-                                >
-                                    Test connection
-                                </Button>
-                            }
+                            processingSlot={processingSlot}
+                            auxiliaryAction={{
+                                label: 'Test connection',
+                                onClick: runTest,
+                            }}
                         />
                     </DrawerFooter>
                 </DrawerContent>
@@ -87,15 +98,21 @@ export default function FormFooterActionsDemo() {
                 <DialogTrigger asChild>
                     <Button variant="outline">Dialog footer</Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent layout="sticky">
                     <DialogHeader>
                         <DialogTitle>Rename file</DialogTitle>
                         <DialogDescription>
                             One or two fields: Cancel and a single primary.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogBody className="text-sm text-muted-foreground">
-                        report.pdf
+                    <DialogBody>
+                        <Input
+                            value={fileName}
+                            onChange={(event) =>
+                                setFileName(event.target.value)
+                            }
+                            aria-label="File name"
+                        />
                     </DialogBody>
                     <DialogFooter className="border-0 p-0 sm:justify-stretch">
                         <FormFooterActions
@@ -104,6 +121,7 @@ export default function FormFooterActionsDemo() {
                             onPrimaryClick={runPrimary}
                             primaryType="button"
                             isProcessing={isProcessing}
+                            processingSlot={processingSlot}
                         />
                     </DialogFooter>
                 </DialogContent>

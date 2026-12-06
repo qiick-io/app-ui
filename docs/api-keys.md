@@ -134,35 +134,60 @@ const columns = useApiKeyColumns<ApiKeyRow>({
     onRevoke: setPendingRevokeKey,
 });
 
-<Drawer direction="right" open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-    <DrawerContent>
-        <DrawerHeader>
-            <DrawerTitle>…</DrawerTitle>
-            <DrawerDescription>…</DrawerDescription>
-        </DrawerHeader>
-        <DrawerBody>
-            <ApiKeyForm
-                id="api-key-create-form"
-                values={form.data}
-                onFieldChange={form.setData}
-                errors={form.errors}
-                resources={API_KEY_RESOURCES}
-                isProcessing={form.processing}
-                expiry={{ timeZone: accountTimeZone }}
-                onSubmit={submit}
-            />
-        </DrawerBody>
-        <DrawerFooter>
-            <FormFooterActions
-                primaryLabel={t('…create')}
-                primaryType="submit"
-                primaryForm="api-key-create-form"
-                isProcessing={form.processing}
-                onCancel={closeCreateDrawer}
-            />
-        </DrawerFooter>
-    </DrawerContent>
-</Drawer>
+<UnsavedChangesGuard
+    isDirty={isCreateOpen && form.isDirty}
+    onDiscard={() => form.reset()}
+>
+    {(confirmLeave) => {
+        const closeCreateDrawer = () =>
+            confirmLeave(() => {
+                form.reset();
+                setIsCreateOpen(false);
+            });
+
+        return (
+            <Drawer
+                direction="right"
+                open={isCreateOpen}
+                onOpenChange={(isOpen) => {
+                    if (isOpen) {
+                        setIsCreateOpen(true);
+                        return;
+                    }
+                    closeCreateDrawer();
+                }}
+            >
+                <DrawerContent>
+                    <DrawerHeader>
+                        <DrawerTitle>…</DrawerTitle>
+                        <DrawerDescription>…</DrawerDescription>
+                    </DrawerHeader>
+                    <DrawerBody>
+                        <ApiKeyForm
+                            id="api-key-create-form"
+                            values={form.data}
+                            onFieldChange={form.setData}
+                            errors={form.errors}
+                            resources={API_KEY_RESOURCES}
+                            isProcessing={form.processing}
+                            expiry={{ timeZone: accountTimeZone }}
+                            onSubmit={submit}
+                        />
+                    </DrawerBody>
+                    <DrawerFooter>
+                        <FormFooterActions
+                            primaryLabel={t('…create')}
+                            primaryType="submit"
+                            primaryForm="api-key-create-form"
+                            isProcessing={form.processing}
+                            onCancel={closeCreateDrawer}
+                        />
+                    </DrawerFooter>
+                </DrawerContent>
+            </Drawer>
+        );
+    }}
+</UnsavedChangesGuard>
 
 <ApiKeySecretDialog
     secret={flash.plain_text_api_key ?? null}

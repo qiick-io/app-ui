@@ -93,8 +93,9 @@ assertOverlayLayout('registry/src/components/form-footer-actions.tsx', [
     'FormFooterActions',
     'variant="default"',
     'variant="outline"',
+    'variant="secondary"',
     'flex-col',
-    'sm:flex-row-reverse',
+    'contents',
     'Spinner',
 ]);
 
