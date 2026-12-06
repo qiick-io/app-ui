@@ -65,8 +65,8 @@ export default function ApiKeyFormDemo() {
                     <Drawer
                         direction="right"
                         open={isOpen}
-                        onOpenChange={(nextOpen) => {
-                            if (nextOpen) {
+                        onOpenChange={(isNextOpen) => {
+                            if (isNextOpen) {
                                 setIsOpen(true);
 
                                 return;
