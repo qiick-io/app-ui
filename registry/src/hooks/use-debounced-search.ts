@@ -14,8 +14,9 @@ type UseDebouncedSearchOptions = {
     /**
      * Search already in the URL (or props). Seeds the field and skips commits
      * until the user edits, so a restored query is not overwritten. When this
-     * value changes (Back / Inertia), the field resyncs and any pending edit is
-     * cancelled so a debounce timer cannot overwrite the restored history entry.
+     * value changes (Back / Inertia), pending debounce work is cancelled even
+     * when the displayed draft already equals the restored query, so a timer
+     * cannot overwrite the restored history entry (for example its `page`).
      */
     initialSearch?: string;
 };
@@ -51,6 +52,7 @@ export function useDebouncedSearch(
     const [search, setSearchState] = useState(initialSearch);
     const onCommitRef = useRef(onCommit);
     const abortControllerRef = useRef<AbortController | null>(null);
+    const debounceTimeoutIdRef = useRef<number | null>(null);
     const hasEditedRef = useRef(false);
     const initialSearchRef = useRef(initialSearch);
 
@@ -63,10 +65,20 @@ export function useDebouncedSearch(
             return;
         }
 
-        // Back / Inertia restored a different query: drop the draft and cancel
-        // any pending debounce so it cannot overwrite the restored history entry.
+        // Back / Inertia restored a query: drop the draft flag and cancel any
+        // pending debounce even when the displayed value already matches the
+        // restored text (React would otherwise leave the timer running).
         initialSearchRef.current = initialSearch;
         hasEditedRef.current = false;
+
+        if (debounceTimeoutIdRef.current !== null) {
+            window.clearTimeout(debounceTimeoutIdRef.current);
+            debounceTimeoutIdRef.current = null;
+        }
+
+        abortControllerRef.current?.abort();
+        abortControllerRef.current = null;
+
         setSearchState(initialSearch);
     }, [initialSearch]);
 
@@ -79,6 +91,11 @@ export function useDebouncedSearch(
         abortControllerRef.current?.abort();
         const abortController = new AbortController();
         abortControllerRef.current = abortController;
+
+        if (debounceTimeoutIdRef.current !== null) {
+            window.clearTimeout(debounceTimeoutIdRef.current);
+            debounceTimeoutIdRef.current = null;
+        }
 
         if (!hasEditedRef.current) {
             return () => {
@@ -103,11 +120,18 @@ export function useDebouncedSearch(
         }
 
         const timeoutId = window.setTimeout(() => {
+            debounceTimeoutIdRef.current = null;
             onCommitRef.current(trimmedSearch, abortController.signal);
         }, debounceMilliseconds);
+        debounceTimeoutIdRef.current = timeoutId;
 
         return () => {
             window.clearTimeout(timeoutId);
+
+            if (debounceTimeoutIdRef.current === timeoutId) {
+                debounceTimeoutIdRef.current = null;
+            }
+
             abortController.abort();
         };
     }, [search, debounceMilliseconds, minLength]);
