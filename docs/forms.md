@@ -50,6 +50,7 @@ Every control sits in a shadcn `Field`; the server's errors are the only validat
 - Group with `FieldGroup` / `FieldSet` + `FieldLegend`; hints with `FieldDescription`. Required fields end the label with ` *` and the form has one `requiredHint` line.
 - No `InputError` or hand-made error paragraphs: `FieldError` only.
 - Labels, hints and errors go through `t('…')`; Laravel's validation messages come translated from `lang/<locale>/validation.php`.
+- **Error wording:** say what happened and how to fix it in plain language; match the field label; no jargon, no “please” / “sorry” / “invalid”, no humour. Keep the same string on the field and in any summary. Prefer Laravel `lang/*/validation.php` messages that already follow this.
 
 ## Record ids
 

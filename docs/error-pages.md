@@ -11,4 +11,5 @@
 - In `bootstrap/app.php`, `->withExceptions(fn (Exceptions $exceptions) => $exceptions->respond(...))`: for `403`, `404`, `500`, `503` and a non-JSON request, outside `app()->hasDebugModeEnabled()` for 500, render `Inertia::render('errors/error-page', ['status' => $status])->toResponse($request)->setStatusCode($status)` with the shared props. `api/*`, GraphQL and `expectsJson()` keep Laravel's JSON errors.
 - Guests hitting a 404 inside the app are redirected to the login first, so a URL does not reveal what exists.
 - A `419` (expired session) reloads the page with a toast, never an error page.
+- For sensitive settings (password, 2FA, API keys) require Fortify confirm-password / step-up as already used in auth features; do not invent a second session-expiry page. Idle logout, if a product adds it, must land on login with a single plain reason toast.
 - A browser test visits each status in light and dark and runs the axe check.

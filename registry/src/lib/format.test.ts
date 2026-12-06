@@ -3,7 +3,9 @@ import {
     appLocale,
     formatBytes,
     formatDateTime,
+    formatMoney,
     formatNumber,
+    formatRelativeTime,
     initialsFromName,
     toDatetimeLocalValue,
 } from '@/lib/format';
@@ -32,5 +34,17 @@ describe('fleet display formatting', () => {
         expect(formatDateTime('invalid', {}, 'en')).toBe('');
         expect(toDatetimeLocalValue('2026-01-01')).toBe('2026-01-01T00:00');
         expect(initialsFromName('Maria Grazia Rossi')).toBe('MR');
+    });
+
+    it('formats relative time and money from server codes', () => {
+        const now = Date.parse('2026-12-06T12:00:00Z');
+
+        expect(formatRelativeTime('2026-12-06T11:57:00Z', 'en', now)).toBe(
+            '3 minutes ago',
+        );
+        expect(formatRelativeTime('invalid', 'en', now)).toBe('');
+        expect(formatMoney('12.5', 'EUR', 'en')).toMatch(/12[,.]50/);
+        expect(formatMoney('12.5', 'EUR', 'en')).toContain('€');
+        expect(formatMoney('bad', 'EUR', 'en')).toBe('');
     });
 });

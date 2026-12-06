@@ -154,3 +154,5 @@ Products may accept branding assets either as multipart uploads (`project_logo`,
 ### Instance → Mail
 
 Until the fleet ships a shared writable SMTP form (encrypted storage, test email, app-ui component), products may keep the empty-state page that shows the configured mailer and from address from the environment. Do not invent a one-off SMTP editor in a single product.
+
+Transactional mail is plain, product-branded header + one primary CTA button + text fallback; sentence case; same locales as the UI; no marketing footers in security mail (reset, invite, 2FA). Prefer Laravel Markdown mail components shared per product until a registry item exists.

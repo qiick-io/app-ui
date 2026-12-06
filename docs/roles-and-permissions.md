@@ -80,3 +80,7 @@ The enum is the source; the database follows it:
 | Frontend                      | `HandleInertiaRequests` shares `auth: { user, permissions, roleNames, isSuperAdmin }`; `const { can } = useCan(); can(PermissionEnum.CanCreateUsers)` hides the action |
 
 Hidden is not protected: every action the UI hides is also refused by the server, and a test proves the 403.
+
+## Hide vs disable
+
+Default to **hide** any action the current principal cannot perform (`useCan()` / `can.*` on the resource). **Disable with a one-line tooltip** (and keep the control focusable) only when the user needs to discover that the action exists but a temporary state blocks it (wrong status, missing prerequisite, licence limit) — never for a permanent permission miss. Server refusal remains mandatory either way.
