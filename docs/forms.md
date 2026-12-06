@@ -27,11 +27,13 @@ Create/edit drawers and dialogs share the same chrome by default (`DialogHeader`
 - Only the **body** scrolls (`DrawerBody` / `DialogBody`).
 - The overlay is capped to the viewport (`max-h-dvh` / `max-h-[min(90dvh,…)]`); on phones a drawer or dialog is **full height**.
 
-Short one- or two-field dialogs use the same default: they simply do not scroll. Call sites without `DialogBody` stay compatible — non-header/footer children are wrapped in a scrolling body automatically. Use `DialogContent layout="legacy"` only for special panels that manage their own overflow (command palette).
+Short one- or two-field dialogs use the same default: they simply do not scroll. Call sites without `DialogBody` stay compatible — `DialogHeader` / `DialogFooter` (and bare `FormFooterActions`) are recognized by **component identity** (not `data-slot` props) and stay pinned; middle children are wrapped in a scrolling body automatically. A single Form-like wrapper around the slots is rebuilt in place so submit buttons keep their form owner. When a footer still sits inside a scrolling Form render-prop body, `DialogFooter` is also `position: sticky; bottom: 0` so it stays visible without call-site edits. Use `DialogContent layout="legacy"` only for special panels that manage their own overflow (command palette). Every product that installs `dialog` must take the matching `command` item so its palette keeps `layout="legacy"`.
 
-This sticky/full-height rule does **not** apply to `AlertDialog` confirmations or one-time secret results (`ApiKeySecretDialog` / `SecretOnceDialog`): those stay compact centred panels. The secret acknowledgment can still block Esc.
+`AlertDialog` confirmations and one-time secret results (`ApiKeySecretDialog` / `SecretOnceDialog`) stay on `AlertDialog` (compact centred panels). Dialog-based confirmations (for example remove passkey) use the same sticky/full-height chrome as other dialogs. The secret acknowledgment can still block Esc.
 
 Do not put `max-h-* overflow-y-auto` on a hand-rolled wrapper around the form: use `DrawerBody` / `DialogBody` so header and footer never scroll away.
+
+On a narrow drawer, `FormFooterActions` wraps: the Cancel/primary cluster does not shrink, and auxiliary/destructive actions move to the next row before the primary is clipped.
 
 ## Fields and errors
 
