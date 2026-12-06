@@ -1,19 +1,39 @@
 # Forms
 
-**Registry:** `field`, `input`, `textarea`, `select`, `native-select`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`.
+**Registry:** `field`, `input`, `textarea`, `select`, `native-select`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`.
 
-**App-ui starting point:** use the starter kit's Settings forms and the shared [settings form demo](../playground/src/demos/settings-form-actions.tsx). Compose drawer forms with the registry Sheet and the product's typed FormRequest. See [authorization in FormRequests](roles-and-permissions.md#resolver-and-formrequest).
+**App-ui starting point:** use the starter kit's Settings forms and the shared [settings form demo](../playground/src/demos/settings-form-actions.tsx). Compose create/edit forms in a **right drawer** (or a full page when the URL should be shareable) with the product's typed FormRequest — never a Sheet. See [authorization in FormRequests](roles-and-permissions.md#resolver-and-formrequest).
 
 ## Page, drawer or dialog
 
-| The record has                                                      | Use                                                                                     |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| a handful of fields, created or edited from its list                | a **right drawer** (`Drawer direction="right"`, vaul), opened from the list page        |
-| many fields, sections, tabs, or its own URL worth sharing           | a **full page** (`/things/create`, `/things/{id}/edit`) with actions in `headerActions` |
-| one or two fields and a one-shot result (create an API key, rename) | a **dialog** (`pages/admin/api-keys/index.tsx`)                                         |
-| settings of the app or the user                                     | the settings page (`docs/settings.md`): `<Form>` and the sticky Save bar                |
+Pick the first row that fits. A form with **exactly three** fields follows the drawer row when any field is more than a single control (permissions, date range, scoping); otherwise a dialog is fine.
+
+| The record has                                                                | Use                                                                                     |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| more than about three fields, or any section, created or edited from its list | a **right drawer** (`Drawer direction="right"`, vaul), opened from the list page        |
+| many fields, sections, tabs, or its own URL worth sharing                     | a **full page** (`/things/create`, `/things/{id}/edit`) with actions in `headerActions` |
+| a confirmation, one or two fields, or showing a one-time result               | a **dialog** (rename; the API key secret after create)                                  |
+| settings of the app or the user                                               | the settings page (`docs/settings.md`): `<Form>` and the sticky Save bar                |
+
+API key create (name, permissions, expiry, restrictions, product scoping) is a **drawer**. After it saves, the plain-text secret is shown once in a **dialog** (`ApiKeySecretDialog`); that dialog is the one-shot result, not the form ([api-keys.md](api-keys.md)).
 
 `Sheet` is for read-only side panels (details, notifications), never for a form. A drawer form keeps its state in the URL (`?new=1`, `?edit=12`) through `useDrawerDeepLink`, so reload and Back work.
+
+### Sticky header and footer
+
+Create/edit drawers and dialogs share the same chrome by default (`DialogHeader` / `DialogBody` / `DialogFooter`):
+
+- **Sticky header** (title, description, close) and **sticky footer** (actions) stay visible.
+- Only the **body** scrolls (`DrawerBody` / `DialogBody`).
+- The overlay is capped to the viewport (`max-h-dvh` / `max-h-[min(90dvh,…)]`); on phones a drawer or dialog is **full height**.
+
+Short one- or two-field dialogs use the same default: they simply do not scroll. Call sites without `DialogBody` stay compatible — `DialogHeader` / `DialogFooter` (and bare `FormFooterActions`) are recognized by **component identity** (not `data-slot` props) and stay pinned; middle children are wrapped in a scrolling body automatically. A single Form-like wrapper around the slots is rebuilt in place so submit buttons keep their form owner. When a footer still sits inside a scrolling Form render-prop body, `DialogFooter` is also `position: sticky; bottom: 0` so it stays visible without call-site edits. Use `DialogContent layout="legacy"` only for special panels that manage their own overflow (command palette). Every product that installs `dialog` must take the matching `command` item so its palette keeps `layout="legacy"`.
+
+`AlertDialog` confirmations and one-time secret results (`ApiKeySecretDialog` / `SecretOnceDialog`) stay on `AlertDialog` (compact centred panels). Dialog-based confirmations (for example remove passkey) use the same sticky/full-height chrome as other dialogs. The secret acknowledgment can still block Esc.
+
+Do not put `max-h-* overflow-y-auto` on a hand-rolled wrapper around the form: use `DrawerBody` / `DialogBody` so header and footer never scroll away.
+
+On a narrow drawer, `FormFooterActions` wraps: the Cancel/primary cluster does not shrink, and auxiliary/destructive actions move to the next row before the primary is clipped.
 
 ## Fields and errors
 
@@ -42,21 +62,45 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 ## Submitting
 
 - Drawers and multi-step pages: `useForm` (`setData` / `setDefaults` when the drawer opens, `transform` to drop empty optional values, `preserveScroll: true`, `reset()` on success). Simple pages: `<Form {...store.form()} resetOnSuccess noValidate>{({ processing, errors }) => …}</Form>`. Routes from Wayfinder.
-- The submit button sits bottom-right (drawer footer: Cancel then the primary action), shows `processing` with `Spinner` and is disabled while it runs.
-- Put an [unsaved-changes guard](#unsaved-changes) around every long form.
+- Put footer actions through `FormFooterActions` ([Footer actions](#footer-actions)), never a hand-rolled button row.
+- Put an [unsaved-changes guard](#unsaved-changes) around every long form. Cancel, Esc, the header close control and `onOpenChange(false)` must all go through `confirmLeave`.
 - Success: the drawer closes and `toast.success()` confirms (`docs/notifications.md`); errors stay inline, plus `toast.error()` only for failures that are not about a field.
+
+## Footer actions
+
+One shared component, `FormFooterActions` (`form-footer-actions`), for drawer, dialog, page and settings footers (settings wraps it in `SettingsFormActions`). Do not invent a second layout. Pass structured `auxiliaryAction` / `destructiveAction` (not raw buttons) so variants and the processing disable/spinner are enforced.
+
+| Slot            | Placement                                        | Variant       | Rules                                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Primary**     | Rightmost (top of the stack on phones)           | `default`     | Exactly one. Label is verb + object ("Save credential", "Create API key"). `type="submit"` (or `form={id}` when the button sits outside the `<form>`). Enter activates it.                                        |
+| **Cancel**      | Immediately left of the primary (last on phones) | `outline`     | Esc equals Cancel in overlays, except one-shot secret / acknowledgment dialogs that block Esc ([api-keys.md](api-keys.md#the-secret-dialog)). Omit only on Save-only settings bars.                               |
+| **Auxiliary**   | Start (left) of the footer                       | `secondary`   | Test connection, Preview, Send test email, and similar; separated from Cancel/primary. See [Test action results](#test-action-results).                                                                           |
+| **Destructive** | Start of the footer                              | `destructive` | `FormFooterActions` always opens [`ConfirmDestructiveDialog`](destructive-actions.md) before calling `onClick`. Inside that confirmation the destructive control is the primary (AlertDialog), not a footer slot. |
+
+While any footer action runs: the clicked control shows a `Spinner`, and every footer button is `disabled`. On phones the footer stacks full width (primary on top, start actions, Cancel last). Visible order and Tab order match on each viewport (the component switches DOM order at the `sm` breakpoint; CSS `order` alone is not enough). Enter activates the primary when it is `type="submit"` inside a form (or `form={id}`).
+
+### Test action results
+
+Auxiliary probes such as **Test connection** and **Send test email** report outside the footer button itself:
+
+| Outcome | Surface                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Success | A short success toast (for example "Connection works" plus the host).                                                     |
+| Failure | A `destructive` Alert at the **top** of the drawer or dialog body, scrolled into view, in a live region (`role="alert"`). |
+
+Failure copy is a plain message of what failed and how to fix it: status-keyed translations only. Never dump a raw exception, stack trace, or secret. While the probe runs, the Test control shows a spinner and the whole footer stays disabled (same rule as any footer action).
 
 ## Unsaved changes
 
 Core fleet flow for drawer and full-page editors. Install `@qiick/unsaved-changes-guard` (`playground` demo: unsaved-changes-guard).
 
-| Step                           | Behaviour                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------- |
-| Edit                           | Mount one guard around the active editor and pass the form's real `isDirty`.                |
-| Leave while dirty              | Intercept Inertia GET navigation and the native unload prompt; show Keep editing / Discard. |
-| Discard                        | Call `onDiscard` to reset draft values, then complete the leave.                            |
-| Save                           | Update the dirty baseline only after the server succeeds.                                   |
-| Explicit Cancel / drawer close | Pass the leave through the render-prop `confirmLeave`.                                      |
+| Step                           | Behaviour                                                                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Edit                           | Mount one guard around the active editor and pass the form's real `isDirty`.                                     |
+| Leave while dirty              | Intercept Inertia GET navigation and the native unload prompt; show Keep editing / Discard.                      |
+| Discard                        | Call `onDiscard` to reset draft values, then complete the leave.                                                 |
+| Save                           | Update the dirty baseline only after the server succeeds.                                                        |
+| Explicit Cancel / drawer close | Pass the leave through the render-prop `confirmLeave` (footer Cancel, Esc, header close, `onOpenChange(false)`). |
 
 Required on every long form: drawers, multi-section create/edit pages, and settings forms with many fields or tabs. A settings page that is only a short sticky-Save singleton may omit the guard until it grows; document that exemption in the product PR. The component cannot cancel same-document back/forward history — use the app's draft recovery where browser history is part of the editing flow. Programmatic visits with callbacks must go through an explicit guarded action.
 

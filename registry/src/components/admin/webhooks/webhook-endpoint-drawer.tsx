@@ -66,7 +66,7 @@ export function WebhookEndpointDrawer({
             onOpenChange={onOpenChange}
             dismissible={!isProcessing}
         >
-            <DrawerContent>
+            <DrawerContent showCloseButton={!isProcessing}>
                 <DrawerHeader>
                     <DrawerTitle>
                         {t(isEditing ? 'webhooks.edit' : 'webhooks.create')}
