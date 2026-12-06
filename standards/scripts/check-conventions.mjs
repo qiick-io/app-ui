@@ -25,12 +25,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findDateInputViolations } from './check-date-inputs.mjs';
-import { findNativeSelectViolations } from './check-native-select.mjs';
-
 import {
     attestationStepKinds,
     hasWorkflowEventValue,
 } from './check-fleet-security.mjs';
+import { findNativeSelectViolations } from './check-native-select.mjs';
 
 const standardsRoot = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
