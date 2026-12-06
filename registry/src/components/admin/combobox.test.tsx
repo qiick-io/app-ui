@@ -179,12 +179,17 @@ it('names the popup and wires form validation attributes', () => {
 });
 
 it('blocks an empty required submit through native constraint validation', () => {
-    const onSubmit = vi.fn((event: Event) => {
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) => {
         event.preventDefault();
     });
 
     render(
-        <form aria-label="Country form" onSubmit={onSubmit}>
+        <form
+            aria-label="Country form"
+            onSubmit={(event) => {
+                onSubmit(event);
+            }}
+        >
             <Combobox
                 options={OPTIONS}
                 value=""
