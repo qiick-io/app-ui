@@ -38,6 +38,7 @@
         "scrollableTable": "Scrollable table",
         "search": "Search",
         "toggleSidebar": "Toggle sidebar",
+        "opensInNewTab": "opens in a new tab",
         "unreadCount": "{{count}} unread"
     },
     "ai": {
@@ -230,7 +231,7 @@
     "orgSwitcher": { "label": "Switch organisation" },
     "userMenu": {
         "reportBug": "Report a Bug",
-        "buildCommit": "Build {{id}}: open the commit",
+        "buildCommit": "Build {{id}}: open the commit (opens in a new tab)",
         "accessibility": "Accessibility",
         "accessibilityOff": "Off",
         "accessibilityOnCount": "{{count}} on",

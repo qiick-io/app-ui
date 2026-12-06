@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const script = path.join(root, 'scripts/check-external-links.mjs');
+
+/**
+ * @param {Record<string, string>} files
+ */
+function runAgainstFiles(files) {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'external-links-'));
+
+    for (const [name, source] of Object.entries(files)) {
+        fs.writeFileSync(path.join(directory, name), source);
+    }
+
+    return spawnSync(process.execPath, [script, directory], {
+        encoding: 'utf8',
+    });
+}
+
+describe('check-external-links', () => {
+    it('passes compliant anchors and ignores comments', () => {
+        const result = runAgainstFiles({
+            'ok.tsx': `
+                // <a href="/x" target="_blank">commented</a>
+                <a href="/x" target="_blank" rel="noopener noreferrer">ok</a>
+                <a href="/y" target={"_blank"} rel={"noopener noreferrer"}>ok</a>
+            `,
+        });
+
+        assert.equal(result.status, 0, result.stderr);
+    });
+
+    it('fails each noncompliant blank target in the same file', () => {
+        const result = runAgainstFiles({
+            'bad.tsx': `
+                <a href="/ok" target="_blank" rel="noopener noreferrer">ok</a>
+                <a href="/bad" target="_blank" rel="noreferrer">bad</a>
+                <a href="/worse" target="_blank">worse</a>
+            `,
+        });
+
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /bad\.tsx:3/);
+        assert.match(result.stderr, /bad\.tsx:4/);
+    });
+});

@@ -38,6 +38,7 @@
         "scrollableTable": "Tabella scorrevole",
         "search": "Cerca",
         "toggleSidebar": "Attiva/disattiva barra laterale",
+        "opensInNewTab": "si apre in una nuova scheda",
         "unreadCount": "{{count}} non lette"
     },
     "ai": {
@@ -230,7 +231,7 @@
     "orgSwitcher": { "label": "Cambia organizzazione" },
     "userMenu": {
         "reportBug": "Segnala un problema",
-        "buildCommit": "Build {{id}}: apri il commit",
+        "buildCommit": "Build {{id}}: apri il commit (si apre in una nuova scheda)",
         "accessibility": "Accessibilità",
         "accessibilityOff": "Off",
         "accessibilityOnCount": "{{count}} attive",

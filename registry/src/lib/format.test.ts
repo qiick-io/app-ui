@@ -36,15 +36,21 @@ describe('fleet display formatting', () => {
         expect(initialsFromName('Maria Grazia Rossi')).toBe('MR');
     });
 
-    it('formats relative time and money from server codes', () => {
-        const now = Date.parse('2026-12-06T12:00:00Z');
+    it('formats relative time numerically and validates money strings', () => {
+        const noon = Date.parse('2026-12-06T12:00:00Z');
+        const lateEvening = Date.parse('2026-12-06T23:40:00Z');
 
-        expect(formatRelativeTime('2026-12-06T11:57:00Z', 'en', now)).toBe(
+        expect(formatRelativeTime('2026-12-06T11:57:00Z', 'en', noon)).toBe(
             '3 minutes ago',
         );
-        expect(formatRelativeTime('invalid', 'en', now)).toBe('');
-        expect(formatMoney('12.5', 'EUR', 'en')).toMatch(/12[,.]50/);
-        expect(formatMoney('12.5', 'EUR', 'en')).toContain('€');
+        expect(
+            formatRelativeTime('2026-12-06T00:01:00Z', 'en', lateEvening),
+        ).toBe('1 day ago');
+        expect(formatRelativeTime('invalid', 'en', noon)).toBe('');
+        expect(formatMoney('12.50', 'EUR', 'en')).toMatch(/12[,.]50/);
+        expect(formatMoney('12.50', 'EUR', 'en')).toContain('€');
+        expect(formatMoney('12.50xyz', 'EUR', 'en')).toBe('');
+        expect(formatMoney('9007199254740993.01', 'USD', 'en')).toBe('');
         expect(formatMoney('bad', 'EUR', 'en')).toBe('');
     });
 });

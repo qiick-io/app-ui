@@ -21,7 +21,7 @@ Assignee: Ada Lovelace ×   Environment: production ×   Where: Request, Job × 
 
 - **One row of controls in a fixed order**, set by the component (products cannot reorder it): the search on the left (the only element that grows), then, right-aligned, views dropdown (only when the product defines views) → time range (optional) → columns / view menu (optional) → **Filters, always last**. It never wraps. Every filter is a field of the Filters menu: no standalone filter controls (toggles, facets, segmented controls) beside it. The page's primary actions stay in the page header, never in the bar.
 - The controls:
-    - the **search**, on the left and growing to fill the row (`search`, `onSearchChange`): debounce **300 ms**, send to the server from **2 characters** (clearing the query resets immediately), keep the value in the URL `search` param via `@qiick/use-debounced-search`. Do **not** highlight matches inside table cells; highlighting is allowed only in the [command palette](command-palette.md). Cancel in-flight searches the same way the palette does;
+    - the **search**, on the left and growing to fill the row (`search`, `onSearchChange`): debounce **300 ms**, send to the server from **2 characters** (clearing the query resets immediately), seed from the URL `search` param via `@qiick/use-debounced-search` (`initialSearch`, skip the mount commit), and pass the hook’s `AbortSignal` into the visit/fetch so typing, clear and unmount cancel in-flight requests like the [command palette](command-palette.md). Do **not** highlight matches inside table cells;
     - the **saved views** dropdown (`views`, `activeViewId`): product-defined views (`FilterBarView`: label, `href`, count). The trigger shows the active view and its count ("Unresolved 9 ▾"); the menu lists every view with its count. When the filters match no view (edited by hand), it reads **Custom**;
     - **Filters** (outline, `ListFilter` icon, a badge with the active count): a popover with a searchable list of fields; picking a field opens its values (searchable), with Back to the field list. Every field that opens a list ends in a chevron (›); a `boolean` field is a checkbox item (`aria-checked`) with no chevron. A field shows its value right-aligned and muted **only while it filters**: a changed value ("Ada Lovelace"), or a default that filters, marked as such ("Open (default)"); otherwise nothing. The menu ends with **Clear all filters**, disabled while everything is at its default. Types: `select` (one of; `defaultValue` is never a chip), `multiSelect`, `user` (avatars), `boolean` (toggles from the field list), `text`, `numberRange`, `dateRange`. Options come with the definition or from `loadOptions(search)` for long lists;
     - **one time range dropdown** (`timeRange`): the product's presets (1h, 6h, 24h, 7d, 14d, 30d) and a **Custom range** with the calendar (`withTime` adds times). Never a segmented control of presets;
@@ -70,6 +70,19 @@ const visit = useFilterBarVisit({
     only: ['exceptionInbox'],
     onSuccess: () => setRowSelection({}),
 });
+const urlSearch =
+    new URLSearchParams(window.location.search).get('search') ?? '';
+const { search, setSearch } = useDebouncedSearch(
+    (nextSearch, signal) => {
+        // Abort the previous Inertia/fetch when typing resumes (signal.aborted).
+        if (signal.aborted) {
+            return;
+        }
+
+        visit({ search: nextSearch === '' ? null : nextSearch });
+    },
+    { initialSearch: urlSearch },
+);
 
 <FilterBar
     views={savedViews}

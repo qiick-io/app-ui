@@ -1,24 +1,39 @@
 #!/usr/bin/env node
 /**
- * Cheap locale sentence-case guard for registry English strings.
+ * Sentence-case guard for registry English locale strings (app-ui only).
  *
- * Flags multi-word Title Case values (each word Capitalised) in leaf strings.
- * Proper nouns and short labels stay allowed through the allow list.
+ * Scope: `registry/locales/en.json` by default. Pass a locale JSON path to check
+ * another file in this repo; product apps are not gated by this script until a
+ * sync entry point exists — re-run locally with an explicit path if needed.
  *
- * Usage: node scripts/check-sentence-case.mjs
+ * Flags multi-word labels that look like Title Case, including acronym+Word
+ * forms such as "API Keys". Proper nouns and fleet role names are allow-listed.
+ *
+ * Usage:
+ *   node scripts/check-sentence-case.mjs
+ *   node scripts/check-sentence-case.mjs path/to/en.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const localePath = path.join(root, 'registry/locales/en.json');
+const localePath = path.resolve(
+    process.argv[2] ?? path.join(root, 'registry/locales/en.json'),
+);
 
 /**
- * Title Case: two or more words, each starting with an uppercase letter followed
- * by lowercase letters (rejects "API Keys" acronyms and "Save changes").
+ * Exact strings that stay Title Case on purpose (roles, places, product names).
+ * Keep this list short and explicit — do not invent fuzzy exceptions.
  */
-const TITLE_CASE = /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+$/;
+const ALLOWED_TITLE_CASE = new Set(['Super Admin', 'New York']);
+
+/**
+ * Classic Title Case ("Delete User") and acronym+Word Title Case ("API Keys").
+ * Word+ACRONYM labels ("Endpoint URL") and sentence case ("Save changes") pass.
+ */
+const CLASSIC_TITLE_CASE = /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+$/;
+const ACRONYM_TITLE_CASE = /^[A-Z]{2,}(?:\s+[A-Z][a-z]+)+$/;
 
 /**
  * @param {unknown} value
@@ -27,7 +42,12 @@ const TITLE_CASE = /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+$/;
  */
 function walk(value, keyPath, findings) {
     if (typeof value === 'string') {
-        if (TITLE_CASE.test(value) && !value.includes('{{')) {
+        if (
+            (CLASSIC_TITLE_CASE.test(value) ||
+                ACRONYM_TITLE_CASE.test(value)) &&
+            !ALLOWED_TITLE_CASE.has(value) &&
+            !value.includes('{{')
+        ) {
             findings.push(`${keyPath}: "${value}"`);
         }
 
@@ -49,6 +69,11 @@ function walk(value, keyPath, findings) {
     }
 }
 
+if (!fs.existsSync(localePath)) {
+    console.error(`check-sentence-case: missing ${localePath}`);
+    process.exit(1);
+}
+
 const locale = JSON.parse(fs.readFileSync(localePath, 'utf8'));
 const findings = [];
 walk(locale, '', findings);
@@ -59,7 +84,12 @@ if (findings.length > 0) {
     console.error(
         '\nUse sentence case for headings, buttons, tabs, menus and empty-state titles.',
     );
+    console.error(
+        'Scope: app-ui registry locales (or an explicit path). Not a product gate yet.',
+    );
     process.exit(1);
 }
 
-console.log('check-sentence-case: ok');
+console.log(
+    `check-sentence-case: ok (${path.relative(root, localePath) || localePath})`,
+);

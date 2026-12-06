@@ -15,11 +15,21 @@ describe('useDebouncedSearch', () => {
         vi.useRealTimers();
     });
 
+    it('does not commit the seeded URL search on mount', () => {
+        const onCommit = vi.fn();
+        const { result } = renderHook(() =>
+            useDebouncedSearch(onCommit, { initialSearch: 'users' }),
+        );
+
+        expect(result.current.search).toBe('users');
+        expect(onCommit).not.toHaveBeenCalled();
+    });
+
     it('commits an empty query immediately and waits for the minimum length', () => {
         const onCommit = vi.fn();
         const { result } = renderHook(() => useDebouncedSearch(onCommit));
 
-        expect(onCommit).toHaveBeenCalledWith('');
+        expect(onCommit).not.toHaveBeenCalled();
 
         act(() => {
             result.current.setSearch('a');
@@ -29,7 +39,7 @@ describe('useDebouncedSearch', () => {
             vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MILLISECONDS);
         });
 
-        expect(onCommit).toHaveBeenCalledTimes(1);
+        expect(onCommit).not.toHaveBeenCalled();
 
         act(() => {
             result.current.setSearch('ab');
@@ -39,17 +49,19 @@ describe('useDebouncedSearch', () => {
             vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MILLISECONDS - 1);
         });
 
-        expect(onCommit).toHaveBeenCalledTimes(1);
+        expect(onCommit).not.toHaveBeenCalled();
 
         act(() => {
             vi.advanceTimersByTime(1);
         });
 
-        expect(onCommit).toHaveBeenLastCalledWith('ab');
+        expect(onCommit).toHaveBeenCalledTimes(1);
+        expect(onCommit.mock.calls[0]?.[0]).toBe('ab');
+        expect(onCommit.mock.calls[0]?.[1]).toBeInstanceOf(AbortSignal);
         expect(LIST_SEARCH_MIN_LENGTH).toBe(2);
     });
 
-    it('resets the committed search as soon as the field is cleared', () => {
+    it('aborts the previous signal when typing resumes or the field clears', () => {
         const onCommit = vi.fn();
         const { result } = renderHook(() => useDebouncedSearch(onCommit));
 
@@ -61,12 +73,38 @@ describe('useDebouncedSearch', () => {
             vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MILLISECONDS);
         });
 
-        expect(onCommit).toHaveBeenLastCalledWith('users');
+        const firstSignal = onCommit.mock.calls[0]?.[1] as AbortSignal;
+        expect(firstSignal.aborted).toBe(false);
+
+        act(() => {
+            result.current.setSearch('user');
+        });
+
+        expect(firstSignal.aborted).toBe(true);
 
         act(() => {
             result.current.setSearch('');
         });
 
-        expect(onCommit).toHaveBeenLastCalledWith('');
+        expect(onCommit).toHaveBeenLastCalledWith('', expect.any(AbortSignal));
+    });
+
+    it('aborts the active signal on unmount', () => {
+        const onCommit = vi.fn();
+        const { result, unmount } = renderHook(() =>
+            useDebouncedSearch(onCommit),
+        );
+
+        act(() => {
+            result.current.setSearch('ab');
+        });
+
+        act(() => {
+            vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MILLISECONDS);
+        });
+
+        const signal = onCommit.mock.calls[0]?.[1] as AbortSignal;
+        unmount();
+        expect(signal.aborted).toBe(true);
     });
 });
