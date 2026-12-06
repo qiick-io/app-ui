@@ -112,7 +112,7 @@
             "name": "format",
             "type": "registry:lib",
             "title": "Locale-aware value formatting",
-            "description": "Shared date, number, file size, name and speech locale helpers.",
+            "description": "Shared date, relative time, number, money, file size, name and speech locale helpers.",
             "dependencies": ["i18next"],
             "files": [
                 {
@@ -634,6 +634,18 @@
             ]
         },
         {
+            "name": "use-debounced-search",
+            "type": "registry:hook",
+            "title": "useDebouncedSearch",
+            "description": "List search debounce: 300 ms, commit from 2 characters, clear resets immediately (docs/list-page.md).",
+            "files": [
+                {
+                    "path": "src/hooks/use-debounced-search.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "use-scroll-region",
             "type": "registry:hook",
             "title": "useScrollRegion",
@@ -1002,6 +1014,7 @@
             "registryDependencies": [
                 "@qiick/button",
                 "@qiick/empty",
+                "@qiick/external-link",
                 "@qiick/utils"
             ],
             "files": [
@@ -1950,12 +1963,26 @@
             "name": "clipboard",
             "type": "registry:lib",
             "title": "Clipboard",
-            "description": "copyTextToClipboard() with an execCommand fallback (focus outside the document, insecure context) and readTextFromClipboard().",
+            "description": "copyTextToClipboard() with an execCommand fallback, copyTextWithFeedback() for toast-or-label success, and readTextFromClipboard().",
             "files": [
                 {
                     "path": "src/lib/clipboard.ts",
                     "type": "registry:file",
                     "target": "resources/js/lib/clipboard.ts"
+                }
+            ]
+        },
+        {
+            "name": "external-link",
+            "type": "registry:component",
+            "title": "External link",
+            "description": "External or docs URL: new tab, rel=noopener noreferrer, ArrowUpRight affordance and a localized accessible name that always discloses the new tab.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/external-link.tsx",
+                    "type": "registry:component"
                 }
             ]
         },

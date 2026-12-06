@@ -36,6 +36,10 @@ The breadcrumb, the view tab, the card titles, the column headers and the empty 
 
 Source: Excubia `pages/fleet/index.tsx` (the readiness definition behind the Projects card's info icon), `components/reports/alerts-view.tsx`.
 
+## Links vs buttons
+
+Use a **link** for navigation (including `Button asChild` + `Link` styling); use a **button** for actions that change server state on this page. External or docs URLs use `@qiick/external-link`: new tab, `rel="noopener noreferrer"`, a localized accessible name that always discloses the new tab (string or React-node children), and the `ArrowUpRight` affordance. `scripts/check-external-links.mjs` checks each element in `registry/src` (app-ui only unless you pass another path).
+
 ## Header actions
 
 - Page actions go in `AppLayout`'s `headerActions`, in the header, **right-aligned**. The primary action (e.g. "New user", "New chat") is the **rightmost**, default variant, with a lucide icon before the label.

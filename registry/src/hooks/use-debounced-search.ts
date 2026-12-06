@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react';
+
+/** Default list-search debounce (FilterBar / admin tables). */
+export const LIST_SEARCH_DEBOUNCE_MILLISECONDS = 300;
+
+/** Minimum typed characters before a list search hits the server. */
+export const LIST_SEARCH_MIN_LENGTH = 2;
+
+type UseDebouncedSearchOptions = {
+    /** Debounce delay in milliseconds (default 300). */
+    debounceMilliseconds?: number;
+    /** Characters required before committing a non-empty query (default 2). */
+    minLength?: number;
+    /**
+     * Search already in the URL (or props). Seeds the field and skips the
+     * mount commit so a restored query is not overwritten with `''`.
+     */
+    initialSearch?: string;
+};
+
+type DebouncedSearchCommit = (search: string, signal: AbortSignal) => void;
+
+/**
+ * Debounced list search for FilterBar and similar controls: commit to the server
+ * after 300 ms once the query has at least two characters; clearing the field
+ * resets the committed value immediately. Values shorter than the minimum stay
+ * local and do not fire `onCommit`.
+ *
+ * Each commit receives a fresh `AbortSignal`. The previous signal is aborted when
+ * the typed value changes again, when clearing, and on unmount — wire it into the
+ * Inertia / fetch call the same way the command palette does.
+ *
+ * @param onCommit - Called with the value that should reach the URL / server
+ * @param options - Optional debounce, minimum length and URL-seeded initial value
+ * @returns The live input value and its setter for the search field
+ */
+export function useDebouncedSearch(
+    onCommit: DebouncedSearchCommit,
+    options: UseDebouncedSearchOptions = {},
+): {
+    search: string;
+    setSearch: (value: string) => void;
+} {
+    const debounceMilliseconds =
+        options.debounceMilliseconds ?? LIST_SEARCH_DEBOUNCE_MILLISECONDS;
+    const minLength = options.minLength ?? LIST_SEARCH_MIN_LENGTH;
+    const initialSearch = options.initialSearch ?? '';
+    const [search, setSearch] = useState(initialSearch);
+    const onCommitRef = useRef(onCommit);
+    const abortControllerRef = useRef<AbortController | null>(null);
+    const shouldSkipMountCommitRef = useRef(true);
+
+    useEffect(() => {
+        onCommitRef.current = onCommit;
+    }, [onCommit]);
+
+    useEffect(() => {
+        abortControllerRef.current?.abort();
+        const abortController = new AbortController();
+        abortControllerRef.current = abortController;
+
+        if (shouldSkipMountCommitRef.current) {
+            shouldSkipMountCommitRef.current = false;
+
+            return () => {
+                abortController.abort();
+            };
+        }
+
+        const trimmedSearch = search.trim();
+
+        if (trimmedSearch === '') {
+            onCommitRef.current('', abortController.signal);
+
+            return () => {
+                abortController.abort();
+            };
+        }
+
+        if (trimmedSearch.length < minLength) {
+            return () => {
+                abortController.abort();
+            };
+        }
+
+        const timeoutId = window.setTimeout(() => {
+            onCommitRef.current(trimmedSearch, abortController.signal);
+        }, debounceMilliseconds);
+
+        return () => {
+            window.clearTimeout(timeoutId);
+            abortController.abort();
+        };
+    }, [search, debounceMilliseconds, minLength]);
+
+    return { search, setSearch };
+}

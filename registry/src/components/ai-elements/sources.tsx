@@ -60,7 +60,7 @@ export const Sources = ({ sources }: SourcesProps) => {
                             key={source.url}
                             href={source.url}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                         >
                             <TraceLine>
                                 <TraceTitle>

@@ -31,6 +31,14 @@ The toasts have two channels, the same split as antd's `message` and `notificati
 - **Long or blocking** content (a destructive confirmation, a choice) is a dialog. See [destructive-actions.md](destructive-actions.md).
 - **State of the page** (a disabled feature, a missing setting) is an `Alert` in the page, not a toast.
 
+### Banners (page-level Alert)
+
+Page-level **Alert** is for durable conditions on this screen (misconfiguration, read-only mode, partial outage): one banner, dismissible only when the condition can be ignored for the session, never for flash success. Success stays a toast message.
+
+### Copy to clipboard
+
+Always `copyTextToClipboard` / `copyTextWithFeedback` from `@qiick/clipboard`. On success: `toast.success` with one word (“Copied”) **or** a transient control label for secret dialogs that already announce in a live region — pick one surface, not both. On failure: keep text selected, announce failure, never claim success.
+
 ### In an app
 
 Mount the Toaster once, in `app.tsx`, with the app's resolved appearance:

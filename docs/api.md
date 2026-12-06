@@ -10,8 +10,16 @@ Only when the spec asks for a public API; the Inertia UI never calls it.
 
 - REST under `/api/v1` (`apiPrefix: 'api'` in `bootstrap/app.php`, `Route::prefix('v1')`). A breaking change is `/api/v2`, side by side; `v1` keeps working until a major release removes it.
 - Controllers in `app/Http/Controllers/Api/V1/`, thin like the others, calling the same `*Action` / `*Service` classes as the UI (`standards/rules/code.md`, layer 5).
-- Responses are `*Resource` classes in `app/Http/Resources/Api/V1/`: explicit fields, snake_case keys, ISO-8601 dates and record ids as UUID strings. No database bigint leaves the app (fleet decision 2026-11-20): a UUID is the id, not an extra field beside a numeric id. Lists paginate (`page`, `per_page` up to `config('api.max_per_page')`, 100). Registry items still accept numeric ids through `RecordId` so apps can migrate without a breaking change; see [forms.md](forms.md#record-ids).
+- Responses are `*Resource` classes in `app/Http/Resources/Api/V1/`: explicit fields, snake_case keys, ISO-8601 dates and record ids as UUID strings. No database bigint leaves the app (fleet decision 2026-11-20): a UUID is the id, not an extra field beside a numeric id. Lists paginate with Laravel pagination meta and the query params below. Registry items still accept numeric ids through `RecordId` so apps can migrate without a breaking change; see [forms.md](forms.md#record-ids).
 - Errors are Laravel's JSON: `422` with `errors`, `401`, `403`, `404`, `429`. Never an HTML page under `/api`.
+
+## List query params
+
+Public list endpoints use Laravel pagination meta. Query params: `page`, `per_page` (cap `config('api.max_per_page')`, 100), `sort` (`field` or `-field` for desc), `search`. Extra filters are flat snake_case query keys matching the resource attributes (no `filter[...]` nesting unless OpenAPI declares it). Same names as the admin list where the resource is shared.
+
+## Idempotency
+
+Require `Idempotency-Key` on create (and other retryable) endpoints. Same key + body replays the original response; same key + different body → `idempotency_payload_mismatch`; bucket per credential. Use `qiick/laravel-http-basics`, not a home-grown store.
 
 ## OpenAPI
 
@@ -31,4 +39,4 @@ The in-app MCP administration surface is the OAuth clients list, available only 
 
 ## Limits
 
-Named rate limiters in `AppServiceProvider` (`api`: 60/min per key or IP), an optional per-key `rate_limit_per_minute`, and `X-RateLimit-Limit` / `X-RateLimit-Remaining` headers. CORS only for the origins the operator configures.
+Named rate limiters in `AppServiceProvider` (`api`: 60/min per key or IP), an optional per-key `rate_limit_per_minute`, and `X-RateLimit-Limit` / `X-RateLimit-Remaining` headers. On **429**, also emit **`Retry-After`** (Laravel `ThrottleRequests`). Do not invent custom header names. CORS only for the origins the operator configures.

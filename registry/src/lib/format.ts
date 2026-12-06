@@ -200,3 +200,128 @@ export function formatFileSize(bytes: number | null): string {
 
     return formatBytes(bytes);
 }
+
+/**
+ * Relative phrasing for dense feeds (notifications, activity). Pair with an absolute
+ * `dateTime` attribute or tooltip from `formatDateTime`. Uses numeric units
+ * (`"1 day ago"`, never `"yesterday"`) so calendar words cannot disagree with the
+ * user's IANA zone.
+ *
+ * @param value - Instant as Date, ISO string or epoch milliseconds
+ * @param language - Active UI language (defaults to i18n)
+ * @param now - Reference instant for tests (defaults to Date.now())
+ * @returns Relative string, or empty when the value is invalid
+ */
+export function formatRelativeTime(
+    value: Date | string | number,
+    language = i18n.language,
+    now: number = Date.now(),
+): string {
+    const date = value instanceof Date ? value : new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return '';
+    }
+
+    const seconds = Math.round((date.getTime() - now) / 1000);
+    const absoluteSeconds = Math.abs(seconds);
+    const formatter = new Intl.RelativeTimeFormat(appLocale(language), {
+        numeric: 'always',
+    });
+
+    if (absoluteSeconds < 60) {
+        return formatter.format(seconds, 'second');
+    }
+
+    const minutes = Math.round(seconds / 60);
+
+    if (Math.abs(minutes) < 60) {
+        return formatter.format(minutes, 'minute');
+    }
+
+    const hours = Math.round(minutes / 60);
+
+    if (Math.abs(hours) < 24) {
+        return formatter.format(hours, 'hour');
+    }
+
+    const days = Math.round(hours / 24);
+
+    if (Math.abs(days) < 30) {
+        return formatter.format(days, 'day');
+    }
+
+    const months = Math.round(days / 30);
+
+    if (Math.abs(months) < 12) {
+        return formatter.format(months, 'month');
+    }
+
+    return formatter.format(Math.round(months / 12), 'year');
+}
+
+/** Whole major-unit decimal from the API (`12.50`, `-3`); rejects junk suffixes. */
+const MONEY_AMOUNT_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
+
+/**
+ * Parse a money amount without accepting `parseFloat` junk (`12.50xyz`) or values
+ * that lose precision beyond `Number.MAX_SAFE_INTEGER`.
+ *
+ * @param amount - Major units as a decimal string or finite number
+ * @returns The numeric amount, or null when invalid / unsafe
+ */
+export function parseMoneyAmount(amount: string | number): number | null {
+    if (typeof amount === 'number') {
+        return Number.isFinite(amount) ? amount : null;
+    }
+
+    const trimmedAmount = amount.trim();
+
+    if (!MONEY_AMOUNT_PATTERN.test(trimmedAmount)) {
+        return null;
+    }
+
+    const absoluteWhole = trimmedAmount.replace(/^-/, '').split('.')[0] ?? '';
+
+    if (absoluteWhole.length > 15) {
+        return null;
+    }
+
+    const numericAmount = Number(trimmedAmount);
+
+    if (!Number.isFinite(numericAmount)) {
+        return null;
+    }
+
+    if (!trimmedAmount.includes('.') && !Number.isSafeInteger(numericAmount)) {
+        return null;
+    }
+
+    return numericAmount;
+}
+
+/**
+ * Money display from a major-unit decimal string or number and an ISO 4217 code.
+ * Never hard-code currency symbols in copy; the server supplies the code.
+ *
+ * @param amount - Major units (for example `"12.50"` or `12.5`)
+ * @param currencyCode - ISO 4217 code from the server (`EUR`, `USD`, …)
+ * @param language - Active UI language (defaults to i18n)
+ * @returns Locale currency string, or empty when the amount is invalid
+ */
+export function formatMoney(
+    amount: string | number,
+    currencyCode: string,
+    language = i18n.language,
+): string {
+    const numericAmount = parseMoneyAmount(amount);
+
+    if (numericAmount === null || currencyCode.trim() === '') {
+        return '';
+    }
+
+    return new Intl.NumberFormat(appLocale(language), {
+        style: 'currency',
+        currency: currencyCode,
+    }).format(numericAmount);
+}

@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Added
+
+- Twenty approved UI/API behaviour rules from the 2026-12-06 fleet gap audit (#409): hide vs disable, confirm vs undo, error wording, optimistic updates, sentence-case microcopy, links vs buttons, list search (300 ms / 2 characters), clipboard feedback, banners, idempotency, list query params, pagination vs infinite scroll, dates / relative time, numbers / money, focus after destroy, responsive breakpoints, session / step-up, transactional mail, `Retry-After` on 429. Registry helpers: `@qiick/use-debounced-search`, `@qiick/external-link`, `copyTextWithFeedback`, `formatRelativeTime`, `formatMoney`. Cheap checks: `scripts/check-sentence-case.mjs`, `scripts/check-external-links.mjs`.
+
 ### Changed
 
 - **Breaking** one settings map for every qiick product (#394, [`docs/settings.md`](docs/settings.md)): Account (Profile · Security · Sessions · Connected apps · API keys) → Instance (General · Localization · Authentication & Security · Mail · Appearance · Sidebar · Performance · Integrations) → Access (Roles · Permissions) → System (Jobs · System) → AI (Models · Tools when the product has AI) → optional product-only domain → Report a Bug. Item labels are unique (AI uses **Models**, not a second General). Every standard Account/Instance/Access/System page is required (empty state allowed); only AI → Tools may use `settingsUi.absentPages`. All API keys live under Account; Jobs and System leave Access; Integrations is outgoing only; admin OAuth/MCP client registries are a tab on Connected apps. Voided: API keys under Brain / Admin / Access, and Jobs / System under Access. `settings-navigation` exports `settingsNavigationIcons`; the product template and playground generate the map. Invitation and unsaved-changes flows are spelled out in [`docs/auth.md`](docs/auth.md) and [`docs/forms.md`](docs/forms.md).
@@ -60,6 +64,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 - **Products with conventions enabled.** Before bumping the standards pin, fill `docs/asvs.md` or record an approved F34 divergence with `reason`, `decision` and `review_by` under `conventions.divergences`. The sync creates an empty register when the file is absent, and standards drift fails on its unassessed rows. Re-sync the standards pack after the bump.
 - **Products with a UI.** Re-sync the UI standards. Use the optional `wcag22-test` input to run the product's browser scenarios and record results for the shared checks. Follow the [WCAG 2.2 browser checks and manual review template](docs/accessibility.md).
+- **UI gap rules (#409).** Re-sync the standards pack so product guidance under `.qiick/standards/` (and `docs/agents/` where present) picks up the new UI/API behaviour rules. Pull `@qiick/use-debounced-search` and wire FilterBar search through it (seed `initialSearch` from the URL `search` param, pass the `AbortSignal` into the visit/fetch, 300 ms / 2 characters). Pull `@qiick/external-link` for docs/external URLs and merge the new `a11y.opensInNewTab` locale key (en / it / de). Re-pull `@qiick/format` (relative time is numeric-only; `formatMoney` validates decimal strings), `@qiick/clipboard`, `page-empty-state`, and where installed `nav-user`, `sources` and `chat-attachment-file` (noopener + new-tab disclosure). Pass the user’s IANA zone into date display helpers; list timestamps are not browser-zone-only. Align public API list endpoints with the documented query params, `Idempotency-Key` on retryable writes, and `Retry-After` on 429. The sentence-case and external-link scripts gate app-ui registry sources only unless you pass an explicit path.
 
 ## [0.15.0] - 2026-11-26
 

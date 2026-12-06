@@ -3,7 +3,9 @@ import {
     appLocale,
     formatBytes,
     formatDateTime,
+    formatMoney,
     formatNumber,
+    formatRelativeTime,
     initialsFromName,
     toDatetimeLocalValue,
 } from '@/lib/format';
@@ -32,5 +34,23 @@ describe('fleet display formatting', () => {
         expect(formatDateTime('invalid', {}, 'en')).toBe('');
         expect(toDatetimeLocalValue('2026-01-01')).toBe('2026-01-01T00:00');
         expect(initialsFromName('Maria Grazia Rossi')).toBe('MR');
+    });
+
+    it('formats relative time numerically and validates money strings', () => {
+        const noon = Date.parse('2026-12-06T12:00:00Z');
+        const lateEvening = Date.parse('2026-12-06T23:40:00Z');
+
+        expect(formatRelativeTime('2026-12-06T11:57:00Z', 'en', noon)).toBe(
+            '3 minutes ago',
+        );
+        expect(
+            formatRelativeTime('2026-12-06T00:01:00Z', 'en', lateEvening),
+        ).toBe('1 day ago');
+        expect(formatRelativeTime('invalid', 'en', noon)).toBe('');
+        expect(formatMoney('12.50', 'EUR', 'en')).toMatch(/12[,.]50/);
+        expect(formatMoney('12.50', 'EUR', 'en')).toContain('€');
+        expect(formatMoney('12.50xyz', 'EUR', 'en')).toBe('');
+        expect(formatMoney('9007199254740993.01', 'USD', 'en')).toBe('');
+        expect(formatMoney('bad', 'EUR', 'en')).toBe('');
     });
 });
