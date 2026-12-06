@@ -66,10 +66,21 @@ One shared component, `FormFooterActions` (`form-footer-actions`), for drawer, d
 | --------------- | ------------------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Primary**     | Rightmost (top of the stack on phones)           | `default`     | Exactly one. Label is verb + object ("Save credential", "Create API key"). `type="submit"` (or `form={id}` when the button sits outside the `<form>`). Enter activates it. |
 | **Cancel**      | Immediately left of the primary (last on phones) | `outline`     | Esc equals Cancel in overlays. Omit only on Save-only settings bars.                                                                                                       |
-| **Auxiliary**   | Start (left) of the footer                       | `secondary`   | Test connection, Preview, Send test email, and similar; separated from Cancel/primary.                                                                                     |
+| **Auxiliary**   | Start (left) of the footer                       | `secondary`   | Test connection, Preview, Send test email, and similar; separated from Cancel/primary. See [Test action results](#test-action-results).                                   |
 | **Destructive** | Start of the footer                              | `destructive` | Always opens [`ConfirmDestructiveDialog`](destructive-actions.md) first, except when the control _is_ that dialog's confirm (then it is the primary of the confirmation).  |
 
 While any footer action runs: the clicked control shows a `Spinner`, and every footer button is `disabled`. On phones the footer stacks full width (primary on top, Cancel last).
+
+### Test action results
+
+Auxiliary probes such as **Test connection** and **Send test email** report outside the footer button itself:
+
+| Outcome | Surface                                                                                                                                                                          |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Success | A short success toast (for example "Connection works" plus the host).                                                                                                            |
+| Failure | A `destructive` Alert at the **top** of the drawer or dialog body, scrolled into view, in a live region (`role="alert"`).                                                     |
+
+Failure copy is a plain message of what failed and how to fix it: status-keyed translations only. Never dump a raw exception, stack trace, or secret. While the probe runs, the Test control shows a spinner and the whole footer stays disabled (same rule as any footer action).
 
 ## Unsaved changes
 
