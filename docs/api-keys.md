@@ -98,9 +98,9 @@ The items are separate so they fit either place:
 
 ### Common create shape
 
-Every product's **Create API key** dialog uses the same field order and copy for the shared part (Excubia is the reference composition):
+Every product's **Create API key** drawer uses the same field order and copy for the shared part (Excubia is the reference composition):
 
-1. **Intro** in the dialog description: “Name the key after the client that uses it, pick what it may do, and set a required expiry within {{maximum}} days.” (and the form's asterisks hint).
+1. **Intro** in the drawer description: “Name the key after the client that uses it, pick what it may do, and set a required expiry within {{maximum}} days.” (and the form's asterisks hint).
 2. **Name**.
 3. **Permissions** — one row per resource with a Read / Write select (`ApiKeyScopePicker`).
 4. **Expires** — date **and** time in the device time zone, same `DatePicker`, with the shared helper text that the key stops at that time within 365 days.
@@ -113,7 +113,7 @@ Every product's **Create API key** dialog uses the same field order and copy for
 - **Page:** the list page in the settings or admin layout ([list-page.md](list-page.md), [settings.md](settings.md)). **Create API key** (`KeyRound` icon) is the primary action, far right in `headerActions`. No keys yet: `PageEmptyState` with the same action.
 - **List:** `DataTable` with `useApiKeyColumns()`: name, key prefix (`exc_live_7fK2pQ9x…`, monospace), permissions, last used ("Never used"), expires ("Never"), status (`success` Active, `warning` Expired, `muted` Revoked), row actions last. Name stays on the left and Actions on the right when the table scrolls. Rotate shows on active keys only; a revoked key has no actions. See the playground at `#/api-key-list-row` or `#/api-key-list-row/dark`.
 - **Timestamps:** last used and expires show both the date and time to the minute, in the interface language and the browser's time zone.
-- **Create:** a `Dialog` ([forms.md](forms.md): a one-shot result) holding `ApiKeyForm`, Cancel then **Create API key** bottom right, the submit button outside the form through `form={id}`. On success the dialog closes and `ApiKeySecretDialog` opens with the secret.
+- **Create:** a right `Drawer` ([forms.md](forms.md): more than ~3 fields) holding `ApiKeyForm` in `DrawerBody`, Cancel then **Create API key** in the sticky footer, the submit button outside the form through `form={id}`. On success the drawer closes and `ApiKeySecretDialog` opens with the secret (the one-shot dialog).
 - **Permissions:** pass the actions the current user can grant as `availableActions` and initialize the form with grantable scopes only. A row with no grantable actions shows a disabled **No access** select and explains why. If a selected level becomes unavailable, the row shows that level and lets the user replace or clear it. If the user cannot grant any scopes, the product explains how to get access and disables Create. Use `disabledActions` when Write must stay visible but unselectable (config kill switch).
 - **Rotate:** the row action posts straight away, without a confirmation: nothing breaks, because the old secret keeps working for the grace window. The secret dialog opens with `reason="rotated"` and `previousSecretValidUntil`.
 - **Revoke:** `ApiKeyRevokeDialog` ([destructive-actions.md](destructive-actions.md)): Cancel / Revoke, no typed confirmation, since the row stays.
@@ -134,23 +134,32 @@ const columns = useApiKeyColumns<ApiKeyRow>({
     onRevoke: setPendingRevokeKey,
 });
 
-<DialogContent className="sm:max-w-2xl">
-    <DialogHeader>…</DialogHeader>
-    <ApiKeyForm
-        id="api-key-create-form"
-        values={form.data}
-        onFieldChange={form.setData}
-        errors={form.errors}
-        resources={API_KEY_RESOURCES}
-        isProcessing={form.processing}
-        expiry={{ timeZone: accountTimeZone }}
-        onSubmit={submit}
-    />
-    <DialogFooter>
-        <Button variant="outline" onClick={closeCreateDialog}>…</Button>
-        <Button type="submit" form="api-key-create-form" disabled={form.processing}>…</Button>
-    </DialogFooter>
-</DialogContent>
+<Drawer direction="right" open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+    <DrawerContent>
+        <DrawerHeader>
+            <DrawerTitle>…</DrawerTitle>
+            <DrawerDescription>…</DrawerDescription>
+        </DrawerHeader>
+        <DrawerBody>
+            <ApiKeyForm
+                id="api-key-create-form"
+                values={form.data}
+                onFieldChange={form.setData}
+                errors={form.errors}
+                resources={API_KEY_RESOURCES}
+                isProcessing={form.processing}
+                expiry={{ timeZone: accountTimeZone }}
+                onSubmit={submit}
+            />
+        </DrawerBody>
+        <DrawerFooter>
+            <DrawerClose asChild>
+                <Button variant="outline">…</Button>
+            </DrawerClose>
+            <Button type="submit" form="api-key-create-form" disabled={form.processing}>…</Button>
+        </DrawerFooter>
+    </DrawerContent>
+</Drawer>
 
 <ApiKeySecretDialog
     secret={flash.plain_text_api_key ?? null}

@@ -3,13 +3,15 @@ import { ApiKeyForm } from '@/components/api-keys/api-key-form';
 import type { ApiKeyFormValues } from '@/components/api-keys/api-key-form';
 import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    Drawer,
+    DrawerBody,
+    DrawerClose,
+    DrawerContent,
+    DrawerDescription,
+    DrawerFooter,
+    DrawerHeader,
+    DrawerTitle,
+} from '@/components/ui/drawer';
 
 const EMPTY_VALUES: ApiKeyFormValues = {
     name: '',
@@ -19,7 +21,7 @@ const EMPTY_VALUES: ApiKeyFormValues = {
     rate_limit_per_minute: '',
 };
 
-/** The form in the create dialog of docs/api-keys.md; the server's errors are faked on submit. */
+/** The create drawer of docs/api-keys.md; the server's errors are faked on submit. */
 export default function ApiKeyFormDemo() {
     const [isOpen, setIsOpen] = useState(false);
     const [values, setValues] = useState(EMPTY_VALUES);
@@ -29,17 +31,17 @@ export default function ApiKeyFormDemo() {
     >({});
 
     return (
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <Drawer direction="right" open={isOpen} onOpenChange={setIsOpen}>
             <Button onClick={() => setIsOpen(true)}>Create API key</Button>
-            <DialogContent className="sm:max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle>Create API key</DialogTitle>
-                    <DialogDescription>
+            <DrawerContent className="sm:max-w-lg">
+                <DrawerHeader>
+                    <DrawerTitle>Create API key</DrawerTitle>
+                    <DrawerDescription>
                         The key acts with your permissions, narrowed to the ones
                         you pick.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="max-h-[60vh] overflow-y-auto">
+                    </DrawerDescription>
+                </DrawerHeader>
+                <DrawerBody>
                     <ApiKeyForm
                         id="api-key-create-form"
                         values={values}
@@ -84,16 +86,16 @@ export default function ApiKeyFormDemo() {
                             })
                         }
                     />
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsOpen(false)}>
-                        Cancel
-                    </Button>
+                </DrawerBody>
+                <DrawerFooter>
+                    <DrawerClose asChild>
+                        <Button variant="outline">Cancel</Button>
+                    </DrawerClose>
                     <Button type="submit" form="api-key-create-form">
                         Create API key
                     </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                </DrawerFooter>
+            </DrawerContent>
+        </Drawer>
     );
 }

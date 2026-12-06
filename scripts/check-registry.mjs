@@ -60,6 +60,36 @@ for (const item of registry.items) {
     }
 }
 
+/**
+ * Sticky header / scrolling body / sticky footer layout for overlay forms
+ * (docs/forms.md). Cheap string checks so a regression fails registry:check.
+ */
+function assertOverlayLayout(relativePath, requiredSnippets) {
+    const source = fs.readFileSync(path.join(root, relativePath), 'utf8');
+
+    for (const snippet of requiredSnippets) {
+        if (!source.includes(snippet)) {
+            errors.push(`${relativePath} is missing sticky layout: ${snippet}`);
+        }
+    }
+}
+
+assertOverlayLayout('registry/src/components/ui/drawer.tsx', [
+    'data-slot="drawer-body"',
+    'overflow-hidden',
+    'overflow-y-auto',
+    'shrink-0',
+    'max-h-dvh',
+]);
+assertOverlayLayout('registry/src/components/ui/dialog.tsx', [
+    'data-slot="dialog-body"',
+    'overflow-hidden',
+    'overflow-y-auto',
+    'shrink-0',
+    'max-h-[min(90dvh',
+    'max-sm:h-dvh',
+]);
+
 if (errors.length > 0) {
     console.error('check-registry: failed\n');
     console.error(errors.map((error) => `  ${error}`).join('\n'));

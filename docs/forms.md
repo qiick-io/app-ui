@@ -6,14 +6,26 @@
 
 ## Page, drawer or dialog
 
-| The record has                                                      | Use                                                                                     |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| a handful of fields, created or edited from its list                | a **right drawer** (`Drawer direction="right"`, vaul), opened from the list page        |
-| many fields, sections, tabs, or its own URL worth sharing           | a **full page** (`/things/create`, `/things/{id}/edit`) with actions in `headerActions` |
-| one or two fields and a one-shot result (create an API key, rename) | a **dialog** (`pages/admin/api-keys/index.tsx`)                                         |
-| settings of the app or the user                                     | the settings page (`docs/settings.md`): `<Form>` and the sticky Save bar                |
+| The record has                                                                | Use                                                                                     |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| more than about three fields, or any section, created or edited from its list | a **right drawer** (`Drawer direction="right"`, vaul), opened from the list page        |
+| many fields, sections, tabs, or its own URL worth sharing                     | a **full page** (`/things/create`, `/things/{id}/edit`) with actions in `headerActions` |
+| a confirmation, one or two fields, or showing a one-time result               | a **dialog** (rename; the API key secret after create)                                  |
+| settings of the app or the user                                               | the settings page (`docs/settings.md`): `<Form>` and the sticky Save bar                |
+
+API key create (name, permissions, expiry, restrictions, product scoping) is a **drawer**. After it saves, the plain-text secret is shown once in a **dialog** (`ApiKeySecretDialog`); that dialog is the one-shot result, not the form ([api-keys.md](api-keys.md)).
 
 `Sheet` is for read-only side panels (details, notifications), never for a form. A drawer form keeps its state in the URL (`?new=1`, `?edit=12`) through `useDrawerDeepLink`, so reload and Back work.
+
+### Sticky header and footer
+
+Every drawer and dialog uses the same layout from the registry `drawer` / `dialog` items:
+
+- **Sticky header** (title, description, close) and **sticky footer** (actions) stay visible.
+- Only the **body** scrolls (`DrawerBody` / `DialogBody`).
+- The overlay is capped to the viewport (`max-h-dvh` / `max-h-[min(90dvh,…)]`); on phones it is **full height**.
+
+Do not put `max-h-* overflow-y-auto` on a hand-rolled wrapper around the form: use `DrawerBody` / `DialogBody` so header and footer never scroll away.
 
 ## Fields and errors
 
