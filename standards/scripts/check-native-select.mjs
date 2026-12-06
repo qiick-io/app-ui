@@ -30,27 +30,66 @@ export function isNativeSelectAllowed(relativePath) {
 }
 
 /**
- * Blank comments so documentation examples are not treated as markup.
+ * Blank block comments, HTML/Blade comments, and every `//` line comment
+ * (including trailing ones). Skip `://` so URLs stay intact.
  * @param {string} source
  * @returns {string}
  */
 function blankComments(source) {
     return source.replace(
-        /\/\*[^]*?\*\/|<!--[^]*?-->|\{\{--[^]*?--\}\}|^[\t ]*\/\/[^\n]*/gm,
+        /\/\*[^]*?\*\/|<!--[^]*?-->|\{\{--[^]*?--\}\}|(?<!:)\/\/[^\n]*/g,
         (match) => match.replace(/[^\n]/g, ' '),
     );
 }
 
 /**
- * Blank string and template literals so example markup in JS/TS strings
- * (and JSX attribute values that are pure string literals) is ignored.
+ * Ranges of JS/TS string and template literals. Single quotes require a
+ * non-identifier before the opener so JSX text like `Don't` is not treated
+ * as a string (which would wipe real tags between two apostrophes).
+ * @param {string} source
+ * @returns {Array<{ start: number, end: number }>}
+ */
+function stringLiteralRanges(source) {
+    const ranges = [];
+    const pattern =
+        /"(?:\\[^]|[^"\\\r\n])*"|`(?:\\[^]|(?!`|\$\{)[^\\]|\$\{[^]*?\})*`|(?<![A-Za-z0-9_$])'(?:\\[^]|[^'\\\r\n])*'/g;
+
+    for (const match of source.matchAll(pattern)) {
+        ranges.push({
+            start: match.index,
+            end: match.index + match[0].length,
+        });
+    }
+
+    return ranges;
+}
+
+/**
+ * @param {number} index
+ * @param {Array<{ start: number, end: number }>} ranges
+ * @returns {boolean}
+ */
+function isInsideRange(index, ranges) {
+    return ranges.some((range) => index >= range.start && index < range.end);
+}
+
+/**
+ * Blank string and template literals for tag scanning.
  * @param {string} source
  * @returns {string}
  */
 function blankStringLiterals(source) {
-    return source.replace(/(["'`])(?:\\[^]|(?!\1)[^\\])*\1/g, (match) =>
-        match.replace(/[^\n]/g, ' '),
-    );
+    const chars = [...source];
+
+    for (const range of stringLiteralRanges(source)) {
+        for (let index = range.start; index < range.end; index++) {
+            if (chars[index] !== '\n') {
+                chars[index] = ' ';
+            }
+        }
+    }
+
+    return chars.join('');
 }
 
 /**
@@ -71,19 +110,22 @@ export function findNativeSelectViolations(relativePath, source) {
         return [];
     }
 
-    // Imports live inside string literals — strip comments only for them.
     const withoutComments = blankComments(source);
-    // Tags must not match examples in strings or comments.
+    const stringRanges = stringLiteralRanges(withoutComments);
     const withoutLiterals = blankStringLiterals(withoutComments);
     const location = (index, scanned) =>
         `${relativePath}:${scanned.slice(0, index).split('\n').length}`;
     const replacement =
         'Use @qiick/select for short lists, @qiick/combobox for searchable lists, or @qiick/paginated-multi-select for multi-choice.';
 
-    const importHits = [...withoutComments.matchAll(NATIVE_SELECT_IMPORT)].map(
-        (match) =>
-            `${location(match.index, withoutComments)} imports NativeSelect. ${replacement}`,
-    );
+    // Real imports keep their path string; skip matches that sit inside a
+    // documenting string such as `"import … from '…/native-select'"`.
+    const importHits = [...withoutComments.matchAll(NATIVE_SELECT_IMPORT)]
+        .filter((match) => !isInsideRange(match.index, stringRanges))
+        .map(
+            (match) =>
+                `${location(match.index, withoutComments)} imports NativeSelect. ${replacement}`,
+        );
     const tagHits = [...withoutLiterals.matchAll(SELECT_TAG)].map((match) => {
         const tagName = match.groups?.name ?? 'select';
 

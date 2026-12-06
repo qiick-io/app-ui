@@ -171,10 +171,85 @@ it('names the popup and wires form validation attributes', () => {
     expect(popup).not.toBeNull();
 
     const form = screen.getByRole('form', { name: 'Profile' });
-    const hidden = within(form).getByDisplayValue('UTC');
+    const field = within(form).getByDisplayValue('UTC');
 
-    expect(hidden.getAttribute('name')).toBe('timezone');
-    expect(hidden.getAttribute('type')).toBe('hidden');
+    expect(field.getAttribute('name')).toBe('timezone');
+    expect(field.getAttribute('type')).toBe('text');
+    expect(field).toHaveProperty('required', true);
+});
+
+it('blocks an empty required submit through native constraint validation', () => {
+    const onSubmit = vi.fn((event: Event) => {
+        event.preventDefault();
+    });
+
+    render(
+        <form aria-label="Country form" onSubmit={onSubmit}>
+            <Combobox
+                options={OPTIONS}
+                value=""
+                onValueChange={vi.fn()}
+                name="country"
+                required
+                aria-label="Country"
+            />
+            <button type="submit" aria-label={i18n.t('picker.placeholder')} />
+        </form>,
+    );
+
+    const form = screen.getByRole('form', { name: 'Country form' });
+    const field = within(form).getByDisplayValue('') as HTMLInputElement;
+
+    expect(field.checkValidity()).toBe(false);
+    expect(field.validity.valueMissing).toBe(true);
+
+    fireEvent.click(
+        screen.getByRole('button', { name: i18n.t('picker.placeholder') }),
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+});
+
+it('shows pending remote search instead of stale results', () => {
+    const onSearchChange = vi.fn();
+    const onValueChange = vi.fn();
+
+    const { rerender } = render(
+        <Combobox
+            options={[{ value: '1', label: 'Acme' }]}
+            value=""
+            onValueChange={onValueChange}
+            aria-label="Projects"
+            shouldFilter={false}
+            onSearchChange={onSearchChange}
+            isLoading={false}
+        />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Projects' }));
+    expect(screen.getByRole('option', { name: 'Acme' })).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText('Search…'), {
+        target: { value: 'beta' },
+    });
+    expect(onSearchChange).toHaveBeenCalledWith('beta');
+
+    rerender(
+        <Combobox
+            options={[{ value: '1', label: 'Acme' }]}
+            value=""
+            onValueChange={onValueChange}
+            aria-label="Projects"
+            shouldFilter={false}
+            onSearchChange={onSearchChange}
+            isLoading
+        />,
+    );
+
+    expect(screen.getByRole('status')).toHaveProperty(
+        'textContent',
+        'Loading…',
+    );
+    expect(screen.queryByRole('option', { name: 'Acme' })).toBeNull();
 });
 
 it('reports search changes and a loading empty state for remote lists', () => {

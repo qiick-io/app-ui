@@ -327,6 +327,17 @@ test('F50 ignores string examples, comments and custom elements that only look l
         ),
         [],
     );
+    assert.deepEqual(
+        findNativeSelectViolations(
+            'resources/js/pages/docs.tsx',
+            `const value = 1; // example for <NativeSelect>
+            const docs = "import { NativeSelect } from '@/components/ui/native-select'";
+            return <><p>Don't show</p><select /><p>Don't show</p></>;`,
+        ),
+        [
+            'resources/js/pages/docs.tsx:3 renders <select>. Use @qiick/select for short lists, @qiick/combobox for searchable lists, or @qiick/paginated-multi-select for multi-choice.',
+        ],
+    );
     assert.ok(
         findNativeSelectViolations(
             'resources/js/pages/profile.tsx',

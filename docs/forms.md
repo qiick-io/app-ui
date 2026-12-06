@@ -64,7 +64,7 @@ Pick the first row that fits. F50 checks product `resources/js` for native `<sel
 
 **Selected state.** In every single-choice menu and picker (Select, Combobox, `DropdownMenuRadioItem`, single-select PaginatedMultiSelect) the selected row shows a **check mark at the end of the row**, never a radio dot. Keyboard navigation keeps the active (highlighted) background. Combobox exposes the committed choice with `aria-current` / `data-checked` while cmdk’s `aria-selected` tracks the keyboard highlight.
 
-**Combobox form and remote contracts.** Pass `name` / `required` / `aria-invalid` / `aria-describedby` like a native control (`name` renders the hidden input that submits the value). Omit `aria-label` when a visible `FieldLabel` already names the control via `htmlFor` / `id`. For server-filtered lists set `shouldFilter={false}`, handle `onSearchChange`, and set `isLoading` so a pending request is not shown as “No results.”
+**Combobox form and remote contracts.** Pass `name` / `required` / `aria-invalid` / `aria-describedby` like a native control (`name` renders a visually hidden text input so HTML constraint validation can block an empty required submit). Omit `aria-label` when a visible `FieldLabel` already names the control via `htmlFor` / `id`. For server-filtered lists set `shouldFilter={false}`, handle `onSearchChange`, and set `isLoading` so a pending request replaces stale rows instead of leaving them selectable.
 
 **Native `<select>` / `NativeSelect` is not allowed in product UI.** The registry still ships `native-select` for these named exceptions only:
 
