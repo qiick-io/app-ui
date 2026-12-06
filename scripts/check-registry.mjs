@@ -110,7 +110,6 @@ assertOverlayLayout('registry/src/components/form-footer-actions.tsx', [
     'Spinner',
 ]);
 
-
 if (errors.length > 0) {
     console.error('check-registry: failed\n');
     console.error(errors.map((error) => `  ${error}`).join('\n'));
