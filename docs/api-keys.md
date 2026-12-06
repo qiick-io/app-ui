@@ -91,7 +91,7 @@ The items are separate so they fit either place:
 | Item                    | What it is                                                                                                            |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `api-key-form`          | `ApiKeyForm`: shared create fields in a fixed order (see [Common create shape](#common-create-shape)).                |
-| `api-key-scope-picker`  | `ApiKeyScopePicker`: a labelled native select per resource with No access and the available Read / Write choices.     |
+| `api-key-scope-picker`  | `ApiKeyScopePicker`: a labelled Select per resource with No access and the available Read / Write choices.            |
 | `api-key-secret-dialog` | `ApiKeySecretDialog`: the show-once secret after create and rotate.                                                   |
 | `api-key-list-row`      | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`. |
 | `api-key-scopes`        | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.             |
