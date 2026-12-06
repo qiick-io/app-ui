@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Fixed
+
+- Combobox (#413): committed choice exposed with `aria-current` / `data-checked` beside cmdk’s keyboard highlight; search matches the visible label; `aria-label` only when passed so a FieldLabel can own the name; popup gets an accessible name; form props `name` / `required` / `aria-invalid` / `aria-describedby`; remote lists get `onSearchChange` / `isLoading`. F50 matcher blanks string examples, exact-matches tags (no `<select-widget>` false positive).
+
 ### Added
 
 - Selection controls (F50, #413): short lists use `@qiick/select`, long/searchable lists use new registry `combobox` (Popover + Command), multi-choice uses `paginated-multi-select`; native `<select>` / `NativeSelect` banned outside `docs/forms.md` exceptions. `DropdownMenuRadioItem` shows a trailing check mark like Select. `text-preferences` uses Select. Standards check mirrors F48/F49.

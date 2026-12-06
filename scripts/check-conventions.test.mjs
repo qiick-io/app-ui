@@ -313,6 +313,28 @@ test('F50 rejects native select and NativeSelect outside the documented exceptio
     assert.ok(!errors.some((error) => error.includes('profile.test.tsx')));
 });
 
+test('F50 ignores string examples, comments and custom elements that only look like select', async () => {
+    const { findNativeSelectViolations } =
+        await import('../standards/scripts/check-native-select.mjs');
+
+    assert.deepEqual(
+        findNativeSelectViolations(
+            'resources/js/pages/docs.tsx',
+            `const example = "<select name=example>";
+            // Mention <NativeSelect> in a comment
+            const markup = '<select-widget />';
+            <Select value={timezone} />`,
+        ),
+        [],
+    );
+    assert.ok(
+        findNativeSelectViolations(
+            'resources/js/pages/profile.tsx',
+            '<select name="locale"><option>en</option></select>',
+        ).some((error) => error.includes('<select>')),
+    );
+});
+
 test('product UI drift accepts shared controls and excludes examples, comments and registry internals', () => {
     assert.deepEqual(
         productUiErrors({

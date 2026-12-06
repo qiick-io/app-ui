@@ -4,8 +4,9 @@
  * this check covers product consumers.
  */
 
+/** Exact tag names only — `\b` after `select` falsely matches `<select-widget`. */
 const SELECT_TAG =
-    /<(?<name>select|NativeSelect|NativeSelectOption|NativeSelectOptGroup)\b/g;
+    /<(?<name>select|NativeSelect|NativeSelectOption|NativeSelectOptGroup)(?=[\s/>])/g;
 const NATIVE_SELECT_IMPORT =
     /(?:\bfrom\s*|\b(?:import|require)\(\s*)(["'])(?:[^"'\n]*\/)?(?:ui\/)?native-select(?:\.[cm]?[jt]sx?)?\1/g;
 
@@ -29,6 +30,30 @@ export function isNativeSelectAllowed(relativePath) {
 }
 
 /**
+ * Blank comments so documentation examples are not treated as markup.
+ * @param {string} source
+ * @returns {string}
+ */
+function blankComments(source) {
+    return source.replace(
+        /\/\*[^]*?\*\/|<!--[^]*?-->|\{\{--[^]*?--\}\}|^[\t ]*\/\/[^\n]*/gm,
+        (match) => match.replace(/[^\n]/g, ' '),
+    );
+}
+
+/**
+ * Blank string and template literals so example markup in JS/TS strings
+ * (and JSX attribute values that are pure string literals) is ignored.
+ * @param {string} source
+ * @returns {string}
+ */
+function blankStringLiterals(source) {
+    return source.replace(/(["'`])(?:\\[^]|(?!\1)[^\\])*\1/g, (match) =>
+        match.replace(/[^\n]/g, ' '),
+    );
+}
+
+/**
  * @param {string} relativePath
  * @param {string} source
  * @returns {string[]}
@@ -46,23 +71,23 @@ export function findNativeSelectViolations(relativePath, source) {
         return [];
     }
 
-    const withoutLiterals = source.replace(
-        /(["'`])(?:\\[^]|(?!\1)[^\\])*\1|\/\*[^]*?\*\/|<!--[^]*?-->|\{\{--[^]*?--\}\}|^[\t ]*\/\/[^\n]*/gm,
-        (match, quote) => (quote ? match : match.replace(/[^\n]/g, ' ')),
-    );
-    const location = (index) =>
-        `${relativePath}:${withoutLiterals.slice(0, index).split('\n').length}`;
+    // Imports live inside string literals — strip comments only for them.
+    const withoutComments = blankComments(source);
+    // Tags must not match examples in strings or comments.
+    const withoutLiterals = blankStringLiterals(withoutComments);
+    const location = (index, scanned) =>
+        `${relativePath}:${scanned.slice(0, index).split('\n').length}`;
     const replacement =
         'Use @qiick/select for short lists, @qiick/combobox for searchable lists, or @qiick/paginated-multi-select for multi-choice.';
 
-    const importHits = [...withoutLiterals.matchAll(NATIVE_SELECT_IMPORT)].map(
+    const importHits = [...withoutComments.matchAll(NATIVE_SELECT_IMPORT)].map(
         (match) =>
-            `${location(match.index)} imports NativeSelect. ${replacement}`,
+            `${location(match.index, withoutComments)} imports NativeSelect. ${replacement}`,
     );
     const tagHits = [...withoutLiterals.matchAll(SELECT_TAG)].map((match) => {
         const tagName = match.groups?.name ?? 'select';
 
-        return `${location(match.index)} renders <${tagName}>. ${replacement}`;
+        return `${location(match.index, withoutLiterals)} renders <${tagName}>. ${replacement}`;
     });
 
     return [...importHits, ...tagHits];
