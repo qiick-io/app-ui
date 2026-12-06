@@ -61,7 +61,7 @@ export function ChatAttachmentFile({
                 <a
                     href={href}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     aria-label={name}
                 />
             </AttachmentTrigger>
@@ -77,7 +77,11 @@ export function ChatAttachmentFile({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                            <a href={href} target="_blank" rel="noreferrer">
+                            <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
                                 {t('chat.download')}
                             </a>
                         </DropdownMenuItem>

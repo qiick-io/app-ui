@@ -17,6 +17,13 @@ Install `@qiick/format`. Translate the interface with `react-i18next` and merge 
 
 The item copies Externa's `resources/js/lib/format.ts` and its scalar helper. It keeps existing display conventions, formats byte counts with the active locale, and does not change the stored value. Registry drift requires the item for products.
 
+- **Dates:** store and transport UTC / ISO-8601; display with `formatDateTime` in the user’s locale and IANA zone. Use `formatRelativeTime` (“3 minutes ago”) only in dense feeds (notifications, activity) and always expose the absolute time in a tooltip or `dateTime` attribute.
+- **Numbers:** all numbers through `formatNumber` / locale. Byte sizes through `formatBytes`. Money through `formatMoney` with an explicit ISO currency code from the server (never hard-coded symbols in copy). Prefer major units in the API (decimal string) and format only in the UI.
+
+## Capitalisation and microcopy
+
+**Sentence case** for headings, buttons, tabs, menu items and empty-state titles (proper nouns and product names keep their casing). Buttons use a clear verb (“Save changes”, “Delete user”). Tone is direct and calm; no exclamation marks in routine UI; en / it / de stay parallel. `npm run lint` runs `scripts/check-sentence-case.mjs` over the registry English locale.
+
 ## Colours in code
 
 - Tokens only: `bg-background`, `text-muted-foreground`, `border-border`, `bg-primary`, `text-primary-foreground`, `bg-sidebar-accent`, …

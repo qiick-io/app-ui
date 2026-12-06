@@ -6,6 +6,8 @@ Use the primitive's trigger for overlays opened by a visible control. A shortcut
 
 Give the shell’s main landmark `id="main-content"` and `tabIndex={-1}`. `AppShell` moves lost focus there after an Inertia navigation while preserving the navigation’s scroll position.
 
+Every dialog/drawer/sheet restores focus to the invoker via `use-return-focus`. After destroying the invoker (row delete), move focus to the table caption/status or the next row, never to `body`. Route changes may land in `#main-content` as AppShell already does.
+
 The [text preferences pattern](optional/text-preferences.md) provides the shared size and font controls for Settings → Appearance. Verify reflow in each product that adopts the pattern.
 
 ## Shared CI workflow
