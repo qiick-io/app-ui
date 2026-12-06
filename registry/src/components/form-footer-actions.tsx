@@ -41,7 +41,17 @@ export type FormFooterActionsProps = {
     /** Which control shows the spinner while `isProcessing` is true. */
     processingSlot?: FormFooterProcessingSlot;
     className?: string;
+    /**
+     * Prefix for `data-test` / `data-testid` on the group (`…`), Cancel
+     * (`…-cancel`) and primary (`…-primary`). Prefer this over
+     * `primaryDataTest` for new screens.
+     */
     'data-test'?: string;
+    /**
+     * Exact `data-test` / `data-testid` on the primary when an existing
+     * browser test still expects a legacy id such as `api-key-create-submit`.
+     */
+    primaryDataTest?: string;
 };
 
 /**
@@ -68,11 +78,15 @@ export function FormFooterActions({
     processingSlot = 'primary',
     className,
     'data-test': dataTest,
+    primaryDataTest,
 }: FormFooterActionsProps) {
     const { t } = useTranslation();
     const resolvedCancelLabel = cancelLabel ?? t('common.cancel');
     const hasStartActions = Boolean(destructive) || Boolean(auxiliary);
     const hasCancel = typeof onCancel === 'function';
+    const primaryTestId =
+        primaryDataTest ?? (dataTest ? `${dataTest}-primary` : undefined);
+    const cancelTestId = dataTest ? `${dataTest}-cancel` : undefined;
 
     return (
         <div
@@ -81,6 +95,7 @@ export function FormFooterActions({
                 className,
             )}
             data-test={dataTest}
+            data-testid={dataTest}
             role="group"
             aria-busy={isProcessing || undefined}
         >
@@ -106,7 +121,8 @@ export function FormFooterActions({
                             : undefined
                     }
                     onClick={onPrimaryClick}
-                    data-test={dataTest ? `${dataTest}-primary` : undefined}
+                    data-test={primaryTestId}
+                    data-testid={primaryTestId}
                 >
                     {isProcessing && processingSlot === 'primary' ? (
                         <Spinner />
@@ -128,7 +144,8 @@ export function FormFooterActions({
                                 : undefined
                         }
                         onClick={onCancel}
-                        data-test={dataTest ? `${dataTest}-cancel` : undefined}
+                        data-test={cancelTestId}
+                        data-testid={cancelTestId}
                     >
                         {isProcessing && processingSlot === 'cancel' ? (
                             <Spinner />
