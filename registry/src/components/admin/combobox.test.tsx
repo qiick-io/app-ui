@@ -116,9 +116,11 @@ it('exposes the committed choice with aria-current while the list is open', () =
 });
 
 it('does not invent an aria-label when a visible FieldLabel owns the name', () => {
+    const fieldLabel = i18n.t('picker.placeholder');
+
     render(
         <>
-            <label htmlFor="timezone">Time zone</label>
+            <label htmlFor="timezone">{fieldLabel}</label>
             <Combobox
                 id="timezone"
                 options={OPTIONS}
@@ -128,12 +130,14 @@ it('does not invent an aria-label when a visible FieldLabel owns the name', () =
         </>,
     );
 
-    const trigger = screen.getByRole('combobox', { name: 'Time zone' });
+    const trigger = screen.getByRole('combobox', { name: fieldLabel });
 
     expect(trigger.getAttribute('aria-label')).toBeNull();
 });
 
 it('names the popup and wires form validation attributes', () => {
+    const errorText = i18n.t('picker.noResults');
+
     render(
         <form aria-label="Profile">
             <Combobox
@@ -147,7 +151,7 @@ it('names the popup and wires form validation attributes', () => {
                 aria-label="Time zone"
             />
             <span id="timezone-error" role="alert">
-                Required
+                {errorText}
             </span>
         </form>,
     );
