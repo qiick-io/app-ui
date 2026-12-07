@@ -214,6 +214,33 @@ it('blocks an empty required submit through native constraint validation', () =>
     expect(onSubmit).not.toHaveBeenCalled();
 });
 
+it('moves invalid-submit focus to the visible Combobox trigger', () => {
+    render(
+        <form aria-label="Country form">
+            <Combobox
+                options={OPTIONS}
+                value=""
+                onValueChange={vi.fn()}
+                name="country"
+                required
+                aria-label="Country"
+            />
+            <button type="submit" aria-label={i18n.t('picker.placeholder')} />
+        </form>,
+    );
+
+    const form = screen.getByRole('form', { name: 'Country form' });
+    const field = within(form).getByDisplayValue('') as HTMLInputElement;
+    const trigger = screen.getByRole('combobox', { name: 'Country' });
+
+    expect(field.getAttribute('tabindex')).toBe('-1');
+    expect(field.getAttribute('aria-hidden')).toBe('true');
+
+    fireEvent.invalid(field);
+
+    expect(document.activeElement).toBe(trigger);
+});
+
 it('shows pending remote search instead of stale results', () => {
     const onSearchChange = vi.fn();
     const onValueChange = vi.fn();

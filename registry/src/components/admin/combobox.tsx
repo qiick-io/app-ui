@@ -1,5 +1,5 @@
 import { Check, ChevronsUpDown } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -71,8 +71,10 @@ const FIELD_OPEN_BORDER =
  * Form fields pass `name` / `required` / `aria-invalid` / `aria-describedby`
  * like a native control. A named field uses a visually hidden text input so
  * HTML constraint validation can block an empty required submit (`type="hidden"`
- * is excluded from that). cmdk’s `aria-selected` tracks the keyboard highlight;
- * the committed choice is exposed with `aria-current` and `data-checked`.
+ * is excluded from that). That proxy stays `tabIndex={-1}` / `aria-hidden` and
+ * redirects `invalid` focus to the visible trigger. cmdk’s `aria-selected`
+ * tracks the keyboard highlight; the committed choice is exposed with
+ * `aria-current` and `data-checked`.
  */
 export function Combobox({
     options,
@@ -96,6 +98,7 @@ export function Combobox({
 }: ComboboxProps) {
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     const selectedOption = options.find((option) => option.value === value);
     const triggerLabel =
         selectedOption?.label ?? placeholder ?? t('picker.placeholder');
@@ -117,11 +120,17 @@ export function Combobox({
                     onChange={() => {
                         // Selection commits through the list; keep the value controlled.
                     }}
+                    onInvalid={(event) => {
+                        // The proxy is invisible; put focus on the named trigger instead.
+                        event.preventDefault();
+                        triggerRef.current?.focus();
+                    }}
                 />
             ) : null}
             <Popover open={isOpen} onOpenChange={setIsOpen}>
                 <PopoverTrigger asChild>
                     <Button
+                        ref={triggerRef}
                         type="button"
                         id={id}
                         variant="outline"

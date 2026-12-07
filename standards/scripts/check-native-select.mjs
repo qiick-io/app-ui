@@ -32,6 +32,10 @@ export function isNativeSelectAllowed(relativePath) {
 /**
  * Blank block comments, HTML/Blade comments, and every `//` line comment
  * (including trailing ones). Skip `://` so URLs stay intact.
+ *
+ * Follow-up: `//` inside a quoted string (for example `"see // NativeSelect"`)
+ * is still blanked before string ranges are computed, so document that miss
+ * rather than inventing a full JS tokenizer here.
  * @param {string} source
  * @returns {string}
  */
