@@ -6,7 +6,7 @@ Use this list with the [new-product guide](new-product.md). Verify user-facing f
 - [ ] Adopt the sidebar organisation switcher when users need to move between organisations. [Shell](shell.md)
 - [ ] Show the release version and linked short commit SHA below the user menu. [Build information](shell.md)
 - [ ] Make **Report a Bug** available in the user menu throughout the authenticated app. [User menu](shell.md)
-- [ ] Disable public registration. Show the dedicated already-set-up screen with its sign-in link when setup is closed. [Auth and setup](auth.md)
+- [ ] Disable public registration. Use the shared first-owner fields, prefill the optional organisation name, let the owner rename it in Settings, and show the dedicated already-set-up page after the first claim. [Auth and setup](auth.md#first-run-setup)
 - [ ] Use the invitation email, acceptance, and password or passkey flow when inviting users. [Auth and invitations](auth.md)
 - [ ] Use the shared Roles page or document the applicable divergence. [Roles and permissions](roles-and-permissions.md)
 - [ ] Choose dashboard content for the product and reuse the KPI tile and empty panel when needed. [Dashboard](dashboard.md)
