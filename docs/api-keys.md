@@ -62,6 +62,10 @@ A scope is a resource and an action, nothing else:
 - Use the [permission and API scope catalogue](permission-catalogue.md) to choose shared resource names and explicitly map each scope to grantor permissions.
 - A product that needs a third action proposes it in app-ui first, as a change to this page, before using it.
 
+### Product exceptions
+
+- **Instituta.** A read-only key with `brain:read` may call `instituta_feedback` to file a gap report. Filing the report leaves the brain unchanged and counts toward the key’s existing rate limit of 60 requests per minute by default.
+
 ## Behaviour
 
 1. **The secret is shown once.** The create and rotate responses carry the plain-text key once (`flash.plain_text_api_key`), and the screen shows it in `ApiKeySecretDialog`. It is never stored, logged, put in the activity log or sent again; a lost key is rotated, not retrieved. Presented tokens must never appear in exception messages, JSON bodies, logs, telemetry or `__debugInfo`.
