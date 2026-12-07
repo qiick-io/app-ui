@@ -2613,6 +2613,19 @@
             ]
         },
         {
+            "name": "api-key-effective-access",
+            "type": "registry:component",
+            "title": "API key effective access",
+            "description": "Server-computed can and cannot summaries for saved API keys and a live, cancellable preview for the create drawer.",
+            "dependencies": ["react-i18next"],
+            "files": [
+                {
+                    "path": "src/components/api-keys/api-key-effective-access.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "api-key-list-row",
             "type": "registry:component",
             "title": "API key list row",
@@ -2623,6 +2636,7 @@
                 "react-i18next"
             ],
             "registryDependencies": [
+                "@qiick/api-key-effective-access",
                 "@qiick/api-key-scopes",
                 "@qiick/badge",
                 "@qiick/confirm-destructive-dialog",
