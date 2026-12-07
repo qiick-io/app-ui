@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { RotateCw, Trash2 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataTableRowActions } from '@/components/admin/data-table';
 import { HeaderIconButton } from '@/components/admin/header-icon-button';
@@ -166,7 +166,7 @@ export function ApiKeyRowActions({
 export type UseApiKeyColumnsOptions<Row extends ApiKeyListRow> = {
     onRotate?: (row: Row) => void;
     onRevoke: (row: Row) => void;
-    /** The moment the status is judged against; defaults to the render time. */
+    /** The moment the status is judged against; defaults to when the list opens. */
     now?: Date;
     /**
      * IANA zone for last-used and expires (the signed-in user's zone). Required
@@ -189,9 +189,10 @@ export function useApiKeyColumns<Row extends ApiKeyListRow>({
     timeZone,
 }: UseApiKeyColumnsOptions<Row>): ColumnDef<Row>[] {
     const { t, i18n } = useTranslation();
+    const [openedAt] = useState(() => new Date());
 
     return useMemo(() => {
-        const judgedAt = now ?? new Date();
+        const judgedAt = now ?? openedAt;
         const formatTimestamp = apiKeyTimestampFormatter(
             i18n.language,
             timeZone,
@@ -272,7 +273,7 @@ export function useApiKeyColumns<Row extends ApiKeyListRow>({
                 ),
             },
         ];
-    }, [t, i18n.language, now, onRotate, onRevoke, timeZone]);
+    }, [t, i18n.language, now, openedAt, onRotate, onRevoke, timeZone]);
 }
 
 export type ApiKeyRevokeDialogProps = {

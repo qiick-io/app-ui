@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiKeyEffectiveAccess } from '@/components/api-keys/api-key-effective-access';
 import {
@@ -37,6 +38,7 @@ export function ApiKeyDetailDrawer({
 }: ApiKeyDetailDrawerProps) {
     const { t, i18n } = useTranslation();
     const returnFocus = useReturnFocus();
+    const [openedAt] = useState(() => new Date());
 
     if (apiKey === null) {
         return null;
@@ -68,7 +70,7 @@ export function ApiKeyDetailDrawer({
                     </SheetDescription>
                     <div>
                         <ApiKeyStatusBadge
-                            status={apiKeyStatus(apiKey, new Date())}
+                            status={apiKeyStatus(apiKey, openedAt)}
                         />
                     </div>
                 </SheetHeader>
