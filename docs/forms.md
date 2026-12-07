@@ -105,12 +105,15 @@ While any footer action runs: the clicked control shows a `Spinner`, and every f
 
 Auxiliary probes such as **Test connection** and **Send test email** report outside the footer button itself:
 
-| Outcome | Surface                                                                                                                   |
-| ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Success | A short success toast (for example "Connection works" plus the host).                                                     |
-| Failure | A `destructive` Alert at the **top** of the drawer or dialog body, scrolled into view, in a live region (`role="alert"`). |
+| Outcome          | Surface                                                                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Input validation | A `FieldError` beside each affected field. Set `aria-invalid`, associate the error with `aria-describedby` and focus the first field with an error. |
+| Success          | A short success toast (for example "Connection works" plus the host).                                                                               |
+| Probe failure    | A `destructive` Alert at the **top** of the drawer or dialog body, scrolled into view, in a live region (`role="alert"`).                           |
 
-Failure copy is a plain message of what failed and how to fix it: status-keyed translations only. Never dump a raw exception, stack trace, or secret. While the probe runs, the Test control shows a spinner and the whole footer stays disabled (same rule as any footer action).
+If a field is optional for Save and required for an auxiliary action, keep its Save label and describe the auxiliary requirement in its field hint. Apply that requirement only when the user runs the auxiliary action. Missing or invalid input uses inline validation. Reserve the top alert for a failure that occurs while running the probe.
+
+Use plain, status-keyed translations for probe failures. Say what failed and how to fix it. Keep raw output, exceptions and secrets out of the UI. While the probe runs, the Test control shows a spinner and the whole footer stays disabled.
 
 ## Unsaved changes
 
