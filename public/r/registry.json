@@ -2665,7 +2665,8 @@
                 "@qiick/badge",
                 "@qiick/button",
                 "@qiick/drawer",
-                "@qiick/sheet"
+                "@qiick/sheet",
+                "@qiick/use-return-focus"
             ],
             "files": [
                 {

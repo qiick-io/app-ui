@@ -18,6 +18,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { apiKeyStatus } from '@/lib/api-key-scopes';
 
 type ApiKeyDetailDrawerProps = {
@@ -35,6 +36,7 @@ export function ApiKeyDetailDrawer({
     onEdit,
 }: ApiKeyDetailDrawerProps) {
     const { t, i18n } = useTranslation();
+    const returnFocus = useReturnFocus();
 
     if (apiKey === null) {
         return null;
@@ -54,6 +56,8 @@ export function ApiKeyDetailDrawer({
             <SheetContent
                 className="w-full gap-0 sm:max-w-md"
                 data-test="api-key-detail-drawer"
+                onOpenAutoFocus={returnFocus.onOpenAutoFocus}
+                onCloseAutoFocus={returnFocus.onCloseAutoFocus}
             >
                 <SheetHeader className="shrink-0 border-b px-6 pt-6 pr-14 pb-5">
                     <SheetTitle className="text-lg wrap-break-word">
