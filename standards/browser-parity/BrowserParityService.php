@@ -161,8 +161,8 @@ final class BrowserParityService
 
             $observedChange = $mismatches[$pointer];
 
-            if (self::sameValue($approvedChange->expected, $observedChange->expected)
-                && self::sameValue($approvedChange->actual, $observedChange->actual)) {
+            if (self::hasSameValue($approvedChange->expected, $observedChange->expected)
+                && self::hasSameValue($approvedChange->actual, $observedChange->actual)) {
                 unset($mismatches[$pointer]);
             }
         }
@@ -177,7 +177,7 @@ final class BrowserParityService
     /** @param array<string, stdClass> $mismatches */
     private static function collectDifferences(mixed $expected, mixed $actual, string $pointer, array &$mismatches): void
     {
-        if (self::sameValue($expected, $actual)) {
+        if (self::hasSameValue($expected, $actual)) {
             return;
         }
 
@@ -237,7 +237,7 @@ final class BrowserParityService
         return explode('/', $scenario, 2);
     }
 
-    private static function sameValue(mixed $expected, mixed $actual): bool
+    private static function hasSameValue(mixed $expected, mixed $actual): bool
     {
         if ($expected instanceof stdClass && $actual instanceof stdClass) {
             $expectedFields = (array) $expected;
@@ -248,7 +248,7 @@ final class BrowserParityService
             }
 
             foreach ($expectedFields as $key => $value) {
-                if (! array_key_exists($key, $actualFields) || ! self::sameValue($value, $actualFields[$key])) {
+                if (! array_key_exists($key, $actualFields) || ! self::hasSameValue($value, $actualFields[$key])) {
                     return false;
                 }
             }
@@ -262,7 +262,7 @@ final class BrowserParityService
             }
 
             foreach ($expected as $index => $value) {
-                if (! self::sameValue($value, $actual[$index])) {
+                if (! self::hasSameValue($value, $actual[$index])) {
                     return false;
                 }
             }
