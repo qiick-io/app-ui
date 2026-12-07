@@ -3,7 +3,7 @@ import { createInstance } from 'i18next';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ApiKeyForm } from '@/components/api-keys/api-key-form';
 import de from '../../../locales/de.json';
 import en from '../../../locales/en.json';
@@ -11,6 +11,15 @@ import en from '../../../locales/en.json';
 type FormProps = ComponentProps<typeof ApiKeyForm>;
 const CREATE_KEY_LABEL = 'Create API key';
 const ORGANISATION_LABEL = 'Organisation';
+
+beforeAll(() => {
+    Element.prototype.scrollIntoView ??= () => {};
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+});
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -174,8 +183,29 @@ it('shows the product slot, grantable role and permissions before expiry', async
             Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(role.getAttribute('aria-invalid')).toBe('true');
-    fireEvent.change(role, { target: { value: 'reader' } });
+    fireEvent.click(role);
+    fireEvent.click(screen.getByRole('option', { name: 'Reader' }));
     expect(onRoleChange).toHaveBeenCalledWith('reader');
+});
+
+it('rejects a skipped wall time and submits the earlier instant for repeated times', async () => {
+    const { onSubmit } = await renderForm('en', {
+        expiry: { timeZone: 'Europe/Rome' },
+    });
+    const expiry = screen.getByRole('textbox', { name: 'Expires' });
+    const submit = screen.getByRole('button', { name: CREATE_KEY_LABEL });
+
+    fireEvent.change(expiry, { target: { value: '03/29/2026 02:30' } });
+    fireEvent.click(submit);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe(
+        en.apiKeys.form.expiryUnavailableTime,
+    );
+    expect(document.activeElement).toBe(expiry);
+
+    fireEvent.change(expiry, { target: { value: '10/25/2026 02:30' } });
+    fireEvent.click(submit);
+    expect(onSubmit).toHaveBeenCalledWith(new Date('2026-10-25T00:30:00Z'));
 });
 
 it('blocks an empty name and explains the error after submit', async () => {

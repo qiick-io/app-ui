@@ -314,6 +314,8 @@
             "unavailable": "Impossibile verificare le autorizzazioni di questa chiave."
         },
         "form": {
+            "create": "Crea chiave API",
+            "createDescription": "Dai alla chiave il nome del client che la usa, scegli cosa può fare e imposta una scadenza obbligatoria entro {{maximum}} giorni.",
             "requiredHint": "I campi contrassegnati da * sono obbligatori.",
             "name": "Nome",
             "nameRequired": "Inserisci un nome.",
@@ -321,7 +323,8 @@
             "restrictions": "Restrizioni",
             "restrictionsDescription": "Limiti facoltativi all’uso della chiave.",
             "expiresAt": "Scadenza",
-            "expiresAtDescription": "La chiave smette di funzionare a quest’ora. Ricevi un avviso prima che accada.",
+            "expiresAtDescription": "La chiave smette di funzionare a quest’ora. Scegli una scadenza entro {{maximum}} giorni.",
+            "expiryUnavailableTime": "Questo orario non esiste nel tuo fuso orario. Scegli un altro orario.",
             "ipAllowlist": "Indirizzi IP consentiti",
             "ipAllowlistDescription": "Indirizzi o intervalli CIDR, separati da virgole. Le richieste da qualsiasi altro indirizzo vengono rifiutate.",
             "ipAllowlistPlaceholder": "203.0.113.4, 10.0.0.0/8",
@@ -363,8 +366,13 @@
             "never": "Mai",
             "neverUsed": "Mai utilizzata",
             "noPermissions": "Nessun permesso",
+            "morePermissions_one": "{{count}} altro permesso",
+            "morePermissions_other": "{{count}} altri permessi",
             "rotate": "Ruota {{name}}",
             "revoke": "Revoca {{name}}"
+        },
+        "detail": {
+            "title": "Dettagli della chiave API"
         },
         "status": {
             "active": "Attiva",

@@ -314,6 +314,8 @@
             "unavailable": "Could not check what this key can do."
         },
         "form": {
+            "create": "Create API key",
+            "createDescription": "Name the key after the client that uses it, pick what it may do, and set a required expiry within {{maximum}} days.",
             "requiredHint": "Fields marked with * are required.",
             "name": "Name",
             "nameRequired": "Enter a name.",
@@ -321,7 +323,8 @@
             "restrictions": "Restrictions",
             "restrictionsDescription": "Optional limits on how the key can be used.",
             "expiresAt": "Expires",
-            "expiresAtDescription": "The key stops working at this time. You are notified before it does.",
+            "expiresAtDescription": "The key stops working at this time. Choose an expiry within {{maximum}} days.",
+            "expiryUnavailableTime": "This time does not exist in your time zone. Choose another time.",
             "ipAllowlist": "Allowed IP addresses",
             "ipAllowlistDescription": "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
             "ipAllowlistPlaceholder": "203.0.113.4, 10.0.0.0/8",
@@ -363,8 +366,13 @@
             "never": "Never",
             "neverUsed": "Never used",
             "noPermissions": "No permissions",
+            "morePermissions_one": "{{count}} more permission",
+            "morePermissions_other": "{{count}} more permissions",
             "rotate": "Rotate {{name}}",
             "revoke": "Revoke {{name}}"
+        },
+        "detail": {
+            "title": "API key details"
         },
         "status": {
             "active": "Active",
