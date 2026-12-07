@@ -1,0 +1,390 @@
+{
+    "general": {
+        "pageTitle": "General",
+        "titles": ["Settings", "General", "Reporting URLs"],
+        "overlay": null,
+        "fields": [
+            {
+                "label": "Organisation name",
+                "kind": "text",
+                "hasRequiredMarker": false,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "Default",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Project name",
+                "kind": "text",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Project description",
+                "kind": "textarea",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Project URL",
+                "kind": "url",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": "https://example.com",
+                "descriptions": []
+            },
+            {
+                "label": "Report issue URL",
+                "kind": "url",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Report bug URL",
+                "kind": "url",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "https://github.com/qiick-io/externa-core/issues/new?template=bug_report.yml",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Report error URL",
+                "kind": "url",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            }
+        ],
+        "helperText": [],
+        "paragraphs": [
+            "Manage your account and settings.",
+            "Project identity and support links",
+            "Optional links for issue, bug, and error reporting"
+        ],
+        "footerActions": [
+            {
+                "label": "Save",
+                "type": "submit",
+                "isDisabled": true
+            }
+        ],
+        "tables": [],
+        "details": [],
+        "emptyStates": [],
+        "errors": [],
+        "statusMessages": [],
+        "navigation": null
+    },
+    "localization": {
+        "pageTitle": "Localization",
+        "titles": ["Settings", "Admin language", "Content languages"],
+        "overlay": null,
+        "fields": [
+            {
+                "label": "Default language",
+                "kind": "select",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "English",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Add languages",
+                "kind": "text",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "English",
+                "placeholder": "Search languages…",
+                "descriptions": []
+            },
+            {
+                "label": "English en",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": true,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "English (Australia) en-AU",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "English (Canada) en-CA",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "English (India) en-IN",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "English (Ireland) en-IE",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "English (United Kingdom) en-GB",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "English (United States) en-US",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Default content locale",
+                "kind": "select",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "English (en)",
+                "placeholder": null,
+                "descriptions": []
+            }
+        ],
+        "helperText": [],
+        "paragraphs": [
+            "Manage your account and settings.",
+            "Default language for the admin UI",
+            "Locales used for translatable collection content. Separate from the admin UI language above."
+        ],
+        "footerActions": [
+            {
+                "label": "Save",
+                "type": "submit",
+                "isDisabled": true
+            }
+        ],
+        "tables": [],
+        "details": [],
+        "emptyStates": [],
+        "errors": [],
+        "statusMessages": [],
+        "navigation": null
+    },
+    "navigation": {
+        "pageTitle": "General",
+        "titles": [],
+        "overlay": null,
+        "fields": [],
+        "helperText": [],
+        "paragraphs": [],
+        "footerActions": [],
+        "tables": [],
+        "details": [],
+        "emptyStates": [],
+        "errors": [],
+        "statusMessages": [],
+        "navigation": [
+            {
+                "label": "Account",
+                "links": [
+                    {
+                        "label": "Profile",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Security",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Sessions",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Connected apps",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "API keys",
+                        "isCurrent": false,
+                        "isExternal": false
+                    }
+                ]
+            },
+            {
+                "label": "Instance",
+                "links": [
+                    {
+                        "label": "General",
+                        "isCurrent": true,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Localization",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Authentication & Security",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Mail",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Appearance",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Sidebar",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Performance",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Integrations",
+                        "isCurrent": false,
+                        "isExternal": false
+                    }
+                ]
+            },
+            {
+                "label": "Access",
+                "links": [
+                    {
+                        "label": "Roles",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Permissions",
+                        "isCurrent": false,
+                        "isExternal": false
+                    }
+                ]
+            },
+            {
+                "label": "System",
+                "links": [
+                    {
+                        "label": "Jobs",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "System",
+                        "isCurrent": false,
+                        "isExternal": false
+                    }
+                ]
+            },
+            {
+                "label": "AI",
+                "links": [
+                    {
+                        "label": "Models",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Tools",
+                        "isCurrent": false,
+                        "isExternal": false
+                    }
+                ]
+            },
+            {
+                "label": "CMS",
+                "links": [
+                    {
+                        "label": "Content",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "Files & Media",
+                        "isCurrent": false,
+                        "isExternal": false
+                    },
+                    {
+                        "label": "API",
+                        "isCurrent": false,
+                        "isExternal": false
+                    }
+                ]
+            },
+            {
+                "label": "",
+                "links": [
+                    {
+                        "label": "Report a Bug",
+                        "isCurrent": false,
+                        "isExternal": true
+                    }
+                ]
+            }
+        ]
+    }
+}
