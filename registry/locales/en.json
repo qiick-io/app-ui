@@ -372,8 +372,7 @@
             "revoke": "Revoke {{name}}"
         },
         "detail": {
-            "title": "API key details",
-            "edit": "Edit API key"
+            "title": "API key details"
         },
         "status": {
             "active": "Active",

@@ -372,8 +372,7 @@
             "revoke": "{{name}} widerrufen"
         },
         "detail": {
-            "title": "Details zum API-Schlüssel",
-            "edit": "API-Schlüssel bearbeiten"
+            "title": "Details zum API-Schlüssel"
         },
         "status": {
             "active": "Aktiv",
