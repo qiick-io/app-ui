@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DataTable } from '@/components/admin/data-table';
+import { ApiKeyDetailDrawer } from '@/components/api-keys/api-key-detail-drawer';
 import {
     ApiKeyRevokeDialog,
     useApiKeyColumns,
@@ -11,7 +12,7 @@ const KEYS: ApiKeyListRow[] = [
         id: 1,
         name: 'Zapier sync',
         key_prefix: 'qk_7fK2pQ9x',
-        scopes: ['posts:write', 'files:read'],
+        scopes: ['posts:write', 'files:read', 'webhooks:read'],
         effective_access: {
             can: 'This key can edit posts and read files.',
             cannot: 'It cannot change settings or manage users.',
@@ -61,7 +62,15 @@ const KEYS: ApiKeyListRow[] = [
     },
 ];
 
-export default function ApiKeyListRowDemo() {
+/** Demonstrate compact scopes in the table and full access in the saved key detail. */
+export default function ApiKeyListRowDemo({
+    isDetailInitiallyOpen = false,
+}: {
+    isDetailInitiallyOpen?: boolean;
+}) {
+    const [selectedKey, setSelectedKey] = useState<ApiKeyListRow | null>(
+        isDetailInitiallyOpen ? KEYS[0] : null,
+    );
     const [pendingRevokeKey, setPendingRevokeKey] =
         useState<ApiKeyListRow | null>(null);
     const columns = useApiKeyColumns<ApiKeyListRow>({
@@ -76,6 +85,12 @@ export default function ApiKeyListRowDemo() {
                 columns={columns}
                 data={KEYS}
                 getRowId={(key) => String(key.id)}
+                onRowClick={setSelectedKey}
+            />
+            <ApiKeyDetailDrawer
+                apiKey={selectedKey}
+                timeZone="UTC"
+                onClose={() => setSelectedKey(null)}
             />
             <ApiKeyRevokeDialog
                 keyName={pendingRevokeKey?.name ?? null}

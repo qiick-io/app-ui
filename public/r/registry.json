@@ -2565,10 +2565,10 @@
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/api-key-scope-picker",
+                "@qiick/combobox",
                 "@qiick/field",
                 "@qiick/input",
-                "@qiick/date-picker",
-                "@qiick/native-select"
+                "@qiick/date-picker"
             ],
             "files": [
                 {
@@ -2648,6 +2648,28 @@
             "files": [
                 {
                     "path": "src/components/api-keys/api-key-list-row.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "api-key-detail-drawer",
+            "type": "registry:component",
+            "title": "API key detail drawer",
+            "description": "Review a saved key's status, usage, scopes and server-computed effective access.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/api-key-effective-access",
+                "@qiick/api-key-list-row",
+                "@qiick/api-key-scopes",
+                "@qiick/badge",
+                "@qiick/button",
+                "@qiick/drawer",
+                "@qiick/sheet"
+            ],
+            "files": [
+                {
+                    "path": "src/components/api-keys/api-key-detail-drawer.tsx",
                     "type": "registry:component"
                 }
             ]

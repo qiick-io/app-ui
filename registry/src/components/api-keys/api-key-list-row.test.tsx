@@ -5,6 +5,7 @@ import { afterEach, expect, it } from 'vitest';
 import { DataTable } from '@/components/admin/data-table';
 import { useApiKeyColumns } from '@/components/api-keys/api-key-list-row';
 import type { ApiKeyListRow } from '@/components/api-keys/api-key-list-row';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import de from '../../../locales/de.json';
 
 const lastUsedAt = '2026-11-26T12:05:00Z';
@@ -14,7 +15,11 @@ const keys: ApiKeyListRow[] = [
         id: 'used',
         name: 'Backup key',
         key_prefix: 'qk_first',
-        scopes: [],
+        scopes: ['brain:write', 'files:read', 'sources:read'],
+        effective_access: {
+            can: 'This key can read the brain.',
+            cannot: 'It cannot change settings.',
+        },
         expires_at: expiresAt,
         last_used_at: lastUsedAt,
         revoked_at: expiresAt,
@@ -40,11 +45,13 @@ function ApiKeyTable({ timeZone = accountTimeZone }: { timeZone?: string }) {
     });
 
     return (
-        <DataTable
-            columns={columns}
-            data={keys}
-            getRowId={(key) => String(key.id)}
-        />
+        <TooltipProvider>
+            <DataTable
+                columns={columns}
+                data={keys}
+                getRowId={(key) => String(key.id)}
+            />
+        </TooltipProvider>
     );
 }
 
@@ -120,4 +127,24 @@ it('pins Name and Actions in the shared table without page-specific configuratio
     ).getAllByRole('cell');
     expect(cells[0].dataset.pinned).toBe('left');
     expect(cells.at(-1)?.dataset.pinned).toBe('right');
+});
+
+it('keeps Permissions to compact scope badges when a saved key has an access summary', async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'de', resources: { de: { translation: de } } });
+
+    render(
+        <I18nextProvider i18n={i18n}>
+            <ApiKeyTable />
+        </I18nextProvider>,
+    );
+
+    const usedRow = within(screen.getByRole('row', { name: /Backup key/ }));
+    expect(usedRow.getByText('brain: write')).toBeTruthy();
+    expect(usedRow.getByText('files: read')).toBeTruthy();
+    expect(
+        usedRow.getByRole('button', { name: '1 weitere Berechtigung' })
+            .textContent,
+    ).toBe('+1');
+    expect(usedRow.queryByText('This key can read the brain.')).toBeNull();
 });

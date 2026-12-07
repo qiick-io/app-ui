@@ -85,6 +85,8 @@ The built-in brand presets are Teal (`@qiick/theme`), Blue (`@qiick/theme-blue`)
 
 The shell uses `use-focus-after-navigation` to restore lost focus after Inertia visits. Header actions that overflow become a named keyboard-scrollable region. The Assistant panel uses `use-return-focus` and focuses Close when its composer is disabled.
 
+The API key list uses compact scope badges. Install `api-key-detail-drawer` to show saved effective access from that list.
+
 ## Building a page
 
 An admin list page, as externa-core `/users`:
