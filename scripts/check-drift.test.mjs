@@ -248,6 +248,28 @@ test('auth drift rejects public registration and recognizes the roles divergence
     );
 });
 
+test('auth drift checks the organisation field in first-run setup for products with organisations', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    write('qiick-standards.json', JSON.stringify({ app: true }));
+    write('app/Models/Organisation.php', '<?php class Organisation {}');
+
+    assert.match(
+        run(app).stderr,
+        /First-run setup requires the organisation_name field/,
+    );
+
+    write(
+        'resources/js/pages/auth/setup.tsx',
+        '<SetupField name="organisation_name" label={t("auth.setup.organisationName")} />',
+    );
+
+    assert.doesNotMatch(
+        run(app).stderr,
+        /First-run setup requires the organisation_name field/,
+    );
+});
+
 test('auth drift accepts a dated fortify-registration divergence and rejects incomplete or stale ones', (testContext) => {
     const { app, write } = makeApp();
     testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));

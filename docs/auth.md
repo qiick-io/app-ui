@@ -13,11 +13,31 @@
 
 ## First-run setup
 
-Public registration stays off. Omit `Features::registration()` from `config/fortify.php` and leave both public register routes unavailable. Provision the initial owner with the product's CLI or its single-use `<app>:setup-link`, which opens `/setup#token=…`. Render the owner form in the simple auth layout. Validate the token and consume it on the server when creation commits.
+Public registration stays off. Omit `Features::registration()` from `config/fortify.php` and leave both public register routes unavailable. On a fresh instance, run `php artisan <app>:setup-link` and open the single-use, one-hour `/setup#token=…` link. Keep the token in the URL fragment until the browser can send it in a POST body. Keep it out of query strings, logs and flashed form input. Recheck it when provisioning and consume it only after the owner and organisation have been provisioned successfully.
+
+| State                                                  | Page and copy                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open, no link supplied                                 | The simple auth layout uses `auth.setup.title` (“Set up [product]”) and `auth.setup.getLink` for the server command and link lifetime.                                                                                                                                      |
+| Open, link being verified                              | Announce `auth.setup.checkingLink` (“Checking the setup link…”). Show the owner form after verification.                                                                                                                                                                    |
+| Open, invalid or expired link                          | Show `auth.setup.invalidLink` (“This setup link is invalid or has expired.”) with the same operator instructions so a replacement link can be issued. Keep the credential form hidden.                                                                                      |
+| Closed, first user already exists or setup was claimed | Return the dedicated `pages/auth/setup-closed.tsx` page with a successful page response. Use `@qiick/setup-closed` inside the simple auth layout and pass the sign-in URL. The item uses the registry keys `setupClosed.title` (“Already set up”) and `setupClosed.signIn`. |
+
+Use the shared [fields and errors](forms.md#fields-and-errors) in this order. The English labels below are shared, with translations in the product locales. Required fields have an asterisk and the form uses `auth.setup.requiredHint`.
+
+| Field                   | Label and copy key                                          | Server validation                                                                             |
+| ----------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `organisation_name`     | Organisation name (optional), `auth.setup.organisationName` | Optional string, at most 255 characters after trimming.                                       |
+| `first_name`            | First name, `common.firstName`                              | Required string, at most 255 characters.                                                      |
+| `last_name`             | Last name, `common.lastName`                                | Optional string, at most 255 characters.                                                      |
+| `email`                 | Email address, `common.emailAddress`                        | Required valid email address, at most 255 characters. Normalize it consistently with sign-in. |
+| `password`              | Password, `common.password`                                 | Required and subject to the instance password policy.                                         |
+| `password_confirmation` | Confirm password, `common.confirmPassword`                  | Required and must match the password.                                                         |
+
+Prefill the organisation input with the server's default, such as the instance name. Use the same default for a missing, empty or whitespace-only submission. Associate the field with `auth.setup.organisationNameHint` (“You can change this later in Settings.”). Submit with `auth.setup.submit` (“Create organisation and owner”). The owner can rename the organisation in Settings. A product with a pre-provisioned installation organisation names that existing record to preserve its identity and memberships.
 
 A released product that still offers opt-in registration until a later major (Externa until 2.0) may keep `Features::registration()` only while it documents a top-level `divergences.fortify-registration` entry in `qiick-standards.json` with `reason`, `decision` and `review_by` (`YYYY-MM-DD`). The drift check fails when registration is enabled without that entry, when the entry is incomplete or expired, or when registration is already off and the entry remains.
 
-When setup is closed, return the dedicated auth page at `pages/auth/setup-closed.tsx` with an ordinary successful page response. Use `@qiick/setup-closed` inside the simple auth layout, passing the sign-in URL. The page reads “Already set up” and links to sign-in. Use the [starter setup controller](../standards/templates/product/app/Http/Controllers/SetupController.php) for routing and invalid or expired token handling.
+The [starter setup controller](../standards/templates/product/app/Http/Controllers/SetupController.php) provides the initial token and account wiring. Wire the product's organisation model and settings to complete the form contract. Product tests cover omitted and blank organisation names, a custom name, rejected tokens, and the dedicated closed page after the first successful claim.
 
 ## Invitations
 

@@ -341,6 +341,22 @@ if (standards.app === true) {
         coverageErrors.push('Closed setup requires @qiick/setup-closed.');
     }
 
+    if (fs.existsSync(path.join(appRoot, 'app/Models/Organisation.php'))) {
+        const setupPage = path.join(appRoot, aliasRoot, 'pages/auth/setup.tsx');
+        const setupSource = fs.existsSync(setupPage)
+            ? fs.readFileSync(setupPage, 'utf8')
+            : '';
+
+        if (
+            !/\bname=["']organisation_name["']/.test(setupSource) ||
+            !setupSource.includes('auth.setup.organisationName')
+        ) {
+            coverageErrors.push(
+                'First-run setup requires the organisation_name field and auth.setup.organisationName label.',
+            );
+        }
+    }
+
     const invitationPage = path.join(
         appRoot,
         aliasRoot,
