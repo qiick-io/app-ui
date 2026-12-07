@@ -436,5 +436,222 @@
         "errors": [],
         "statusMessages": [],
         "navigation": null
+    },
+    "validation": {
+        "pageTitle": null,
+        "titles": ["Create API key"],
+        "overlay": {
+            "kind": "drawer-content",
+            "title": "Create API key"
+        },
+        "fields": [
+            {
+                "label": "Name",
+                "kind": "text",
+                "hasRequiredMarker": true,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "Parity integration",
+                "placeholder": null,
+                "descriptions": [
+                    {
+                        "text": "Say what uses the key, so it can be found when it has to be rotated or revoked.",
+                        "key": null
+                    }
+                ]
+            },
+            {
+                "label": "Owner",
+                "kind": "select",
+                "hasRequiredMarker": false,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "Ada Admin (admin@example.test)",
+                "placeholder": null,
+                "descriptions": [
+                    {
+                        "text": "The owner must have a verified email address. The key cannot exceed the owner's permissions.",
+                        "key": null
+                    }
+                ]
+            },
+            {
+                "label": "Role",
+                "kind": "select",
+                "hasRequiredMarker": true,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "Parity reader",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Collections",
+                "kind": "select",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "Read",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Files",
+                "kind": "select",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "No access",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Collection allowlist (optional, comma-separated slugs)",
+                "kind": "text",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": [
+                    {
+                        "text": "Leave empty to allow every collection the role can access. Scopes only narrow access.",
+                        "key": null
+                    }
+                ]
+            },
+            {
+                "label": "Expires",
+                "kind": "text",
+                "hasRequiredMarker": true,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "not a date",
+                "placeholder": "11/24/2026 14:30",
+                "descriptions": [
+                    {
+                        "text": "Format: 11/24/2026 14:30 (America/New_York).",
+                        "key": null
+                    }
+                ]
+            },
+            {
+                "label": "Allowed IP addresses",
+                "kind": "text",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": "203.0.113.4, 10.0.0.0/8",
+                "descriptions": [
+                    {
+                        "text": "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
+                        "key": null
+                    }
+                ]
+            },
+            {
+                "label": "Requests per minute",
+                "kind": "number",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": [
+                    {
+                        "text": "Requests above this limit are refused with 429 until the minute is over.",
+                        "key": null
+                    }
+                ]
+            }
+        ],
+        "helperText": [
+            {
+                "text": "Name the key after the client that uses it, pick what it may do, and set a required expiry within 365 days.",
+                "key": null
+            },
+            {
+                "text": "Say what uses the key, so it can be found when it has to be rotated or revoked.",
+                "key": null
+            },
+            {
+                "text": "The owner must have a verified email address. The key cannot exceed the owner's permissions.",
+                "key": null
+            },
+            {
+                "text": "Permissions *",
+                "key": null
+            },
+            {
+                "text": "What the key can do with each resource. Write includes read.",
+                "key": null
+            },
+            {
+                "text": "Leave empty to allow every collection the role can access. Scopes only narrow access.",
+                "key": null
+            },
+            {
+                "text": "Format: 11/24/2026 14:30 (America/New_York).",
+                "key": null
+            },
+            {
+                "text": "The key stops working at this time. Choose an expiry within 365 days.",
+                "key": null
+            },
+            {
+                "text": "Restrictions",
+                "key": null
+            },
+            {
+                "text": "Optional limits on how the key can be used.",
+                "key": null
+            },
+            {
+                "text": "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
+                "key": null
+            },
+            {
+                "text": "Requests above this limit are refused with 429 until the minute is over.",
+                "key": null
+            }
+        ],
+        "paragraphs": [
+            "Name the key after the client that uses it, pick what it may do, and set a required expiry within 365 days.",
+            "Fields marked with * are required.",
+            "Say what uses the key, so it can be found when it has to be rotated or revoked.",
+            "The owner must have a verified email address. The key cannot exceed the owner's permissions.",
+            "What the key can do with each resource. Write includes read.",
+            "Leave empty to allow every collection the role can access. Scopes only narrow access.",
+            "This key has no effective access.",
+            "It cannot read collections and items, create collection items, edit collection items, delete collection items, create collections, configure collection fields, read files, read private files, upload files, edit files, delete files or manage users, keys or settings.",
+            "Format: 11/24/2026 14:30 (America/New_York).",
+            "The key stops working at this time. Choose an expiry within 365 days.",
+            "Optional limits on how the key can be used.",
+            "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
+            "Requests above this limit are refused with 429 until the minute is over."
+        ],
+        "footerActions": [
+            {
+                "label": "Cancel",
+                "type": "button",
+                "isDisabled": false
+            },
+            {
+                "label": "Create API key",
+                "type": "submit",
+                "isDisabled": false
+            }
+        ],
+        "tables": [],
+        "details": [],
+        "emptyStates": [],
+        "errors": [
+            "Enter a valid value in this format: 11/24/2026 14:30. Use a four-digit year."
+        ],
+        "statusMessages": [
+            "This key has no effective access. It cannot read collections and items, create collection items, edit collection items, delete collection items, create collections, configure collection fields, read files, read private files, upload files, edit files, delete files or manage users, keys or settings."
+        ],
+        "navigation": null
     }
 }

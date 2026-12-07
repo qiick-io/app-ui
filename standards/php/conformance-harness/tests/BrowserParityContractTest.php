@@ -32,3 +32,21 @@ it('allows only the approved values and detects stale exceptions', function (): 
             '/title: expected "API keys", rendered "Access"',
         ]);
 });
+
+it('rejects expired browser exceptions without reading schema exceptions', function (): void {
+    $standards = tmpfile();
+    $path = stream_get_meta_data($standards)['uri'];
+
+    try {
+        fwrite($standards, '{"divergences":{"C1":{"review_by":"2000-01-01"}}}');
+        expect((new BrowserParityService($path))->scenarios())->toContain('setup/open');
+
+        ftruncate($standards, 0);
+        rewind($standards);
+        fwrite($standards, '{"uiParity":{"divergences":{"setup/open":{"reason":"Fixture difference","decision":"#1","review_by":"2000-01-01","changes":{"/pageTitle":{"expected":"Set up Externa","actual":"Set up Example"}}}}}}');
+
+        expect(fn () => new BrowserParityService($path))->toThrow(RuntimeException::class, 'expired review_by');
+    } finally {
+        fclose($standards);
+    }
+});

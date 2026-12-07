@@ -18,8 +18,6 @@ final class BrowserParityService
 
     private const float MAXIMUM_ROW_HEIGHT = 41.5;
 
-    private const string DIVERGENCE_PREFIX = 'ui-parity:';
-
     private const int JSON_FLAGS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
 
     /** @var array<string, stdClass> */
@@ -36,38 +34,41 @@ final class BrowserParityService
         }
 
         $standards = self::readObject($productStandardsPath);
+        $paritySettings = $standards->uiParity ?? new stdClass;
+        $declarations = $paritySettings->divergences ?? new stdClass;
 
-        foreach ($standards->divergences ?? [] as $key => $divergence) {
-            if (! str_starts_with($key, self::DIVERGENCE_PREFIX)) {
-                continue;
-            }
+        if (! $paritySettings instanceof stdClass || ! $declarations instanceof stdClass) {
+            throw new RuntimeException('uiParity and uiParity.divergences must be JSON objects.');
+        }
 
-            $scenario = substr($key, strlen(self::DIVERGENCE_PREFIX));
+        foreach ($declarations as $scenario => $divergence) {
             [$surface, $state] = self::scenarioParts($scenario);
 
             if (! isset($this->specifications[$surface]->{$state})) {
-                throw new RuntimeException("Unknown rendered UI divergence: {$key}.");
+                throw new RuntimeException("Unknown rendered UI divergence: {$scenario}.");
             }
 
-            $this->validateDivergence($key, $divergence);
+            $this->validateDivergence($scenario, $divergence);
             $this->divergences[$scenario] = $divergence->changes;
         }
     }
 
-    /** Keep time-dependent browser defaults aligned with the product's frozen Laravel clock. */
+    /** Reload with the fixture clock in place before the UI computes any time-dependent defaults. */
     public static function freezeBrowserClock(Page $page): void
     {
-        $page->evaluate(<<<'JS'
-            (instant) => {
+        $script = <<<'JS'
+            (() => {
                 const RealDate = window.Date;
-                const timestamp = RealDate.parse(instant);
+                const timestamp = RealDate.parse(FIXTURE_INSTANT);
                 window.Date = new Proxy(RealDate, {
                     construct: (target, values) => Reflect.construct(target, values.length ? values : [timestamp]),
                     apply: () => new RealDate(timestamp).toString(),
                     get: (target, key) => key === 'now' ? () => timestamp : Reflect.get(target, key),
                 });
-            }
-            JS, self::FIXTURE_INSTANT);
+            })();
+            JS;
+        $page->context()->addInitScript(str_replace('FIXTURE_INSTANT', json_encode(self::FIXTURE_INSTANT, self::JSON_FLAGS), $script));
+        $page->reload();
     }
 
     /** @return list<string> Drive the Pest dataset from the spec so a new state cannot be omitted. */
@@ -111,6 +112,11 @@ final class BrowserParityService
             compact('rootSelector', 'navigationSelector') + ['maximumRowHeight' => self::MAXIMUM_ROW_HEIGHT],
         );
         $actual = self::decodeObject($rendered);
+        $nativeSelects = array_values(array_filter(
+            $actual->fields,
+            static fn (stdClass $field): bool => $field->kind === 'native-select',
+        ));
+        Assert::assertSame([], $nativeSelects, "{$scenario} rendered a native select.");
         $recordDirectory = getenv('QIICK_UI_PARITY_RECORD_DIR');
 
         if ($recordDirectory !== false) {
