@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "api-key-effective-access",
+  "title": "API key effective access",
+  "description": "Server-computed can and cannot summaries for saved API keys and a live, cancellable preview for the create drawer.",
+  "dependencies": [
+    "react-i18next"
+  ],
+  "files": [
+    {
+      "path": "src/components/api-keys/api-key-effective-access.tsx",
+      "content": "import { useEffect, useState } from 'react';\nimport { useTranslation } from 'react-i18next';\n\n/** Plain-language sentences computed and localized by the product's authorization service. */\nexport type ApiKeyEffectiveAccessData = {\n    can: string;\n    cannot: string;\n};\n\n/** Show the server's description verbatim, both on a saved key and in the create drawer. */\nexport function ApiKeyEffectiveAccess({\n    summary,\n}: {\n    summary: ApiKeyEffectiveAccessData;\n}) {\n    return (\n        <div className=\"space-y-1 text-sm whitespace-normal\">\n            <p>{summary.can}</p>\n            <p className=\"text-muted-foreground\">{summary.cannot}</p>\n        </div>\n    );\n}\n\n/** Keep the live region mounted while each selection gets a fresh preview request. */\nexport function ApiKeyEffectiveAccessPreview({ url }: { url: string }) {\n    return (\n        <div role=\"status\">\n            <ApiKeyEffectiveAccessRequest key={url} url={url} />\n        </div>\n    );\n}\n\n/** A changed selection drops the previous result and cancels its request. */\nfunction ApiKeyEffectiveAccessRequest({ url }: { url: string }) {\n    const { t } = useTranslation();\n    const [summary, setSummary] = useState<ApiKeyEffectiveAccessData | null>();\n\n    useEffect(() => {\n        const controller = new AbortController();\n\n        async function loadSummary() {\n            try {\n                const response = await fetch(url, {\n                    cache: 'no-store',\n                    headers: { Accept: 'application/json' },\n                    mode: 'same-origin',\n                    signal: controller.signal,\n                });\n\n                if (!response.ok) {\n                    throw new Error();\n                }\n\n                const result: Partial<ApiKeyEffectiveAccessData> | null =\n                    await response.json();\n\n                if (controller.signal.aborted) {\n                    return;\n                }\n\n                setSummary(\n                    result &&\n                        typeof result.can === 'string' &&\n                        typeof result.cannot === 'string'\n                        ? { can: result.can, cannot: result.cannot }\n                        : null,\n                );\n            } catch {\n                if (!controller.signal.aborted) {\n                    setSummary(null);\n                }\n            }\n        }\n\n        void loadSummary();\n\n        return () => controller.abort();\n    }, [url]);\n\n    if (summary) {\n        return <ApiKeyEffectiveAccess summary={summary} />;\n    }\n\n    return (\n        <p\n            className=\"text-sm text-muted-foreground\"\n            aria-hidden={summary === undefined ? true : undefined}\n        >\n            {summary === null\n                ? t('apiKeys.effectiveAccess.unavailable')\n                : t('apiKeys.effectiveAccess.loading')}\n        </p>\n    );\n}\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}

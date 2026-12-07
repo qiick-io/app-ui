@@ -309,6 +309,10 @@
         "valueChange": "from {{from}} to {{to}}"
     },
     "apiKeys": {
+        "effectiveAccess": {
+            "loading": "Checking what this key can do…",
+            "unavailable": "Could not check what this key can do."
+        },
         "form": {
             "requiredHint": "Fields marked with * are required.",
             "name": "Name",

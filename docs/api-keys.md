@@ -1,6 +1,6 @@
 # API keys
 
-**Registry:** `api-key-form`, `api-key-scope-picker`, `api-key-secret-dialog`, `api-key-list-row`, `api-key-scopes`; around them `data-table`, `dialog`, `confirm-destructive-dialog`, `page-empty-state`.
+**Registry:** `api-key-form`, `api-key-scope-picker`, `api-key-effective-access`, `api-key-secret-dialog`, `api-key-list-row`, `api-key-scopes`; around them `data-table`, `drawer`, `confirm-destructive-dialog`, `page-empty-state`.
 
 **Package:** contract mechanics (issue, parse, verify, scopes, IP allowlist, rotation grace, RFC 6750 refusals) live in [`qiick/laravel-api-keys`](https://github.com/qiick-io/laravel-api-keys) (`v0.1.0`). Products own models, migrations, scope enums, tenancy and HTTP middleware. Binding decision: [2026-11-19 shared packages](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-19-shared-packages-for-api-keys-and-outbound-http.md).
 
@@ -54,7 +54,7 @@ A scope is a resource and an action, nothing else:
 ^[a-z][a-z0-9-]*:(read|write)$
 ```
 
-- The resource is a product noun in kebab-case (`posts`, `audit-logs`, `users`); `mcp` gates the MCP surface ([ai-backend.md](ai-backend.md)).
+- The resource is a product noun in kebab-case (`posts`, `audit-logs`, `users`). REST and MCP use the same scope for the same operation. An API key with any valid resource scope can connect to an enabled MCP server. Each tool checks its own resource and action at discovery and invocation, along with the principal's current permissions and record perimeter.
 - **`write` implies `read`** on the same resource. A key stores one scope per resource, the highest it holds (`posts:write`, never `posts:read` next to it); the server checks `read` as "`read` or `write`".
 - Whitespace, wrong case, duplicates or values outside the product vocabulary fail closed to an empty set (`403 insufficient_scope`), never a silent trim or a `401`.
 - No `read_only` boolean, no `canWrite` flag, no per-feature enum (`files_scope: none | read | all`) carrying permission meaning: each of those is a resource with `read` or `write`.
@@ -76,6 +76,21 @@ A scope is a resource and an action, nothing else:
 
 Contract code comes from `qiick/laravel-api-keys` (`TokenCodec`, `ApiKeyAuthenticator`, `RotationService`, `ScopeSet`, `IpAllowlist`, `ApiKeyRejectionException`). Product write paths stay thin ([`standards/rules/backend.md`](../standards/rules/backend.md)): `StoreApiKeyRequest` → `ApiKeyData` → `CreateApiKeyAction`; `RotateApiKeyAction` and `RevokeApiKeyAction` for the two row actions; `ApiKeyPolicy` decides who may manage which keys; product middleware (or a thin adapter) calls the package authenticator, then records usage. The REST API and the MCP server authenticate through the same path. Tests prove: the plaintext is not in the database, the activity log or a second response; an expired, a revoked and an unknown key get the same `401` error code; the previous secret works inside the grace window and not after it; `write` satisfies a `read` check and `read` does not satisfy `write`; IP refusal returns `ip_not_allowed`.
 
+### Effective access
+
+Every product implements an `ApiKeyEffectiveAccessService` for the create preview and saved key rows or details. For each exposed operation, intersect the selected or stored scopes (respecting write-implies-read) with the key owner's or agent principal's **current** permissions. Reuse the authorization checks that protect the operation, including the key's role or perimeter when applicable and any switches that disable the operation. Describe conditional access with the relevant limit, for example “Can read files in the selected folders.” A revoked or expired key or an inactive principal has no effective access. Include meaningful denials such as approval, security settings and impersonation when the product has those capabilities.
+
+The service returns `array{can: string, cannot: string}` with complete, localized sentences, for example:
+
+```json
+{
+    "can": "This key can read the brain and open change proposals.",
+    "cannot": "It cannot approve proposals, change settings or act as you."
+}
+```
+
+Return the same object as `effective_access` on each saved item. The create drawer fetches it from a same-origin, authenticated GET endpoint using `scopes[]` and the selected role, principal or perimeter identifiers where applicable. Apply the same authentication and authority to preview a principal or perimeter as to issue a key for it. Validate each input with the create vocabulary, accept an empty scope selection and return JSON with `Cache-Control: private, no-store`. The endpoint has no issuance side effects. Keep key material out of both the request and response. Compute descriptions again on every preview or saved-key response, and keep request-time authorization in place.
+
 ### Expiry policy
 
 The default for a new key is 90 days from now. The maximum is 365 days from issuance, inclusive. Measure durations as 24-hour days from a UTC instant, then project the form's default and bounds into the chosen time zone. A date-only picker uses the resulting local date, which the server resolves to the start of that date in the same zone.
@@ -88,13 +103,14 @@ Use the [settings navigation rules](settings.md#navigation) to choose one home f
 
 The items are separate so they fit either place:
 
-| Item                    | What it is                                                                                                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `api-key-form`          | `ApiKeyForm`: shared create fields in a fixed order (see [Common create shape](#common-create-shape)).                |
-| `api-key-scope-picker`  | `ApiKeyScopePicker`: a labelled Select per resource with No access and the available Read / Write choices.            |
-| `api-key-secret-dialog` | `ApiKeySecretDialog`: the show-once secret after create and rotate.                                                   |
-| `api-key-list-row`      | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`. |
-| `api-key-scopes`        | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.             |
+| Item                       | What it is                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `api-key-form`             | `ApiKeyForm`: shared create fields in a fixed order (see [Common create shape](#common-create-shape)).                |
+| `api-key-scope-picker`     | `ApiKeyScopePicker`: a labelled Select per resource with No access and the available Read / Write choices.            |
+| `api-key-effective-access` | `ApiKeyEffectiveAccessPreview` for the live drawer preview and `ApiKeyEffectiveAccess` for a saved key.               |
+| `api-key-secret-dialog`    | `ApiKeySecretDialog`: the show-once secret after create and rotate.                                                   |
+| `api-key-list-row`         | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`. |
+| `api-key-scopes`           | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.             |
 
 ### Common create shape
 
@@ -102,7 +118,7 @@ Every product's **Create API key** drawer uses the same field order and copy for
 
 1. **Intro** in the drawer description: “Name the key after the client that uses it, pick what it may do, and set a required expiry within {{maximum}} days.” (and the form's asterisks hint).
 2. **Name**.
-3. **Permissions** — one row per resource with a Read / Write select (`ApiKeyScopePicker`).
+3. **Permissions** — one row per resource with a Read / Write select (`ApiKeyScopePicker`). Put `ApiKeyEffectiveAccessPreview` in `afterPermissions` after any principal or perimeter fields. Pass a URL built from the current selection so the preview refreshes as it changes.
 4. **Expires** — date **and** time in the user’s IANA zone, same `DatePicker`, with the shared helper text that the key stops at that time within 365 days.
 5. **Restrictions** — Allowed IP addresses and Requests per minute (laravel-api-keys). Omit only with `hiddenRestrictions` when the issuing endpoint cannot store them.
 
@@ -111,7 +127,7 @@ Every product's **Create API key** drawer uses the same field order and copy for
 ### Composition
 
 - **Page:** the list page in the settings or admin layout ([list-page.md](list-page.md), [settings.md](settings.md)). **Create API key** (`KeyRound` icon) is the primary action, far right in `headerActions`. No keys yet: `PageEmptyState` with the same action.
-- **List:** `DataTable` with `useApiKeyColumns({ timeZone })`: name, key prefix (`exc_live_7fK2pQ9x…`, monospace), permissions, last used ("Never used"), expires ("Never"), status (`success` Active, `warning` Expired, `muted` Revoked), row actions last. Name stays on the left and Actions on the right when the table scrolls. Rotate shows on active keys only; a revoked key has no actions. See the playground at `#/api-key-list-row` or `#/api-key-list-row/dark`.
+- **List:** `DataTable` with `useApiKeyColumns({ timeZone })`: name, key prefix (`exc_live_7fK2pQ9x…`, monospace), permissions (pass the server's `effective_access` on each row), last used ("Never used"), expires ("Never"), status (`success` Active, `warning` Expired, `muted` Revoked), row actions last. Name stays on the left and Actions on the right when the table scrolls. Rotate shows on active keys only; a revoked key has no actions. See the playground at `#/api-key-list-row` or `#/api-key-list-row/dark`.
 - **Timestamps:** last used and expires show both the date and time to the minute, in the interface language and the **user’s IANA time zone** passed as `timeZone` (same contract as [`docs/theme.md`](theme.md#formatting-and-localization)), never the browser zone alone.
 - **Create:** a right `Drawer` ([forms.md](forms.md): more than ~3 fields) holding `ApiKeyForm` in `DrawerBody`, Cancel then **Create API key** in the sticky footer via `FormFooterActions`, the submit button outside the form through `form={id}`. On success the drawer closes and `ApiKeySecretDialog` opens with the secret (the one-shot dialog).
 - **Permissions:** pass the actions the current user can grant as `availableActions` and initialize the form with grantable scopes only. A row with no grantable actions shows a disabled **No access** select and explains why. If a selected level becomes unavailable, the row shows that level and lets the user replace or clear it. If the user cannot grant any scopes, the product explains how to get access and disables Create. Use `disabledActions` when Write must stay visible but unselectable (config kill switch).
@@ -174,6 +190,9 @@ const columns = useApiKeyColumns<ApiKeyRow>({
                             resources={API_KEY_RESOURCES}
                             isProcessing={form.processing}
                             expiry={{ timeZone: accountTimeZone }}
+                            afterPermissions={
+                                <ApiKeyEffectiveAccessPreview url={previewUrl} />
+                            }
                             onSubmit={submit}
                         />
                     </DrawerBody>
@@ -209,7 +228,7 @@ The one screen where a mistake cannot be undone, so `ApiKeySecretDialog` is stri
 
 ## AI access
 
-A key an agent uses is an ordinary key with the same vocabulary: `mcp:read` for the read tools, `mcp:write` for the write tools, plus the resource scopes the tools touch. Creating a key with `mcp:write` is the user's explicit consent to agent writes ([ai-backend.md](ai-backend.md)). Which scopes an identity provider may ever hand to an agent is a separate decision, tracked in qiick-io/signaculum-core#154.
+A key an agent uses has the same resource vocabulary. Choosing a resource's write scope grants consent for the exposed writes on that resource, while the tool still checks current permissions and constraints ([ai-backend.md](ai-backend.md)). During the Excubia beta, reissue keys with explicit resource scopes after the documented database reset. Do not assign new resource access based on an old channel scope.
 
 ## Divergence
 

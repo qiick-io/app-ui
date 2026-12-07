@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataTableRowActions } from '@/components/admin/data-table';
 import { HeaderIconButton } from '@/components/admin/header-icon-button';
+import { ApiKeyEffectiveAccess } from '@/components/api-keys/api-key-effective-access';
+import type { ApiKeyEffectiveAccessData } from '@/components/api-keys/api-key-effective-access';
 import { ConfirmDestructiveDialog } from '@/components/confirm-destructive-dialog';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -24,6 +26,7 @@ export type ApiKeyListRow = {
     name: string;
     key_prefix: string;
     scopes: string[];
+    effective_access?: ApiKeyEffectiveAccessData;
     expires_at: string | null;
     last_used_at: string | null;
     revoked_at: string | null;
@@ -155,6 +158,14 @@ export function useApiKeyColumns<Row extends ApiKeyListRow>({
                 id: 'scopes',
                 header: t('apiKeys.list.permissions'),
                 cell: ({ row }) => {
+                    if (row.original.effective_access) {
+                        return (
+                            <ApiKeyEffectiveAccess
+                                summary={row.original.effective_access}
+                            />
+                        );
+                    }
+
                     const scopeList = row.original.scopes.join(', ');
 
                     if (scopeList === '') {
