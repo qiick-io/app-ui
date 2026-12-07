@@ -153,7 +153,7 @@ const stagedIds = [
 function productUiErrors(files, config = { app: true }) {
     return findConventionViolations(makeRepo(files), config, {
         today: '2026-12-05',
-    }).filter((error) => /\bF4[89]\b/.test(error));
+    }).filter((error) => /\bF(?:48|49|50)\b/.test(error));
 }
 
 test('F48 rejects native date and time inputs in TSX, JavaScript and Blade', () => {
@@ -281,6 +281,69 @@ test('F49 rejects custom tables independently of shared table usage on the same 
         ),
     );
     assert.ok(errors.every((error) => error.includes('F49')));
+});
+
+test('F50 rejects native select and NativeSelect outside the documented exceptions', () => {
+    const errors = productUiErrors({
+        'resources/js/pages/settings/profile.tsx': `import { NativeSelect } from '@/components/ui/native-select';
+            <NativeSelect value={timezone} />
+            <select name="locale"><option>en</option></select>`,
+        'resources/js/components/ui/native-select.tsx':
+            'export function NativeSelect() { return <select />; }',
+        'resources/js/components/grouped-view-tabs.tsx':
+            'import { NativeSelect } from "@/components/ui/native-select"; <NativeSelect />',
+        'resources/js/pages/profile.test.tsx': '<select />',
+    });
+
+    assert.ok(
+        errors.some(
+            (error) =>
+                error.includes('profile.tsx') && error.includes('NativeSelect'),
+        ),
+    );
+    assert.ok(
+        errors.some(
+            (error) =>
+                error.includes('profile.tsx') && error.includes('<select>'),
+        ),
+    );
+    assert.ok(errors.every((error) => error.includes('F50')));
+    assert.ok(!errors.some((error) => error.includes('native-select.tsx')));
+    assert.ok(!errors.some((error) => error.includes('grouped-view-tabs')));
+    assert.ok(!errors.some((error) => error.includes('profile.test.tsx')));
+});
+
+test('F50 ignores string examples, comments and custom elements that only look like select', async () => {
+    const { findNativeSelectViolations } =
+        await import('../standards/scripts/check-native-select.mjs');
+
+    assert.deepEqual(
+        findNativeSelectViolations(
+            'resources/js/pages/docs.tsx',
+            `const example = "<select name=example>";
+            // Mention <NativeSelect> in a comment
+            const markup = '<select-widget />';
+            <Select value={timezone} />`,
+        ),
+        [],
+    );
+    assert.deepEqual(
+        findNativeSelectViolations(
+            'resources/js/pages/docs.tsx',
+            `const value = 1; // example for <NativeSelect>
+            const docs = "import { NativeSelect } from '@/components/ui/native-select'";
+            return <><p>Don't show</p><select /><p>Don't show</p></>;`,
+        ),
+        [
+            'resources/js/pages/docs.tsx:3 renders <select>. Use @qiick/select for short lists, @qiick/combobox for searchable lists, or @qiick/paginated-multi-select for multi-choice.',
+        ],
+    );
+    assert.ok(
+        findNativeSelectViolations(
+            'resources/js/pages/profile.tsx',
+            '<select name="locale"><option>en</option></select>',
+        ).some((error) => error.includes('<select>')),
+    );
 });
 
 test('product UI drift accepts shared controls and excludes examples, comments and registry internals', () => {

@@ -25,11 +25,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findDateInputViolations } from './check-date-inputs.mjs';
-
 import {
     attestationStepKinds,
     hasWorkflowEventValue,
 } from './check-fleet-security.mjs';
+import { findNativeSelectViolations } from './check-native-select.mjs';
 
 const standardsRoot = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -40,9 +40,9 @@ const standardsRoot = path.join(
 export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
-).concat('F48', 'F49'); // F47 uses the browser origin allowlist.
+).concat('F48', 'F49', 'F50'); // F47 uses the browser origin allowlist.
 
-const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49']);
+const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49', 'F50']);
 
 /**
  * Conventions added on 2026-11-29 that a repo adopts one by one: until it
@@ -960,6 +960,12 @@ export const CONVENTION_CHECKS = [
         appliesTo: ['app'],
         run: (repo) => findProductUiViolations(repo.root, 'table'),
     },
+    {
+        id: 'F50',
+        title: 'shared select and combobox controls',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'select'),
+    },
 ];
 
 const UI_TAG =
@@ -987,7 +993,7 @@ function literalUiAttributes(attributes) {
     );
 }
 
-/** F48 and F49 check literal markup in shipping JavaScript and Blade; line numbers refer to source. */
+/** F48–F50 check literal markup in shipping JavaScript and Blade; line numbers refer to source. */
 function findProductUiViolations(root, rule) {
     const files = [
         ...listFiles(
@@ -1017,6 +1023,10 @@ function findProductUiViolations(root, rule) {
 
         if (rule === 'date') {
             return findDateInputViolations(relativePath, sourceText);
+        }
+
+        if (rule === 'select') {
+            return findNativeSelectViolations(relativePath, sourceText);
         }
 
         const source = sourceText.replace(

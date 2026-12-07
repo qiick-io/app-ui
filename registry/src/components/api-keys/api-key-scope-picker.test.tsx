@@ -1,10 +1,4 @@
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    within,
-} from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from 'i18next';
 import { useState } from 'react';
 import { initReactI18next } from 'react-i18next';
@@ -67,28 +61,29 @@ afterEach(cleanup);
 it('lets the user choose and clear an MCP scope inside a dialog', () => {
     render(<ScopePickerDialog />);
 
-    const dialog = within(screen.getByRole('dialog', { name: DIALOG_TITLE }));
-    const permission = dialog.getByRole('combobox', {
+    const permission = screen.getByRole('combobox', {
         name: 'AI clients (MCP server)',
     });
-    const scopes = dialog.getByRole('status', { name: 'Selected scopes' });
-    const filesPermission = dialog.getByRole('combobox', { name: 'Files' });
+    const scopes = screen.getByRole('status', { name: 'Selected scopes' });
+    const filesPermission = screen.getByRole('combobox', { name: 'Files' });
 
+    fireEvent.click(permission);
     expect(
-        within(permission)
-            .getAllByRole('option')
-            .map((option) => option.textContent),
+        screen.getAllByRole('option').map((option) => option.textContent),
     ).toEqual(['No access', 'Read', 'Write']);
-    expect(
-        within(filesPermission).queryByRole('option', { name: 'Write' }),
-    ).toBeNull();
-    expect(permission).toHaveProperty('value', 'none');
-    fireEvent.change(permission, { target: { value: 'write' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Write' }));
     expect(scopes.textContent).toBe('files:read, mcp:write');
-    fireEvent.change(permission, { target: { value: 'read' } });
+
+    fireEvent.click(permission);
+    fireEvent.click(screen.getByRole('option', { name: 'Read' }));
     expect(scopes.textContent).toBe('files:read, mcp:read');
-    fireEvent.change(permission, { target: { value: 'none' } });
+
+    fireEvent.click(permission);
+    fireEvent.click(screen.getByRole('option', { name: 'No access' }));
     expect(scopes.textContent).toBe('files:read');
+
+    fireEvent.click(filesPermission);
+    expect(screen.queryByRole('option', { name: 'Write' })).toBeNull();
 });
 
 it('shows why access is unavailable when no action is grantable', () => {
@@ -110,8 +105,8 @@ it('shows why access is unavailable when no action is grantable', () => {
         name: 'AI clients (MCP server)',
         description: en.apiKeys.scopes.unavailable,
     });
-    expect(permission).toHaveProperty('value', 'none');
     expect(permission).toHaveProperty('disabled', true);
+    expect(permission.textContent).toContain('No access');
 });
 
 it('shows a stale permission until the user clears it', () => {
@@ -134,10 +129,13 @@ it('shows a stale permission until the user clears it', () => {
         name: 'AI clients (MCP server)',
         description: en.apiKeys.scopes.unavailableLevel,
     });
-    expect(permission).toHaveProperty('value', 'read');
+    expect(permission.textContent).toContain('Read');
+    fireEvent.click(permission);
     expect(
-        within(permission).getByRole('option', { name: 'Read' }),
-    ).toHaveProperty('disabled', true);
-    fireEvent.change(permission, { target: { value: 'none' } });
+        screen
+            .getByRole('option', { name: 'Read' })
+            .getAttribute('data-disabled'),
+    ).not.toBeNull();
+    fireEvent.click(screen.getByRole('option', { name: 'No access' }));
     expect(onChange).toHaveBeenCalledWith([]);
 });

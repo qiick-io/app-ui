@@ -51,7 +51,7 @@
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/field",
-                "@qiick/native-select",
+                "@qiick/select",
                 "@qiick/theme"
             ],
             "files": [
@@ -345,7 +345,7 @@
             "name": "native-select",
             "type": "registry:ui",
             "title": "Native select",
-            "description": "Native <select> styled like the Select trigger.",
+            "description": "Native <select> styled like the Select trigger. Product UI must not use it except where docs/forms.md names an exception (grouped view tabs below sm).",
             "dependencies": ["lucide-react"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
@@ -898,6 +898,25 @@
             "files": [
                 {
                     "path": "src/components/admin/date-range-picker.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "combobox",
+            "type": "registry:component",
+            "title": "Combobox",
+            "description": "Searchable single-choice picker on Popover + Command for long or remote-backed lists (time zones, countries, projects). Selected state is a trailing check mark, matching Select. Not the Base UI combobox.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/command",
+                "@qiick/popover",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/combobox.tsx",
                     "type": "registry:component"
                 }
             ]
@@ -2524,12 +2543,12 @@
             "name": "api-key-scope-picker",
             "type": "registry:component",
             "title": "API key scope picker",
-            "description": "ApiKeyScopePicker: one labelled native select per resource with No access and the grantable Read / Write options, producing <resource>:(read|write) scopes only.",
+            "description": "ApiKeyScopePicker: one labelled Select per resource with No access and the grantable Read / Write options, producing <resource>:(read|write) scopes only.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/api-key-scopes",
                 "@qiick/field",
-                "@qiick/native-select"
+                "@qiick/select"
             ],
             "files": [
                 {
