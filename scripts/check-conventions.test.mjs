@@ -313,6 +313,62 @@ test('F50 rejects native select and NativeSelect outside the documented exceptio
     assert.ok(!errors.some((error) => error.includes('profile.test.tsx')));
 });
 
+test('F51 warns about sections revealed without a chevron or aria-expanded until adopted', () => {
+    const root = makeRepo({
+        'resources/js/pages/sources/create.tsx': `<Collapsible>
+                <CollapsibleTrigger asChild>
+                    <Button variant="outline">{t('advanced')}</Button>
+                </CollapsibleTrigger>
+            </Collapsible>
+            <button type="button" onClick={() => setShowDetails(!showDetails)}>
+                {t('details')}
+            </button>`,
+        'resources/js/pages/sources/edit.tsx': `<CollapsibleTrigger>
+                {t('advanced')}<ChevronDownIcon aria-hidden="true" />
+            </CollapsibleTrigger>
+            <Button aria-expanded={isOpen} onClick={() => setIsOpen((current) => !current)} />
+            <Button aria-label={t('show')} onClick={() => setShowPassword(!showPassword)} />
+            // <CollapsibleTrigger>{t('old')}</CollapsibleTrigger>`,
+        'resources/js/components/ui/sidebar.tsx':
+            '<CollapsibleTrigger>{children}</CollapsibleTrigger>',
+        'resources/js/pages/sources/create.test.tsx':
+            '<CollapsibleTrigger>{t("advanced")}</CollapsibleTrigger>',
+    });
+    /** @type {string[]} */
+    const warnings = [];
+
+    assert.deepEqual(
+        findConventionViolations(
+            root,
+            { app: true },
+            { today: '2026-12-08', warnings },
+        ).filter((error) => /\bF51\b/.test(error)),
+        [],
+    );
+    assert.deepEqual(
+        warnings
+            .filter((warning) => warning.includes('F51'))
+            .map((warning) =>
+                warning.replace(
+                    /^.*?: (resources\S+) (.*?)\. Reveal.*$/,
+                    '$1 $2',
+                ),
+            ),
+        [
+            'resources/js/pages/sources/create.tsx:2 renders a CollapsibleTrigger without a chevron',
+            'resources/js/pages/sources/create.tsx:6 toggles a section from a button without aria-expanded',
+        ],
+    );
+    assert.equal(
+        findConventionViolations(
+            root,
+            { app: true, conventions: { adopted: ['F51'] } },
+            { today: '2026-12-08' },
+        ).filter((error) => /\bF51\b/.test(error)).length,
+        2,
+    );
+});
+
 test('F50 ignores string examples, comments and custom elements that only look like select', async () => {
     const { findNativeSelectViolations } =
         await import('../standards/scripts/check-native-select.mjs');

@@ -476,5 +476,8 @@
         "description": "Vuoi lasciare il modulo e scartare le modifiche?",
         "discard": "Scarta modifiche",
         "keepEditing": "Continua a modificare"
+    },
+    "collapsibleSection": {
+        "advanced": "Avanzate"
     }
 }

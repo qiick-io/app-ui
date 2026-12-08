@@ -43,8 +43,9 @@ Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-o
 16. **Links, search, lists.** Links navigate; buttons change state. External URLs use `@qiick/external-link` (localized new-tab disclosure). List search: `@qiick/use-debounced-search` (300 ms, 2 characters, URL seed, AbortSignal). Offset pagination for tables; infinite scroll only for media grids. Prefer measure-based overflow; `sm` (640px) when a viewport split is required ([page.md](https://github.com/qiick-io/app-ui/blob/develop/docs/page.md#links-vs-buttons), [list-page.md](https://github.com/qiick-io/app-ui/blob/develop/docs/list-page.md)).
 17. **Focus, banners, session.** Overlays restore focus via `use-return-focus`; after destroying the invoker, move focus to the table status or next row. Page Alerts are durable on-screen conditions (one banner). Keep 419 → reload + toast; sensitive settings use Fortify step-up ([accessibility.md](https://github.com/qiick-io/app-ui/blob/develop/docs/accessibility.md), [notifications.md](https://github.com/qiick-io/app-ui/blob/develop/docs/notifications.md#banners-page-level-alert), [error-pages.md](https://github.com/qiick-io/app-ui/blob/develop/docs/error-pages.md)).
 18. **Dates, numbers, mail.** UTC / ISO-8601 on the wire; `formatDateTime` / `formatRelativeTime` / `formatNumber` / `formatBytes` / `formatMoney` in the UI. Transactional mail: branded header, one CTA, text fallback, no marketing footers on security mail ([theme.md](https://github.com/qiick-io/app-ui/blob/develop/docs/theme.md#formatting-and-localization), [settings.md](https://github.com/qiick-io/app-ui/blob/develop/docs/settings.md#instance--mail)).
+19. **Show and hide sections (F51).** A section the user opens on demand uses `@qiick/collapsible-section` (one optional section such as Advanced) or `Accordion` (several sections): a chevron that turns, `aria-expanded` and `aria-controls` on the trigger. Never reveal a section with a plain button or a hand-rolled toggle ([disclosure.md](https://github.com/qiick-io/app-ui/blob/develop/docs/disclosure.md)).
 
-Standards drift checks F48, F49 and F50. A product exception needs `reason`, `decision` and `review_by` under `conventions.divergences.F48`, `F49` or `F50`.
+Standards drift checks F48, F49, F50 and F51 (F51 warns until a product lists it in `conventions.adopted`, and is enforced from 2027-03-01). A product exception needs `reason`, `decision` and `review_by` under `conventions.divergences.F48`, `F49`, `F50` or `F51`.
 
 ## Dashboard and long forms
 
@@ -69,6 +70,7 @@ Keep public registration disabled. Follow the [first-run setup pattern](https://
 | List page: toolbar, selection bar, overflow, table, pagination   | https://github.com/qiick-io/app-ui/blob/develop/docs/list-page.md                     |
 | Settings page: secondary nav, form, Save bar                     | https://github.com/qiick-io/app-ui/blob/develop/docs/settings.md                      |
 | Forms: page vs drawer vs dialog, `Field`, selection controls     | https://github.com/qiick-io/app-ui/blob/develop/docs/forms.md                         |
+| Show and hide sections: collapsible section vs accordion         | https://github.com/qiick-io/app-ui/blob/develop/docs/disclosure.md                    |
 | Date and time pickers                                            | https://github.com/qiick-io/app-ui/blob/develop/docs/date-picker.md                   |
 | Detail page: record header, status, fields                       | https://github.com/qiick-io/app-ui/blob/develop/docs/detail-page.md                   |
 | Auth pages and SSO                                               | https://github.com/qiick-io/app-ui/blob/develop/docs/auth.md                          |
