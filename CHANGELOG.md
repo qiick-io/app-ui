@@ -20,6 +20,8 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 - Twenty approved UI/API behaviour rules from the 2026-12-06 fleet gap audit (#409): hide vs disable, confirm vs undo, error wording, optimistic updates, sentence-case microcopy, links vs buttons, list search (300 ms / 2 characters), clipboard feedback, banners, idempotency, list query params, pagination vs infinite scroll, dates / relative time, numbers / money, focus after destroy, responsive breakpoints, session / step-up, transactional mail, `Retry-After` on 429. Registry helpers: `@qiick/use-debounced-search`, `@qiick/external-link`, `copyTextWithFeedback`, `formatRelativeTime`, `formatMoney`. Cheap checks: `scripts/check-sentence-case.mjs`, `scripts/check-external-links.mjs`.
 
+- Sensitive actions ([`docs/sensitive-actions.md`](docs/sensitive-actions.md), UI rule 17): raising trust, enabling personal data, deleting or revoking and rotating secrets are chosen in the normal form; the step-up fields (current password or passkey, typed name) appear only in the confirmation modal, never inline; the server re-checks them and writes an activity log entry. The current password of the change-password form is not step-up.
+
 ### Changed
 
 - Forms: create/edit with more than ~3 fields or any section uses a right drawer; a dialog is only for confirmations, one or two fields, or a one-time result (API key secret after the create drawer saves). Drawer and dialog share a sticky header / scrolling body / sticky footer layout (full height on phones); `DialogBody` mirrors `DrawerBody`, playground demos cover long content, and `registry:check` asserts the layout classes (`docs/forms.md`, `docs/api-keys.md`).
