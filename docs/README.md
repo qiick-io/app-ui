@@ -23,6 +23,7 @@ Each pattern names the registry items and links to the starter files or playgrou
 | Error pages 403 / 404 / 500 / 503                                | [error-pages.md](error-pages.md)                 |
 | Empty, loading and recoverable error states                      | [empty-states.md](empty-states.md)               |
 | Destructive actions                                              | [destructive-actions.md](destructive-actions.md) |
+| Sensitive actions: step-up at confirmation                       | [sensitive-actions.md](sensitive-actions.md)     |
 | API keys: storage, scopes, show-once secret, rotation, key list  | [api-keys.md](api-keys.md)                       |
 | Dashboard cards                                                  | [dashboard.md](dashboard.md)                     |
 | Charts and key numbers: KPI tiles, compositions, time series     | [charts.md](charts.md)                           |
