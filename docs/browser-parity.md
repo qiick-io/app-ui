@@ -16,7 +16,7 @@ For API keys **create**, every product asserts the same shared section titles (K
 
 ## Rollout
 
-Excubia is the first consumer. Product integration is pending for [Instituta](https://github.com/qiick-io/instituta-core/issues/577), [Signaculum](https://github.com/qiick-io/signaculum-core/issues/396), and [Externa](https://github.com/qiick-io/externa-core/issues/942).
+Excubia runs every state. Instituta runs the API keys create state, so the shared create drawer is checked in both products; its other surfaces are pending in [instituta-core#577](https://github.com/qiick-io/instituta-core/issues/577). Product integration is pending for [Signaculum](https://github.com/qiick-io/signaculum-core/issues/396), and [Externa](https://github.com/qiick-io/externa-core/issues/942).
 
 ## Use in a product
 
