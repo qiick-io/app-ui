@@ -479,5 +479,9 @@
     },
     "collapsibleSection": {
         "advanced": "Advanced"
+    },
+    "stepper": {
+        "label": "Progress",
+        "completed": "completed"
     }
 }
