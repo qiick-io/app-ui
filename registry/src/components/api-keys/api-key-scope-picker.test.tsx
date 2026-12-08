@@ -148,6 +148,39 @@ it('caps Set all to Maximum available at each resource ceiling', () => {
     expect(onChange).toHaveBeenCalledWith(['mcp:write', 'files:read']);
 });
 
+it('applies Set all to again after a row was changed by hand', () => {
+    const onChange = vi.fn();
+    const resources = [
+        {
+            resource: 'files',
+            label: 'Files',
+            availableActions: ['read', 'write'] as const,
+        },
+    ];
+    const { rerender } = render(
+        <ApiKeyScopePicker
+            resources={resources}
+            value={[]}
+            onChange={onChange}
+        />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Set all to' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Maximum available' }));
+    rerender(
+        <ApiKeyScopePicker
+            resources={resources}
+            value={['files:read']}
+            onChange={onChange}
+        />,
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Set all to' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Maximum available' }));
+
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith(['files:write']);
+});
+
 it('caps Set all to Write when a resource cannot grant write', () => {
     const onChange = vi.fn();
 
