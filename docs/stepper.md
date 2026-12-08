@@ -8,7 +8,7 @@ A flow that takes the user through ordered steps (a wizard in a drawer, a first-
 
 ## Where it sits
 
-- **Drawer or dialog:** in `DrawerHeader` / `DialogHeader`, under the title and description. The body scrolls; the stepper stays pinned with the header ([forms.md](forms.md#sticky-header-and-footer)).
+- **Drawer or dialog:** in `DrawerHeader` / `DialogHeader`, under the title and description, across the full width. The body scrolls; the stepper stays pinned with the header ([forms.md](forms.md#sticky-header-and-footer)).
 - **Page (setup, onboarding):** at the top of the page content, above the step's form.
 - The footer keeps the flow's buttons: **Back** (outline) and the primary **Continue**, which becomes the final action on the last step ("Add source", "Finish setup").
 
@@ -38,7 +38,8 @@ A flow that takes the user through ordered steps (a wizard in a drawer, a first-
 
 ## Layout
 
-- `orientation="horizontal"` (default): steps share the width and wrap their titles, so three or four short steps fit a 390px drawer.
+- The stepper always fills the width of its container (drawer, dialog or page): don't wrap it in a narrower box.
+- `orientation="horizontal"` (default): steps share the width evenly, each label centred under its circle, and the connectors stretch between the circles; titles wrap, so three or four short steps fit a 390px drawer.
 - `orientation="vertical"`: more than four steps, or descriptions longer than a few words, in a narrow container; also a setup page's side column.
 - `size="default"` (32px circles) in headers; `size="small"` (24px) only where the header is already dense.
 
@@ -51,6 +52,7 @@ A flow that takes the user through ordered steps (a wizard in a drawer, a first-
 ## Accessibility
 
 - A `nav` with an accessible name around an `ol`, so screen readers announce the step count and position.
-- Only selectable steps are native buttons (Tab, Enter, Space) with the shared focus ring; the keyboard never stops on a step it cannot open.
+- Only selectable steps are native buttons (Tab, Enter, Space); the keyboard never stops on a step it cannot open.
+- Focus follows the step's shape: a round 2px `ring` with a 2px offset around the circle, plus an underlined title, never a square box. Connectors stop 8px short of each circle so the ring never touches them or the label (WCAG 2.4.7, 2.4.11).
 - State never relies on colour alone: finished steps show a check mark and the hidden word "completed", the current step `aria-current`.
 - Colour transitions stop under `prefers-reduced-motion`. Check the flow in light and dark.

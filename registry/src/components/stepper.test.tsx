@@ -102,6 +102,35 @@ describe('Stepper', () => {
         expect(handleStepSelect).toHaveBeenCalledWith(1);
     });
 
+    it('fills its container and rings only the circle of a selectable step on focus', () => {
+        render(
+            <Stepper
+                steps={addSourceSteps}
+                currentStepIndex={1}
+                onStepSelect={() => undefined}
+            />,
+        );
+
+        const navigation = screen.getByRole('navigation');
+        const [finishedStep, currentStep] = screen.getAllByRole('listitem');
+        const focusRing = 'group-focus-visible/stepper-step:ring-2';
+
+        expect(navigation.classList.contains('w-full')).toBe(true);
+        expect(
+            navigation.querySelector('ol')?.classList.contains('w-full'),
+        ).toBe(true);
+        expect(
+            finishedStep
+                ?.querySelector('button > span[aria-hidden="true"]')
+                ?.classList.contains(focusRing),
+        ).toBe(true);
+        expect(
+            currentStep
+                ?.querySelector('span[aria-hidden="true"].rounded-full')
+                ?.classList.contains(focusRing),
+        ).toBe(false);
+    });
+
     it('takes a custom accessible name and the vertical orientation', () => {
         render(
             <Stepper
