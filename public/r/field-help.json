@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "field-help",
+  "title": "Field help",
+  "description": "FieldHelp: a compact “?” tooltip for long field explanations that would crowd the form as permanent description text.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@qiick/button",
+    "@qiick/tooltip"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/field-help.tsx",
+      "content": "import { CircleHelp } from 'lucide-react';\nimport type { ReactNode } from 'react';\nimport { Button } from '@/components/ui/button';\nimport {\n    Tooltip,\n    TooltipContent,\n    TooltipProvider,\n    TooltipTrigger,\n} from '@/components/ui/tooltip';\n\nexport type FieldHelpProps = {\n    /** Accessible name for the help control (for example “About the key name”). */\n    label: string;\n    /** The longer help copy shown in the tooltip. */\n    children: ReactNode;\n};\n\n/**\n * Compact “?” help next to a field or section label. Use it when the explanation\n * would crowd the form as a permanent `FieldDescription`. Keep short required\n * hints and live errors as visible text. Brings its own tooltip provider so a\n * product form does not have to wrap every instance.\n */\nexport function FieldHelp({ label, children }: FieldHelpProps) {\n    return (\n        <TooltipProvider>\n            <Tooltip>\n                <TooltipTrigger asChild>\n                    <Button\n                        type=\"button\"\n                        variant=\"ghost\"\n                        size=\"icon-sm\"\n                        className=\"size-6 shrink-0 text-muted-foreground\"\n                        aria-label={label}\n                    >\n                        <CircleHelp className=\"size-3.5\" aria-hidden=\"true\" />\n                    </Button>\n                </TooltipTrigger>\n                <TooltipContent className=\"max-w-xs text-left text-balance\">\n                    {children}\n                </TooltipContent>\n            </Tooltip>\n        </TooltipProvider>\n    );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

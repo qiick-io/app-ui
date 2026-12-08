@@ -50,6 +50,12 @@ function ScopePickerDialog() {
 }
 
 beforeAll(async () => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+
     await i18n.use(initReactI18next).init({
         lng: 'en',
         resources: { en: { translation: en } },
@@ -107,6 +113,62 @@ it('shows why access is unavailable when no action is grantable', () => {
     });
     expect(permission).toHaveProperty('disabled', true);
     expect(permission.textContent).toContain('No access');
+});
+
+it('caps Set all to Maximum available at each resource ceiling', () => {
+    const onChange = vi.fn();
+
+    render(
+        <ApiKeyScopePicker
+            resources={[
+                {
+                    resource: 'mcp',
+                    label: 'AI clients (MCP server)',
+                    availableActions: ['read', 'write'],
+                },
+                {
+                    resource: 'files',
+                    label: 'Files',
+                    availableActions: ['read'],
+                },
+                {
+                    resource: 'reports',
+                    label: 'Reports',
+                    availableActions: [],
+                },
+            ]}
+            value={[]}
+            onChange={onChange}
+        />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Set all to' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Maximum available' }));
+
+    expect(onChange).toHaveBeenCalledWith(['mcp:write', 'files:read']);
+});
+
+it('caps Set all to Write when a resource cannot grant write', () => {
+    const onChange = vi.fn();
+
+    render(
+        <ApiKeyScopePicker
+            resources={[
+                {
+                    resource: 'files',
+                    label: 'Files',
+                    availableActions: ['read'],
+                },
+            ]}
+            value={[]}
+            onChange={onChange}
+        />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Set all to' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Write' }));
+
+    expect(onChange).toHaveBeenCalledWith(['files:read']);
 });
 
 it('shows a stale permission until the user clears it', () => {

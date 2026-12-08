@@ -188,6 +188,25 @@ it('shows the product slot, grantable role and permissions before expiry', async
     expect(onRoleChange).toHaveBeenCalledWith('reader');
 });
 
+it('splits the form into titled sections with field help and Set all to', async () => {
+    await renderForm('en');
+
+    expect(
+        screen.getByRole('heading', { name: 'Key details' }),
+    ).toBeTruthy();
+    expect(
+        screen.getByRole('heading', { name: 'Permissions' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Expiry' })).toBeTruthy();
+    expect(
+        screen.getByRole('heading', { name: 'Restrictions' }),
+    ).toBeTruthy();
+    expect(
+        screen.getByRole('button', { name: 'About the key name' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Set all to' })).toBeTruthy();
+});
+
 it('rejects a skipped wall time and submits the earlier instant for repeated times', async () => {
     const { onSubmit } = await renderForm('en', {
         expiry: { timeZone: 'Europe/Rome' },

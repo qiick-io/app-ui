@@ -228,7 +228,9 @@
         "unpin": "{{name}} lösen",
         "viewAll": "Alle anzeigen"
     },
-    "orgSwitcher": { "label": "Organisation wechseln" },
+    "orgSwitcher": {
+        "label": "Organisation wechseln"
+    },
     "userMenu": {
         "reportBug": "Fehler melden",
         "buildCommit": "Build {{id}}: Commit öffnen (öffnet in einem neuen Tab)",
@@ -331,7 +333,17 @@
             "rateLimit": "Anfragen pro Minute",
             "rateLimitDescription": "Anfragen über diesem Limit werden bis zum Ende der Minute mit 429 abgelehnt.",
             "role": "Rolle",
-            "selectRole": "Rolle auswählen"
+            "selectRole": "Rolle auswählen",
+            "sections": {
+                "keyDetails": "Schlüsseldetails",
+                "permissions": "Berechtigungen",
+                "expiry": "Ablauf",
+                "restrictions": "Einschränkungen"
+            },
+            "nameHelpLabel": "Hilfe zum Schlüsselnamen",
+            "expiresAtHelpLabel": "Hilfe zum Ablaufdatum",
+            "ipAllowlistHelpLabel": "Hilfe zu erlaubten IP-Adressen",
+            "rateLimitHelpLabel": "Hilfe zur Anfragerate"
         },
         "scopes": {
             "legend": "Berechtigungen",
@@ -340,7 +352,12 @@
             "unavailable": "Mit Ihrem Konto können Sie keinen Zugriff auf diese Ressource gewähren.",
             "unavailableLevel": "Die gewählte Zugriffsstufe ist nicht verfügbar. Wählen Sie eine andere Stufe.",
             "read": "Lesen",
-            "write": "Schreiben"
+            "write": "Schreiben",
+            "helpLabel": "Hilfe zu Berechtigungen",
+            "setAll": "Alle setzen auf",
+            "setAllPlaceholder": "Stufe wählen",
+            "maximum": "Maximal verfügbar",
+            "maximumAvailable": "Höchste gewährbare Stufe: {{level}}."
         },
         "secret": {
             "createdTitle": "Schlüssel für „{{name}}“ kopieren",

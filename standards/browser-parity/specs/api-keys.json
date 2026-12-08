@@ -1,7 +1,9 @@
 {
     "create": {
         "pageTitle": null,
-        "titles": ["Create API key"],
+        "titles": [
+            "Create API key"
+        ],
         "overlay": {
             "kind": "drawer-content",
             "title": "Create API key"
@@ -134,19 +136,7 @@
                 "key": null
             },
             {
-                "text": "Say what uses the key, so it can be found when it has to be rotated or revoked.",
-                "key": null
-            },
-            {
                 "text": "The owner must have a verified email address. The key cannot exceed the owner's permissions.",
-                "key": null
-            },
-            {
-                "text": "Permissions *",
-                "key": null
-            },
-            {
-                "text": "What the key can do with each resource. Write includes read.",
                 "key": null
             },
             {
@@ -158,40 +148,23 @@
                 "key": null
             },
             {
-                "text": "The key stops working at this time. Choose an expiry within 365 days.",
-                "key": null
-            },
-            {
-                "text": "Restrictions",
-                "key": null
-            },
-            {
-                "text": "Optional limits on how the key can be used.",
-                "key": null
-            },
-            {
-                "text": "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
-                "key": null
-            },
-            {
-                "text": "Requests above this limit are refused with 429 until the minute is over.",
+                "text": "Set all to",
                 "key": null
             }
         ],
         "paragraphs": [
             "Name the key after the client that uses it, pick what it may do, and set a required expiry within 365 days.",
             "Fields marked with * are required.",
-            "Say what uses the key, so it can be found when it has to be rotated or revoked.",
+            "Key details",
             "The owner must have a verified email address. The key cannot exceed the owner's permissions.",
-            "What the key can do with each resource. Write includes read.",
+            "Permissions",
+            "Set all to",
             "Leave empty to allow every collection the role can access. Scopes only narrow access.",
             "This key has no effective access.",
             "It cannot read collections and items, create collection items, edit collection items, delete collection items, create collections, configure collection fields, read files, read private files, upload files, edit files, delete files or manage users, keys or settings.",
+            "Expiry",
             "Format: 11/24/2026 14:30 (America/New_York).",
-            "The key stops working at this time. Choose an expiry within 365 days.",
-            "Optional limits on how the key can be used.",
-            "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
-            "Requests above this limit are refused with 429 until the minute is over."
+            "Restrictions"
         ],
         "footerActions": [
             {
@@ -216,7 +189,10 @@
     },
     "detail": {
         "pageTitle": null,
-        "titles": ["Parity integration", "Permissions"],
+        "titles": [
+            "Parity integration",
+            "Permissions"
+        ],
         "overlay": {
             "kind": "sheet-content",
             "title": "Parity integration"
@@ -246,7 +222,11 @@
     },
     "empty": {
         "pageTitle": "API keys",
-        "titles": ["Settings", "API keys", "No API keys yet"],
+        "titles": [
+            "Settings",
+            "API keys",
+            "No API keys yet"
+        ],
         "overlay": null,
         "fields": [],
         "helperText": [
@@ -271,7 +251,10 @@
     },
     "list": {
         "pageTitle": "API keys",
-        "titles": ["Settings", "API keys"],
+        "titles": [
+            "Settings",
+            "API keys"
+        ],
         "overlay": null,
         "fields": [],
         "helperText": [],
@@ -387,7 +370,9 @@
     },
     "secret": {
         "pageTitle": null,
-        "titles": ["Copy the key for “Parity integration”"],
+        "titles": [
+            "Copy the key for “Parity integration”"
+        ],
         "overlay": {
             "kind": "alert-dialog-content",
             "title": "Copy the key for “Parity integration”"
@@ -439,7 +424,9 @@
     },
     "validation": {
         "pageTitle": null,
-        "titles": ["Create API key"],
+        "titles": [
+            "Create API key"
+        ],
         "overlay": {
             "kind": "drawer-content",
             "title": "Create API key"
@@ -572,19 +559,7 @@
                 "key": null
             },
             {
-                "text": "Say what uses the key, so it can be found when it has to be rotated or revoked.",
-                "key": null
-            },
-            {
                 "text": "The owner must have a verified email address. The key cannot exceed the owner's permissions.",
-                "key": null
-            },
-            {
-                "text": "Permissions *",
-                "key": null
-            },
-            {
-                "text": "What the key can do with each resource. Write includes read.",
                 "key": null
             },
             {
@@ -596,40 +571,23 @@
                 "key": null
             },
             {
-                "text": "The key stops working at this time. Choose an expiry within 365 days.",
-                "key": null
-            },
-            {
-                "text": "Restrictions",
-                "key": null
-            },
-            {
-                "text": "Optional limits on how the key can be used.",
-                "key": null
-            },
-            {
-                "text": "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
-                "key": null
-            },
-            {
-                "text": "Requests above this limit are refused with 429 until the minute is over.",
+                "text": "Set all to",
                 "key": null
             }
         ],
         "paragraphs": [
             "Name the key after the client that uses it, pick what it may do, and set a required expiry within 365 days.",
             "Fields marked with * are required.",
-            "Say what uses the key, so it can be found when it has to be rotated or revoked.",
+            "Key details",
             "The owner must have a verified email address. The key cannot exceed the owner's permissions.",
-            "What the key can do with each resource. Write includes read.",
+            "Permissions",
+            "Set all to",
             "Leave empty to allow every collection the role can access. Scopes only narrow access.",
             "This key has no effective access.",
             "It cannot read collections and items, create collection items, edit collection items, delete collection items, create collections, configure collection fields, read files, read private files, upload files, edit files, delete files or manage users, keys or settings.",
+            "Expiry",
             "Format: 11/24/2026 14:30 (America/New_York).",
-            "The key stops working at this time. Choose an expiry within 365 days.",
-            "Optional limits on how the key can be used.",
-            "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
-            "Requests above this limit are refused with 429 until the minute is over."
+            "Restrictions"
         ],
         "footerActions": [
             {

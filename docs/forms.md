@@ -1,6 +1,6 @@
 # Forms
 
-**Registry:** `field`, `input`, `textarea`, `select`, `combobox`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`. (`native-select` only for the [exceptions](#selection-controls) below.)
+**Registry:** `field`, `field-help`, `input`, `textarea`, `select`, `combobox`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`. (`native-select` only for the [exceptions](#selection-controls) below.)
 
 **App-ui starting point:** use the starter kit's Settings forms and the shared [settings form demo](../playground/src/demos/settings-form-actions.tsx). Compose create/edit forms in a **right drawer** (or a full page when the URL should be shareable) with the product's typed FormRequest — never a Sheet. See [authorization in FormRequests](roles-and-permissions.md#resolver-and-formrequest).
 
@@ -47,7 +47,9 @@ Every control sits in a shadcn `Field`; the server's errors are the only validat
 </Field>
 ```
 
-- Group with `FieldGroup` / `FieldSet` + `FieldLegend`; hints with `FieldDescription`. Required fields end the label with ` *` and the form has one `requiredHint` line.
+- Group with `FieldGroup` / `FieldSet` + `FieldLegend`; short hints with `FieldDescription`. Required fields end the label with ` *` and the form has one `requiredHint` line.
+- **Long forms use sections.** Split multi-section drawers and pages with short section titles and a `Separator` between them (for example Key details, Permissions, Expiry). Do not leave a long flat field stack.
+- **Long help uses `FieldHelp`.** Install `@qiick/field-help`: a “?” control that opens a tooltip. Keep live errors and the required-field hint visible; move paragraph-length explanations into the tooltip so the form stays scannable.
 - No `InputError` or hand-made error paragraphs: `FieldError` only.
 - Labels, hints and errors go through `t('…')`; Laravel's validation messages come translated from `lang/<locale>/validation.php`.
 - **Error wording:** say what happened and how to fix it in plain language; match the field label; no jargon, no “please” / “sorry” / “invalid”, no humour. Keep the same string on the field and in any summary. Prefer Laravel `lang/*/validation.php` messages that already follow this.

@@ -283,6 +283,23 @@
             ]
         },
         {
+            "name": "field-help",
+            "type": "registry:ui",
+            "title": "Field help",
+            "description": "FieldHelp: a compact “?” tooltip for long field explanations that would crowd the form as permanent description text.",
+            "dependencies": ["lucide-react"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/tooltip"
+            ],
+            "files": [
+                {
+                    "path": "src/components/ui/field-help.tsx",
+                    "type": "registry:ui"
+                }
+            ]
+        },
+        {
             "name": "input",
             "type": "registry:ui",
             "title": "Input",
@@ -2543,11 +2560,12 @@
             "name": "api-key-scope-picker",
             "type": "registry:component",
             "title": "API key scope picker",
-            "description": "ApiKeyScopePicker: one labelled Select per resource with No access and the grantable Read / Write options, producing <resource>:(read|write) scopes only.",
+            "description": "ApiKeyScopePicker: Set all to quick-set plus one labelled Select per resource with No access and the grantable Read / Write options, producing <resource>:(read|write) scopes only.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/api-key-scopes",
                 "@qiick/field",
+                "@qiick/field-help",
                 "@qiick/select"
             ],
             "files": [
@@ -2561,14 +2579,16 @@
             "name": "api-key-form",
             "type": "registry:component",
             "title": "API key form",
-            "description": "ApiKeyForm: name, role where assignable, permissions, localized expiry and optional restrictions. The app supplies product fields, dialog chrome and submission.",
+            "description": "ApiKeyForm: the shared create form with section dividers (key details, permissions, expiry, restrictions), field-help tooltips and permissions quick-set. Products pass data only and never fork the markup.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/api-key-scope-picker",
                 "@qiick/combobox",
                 "@qiick/field",
+                "@qiick/field-help",
                 "@qiick/input",
-                "@qiick/date-picker"
+                "@qiick/date-picker",
+                "@qiick/separator"
             ],
             "files": [
                 {

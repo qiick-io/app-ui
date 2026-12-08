@@ -14,6 +14,8 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Added
 
+- API key create form: section dividers (Key details, Permissions, Expiry, Restrictions), `@qiick/field-help` “?” tooltips for long copy, and a Permissions **Set all to** control (No access / Read / Write / Maximum available) that caps each resource at the user’s grantable ceiling. Products mount the shared `ApiKeyForm` and must not fork its markup (`docs/api-keys.md`, `docs/forms.md`). Rendered parity before-shots: `docs/screenshots/api-key-form-parity-before/`.
+
 - Selection controls (F50, #413): short lists use `@qiick/select`, long/searchable lists use new registry `combobox` (Popover + Command), multi-choice uses `paginated-multi-select`; native `<select>` / `NativeSelect` banned outside `docs/forms.md` exceptions. `DropdownMenuRadioItem` shows a trailing check mark like Select. `text-preferences` uses Select. Standards check mirrors F48/F49.
 
 - Twenty approved UI/API behaviour rules from the 2026-12-06 fleet gap audit (#409): hide vs disable, confirm vs undo, error wording, optimistic updates, sentence-case microcopy, links vs buttons, list search (300 ms / 2 characters), clipboard feedback, banners, idempotency, list query params, pagination vs infinite scroll, dates / relative time, numbers / money, focus after destroy, responsive breakpoints, session / step-up, transactional mail, `Retry-After` on 429. Registry helpers: `@qiick/use-debounced-search`, `@qiick/external-link`, `copyTextWithFeedback`, `formatRelativeTime`, `formatMoney`. Cheap checks: `scripts/check-sentence-case.mjs`, `scripts/check-external-links.mjs`.
