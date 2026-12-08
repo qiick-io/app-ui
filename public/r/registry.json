@@ -286,9 +286,9 @@
             "name": "field-help",
             "type": "registry:ui",
             "title": "Field help",
-            "description": "FieldHelp: a compact “?” tooltip for long field explanations that would crowd the form as permanent description text.",
+            "description": "FieldHelp: a compact “?” popover for long field explanations that would crowd the form as permanent description text. Opens by tap, click or keyboard, never on focus alone.",
             "dependencies": ["lucide-react"],
-            "registryDependencies": ["@qiick/button", "@qiick/tooltip"],
+            "registryDependencies": ["@qiick/button", "@qiick/popover"],
             "files": [
                 {
                     "path": "src/components/ui/field-help.tsx",

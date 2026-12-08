@@ -49,7 +49,7 @@ Every control sits in a shadcn `Field`; the server's errors are the only validat
 
 - Group with `FieldGroup` / `FieldSet` + `FieldLegend`; short hints with `FieldDescription`. Required fields end the label with ` *` and the form has one `requiredHint` line.
 - **Long forms use sections.** Split multi-section drawers and pages with short section titles and a `Separator` between them (for example Key details, Permissions, Expiry). Do not leave a long flat field stack.
-- **Long help uses `FieldHelp`.** Install `@qiick/field-help`: a “?” control that opens a tooltip. Keep live errors and the required-field hint visible; move paragraph-length explanations into the tooltip so the form stays scannable.
+- **Long help uses `FieldHelp`.** Install `@qiick/field-help`: a “?” control that opens a popover by tap, click or keyboard (never on focus alone, so it works on touch and does not cover a drawer that just opened). Keep live errors and the required-field hint visible; move paragraph-length explanations into the popover so the form stays scannable.
 - No `InputError` or hand-made error paragraphs: `FieldError` only.
 - Labels, hints and errors go through `t('…')`; Laravel's validation messages come translated from `lang/<locale>/validation.php`.
 - **Error wording:** say what happened and how to fix it in plain language; match the field label; no jargon, no “please” / “sorry” / “invalid”, no humour. Keep the same string on the field and in any summary. Prefer Laravel `lang/*/validation.php` messages that already follow this.
