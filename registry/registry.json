@@ -1178,6 +1178,20 @@
             ]
         },
         {
+            "name": "collapsible-section",
+            "type": "registry:component",
+            "title": "Collapsible section",
+            "description": "One optional section opened on demand (Advanced, More options): label, optional hint, a chevron that turns, aria-expanded / aria-controls from Radix. Never a plain button to reveal a section.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/collapsible", "@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/collapsible-section.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "use-focus-after-navigation",
             "type": "registry:hook",
             "title": "Focus after navigation",

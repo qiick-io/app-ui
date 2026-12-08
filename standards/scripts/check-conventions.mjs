@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findDateInputViolations } from './check-date-inputs.mjs';
+import { findDisclosureToggleViolations } from './check-disclosure-toggles.mjs';
 import {
     attestationStepKinds,
     hasWorkflowEventValue,
@@ -40,12 +41,12 @@ const standardsRoot = path.join(
 export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
-).concat('F48', 'F49', 'F50'); // F47 uses the browser origin allowlist.
+).concat('F48', 'F49', 'F50', 'F51'); // F47 uses the browser origin allowlist.
 
-const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49', 'F50']);
+const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49', 'F50', 'F51']);
 
 /**
- * Conventions added on 2026-11-29 that a repo adopts one by one: until it
+ * Conventions added on 2026-11-29 (F51 on 2026-12-08) that a repo adopts one by one: until it
  * lists an id in `conventions.adopted`, or until the date below, their
  * findings are warnings, so a standards pin bump never fails on a convention
  * the bump did not set out to adopt.
@@ -61,6 +62,7 @@ const STAGED_CONVENTION_IDS = new Set([
     'F43',
     'F44',
     'F45',
+    'F51',
 ]);
 const STAGED_CONVENTIONS_ENFORCED_FROM = '2027-03-01';
 
@@ -966,6 +968,12 @@ export const CONVENTION_CHECKS = [
         appliesTo: ['app'],
         run: (repo) => findProductUiViolations(repo.root, 'select'),
     },
+    {
+        id: 'F51',
+        title: 'sections revealed with the shared collapsible section',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'disclosure'),
+    },
 ];
 
 const UI_TAG =
@@ -993,7 +1001,7 @@ function literalUiAttributes(attributes) {
     );
 }
 
-/** F48–F50 check literal markup in shipping JavaScript and Blade; line numbers refer to source. */
+/** F48–F51 check literal markup in shipping JavaScript and Blade; line numbers refer to source. */
 function findProductUiViolations(root, rule) {
     const files = [
         ...listFiles(
@@ -1027,6 +1035,10 @@ function findProductUiViolations(root, rule) {
 
         if (rule === 'select') {
             return findNativeSelectViolations(relativePath, sourceText);
+        }
+
+        if (rule === 'disclosure') {
+            return findDisclosureToggleViolations(relativePath, sourceText);
         }
 
         const source = sourceText.replace(

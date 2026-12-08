@@ -493,5 +493,8 @@
         "description": "Leave this form and discard your changes?",
         "discard": "Discard changes",
         "keepEditing": "Keep editing"
+    },
+    "collapsibleSection": {
+        "advanced": "Advanced"
     }
 }
