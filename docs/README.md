@@ -18,6 +18,7 @@ Each pattern names the registry items and links to the starter files or playgrou
 | Settings page: secondary nav, form, Save bar                     | [settings.md](settings.md)                       |
 | Forms: page vs drawer vs dialog, `Field`, validation errors      | [forms.md](forms.md)                             |
 | Show and hide sections: collapsible section vs accordion         | [disclosure.md](disclosure.md)                   |
+| Multi-step flows: stepper in the header                          | [stepper.md](stepper.md)                         |
 | Date and time pickers                                            | [date-picker.md](date-picker.md)                 |
 | Detail page: record header, status, fields                       | [detail-page.md](detail-page.md)                 |
 | Auth pages and SSO                                               | [auth.md](auth.md)                               |

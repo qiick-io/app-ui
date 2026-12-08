@@ -1192,6 +1192,20 @@
             ]
         },
         {
+            "name": "stepper",
+            "type": "registry:component",
+            "title": "Stepper",
+            "description": "Where the user is in a multi-step flow (wizard, setup, import), in the flow's header: numbered circles joined by a line, a check mark on finished steps, the current step filled with aria-current=\"step\", optional descriptions. Finished steps are buttons that go back; horizontal or vertical, default or small.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/stepper.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "use-focus-after-navigation",
             "type": "registry:hook",
             "title": "Focus after navigation",
