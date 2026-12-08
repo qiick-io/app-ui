@@ -12,6 +12,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 - Combobox (#413): committed choice exposed with `aria-current` / `data-checked` beside cmdk’s keyboard highlight; search matches the visible label; `aria-label` only when passed so a FieldLabel can own the name; popup gets an accessible name; form props `name` / `required` / `aria-invalid` / `aria-describedby` (required empty submit blocked via constraint validation; invalid focus redirects to the visible trigger); remote `isLoading` replaces stale rows. F50 matcher blanks trailing comments and string examples without wiping real JSX around apostrophes, and ignores documenting import strings (`//` inside quoted strings remains a documented follow-up).
 
+### Changed
+
+- Stepper (#436): it always fills its container, and focus is a round ring with an offset around the step circle plus an underlined title instead of a square box; connectors stop short of the circles so the ring never touches them (WCAG 2.4.7, 2.4.11). The playground demo also shows it in a dialog.
+
 ### Added
 
 - Multi-step flows ([`docs/stepper.md`](docs/stepper.md), UI rule 20): new registry `stepper` for the header of wizards, setup and import flows: numbered circles joined by a line, a check mark on finished steps, the current step filled with `aria-current="step"`, optional descriptions; a `nav` around an `ol`; finished steps are buttons that go back, upcoming ones only when the flow allows (`canSelectStep`); horizontal (fits a 390px drawer) or vertical, default or small; localized accessible name, reduced-motion friendly. shadcn/ui has no stepper, and the community ones add a flow-state runtime or tab semantics.
