@@ -322,8 +322,6 @@
             "name": "Name",
             "nameRequired": "Gib einen Namen ein.",
             "nameDescription": "Geben Sie an, was den Schlüssel verwendet, damit er sich beim Rotieren oder Widerrufen finden lässt.",
-            "restrictions": "Einschränkungen",
-            "restrictionsDescription": "Optionale Einschränkungen für die Nutzung des Schlüssels.",
             "expiresAt": "Läuft ab",
             "expiresAtDescription": "Der Schlüssel funktioniert ab diesem Zeitpunkt nicht mehr. Wählen Sie ein Ablaufdatum innerhalb von {{maximum}} Tagen.",
             "expiryUnavailableTime": "Diese Uhrzeit gibt es in Ihrer Zeitzone nicht. Wählen Sie eine andere Uhrzeit.",
