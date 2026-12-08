@@ -476,5 +476,8 @@
         "description": "Möchten Sie das Formular verlassen und Ihre Änderungen verwerfen?",
         "discard": "Änderungen verwerfen",
         "keepEditing": "Weiter bearbeiten"
+    },
+    "collapsibleSection": {
+        "advanced": "Erweitert"
     }
 }
