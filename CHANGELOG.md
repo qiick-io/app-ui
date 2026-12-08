@@ -14,6 +14,8 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Added
 
+- Multi-step flows ([`docs/stepper.md`](docs/stepper.md), UI rule 20): new registry `stepper` for the header of wizards, setup and import flows: numbered circles joined by a line, a check mark on finished steps, the current step filled with `aria-current="step"`, optional descriptions; a `nav` around an `ol`; finished steps are buttons that go back, upcoming ones only when the flow allows (`canSelectStep`); horizontal (fits a 390px drawer) or vertical, default or small; localized accessible name, reduced-motion friendly. shadcn/ui has no stepper, and the community ones add a flow-state runtime or tab semantics.
+
 - Show and hide sections (F51, [`docs/disclosure.md`](docs/disclosure.md)): new registry `collapsible-section` (label, optional hint, a chevron that turns, `aria-expanded` / `aria-controls` from Radix, reduced-motion friendly, localized default label "Advanced"); `CollapsibleSection` for one optional section, `Accordion` for several. A plain button never reveals a section: the staged standards check F51 warns about a `CollapsibleTrigger` without a chevron and a button that toggles a section without `aria-expanded`.
 
 - Selection controls (F50, #413): short lists use `@qiick/select`, long/searchable lists use new registry `combobox` (Popover + Command), multi-choice uses `paginated-multi-select`; native `<select>` / `NativeSelect` banned outside `docs/forms.md` exceptions. `DropdownMenuRadioItem` shows a trailing check mark like Select. `text-preferences` uses Select. Standards check mirrors F48/F49.

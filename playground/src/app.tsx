@@ -8,6 +8,7 @@ import themeSource from '../../registry/src/css/qiick-theme.css?raw';
 import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
 import PageLoadStateDemo from './demos/page-load-state';
+import StepperDemo from './demos/stepper';
 import TextPreferencesDemo from './demos/text-preferences';
 import UploadQueueDemo from './demos/upload-queue';
 import WebhookEndpointsDemo from './demos/webhook-endpoints';
@@ -45,6 +46,7 @@ const SCREENS: Record<
     | 'date-picker'
     | 'mcp-settings'
     | 'page-load-state'
+    | 'stepper'
     | 'text-preferences'
     | 'upload-queue'
     | 'webhook-endpoints',
@@ -60,6 +62,7 @@ const SCREENS: Record<
     'api-key-list-row': ApiKeyListScreen,
     'date-picker': DatePickerScreen,
     'page-load-state': PageLoadStateScreen,
+    stepper: StepperScreen,
     'upload-queue': UploadQueueScreen,
     'text-preferences': TextPreferencesScreen,
     'webhook-endpoints': WebhookEndpointsScreen,
@@ -176,6 +179,15 @@ function PageLoadStateScreen() {
     return (
         <main className="mx-auto max-w-3xl p-4">
             <PageLoadStateDemo />
+        </main>
+    );
+}
+
+/** Full-page view for checking the stepper at drawer width (390px) in both themes. */
+function StepperScreen() {
+    return (
+        <main className="p-4">
+            <StepperDemo />
         </main>
     );
 }
