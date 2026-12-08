@@ -14,7 +14,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Added
 
-- API key create form: section dividers (Key details, Permissions, Expiry, Restrictions), `@qiick/field-help` “?” tooltips for long copy, and a Permissions **Set all to** control (No access / Read / Write / Maximum available) that caps each resource at the user’s grantable ceiling. Products mount the shared `ApiKeyForm` and must not fork its markup (`docs/api-keys.md`, `docs/forms.md`). Rendered parity before-shots: `docs/screenshots/api-key-form-parity-before/`.
+- API key create form: section dividers (Key details, Permissions, Expiry, Restrictions), `@qiick/field-help` “?” tooltips for long copy, and a Permissions **Set all to** control (No access / Read / Write / Maximum available) that caps each resource at the user’s grantable ceiling. Products mount the shared `ApiKeyForm` and must not fork its markup (`docs/api-keys.md`, `docs/forms.md`).
 
 - Selection controls (F50, #413): short lists use `@qiick/select`, long/searchable lists use new registry `combobox` (Popover + Command), multi-choice uses `paginated-multi-select`; native `<select>` / `NativeSelect` banned outside `docs/forms.md` exceptions. `DropdownMenuRadioItem` shows a trailing check mark like Select. `text-preferences` uses Select. Standards check mirrors F48/F49.
 
