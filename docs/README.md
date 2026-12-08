@@ -2,6 +2,8 @@
 
 New product? Start with [new-product.md](new-product.md).
 
+Fleet browser checks are described in [Rendered UI parity](browser-parity.md).
+
 Run the [WCAG 2.2 AA browser checks](accessibility.md) on product flows and representative screens.
 
 These are the **core** patterns: every qiick app follows them. **Optional** patterns, which an app adopts only when they fit the product, are in [`optional/`](optional/README.md).

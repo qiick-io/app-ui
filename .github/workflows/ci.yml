@@ -38,7 +38,7 @@ jobs:
       - name: ESLint
         run: npm run lint
       - name: ESLint for standards scripts
-        run: npm exec -- eslint --no-ignore --max-warnings=0 standards/scripts
+        run: npm exec -- eslint --no-ignore --max-warnings=0 standards/scripts standards/browser-parity
       - name: Prettier
         run: npm run format:check
       - name: Dead code (knip)

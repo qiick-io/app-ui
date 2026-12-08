@@ -1,0 +1,227 @@
+{
+    "invite": {
+        "pageTitle": "Invitations",
+        "titles": ["No pending invitations"],
+        "overlay": null,
+        "fields": [
+            {
+                "label": "Email",
+                "kind": "email",
+                "hasRequiredMarker": false,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "admin",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": true,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "reader",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Whole organisation",
+                "kind": "select",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "Whole organisation",
+                "placeholder": null,
+                "descriptions": []
+            }
+        ],
+        "helperText": [
+            {
+                "text": "Invite someone to join this organisation.",
+                "key": null
+            }
+        ],
+        "paragraphs": [
+            "Kuhic-Harvey · Whole organisation",
+            "Invite people by email. Links expire and can be used once.",
+            "Roles"
+        ],
+        "footerActions": [
+            {
+                "label": "Send invitation",
+                "type": "submit",
+                "isDisabled": false
+            }
+        ],
+        "tables": [],
+        "details": [],
+        "emptyStates": [
+            "No pending invitations Invite someone to join this organisation."
+        ],
+        "errors": [],
+        "statusMessages": [],
+        "navigation": null
+    },
+    "list": {
+        "pageTitle": "Users",
+        "titles": [],
+        "overlay": null,
+        "fields": [
+            {
+                "label": "Search users…",
+                "kind": "search",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": "Search users…",
+                "descriptions": []
+            },
+            {
+                "label": "Select all",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Select Sam Reader",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Select Ada Admin",
+                "kind": "checkbox",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": false,
+                "placeholder": null,
+                "descriptions": []
+            }
+        ],
+        "helperText": [],
+        "paragraphs": [],
+        "footerActions": [],
+        "tables": [
+            {
+                "columns": [
+                    {
+                        "label": "",
+                        "pinned": "left"
+                    },
+                    {
+                        "label": "Name",
+                        "pinned": "left"
+                    },
+                    {
+                        "label": "Email",
+                        "pinned": null
+                    },
+                    {
+                        "label": "Roles",
+                        "pinned": null
+                    },
+                    {
+                        "label": "Groups",
+                        "pinned": null
+                    },
+                    {
+                        "label": "Status",
+                        "pinned": null
+                    },
+                    {
+                        "label": "Actions",
+                        "pinned": "right"
+                    }
+                ],
+                "rows": [
+                    [
+                        {
+                            "text": "",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "SR Sam Reader",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "reader@example.test",
+                            "pinned": null
+                        },
+                        {
+                            "text": "",
+                            "pinned": null
+                        },
+                        {
+                            "text": "",
+                            "pinned": null
+                        },
+                        {
+                            "text": "Active",
+                            "pinned": null
+                        },
+                        {
+                            "text": "AI unavailable — check the AI provider configuration",
+                            "pinned": "right"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "AA Ada Admin",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "admin@example.test",
+                            "pinned": null
+                        },
+                        {
+                            "text": "super-admin",
+                            "pinned": null
+                        },
+                        {
+                            "text": "",
+                            "pinned": null
+                        },
+                        {
+                            "text": "Active",
+                            "pinned": null
+                        },
+                        {
+                            "text": "AI unavailable — check the AI provider configuration",
+                            "pinned": "right"
+                        }
+                    ]
+                ],
+                "oversizedRows": []
+            }
+        ],
+        "details": [],
+        "emptyStates": [],
+        "errors": [],
+        "statusMessages": [],
+        "navigation": null
+    }
+}
