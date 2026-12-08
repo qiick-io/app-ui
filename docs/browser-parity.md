@@ -2,13 +2,13 @@
 
 Products use the shared [Pest browser harness](../standards/browser-parity/) in their existing Chromium job. It compares rendered, seeded screens with one reviewed JSON spec per surface. Failures name each changed field by JSON Pointer and show the expected and rendered values.
 
-| Surface         | States                                                                                        |
-| --------------- | --------------------------------------------------------------------------------------------- |
+| Surface         | States                                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | API keys        | Populated and empty list, create drawer (shared section titles, Set all to, field order), invalid expiry, show-once secret dialog, key details |
-| First-run setup | Valid link and open form, closed setup, invalid token                                         |
-| Users           | Populated list, invitation form                                                               |
-| Roles           | Populated list                                                                                |
-| Settings        | Secondary navigation, General, Localization                                                   |
+| First-run setup | Valid link and open form, closed setup, invalid token                                                                                          |
+| Users           | Populated list, invitation form                                                                                                                |
+| Roles           | Populated list                                                                                                                                 |
+| Settings        | Secondary navigation, General, Localization                                                                                                    |
 
 The contract includes screen and overlay titles, ordered fields, visible labels and required markers, control types, defaults, help and errors, footer layout, table columns and cells, sticky pinning, and rows no taller than 41 CSS pixels (with half a pixel of rounding tolerance). Fixed instants and a non-UTC account time zone make changes to date formatting or zone conversion visible in the diff. The DOM provides the rendered helper text and any exposed `data-i18n-key`. Passwords and full API keys are redacted during collection.
 

@@ -288,10 +288,7 @@
             "title": "Field help",
             "description": "FieldHelp: a compact “?” tooltip for long field explanations that would crowd the form as permanent description text.",
             "dependencies": ["lucide-react"],
-            "registryDependencies": [
-                "@qiick/button",
-                "@qiick/tooltip"
-            ],
+            "registryDependencies": ["@qiick/button", "@qiick/tooltip"],
             "files": [
                 {
                     "path": "src/components/ui/field-help.tsx",

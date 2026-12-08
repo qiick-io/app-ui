@@ -1,9 +1,7 @@
 {
     "create": {
         "pageTitle": null,
-        "titles": [
-            "Create API key"
-        ],
+        "titles": ["Create API key"],
         "overlay": {
             "kind": "drawer-content",
             "title": "Create API key"
@@ -189,10 +187,7 @@
     },
     "detail": {
         "pageTitle": null,
-        "titles": [
-            "Parity integration",
-            "Permissions"
-        ],
+        "titles": ["Parity integration", "Permissions"],
         "overlay": {
             "kind": "sheet-content",
             "title": "Parity integration"
@@ -222,11 +217,7 @@
     },
     "empty": {
         "pageTitle": "API keys",
-        "titles": [
-            "Settings",
-            "API keys",
-            "No API keys yet"
-        ],
+        "titles": ["Settings", "API keys", "No API keys yet"],
         "overlay": null,
         "fields": [],
         "helperText": [
@@ -251,10 +242,7 @@
     },
     "list": {
         "pageTitle": "API keys",
-        "titles": [
-            "Settings",
-            "API keys"
-        ],
+        "titles": ["Settings", "API keys"],
         "overlay": null,
         "fields": [],
         "helperText": [],
@@ -370,9 +358,7 @@
     },
     "secret": {
         "pageTitle": null,
-        "titles": [
-            "Copy the key for “Parity integration”"
-        ],
+        "titles": ["Copy the key for “Parity integration”"],
         "overlay": {
             "kind": "alert-dialog-content",
             "title": "Copy the key for “Parity integration”"
@@ -424,9 +410,7 @@
     },
     "validation": {
         "pageTitle": null,
-        "titles": [
-            "Create API key"
-        ],
+        "titles": ["Create API key"],
         "overlay": {
             "kind": "drawer-content",
             "title": "Create API key"

@@ -191,16 +191,10 @@ it('shows the product slot, grantable role and permissions before expiry', async
 it('splits the form into titled sections with field help and Set all to', async () => {
     await renderForm('en');
 
-    expect(
-        screen.getByRole('heading', { name: 'Key details' }),
-    ).toBeTruthy();
-    expect(
-        screen.getByRole('heading', { name: 'Permissions' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Key details' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Permissions' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Expiry' })).toBeTruthy();
-    expect(
-        screen.getByRole('heading', { name: 'Restrictions' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Restrictions' })).toBeTruthy();
     expect(
         screen.getByRole('button', { name: 'About the key name' }),
     ).toBeTruthy();
