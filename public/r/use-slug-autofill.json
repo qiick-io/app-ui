@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-slug-autofill",
+  "title": "Slug autofill",
+  "description": "Suggests a slug from the name until the user edits the slug in a create form.",
+  "files": [
+    {
+      "path": "src/hooks/use-slug-autofill.ts",
+      "content": "import { useState } from 'react';\n\ntype SlugAutofillOptions = {\n    isCreate?: boolean;\n    maximumLength?: number;\n};\n\n/** Suggests a slug on name changes until the user edits the slug. */\nexport function useSlugAutofill({\n    isCreate = true,\n    maximumLength,\n}: SlugAutofillOptions = {}) {\n    const [hasEditedSlug, setHasEditedSlug] = useState(false);\n\n    function suggestSlug(name: string): string | undefined {\n        if (!isCreate || hasEditedSlug) {\n            return undefined;\n        }\n\n        return name\n            .normalize('NFD')\n            .replace(/\\p{M}/gu, '')\n            .toLowerCase()\n            .replace(/[^a-z0-9]+/g, '-')\n            .replace(/^-+/, '')\n            .slice(0, maximumLength)\n            .replace(/-+$/, '');\n    }\n\n    return { suggestSlug, setHasEditedSlug };\n}\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:hook"
+}

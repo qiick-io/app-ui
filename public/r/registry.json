@@ -648,6 +648,18 @@
             ]
         },
         {
+            "name": "use-slug-autofill",
+            "type": "registry:hook",
+            "title": "Slug autofill",
+            "description": "Suggests a slug from the name until the user edits the slug in a create form.",
+            "files": [
+                {
+                    "path": "src/hooks/use-slug-autofill.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "use-debounced-search",
             "type": "registry:hook",
             "title": "useDebouncedSearch",
