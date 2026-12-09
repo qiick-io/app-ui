@@ -186,6 +186,8 @@ The code is copied unchanged except:
 
 - `use-return-focus` comes from Excubia’s controlled overlays. The command dialog and destructive confirmation use it to restore focus. The notifications bell uses the Radix trigger within its sheet root. The [shadcn Command primitive](https://ui.shadcn.com/docs/components/radix/command) keeps its title and description inside the portal so they stay with the dialog.
 
+- `use-slug-autofill` adapts Externa's accent stripping and slug suggestion for create forms. It treats punctuation as separators and supports the form's slug length limit.
+
 - `unsaved-changes-guard` adapts Externa’s dialog and Inertia leave guard to a single active form and uses the shared focus restoration hook.
 
 ## How items install
