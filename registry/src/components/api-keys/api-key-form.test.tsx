@@ -5,6 +5,12 @@ import type { ComponentProps } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ApiKeyForm } from '@/components/api-keys/api-key-form';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import de from '../../../locales/de.json';
 import en from '../../../locales/en.json';
 
@@ -35,6 +41,7 @@ afterEach(() => {
 async function renderForm(
     language: 'en' | 'de',
     options: Partial<FormProps> = {},
+    { isInDialog = false }: { isInDialog?: boolean } = {},
 ) {
     const i18n = createInstance();
     await i18n.init({
@@ -56,8 +63,8 @@ async function renderForm(
             },
         );
 
-        return (
-            <I18nextProvider i18n={i18n}>
+        const form = (
+            <>
                 <ApiKeyForm
                     id="create-key"
                     resources={[{ resource: 'reports', label: 'Reports' }]}
@@ -75,6 +82,24 @@ async function renderForm(
                 <button type="submit" form="create-key">
                     {CREATE_KEY_LABEL}
                 </button>
+            </>
+        );
+
+        return (
+            <I18nextProvider i18n={i18n}>
+                {isInDialog ? (
+                    <Dialog open>
+                        <DialogContent>
+                            <DialogTitle>{CREATE_KEY_LABEL}</DialogTitle>
+                            <DialogDescription>
+                                {CREATE_KEY_LABEL}
+                            </DialogDescription>
+                            {form}
+                        </DialogContent>
+                    </Dialog>
+                ) : (
+                    form
+                )}
             </I18nextProvider>
         );
     }
@@ -186,6 +211,50 @@ it('shows the product slot, grantable role and permissions before expiry', async
     fireEvent.click(role);
     fireEvent.click(screen.getByRole('option', { name: 'Reader' }));
     expect(onRoleChange).toHaveBeenCalledWith('reader');
+});
+
+it('splits the form into titled sections with field help and Set all to', async () => {
+    await renderForm('en');
+
+    expect(screen.getByRole('heading', { name: 'Key details' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Permissions' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Expiry' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Restrictions' })).toBeTruthy();
+    expect(
+        screen.getByRole('button', { name: 'About the key name' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Set all to' })).toBeTruthy();
+});
+
+it('starts on Name inside a dialog instead of the first help button', async () => {
+    await renderForm('en', {}, { isInDialog: true });
+
+    expect(document.activeElement).toBe(
+        screen.getByRole('textbox', { name: 'Name' }),
+    );
+    expect(
+        screen.queryByRole('dialog', { name: 'About the key name' }),
+    ).toBeNull();
+});
+
+it('leaves page focus alone outside a dialog', async () => {
+    await renderForm('en');
+
+    expect(document.activeElement).toBe(document.body);
+});
+
+it('opens field help by click and closes it with Escape', async () => {
+    await renderForm('en');
+    const help = screen.getByRole('button', { name: 'About the key name' });
+
+    help.focus();
+    expect(screen.queryByText(en.apiKeys.form.nameDescription)).toBeNull();
+
+    fireEvent.click(help);
+    expect(screen.getByText(en.apiKeys.form.nameDescription)).toBeTruthy();
+
+    fireEvent.keyDown(document.activeElement ?? help, { key: 'Escape' });
+    expect(screen.queryByText(en.apiKeys.form.nameDescription)).toBeNull();
 });
 
 it('rejects a skipped wall time and submits the earlier instant for repeated times', async () => {

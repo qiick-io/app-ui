@@ -2,19 +2,21 @@
 
 Products use the shared [Pest browser harness](../standards/browser-parity/) in their existing Chromium job. It compares rendered, seeded screens with one reviewed JSON spec per surface. Failures name each changed field by JSON Pointer and show the expected and rendered values.
 
-| Surface         | States                                                                                        |
-| --------------- | --------------------------------------------------------------------------------------------- |
-| API keys        | Populated and empty list, create drawer, invalid expiry, show-once secret dialog, key details |
-| First-run setup | Valid link and open form, closed setup, invalid token                                         |
-| Users           | Populated list, invitation form                                                               |
-| Roles           | Populated list                                                                                |
-| Settings        | Secondary navigation, General, Localization                                                   |
+| Surface         | States                                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| API keys        | Populated and empty list, create drawer (shared section titles, Set all to, field order), invalid expiry, show-once secret dialog, key details |
+| First-run setup | Valid link and open form, closed setup, invalid token                                                                                          |
+| Users           | Populated list, invitation form                                                                                                                |
+| Roles           | Populated list                                                                                                                                 |
+| Settings        | Secondary navigation, General, Localization                                                                                                    |
 
 The contract includes screen and overlay titles, ordered fields, visible labels and required markers, control types, defaults, help and errors, footer layout, table columns and cells, sticky pinning, and rows no taller than 41 CSS pixels (with half a pixel of rounding tolerance). Fixed instants and a non-UTC account time zone make changes to date formatting or zone conversion visible in the diff. The DOM provides the rendered helper text and any exposed `data-i18n-key`. Passwords and full API keys are redacted during collection.
 
+For API keys **create**, every product asserts the same shared section titles (Key details, Permissions, Expiry, Restrictions), the Set all to control, and the baseline field order from `ApiKeyForm`. Product-only slots (owner, Brain access, resource labels) stay as documented `uiParity.divergences` entries; forking the form markup is not an approved divergence.
+
 ## Rollout
 
-Excubia is the first consumer. Product integration is pending for [Instituta](https://github.com/qiick-io/instituta-core/issues/577), [Signaculum](https://github.com/qiick-io/signaculum-core/issues/396), and [Externa](https://github.com/qiick-io/externa-core/issues/942).
+Excubia runs every state. Instituta runs the API keys create state, so the shared create drawer is checked in both products; its other surfaces are pending in [instituta-core#577](https://github.com/qiick-io/instituta-core/issues/577). Product integration is pending for [Signaculum](https://github.com/qiick-io/signaculum-core/issues/396), and [Externa](https://github.com/qiick-io/externa-core/issues/942).
 
 ## Use in a product
 

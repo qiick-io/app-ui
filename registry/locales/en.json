@@ -228,7 +228,9 @@
         "unpin": "Unpin {{name}}",
         "viewAll": "View all"
     },
-    "orgSwitcher": { "label": "Switch organisation" },
+    "orgSwitcher": {
+        "label": "Switch organisation"
+    },
     "userMenu": {
         "reportBug": "Report a Bug",
         "buildCommit": "Build {{id}}: open the commit (opens in a new tab)",
@@ -320,8 +322,6 @@
             "name": "Name",
             "nameRequired": "Enter a name.",
             "nameDescription": "Say what uses the key, so it can be found when it has to be rotated or revoked.",
-            "restrictions": "Restrictions",
-            "restrictionsDescription": "Optional limits on how the key can be used.",
             "expiresAt": "Expires",
             "expiresAtDescription": "The key stops working at this time. Choose an expiry within {{maximum}} days.",
             "expiryUnavailableTime": "This time does not exist in your time zone. Choose another time.",
@@ -331,7 +331,17 @@
             "rateLimit": "Requests per minute",
             "rateLimitDescription": "Requests above this limit are refused with 429 until the minute is over.",
             "role": "Role",
-            "selectRole": "Choose a role"
+            "selectRole": "Choose a role",
+            "sections": {
+                "keyDetails": "Key details",
+                "permissions": "Permissions",
+                "expiry": "Expiry",
+                "restrictions": "Restrictions"
+            },
+            "nameHelpLabel": "About the key name",
+            "expiresAtHelpLabel": "About the expiry",
+            "ipAllowlistHelpLabel": "About allowed IP addresses",
+            "rateLimitHelpLabel": "About the request rate limit"
         },
         "scopes": {
             "legend": "Permissions",
@@ -340,7 +350,12 @@
             "unavailable": "Your account cannot grant access to this resource.",
             "unavailableLevel": "The selected access level is unavailable. Choose another level.",
             "read": "Read",
-            "write": "Write"
+            "write": "Write",
+            "helpLabel": "About permissions",
+            "setAll": "Set all to",
+            "setAllPlaceholder": "Choose a level",
+            "maximum": "Maximum available",
+            "maximumAvailable": "Highest you can grant: {{level}}."
         },
         "secret": {
             "createdTitle": "Copy the key for “{{name}}”",
