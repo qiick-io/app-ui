@@ -125,6 +125,10 @@ A chat page, as externa-core `/ai` and `/chat`:
 
 The playground has both as full screens (`#/users`, `#/settings`, `#/assistant`, `#/chat`, `#/files`; add `/dark` for dark mode).
 
+## Charts source
+
+- `kpi-tile` adds an optional link to the records behind the number, using the notifications drawer's stretched-link pattern. `sparkline` reserves room for the stroke at the top and bottom and removes pointer and keyboard interaction from the trend preview.
+
 ## Webhooks source
 
 - `webhook-endpoints` adapts [Signaculum's endpoint settings](https://github.com/qiick-io/signaculum-core/blob/develop/resources/js/pages/settings/instance/webhooks.tsx) and [delivery summary resource](https://github.com/qiick-io/signaculum-core/blob/develop/app/Http/Resources/WebhookResource.php) (read 2026-12-05 at `da7fe92`). It retains URL, events, active state and five recent deliveries. It uses the shared DataTable, right drawer and SecretOnceDialog, with a targeted test action, a confirmed signing secret rotation and product-supplied data and callbacks.

@@ -1,13 +1,15 @@
 import {
+    act,
     cleanup,
     fireEvent,
     render,
     screen,
     within,
 } from '@testing-library/react';
-import { afterEach, beforeAll, expect, it } from 'vitest';
-import { kpiDeltaOf } from '@/components/charts/kpi-tile';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { KpiTile, kpiDeltaOf } from '@/components/charts/kpi-tile';
 import { SegmentedBar } from '@/components/charts/segmented-bar';
+import { Sparkline } from '@/components/charts/sparkline';
 import { TimeSeriesChart } from '@/components/charts/time-series-chart';
 import type { TimeSeriesMetric } from '@/components/charts/time-series-chart';
 
@@ -20,7 +22,54 @@ beforeAll(() => {
     };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
+
+it('links a KPI by its visible label and formatted value when it has a destination', () => {
+    render(
+        <>
+            <KpiTile
+                label="Checks passing"
+                value={
+                    <>
+                        25<span>/41</span>
+                    </>
+                }
+                secondary="Last 30 days"
+                href="/checks?status=pass"
+            />
+            <KpiTile label="Availability" value="99%" />
+        </>,
+    );
+
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(
+        screen
+            .getByRole('link', { name: 'Checks passing 25/41' })
+            .getAttribute('href'),
+    ).toBe('/checks?status=pass');
+    expect(screen.getByText('Availability')).toBeTruthy();
+});
+
+it('shows only the sparkline trend even when the pointer moves over the chart', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 320, 48),
+    );
+    const { container } = render(<Sparkline values={[0, 4, 2]} />);
+    const chart = container.querySelector('.recharts-wrapper')!;
+
+    expect(chart.querySelector('.recharts-area-curve')).toBeTruthy();
+    await act(async () => {
+        fireEvent.mouseMove(chart, { clientX: 160, clientY: 24 });
+        // Recharts handles pointer movement on the next animation frame.
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+
+    expect(chart.querySelector('circle, .recharts-tooltip-cursor')).toBeNull();
+    expect(chart.closest('[aria-hidden="true"][inert]')).toBeTruthy();
+});
 
 it('colours a delta by what the change means for the metric, not by its direction', () => {
     expect(kpiDeltaOf(45, 46, false)).toEqual({

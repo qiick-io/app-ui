@@ -1370,8 +1370,8 @@
             "name": "kpi-tile",
             "type": "registry:component",
             "title": "KPI tile",
-            "description": "Key number of a dashboard row (docs/charts.md): label, large value, delta whose colour says good or bad news (kpiDeltaOf), one secondary line, optional full-bleed 30-day sparkline.",
-            "dependencies": ["lucide-react"],
+            "description": "Key number of a dashboard row (docs/charts.md): label, large value, delta whose colour says good or bad news (kpiDeltaOf), one secondary line, optional full-bleed 30-day sparkline and link to the records counted.",
+            "dependencies": ["@inertiajs/react", "lucide-react"],
             "registryDependencies": [
                 "@qiick/card",
                 "@qiick/stat-card",
@@ -1389,7 +1389,7 @@
             "name": "sparkline",
             "type": "registry:component",
             "title": "Sparkline",
-            "description": "30-day trend area under a key number: no axes, no tooltip, not animated, hidden from screen readers.",
+            "description": "Decorative 30-day trend area under a key number, with no interaction or animation and hidden from screen readers.",
             "dependencies": ["recharts"],
             "registryDependencies": ["@qiick/chart", "@qiick/utils"],
             "files": [

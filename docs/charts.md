@@ -31,9 +31,10 @@ The top row of a dashboard. Copy the layout of `playground/src/screens/dashboard
 - **A full row or none.** Key numbers come as a row of three to five tiles, each with its trend; never a single tile on its own, which leaves a hole next to it and reads as a layout bug. A list page whose counts already sit on its saved views or tabs shows no tiles at all.
 - Grid `grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5` (or `xl:grid-cols-4` for four tiles). One row, at most five tiles. With an odd number of tiles add `sm:*:last:odd:col-span-2 xl:*:last:odd:col-span-1`, so the last tile spans the two-column row instead of leaving a hole ([card grids](dashboard.md#card-grids)).
 - `label` is the metric name; `value` the formatted number, large and `tabular-nums`. A ratio keeps its denominator muted (`25<span className="text-lg text-muted-foreground">/41</span>`).
+- Set `href` on every tile whose number has a natural list or detail page. Filter the destination to the records counted, including the tile's scope. For example, Open findings opens Findings filtered to open. The whole tile is one link named by its label and value, with a visible chevron, hover background and keyboard focus outline.
 - `delta` comes from `kpiDeltaOf(value, previous, isIncreaseGood)`: the signed change and an arrow, coloured by what it **means**. `isIncreaseGood` is `false` for findings, exceptions, errors and latency (up is bad), `true` for checks passing and coverage, `null` when the change is neither (traffic). The arrow and the sign carry the direction, so colour never carries it alone. Leave `delta` out when there is no previous period.
 - `secondary` is one short line: a breakdown ("2 failed · 3 warnings"), the comparison period ("vs previous 30 days") or a scope.
-- `chart` is a `Sparkline` of the last 30 days, one value per day, which bleeds to the tile's edges. It is a shape, not a reading: no axes, no tooltip, hidden from screen readers. Leave it out when there is no history.
+- `chart` is a decorative `Sparkline` of the last 30 days, one value per day, which bleeds to the tile's horizontal edges. It has no axes, hover dots, tooltip, keyboard focus or animation and is hidden from screen readers. Show dates, exact values and tooltips in a `TimeSeriesChart` on the destination page. Leave the sparkline out when there is no history.
 
 ## Compositions
 
