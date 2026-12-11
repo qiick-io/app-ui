@@ -10,7 +10,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Deprecated
 
-- `stat-card`: use `kpi-tile`. `kpi-tile` no longer depends on `stat-card` (the change label now lives in `kpiDeltaOf`), and `trendOf` is a thin wrapper over `kpiDeltaOf`. Apps that re-pull `kpi-tile` lose the `@/components/stat-card` import; the item is removed once Externa (overview and health panels) and Signaculum (home) have moved to `KpiTile`.
+- `stat-card` (#441): use `kpi-tile`. `kpi-tile` no longer depends on `stat-card` (the change label now lives in `kpiDeltaOf`), and `trendOf` is a thin wrapper over `kpiDeltaOf`. Apps that re-pull `kpi-tile` lose the `@/components/stat-card` import; the item is removed once Externa (overview and health panels) and Signaculum (home) have moved to `KpiTile`.
 
 ### Fixed
 
