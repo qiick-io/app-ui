@@ -1,6 +1,6 @@
 # Dashboard
 
-**Registry:** `card`, `kpi-tile`, `stat-card`, `page-layout`, `tabs`, `toggle-group`, `table`, `card-table-scroll`, `info-hint`, `page-empty-state`.
+**Registry:** `card`, `kpi-tile`, `stat-card` (deprecated), `page-layout`, `tabs`, `toggle-group`, `table`, `card-table-scroll`, `info-hint`, `page-empty-state`.
 
 **App-ui example:** the [dashboard screen](../playground/src/screens/dashboard.tsx) composes the registry cards and charts.
 
@@ -31,4 +31,4 @@ Source: Excubia `components/projects/overview/overview-view.tsx` (short cards be
 
 A row of key numbers at the top of a dashboard uses **`KpiTile`**, with its delta coloured by what the change means and a 30-day `Sparkline`; compositions (severity, check outcomes) go in one card under the row. See [charts.md](charts.md) for the layout, the palette and when not to chart.
 
-`StatCard` (the shadcn `dashboard-01` section cards) stays for existing screens: its badge does not say whether a change is good news, so new dashboards use `KpiTile`.
+`StatCard` (the shadcn `dashboard-01` section cards) is **deprecated**: its badge does not say whether a change is good news. New dashboards use `KpiTile`, and existing ones move to it; the item is removed once no product imports it (Externa's overview and health panels, and Signaculum's home until its KpiTile change lands).

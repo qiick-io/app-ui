@@ -1352,11 +1352,12 @@
             "name": "stat-card",
             "type": "registry:component",
             "title": "Stat card",
-            "description": "Key number from the shadcn dashboard-01 block (section cards): label, large tabular value, trend badge and a two-line footer. trendOf() builds the badge text.",
+            "description": "Deprecated, use kpi-tile. Key number from the shadcn dashboard-01 block (section cards): label, large tabular value, trend badge and a two-line footer. trendOf() builds the badge text.",
             "dependencies": ["lucide-react"],
             "registryDependencies": [
                 "@qiick/badge",
                 "@qiick/card",
+                "@qiick/kpi-tile",
                 "@qiick/utils"
             ],
             "files": [
@@ -1374,7 +1375,6 @@
             "dependencies": ["@inertiajs/react", "lucide-react"],
             "registryDependencies": [
                 "@qiick/card",
-                "@qiick/stat-card",
                 "@qiick/sparkline",
                 "@qiick/utils"
             ],
