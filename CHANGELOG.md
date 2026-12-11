@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Removed
+
+- `stat-card` (deprecated in #441): no product imports it anymore. Use `kpi-tile` with `kpiDeltaOf` for key numbers. Apps pinned to an earlier commit keep their copy until they re-pull `kpi-tile`.
+
 ### Deprecated
 
 - `stat-card` (#441): use `kpi-tile`. `kpi-tile` no longer depends on `stat-card` (the change label now lives in `kpiDeltaOf`), and `trendOf` is a thin wrapper over `kpiDeltaOf`. Apps that re-pull `kpi-tile` lose the `@/components/stat-card` import; the item is removed once Externa (overview and health panels) and Signaculum (home) have moved to `KpiTile`.

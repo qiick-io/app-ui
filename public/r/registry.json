@@ -1349,25 +1349,6 @@
             ]
         },
         {
-            "name": "stat-card",
-            "type": "registry:component",
-            "title": "Stat card",
-            "description": "Deprecated, use kpi-tile. Key number from the shadcn dashboard-01 block (section cards): label, large tabular value, trend badge and a two-line footer. trendOf() builds the badge text.",
-            "dependencies": ["lucide-react"],
-            "registryDependencies": [
-                "@qiick/badge",
-                "@qiick/card",
-                "@qiick/kpi-tile",
-                "@qiick/utils"
-            ],
-            "files": [
-                {
-                    "path": "src/components/stat-card.tsx",
-                    "type": "registry:component"
-                }
-            ]
-        },
-        {
             "name": "kpi-tile",
             "type": "registry:component",
             "title": "KPI tile",
