@@ -93,6 +93,13 @@ it('colours a delta by what the change means for the metric, not by its directio
     expect(kpiDeltaOf(25, null, true)).toBeNull();
 });
 
+it('labels a change as a rounded percentage, or as a count when the previous value is zero', () => {
+    expect(kpiDeltaOf(6631, 6200, null)?.label).toBe('+7.0%');
+    expect(kpiDeltaOf(14, 12, null)?.label).toBe('+17%');
+    expect(kpiDeltaOf(3, 0, null)?.label).toBe('+3');
+    expect(kpiDeltaOf(0, 0, null)?.label).toBe('0');
+});
+
 it('prints every count in a named legend list, zero counts included', () => {
     const { container } = render(
         <SegmentedBar

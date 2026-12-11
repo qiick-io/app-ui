@@ -1,5 +1,6 @@
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { kpiDeltaOf } from '@/components/charts/kpi-tile';
 import { Badge } from '@/components/ui/badge';
 import {
     Card,
@@ -23,6 +24,9 @@ export type StatTrend = {
  * as CardDescription, the value as a large tabular CardTitle, the change as an outline Badge
  * in CardAction, and a two-line footer (a headline, then muted context). Lucide trend icons
  * stand in for the block's Tabler ones.
+ *
+ * @deprecated Use `KpiTile` (docs/charts.md): its delta says whether the change is good news.
+ * Kept until every product has moved its key numbers to `KpiTile`.
  */
 export function StatCard({
     label,
@@ -85,29 +89,17 @@ export function StatCard({
 
 /**
  * The badge text for a change: a percentage when there is a previous value, otherwise the
- * absolute change.
+ * absolute change. The label comes from `kpiDeltaOf`, so both tiles read the same.
+ *
+ * @deprecated Use `kpiDeltaOf` with `KpiTile`.
  */
 export function trendOf(
     value: number,
     previous: number | null,
 ): StatTrend | null {
-    if (previous === null) {
-        return null;
-    }
+    const delta = kpiDeltaOf(value, previous, null);
 
-    const delta = value - previous;
-
-    if (previous === 0) {
-        return {
-            delta,
-            label: delta === 0 ? '0' : `${delta > 0 ? '+' : ''}${delta}`,
-        };
-    }
-
-    const percent = (delta / previous) * 100;
-
-    return {
-        delta,
-        label: `${percent > 0 ? '+' : ''}${percent.toFixed(Math.abs(percent) < 10 ? 1 : 0)}%`,
-    };
+    return delta === null || previous === null
+        ? null
+        : { delta: value - previous, label: delta.label };
 }

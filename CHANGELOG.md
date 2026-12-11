@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Deprecated
+
+- `stat-card`: use `kpi-tile`. `kpi-tile` no longer depends on `stat-card` (the change label now lives in `kpiDeltaOf`), and `trendOf` is a thin wrapper over `kpiDeltaOf`. Apps that re-pull `kpi-tile` lose the `@/components/stat-card` import; the item is removed once Externa (overview and health panels) and Signaculum (home) have moved to `KpiTile`.
+
 ### Fixed
 
 - Combobox (#413): committed choice exposed with `aria-current` / `data-checked` beside cmdk’s keyboard highlight; search matches the visible label; `aria-label` only when passed so a FieldLabel can own the name; popup gets an accessible name; form props `name` / `required` / `aria-invalid` / `aria-describedby` (required empty submit blocked via constraint validation; invalid focus redirects to the visible trigger); remote `isLoading` replaces stale rows. F50 matcher blanks trailing comments and string examples without wiping real JSX around apostrophes, and ignores documenting import strings (`//` inside quoted strings remains a documented follow-up).
