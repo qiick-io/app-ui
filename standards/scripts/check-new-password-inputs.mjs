@@ -13,12 +13,15 @@
  *   token on these fields anyway). Secrets such as `oidc_client_secret` also
  *   carry the token to stop autofill; their names do not say "password", so
  *   they are not flagged.
- * - A confirmation field (`name` or `id` containing "confirm") must be a
- *   `PasswordInput` but takes no meter.
+ * - A raw `<input>` or `<Input>` new-password field is always a finding.
+ * - Any other component (`PasswordInput`, or a product's field wrapper that
+ *   forwards to it, such as a setup page's `SetupField`) needs
+ *   `isNewPassword`, except a confirmation field (`name` or `id` containing
+ *   "confirm"), which takes no meter.
  *
  * shortcut: a regular-expression scan, not a JSX parser; a field whose
  * attributes all come from a spread (`<PasswordInput {...inputProps} />`) is
- * not seen. Upgrade to an ESLint rule on the JSX tree if products hide new
+ * not seen, and a wrapper is trusted to forward `isNewPassword`. Upgrade to an ESLint rule on the JSX tree if products hide new
  * password fields that way.
  */
 
@@ -94,7 +97,7 @@ export function findNewPasswordInputViolations(relativePath, source) {
             return [];
         }
 
-        if (!isPasswordInput) {
+        if (groups.name === 'input' || groups.name === 'Input') {
             return [
                 `${location(index)} renders a new-password field as <${groups.name}>. ${remedy}`,
             ];
@@ -102,7 +105,7 @@ export function findNewPasswordInputViolations(relativePath, source) {
 
         if (!isNewPassword && !/confirm/i.test(fieldName)) {
             return [
-                `${location(index)} renders a new-password PasswordInput without isNewPassword, so it has no strength meter or guidance. ${remedy}`,
+                `${location(index)} renders a new-password <${groups.name}> without isNewPassword, so it has no strength meter or guidance. ${remedy}`,
             ];
         }
 

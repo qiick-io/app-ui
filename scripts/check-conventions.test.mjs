@@ -378,7 +378,13 @@ test('F52 warns about new-password fields that bypass the shared PasswordInput u
                 name="password"
                 autoComplete="new-password"
             />
-            <PasswordInput id="current_password" autoComplete="current-password" />`,
+            <PasswordInput id="current_password" autoComplete="current-password" />
+            <SetupField name="password" autoComplete="new-password" isNewPassword />
+            <SetupField name="password_confirmation" autoComplete="new-password" />
+            <SetupField
+                name="password"
+                autoComplete="new-password"
+            />`,
         'resources/js/pages/auth/reset-password.tsx': `<PasswordInput id="password" name="password" isNewPassword />
             <PasswordInput name="password_confirmation" autoComplete="new-password" />
             <Input name="oidc_client_secret" type="password" autoComplete="new-password" />
@@ -407,7 +413,8 @@ test('F52 warns about new-password fields that bypass the shared PasswordInput u
             ),
         [
             'resources/js/pages/auth/setup.tsx:1 renders a new-password field as <Input>',
-            'resources/js/pages/settings/security.tsx:1 renders a new-password PasswordInput without isNewPassword, so it has no strength meter or guidance',
+            'resources/js/pages/settings/security.tsx:1 renders a new-password <PasswordInput> without isNewPassword, so it has no strength meter or guidance',
+            'resources/js/pages/settings/security.tsx:9 renders a new-password <SetupField> without isNewPassword, so it has no strength meter or guidance',
         ],
     );
     assert.equal(
@@ -416,7 +423,7 @@ test('F52 warns about new-password fields that bypass the shared PasswordInput u
             { app: true, conventions: { adopted: ['F52'] } },
             { today: '2026-12-12' },
         ).filter((error) => /\bF52\b/.test(error)).length,
-        2,
+        3,
     );
 });
 

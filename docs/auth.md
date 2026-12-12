@@ -77,7 +77,7 @@ Every field where a user chooses a new password looks and reads the same in ever
 - An admin create or reset of another user's password may add `hasGenerateButton` with `onGenerated`; the generated password is 20 random characters.
 - Secrets that are not a person's password (an OIDC client secret, a webhook secret, a bot token) are not new-password fields, even when they carry `autoComplete="new-password"` to stop autofill.
 
-Standards drift check **F52** (`standards/scripts/check-new-password-inputs.mjs`) flags an element with `autoComplete="new-password"` whose `name` or `id` says password but is not `PasswordInput`, and a new-password `PasswordInput` without `isNewPassword` that is not a confirmation. It warns until a product lists `F52` in `conventions.adopted` (enforced from 2027-03-01); an exception is a `conventions.divergences.F52` entry with `reason`, `decision` and `review_by`. It reads markup, so a field built only from a spread of props is not seen.
+Standards drift check **F52** (`standards/scripts/check-new-password-inputs.mjs`) flags a raw `<input>` / `<Input>` with `autoComplete="new-password"` whose `name` or `id` says password, and a new-password `PasswordInput` (or a field wrapper that forwards to it, such as a setup page's `SetupField`) without `isNewPassword` that is not a confirmation. It warns until a product lists `F52` in `conventions.adopted` (enforced from 2027-03-01); an exception is a `conventions.divergences.F52` entry with `reason`, `decision` and `review_by`. It reads markup, so a field built only from a spread of props is not seen.
 
 ## Username is not a login
 
