@@ -51,6 +51,11 @@ Every control sits in a shadcn `Field`; the server's errors are the only validat
 - **Long forms use sections.** Split multi-section drawers and pages with short section titles and a `Separator` between them (for example Key details, Permissions, Expiry). Do not leave a long flat field stack.
 - **Long help uses `FieldHelp`.** Install `@qiick/field-help`: a “?” control that opens a popover by tap, click or keyboard (never on focus alone, so it works on touch and does not cover a drawer that just opened). Keep live errors and the required-field hint visible; move paragraph-length explanations into the popover so the form stays scannable.
 - No `InputError` or hand-made error paragraphs: `FieldError` only.
+
+### Placeholders
+
+A placeholder is never a value. When it shows an example input, it starts with the localized example prefix, so it cannot be mistaken for a filled field: “e.g. Claude, ChatGPT” in English, “es. Claude, ChatGPT” in Italian, “z. B. Claude, ChatGPT” in German. Otherwise it is a short instruction (“Search people…”, “Choose a level”). Never use a bare name, path or address (“Cursor”, “rules/engineering”, “203.0.113.4”) as a placeholder, and never put the only explanation of a field in its placeholder: the label and `FieldDescription` carry it. Date and time inputs show their format example in the hint, not as an “e.g.” placeholder ([date-picker.md](date-picker.md)).
+
 - Labels, hints and errors go through `t('…')`; Laravel's validation messages come translated from `lang/<locale>/validation.php`.
 - **Error wording:** say what happened and how to fix it in plain language; match the field label; no jargon, no “please” / “sorry” / “invalid”, no humour. Keep the same string on the field and in any summary. Prefer Laravel `lang/*/validation.php` messages that already follow this.
 

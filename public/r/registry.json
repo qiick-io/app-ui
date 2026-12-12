@@ -887,7 +887,8 @@
                 "@qiick/calendar",
                 "@qiick/field",
                 "@qiick/input",
-                "@qiick/popover"
+                "@qiick/popover",
+                "@qiick/format"
             ],
             "files": [
                 {
