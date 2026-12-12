@@ -186,7 +186,7 @@ export function DataTableToolbar({
                         onClick={onClearSelection}
                     >
                         <X className="size-4" aria-hidden="true" />
-                        {t('common.selectedCount', { count: selectedCount })}
+                        {t('dataTable.selectedRows', { count: selectedCount })}
                     </Button>
                     {bulkActions ? (
                         <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto">

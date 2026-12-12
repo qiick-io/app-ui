@@ -30,7 +30,8 @@
         "loading": "Loading",
         "moreActions": "More actions",
         "notifications": "Notifications",
-        "notificationsUnread": "Notifications, {{count}} unread",
+        "notificationsUnread_one": "Notifications, {{count}} unread",
+        "notificationsUnread_other": "Notifications, {{count}} unread",
         "pageActions": "Page actions",
         "openTableRow": "Press Enter or Space to open this row.",
         "saving": "Saving",
@@ -39,7 +40,8 @@
         "search": "Search",
         "toggleSidebar": "Toggle sidebar",
         "opensInNewTab": "opens in a new tab",
-        "unreadCount": "{{count}} unread"
+        "unreadCount_one": "{{count}} unread",
+        "unreadCount_other": "{{count}} unread"
     },
     "ai": {
         "fabDescription": "Quick assistant drawer. Open the full page for history.",
@@ -112,11 +114,11 @@
         "online": "Online",
         "pageOf": "Page {{page}} of {{total}}",
         "pageRange": "{{from}}–{{to}} of {{total}}",
-        "perPageOption": "{{count}} / page",
+        "perPageOption_one": "{{count}} / page",
+        "perPageOption_other": "{{count}} / page",
         "rowsPerPage": "Rows per page",
         "save": "Save",
         "saved": "Saved",
-        "selectedCount": "{{count}} selected",
         "sortAscending": "Sort ascending",
         "sortDescending": "Sort descending"
     },
@@ -236,7 +238,8 @@
         "buildCommit": "Build {{id}}: open the commit (opens in a new tab)",
         "accessibility": "Accessibility",
         "accessibilityOff": "Off",
-        "accessibilityOnCount": "{{count}} on",
+        "accessibilityOnCount_one": "{{count}} on",
+        "accessibilityOnCount_other": "{{count}} on",
         "appearance": "Appearance",
         "highContrast": "High contrast",
         "language": "Language",
@@ -300,7 +303,8 @@
         "itemCount_one": "{{count}} item",
         "itemCount_other": "{{count}} items",
         "showLess": "Show less",
-        "showMore": "Show {{count}} more",
+        "showMore_one": "Show {{count}} more",
+        "showMore_other": "Show {{count}} more",
         "status": {
             "done": "Done",
             "current": "In progress",
@@ -453,7 +457,9 @@
     "dataTable": {
         "filters": "Filters",
         "activeFilters_one": "{{count}} active filter",
-        "activeFilters_other": "{{count}} active filters"
+        "activeFilters_other": "{{count}} active filters",
+        "selectedRows_one": "{{count}} selected",
+        "selectedRows_other": "{{count}} selected"
     },
     "filterBar": {
         "activeCount_one": "{{count}} active filter",
@@ -484,7 +490,9 @@
         "selected": "Selected",
         "sheetDescription": "Pick a field, then its values. Changes apply right away.",
         "timeRange": "Time range",
-        "to": "To"
+        "to": "To",
+        "selectedValues_one": "{{count}} selected",
+        "selectedValues_other": "{{count}} selected"
     },
     "unsavedChanges": {
         "title": "Unsaved changes",

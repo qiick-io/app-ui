@@ -1154,6 +1154,10 @@ test('Vite+ apps get the shared Oxlint configs, ESLint repos the ESLint one', ()
         /"no-restricted-imports"/,
     );
     assert.match(read(viteApp, '.oxlintrc.i18n.json'), /eslint-plugin-i18next/);
+    assert.match(
+        read(viteApp, 'scripts/check-i18n-plurals.mjs'),
+        /Intl\.PluralRules/,
+    );
     assert.equal(
         fs.existsSync(path.join(viteApp, 'qiick-standards.eslint.js')),
         false,
