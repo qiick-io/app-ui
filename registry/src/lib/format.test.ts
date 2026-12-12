@@ -12,8 +12,15 @@ import {
 
 describe('fleet display formatting', () => {
     it('uses the requested fleet language with an English fallback', () => {
-        expect(appLocale('de-CH')).toBe('de');
-        expect(appLocale('fr')).toBe('en');
+        expect(appLocale('de-CH', [])).toBe('de');
+        expect(appLocale('fr', [])).toBe('en');
+    });
+
+    it('refines the fleet language with the browser region of the same language', () => {
+        expect(appLocale('en', ['en-GB', 'it-IT'])).toBe('en-GB');
+        expect(appLocale('it', ['en-GB', 'it-CH'])).toBe('it-CH');
+        expect(appLocale('de', ['en-GB', 'it-IT'])).toBe('de');
+        expect(appLocale('fr', ['fr-FR', 'en-AU'])).toBe('en-AU');
         expect(formatNumber(1234.5, {}, 'de-DE')).toBe('1.234,5');
         expect(formatBytes(1024)).toBe('1.0 KB');
         expect(formatBytes(null)).toBe('—');

@@ -331,7 +331,7 @@
             "expiryUnavailableTime": "This time does not exist in your time zone. Choose another time.",
             "ipAllowlist": "Allowed IP addresses",
             "ipAllowlistDescription": "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
-            "ipAllowlistPlaceholder": "203.0.113.4, 10.0.0.0/8",
+            "ipAllowlistPlaceholder": "e.g. 203.0.113.4, 10.0.0.0/8",
             "rateLimit": "Requests per minute",
             "rateLimitDescription": "Requests above this limit are refused with 429 until the minute is over.",
             "role": "Role",

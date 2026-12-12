@@ -115,7 +115,7 @@
                 "isRequired": false,
                 "isReadOnly": false,
                 "value": "",
-                "placeholder": "203.0.113.4, 10.0.0.0/8",
+                "placeholder": "e.g. 203.0.113.4, 10.0.0.0/8",
                 "descriptions": []
             },
             {
@@ -520,7 +520,7 @@
                 "isRequired": false,
                 "isReadOnly": false,
                 "value": "",
-                "placeholder": "203.0.113.4, 10.0.0.0/8",
+                "placeholder": "e.g. 203.0.113.4, 10.0.0.0/8",
                 "descriptions": []
             },
             {

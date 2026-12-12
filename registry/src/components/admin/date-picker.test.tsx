@@ -258,6 +258,24 @@ it.each([
     },
 );
 
+it('follows the browser region of the app language for the value and its example', async () => {
+    await i18n.changeLanguage('en');
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GB', 'it']);
+    render(
+        <PickerForm hasTime value="2026-03-12T13:54" timeZone="Europe/Rome" />,
+    );
+    const input = screen.getByRole<HTMLInputElement>('textbox', {
+        name: 'Expiry',
+    });
+
+    expect(input.value).toBe('12/03/2026 13:54');
+    expect(input.placeholder).toBe('24/11/2026 14:30');
+    expect(
+        screen.getByText('Format: 24/11/2026 14:30 (Europe/Rome).'),
+    ).toBeTruthy();
+    vi.restoreAllMocks();
+});
+
 it('uses the selected zone for today and the chosen day, with focus restored', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-27T01:00:00Z'));

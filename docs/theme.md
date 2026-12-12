@@ -17,7 +17,7 @@ Install `@qiick/format`. Translate the interface with `react-i18next` and merge 
 
 The item copies Externa's `resources/js/lib/format.ts` and its scalar helper. It keeps existing display conventions, formats byte counts with the active locale, and does not change the stored value. Registry drift requires the item for products.
 
-- **Dates:** store and transport UTC / ISO-8601; display with `formatDateTime` in the user’s locale and IANA zone (API key and list timestamps included). Use `formatRelativeTime` with numeric units (“3 minutes ago”, “1 day ago” — never “yesterday”) only in dense feeds (notifications, activity) and always expose the absolute time in a tooltip or `dateTime` attribute.
+- **Dates:** store and transport UTC / ISO-8601; display with `formatDateTime` in the user’s locale (`appLocale()`: the app language refined by the browser's region of the same language) and IANA zone (API key and list timestamps included). Use `formatRelativeTime` with numeric units (“3 minutes ago”, “1 day ago” — never “yesterday”) only in dense feeds (notifications, activity) and always expose the absolute time in a tooltip or `dateTime` attribute.
 - **Numbers:** all numbers through `formatNumber` / locale. Byte sizes through `formatBytes`. Money through `formatMoney` with an explicit ISO currency code from the server (never hard-coded symbols in copy). Prefer major units in the API (decimal string) and format only in the UI.
 
 ## Capitalisation and microcopy
