@@ -18,6 +18,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Fixed
 
+- `speechRecognitionLang()` (`@qiick/format`) asks for the regional tag that `appLocale()` returns since #447 (`it-CH`, `en-GB`). Before this fix, any regional tag fell through to `en-US`, so Italian or German dictation in a browser with a region listed recognised English.
 - Dates follow the user's regional locale (item 248): `appLocale()` (`@qiick/format`) refines the app language with the first browser language of the same base, and `DatePicker` (now depending on `@qiick/format`) uses it for the typed value, its format example and the calendar. An English interface in a British browser types and shows 24/11/2026 instead of 11/24/2026; lists and inputs keep agreeing. Products get it when they re-pull `format` and `date-picker`.
 - API key form: the IP allowlist placeholder reads “e.g. 203.0.113.4, 10.0.0.0/8” (“es. …”, “z. B. …”). [forms.md](docs/forms.md#placeholders) states the fleet rule: an example placeholder always starts with the localized example prefix, never a bare value. [api-keys.md](docs/api-keys.md) names Instituta's Brain access as the one documented product-specific extension of the shared create form.
 - API key scope picker: each permission select is centred against its row, whether the row has a label only or a label and a hint, and the Set all to select sits in the same column at the same width as the per-resource selects. Behaviour and keyboard access are unchanged.

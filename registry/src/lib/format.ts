@@ -36,7 +36,14 @@ export function appLocale(
  * BCP 47 tag for Web Speech Recognition from the app UI locale.
  */
 export function speechRecognitionLang(language = i18n.language): string {
-    switch (appLocale(language)) {
+    const locale = appLocale(language);
+
+    // A regional tag from the browser (en-GB, it-CH) is already what recognition needs.
+    if (locale.includes('-')) {
+        return locale;
+    }
+
+    switch (locale) {
         case 'it':
             return 'it-IT';
         case 'de':

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     appLocale,
     formatBytes,
@@ -7,10 +7,15 @@ import {
     formatNumber,
     formatRelativeTime,
     initialsFromName,
+    speechRecognitionLang,
     toDatetimeLocalValue,
 } from '@/lib/format';
 
 describe('fleet display formatting', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it('uses the requested fleet language with an English fallback', () => {
         expect(appLocale('de-CH', [])).toBe('de');
         expect(appLocale('fr', [])).toBe('en');
@@ -24,6 +29,14 @@ describe('fleet display formatting', () => {
         expect(formatNumber(1234.5, {}, 'de-DE')).toBe('1.234,5');
         expect(formatBytes(1024)).toBe('1.0 KB');
         expect(formatBytes(null)).toBe('—');
+    });
+
+    it('asks speech recognition for the regional tag, or the default region of the language', () => {
+        vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['it-CH']);
+
+        expect(speechRecognitionLang('it')).toBe('it-CH');
+        expect(speechRecognitionLang('de')).toBe('de-DE');
+        expect(speechRecognitionLang('en')).toBe('en-US');
     });
 
     it('formats instants in the selected time zone and handles unset values', () => {
