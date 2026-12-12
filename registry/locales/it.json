@@ -16,6 +16,19 @@
         "setPassword": "Imposta password",
         "setPasskey": "Configura una passkey"
     },
+    "passwordInput": {
+        "show": "Mostra password",
+        "hide": "Nascondi password",
+        "generate": "Genera una password casuale",
+        "strength": "Robustezza della password",
+        "levels": {
+            "weak": "Debole",
+            "medium": "Media",
+            "strong": "Forte"
+        },
+        "meetsPolicy": "Rispetta la policy delle password.",
+        "belowPolicy": "Continua per rispettare la policy delle password."
+    },
     "rolesPage": {
         "name": "Nome",
         "permissions": "Permessi",

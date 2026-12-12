@@ -988,6 +988,32 @@
             ]
         },
         {
+            "name": "password-input",
+            "type": "registry:component",
+            "title": "Password input",
+            "description": "The password field of every product: show / hide, and on a new-password field the length-only strength meter with the server's NIST SP 800-63B-4 guidance.",
+            "dependencies": [
+                "@inertiajs/react",
+                "lucide-react",
+                "react-i18next"
+            ],
+            "registryDependencies": [
+                "@qiick/input",
+                "@qiick/progress",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/password-input.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/lib/password-strength.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
             "name": "invitation-flow",
             "type": "registry:component",
             "title": "Invitation acceptance",
@@ -996,7 +1022,8 @@
             "registryDependencies": [
                 "@qiick/button",
                 "@qiick/field",
-                "@qiick/input"
+                "@qiick/input",
+                "@qiick/password-input"
             ],
             "files": [
                 {

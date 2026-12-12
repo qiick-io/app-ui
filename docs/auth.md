@@ -1,6 +1,6 @@
 # Auth pages and SSO
 
-**Registry:** `setup-closed`, `invitation-flow`, `field`, `input`, `input-otp`, `button`, `checkbox`, `separator`.
+**Registry:** `setup-closed`, `invitation-flow`, `password-input`, `field`, `input`, `input-otp`, `button`, `checkbox`, `separator`.
 
 **Starter:** Retain the Laravel React starter kit's Fortify pages, auth layouts, two-factor and passkey components. Wire [first-owner setup](../standards/templates/product/README.md#wire-laravel) and use the OIDC integration below when required.
 
@@ -54,6 +54,30 @@ Optional fleet flow for products that invite people by email (Signaculum today).
 The verified token and intended email stay bound on the server to acceptance and credential enrollment. An accepted new-account invitation may open a short-lived enrollment session limited to that account; access is granted only after a credential is registered. Password and passkey submissions are validated on the server. Completion consumes the invitation atomically with the membership grant. Keep product provisioning and WebAuthn routes in the product and pass their URLs into the registry component.
 
 Product tests cover open and closed setup, disabled public registration, already signed-in and new invitees, wrong accounts, invalid or expired links, credential setup and token replay. Registry drift requires the closed setup item and checks installed invitation files when the product adopts invites.
+
+## New-password fields
+
+Every field where a user chooses a new password looks and reads the same in every product: first-run setup, registration (where a product still has it), invitation, reset, the user's own change, and an admin creating or editing a user. Install `@qiick/password-input` and render:
+
+```tsx
+<PasswordInput id="password" name="password" isNewPassword required aria-invalid={…} aria-describedby={…} />
+<PasswordInput id="password_confirmation" name="password_confirmation" autoComplete="new-password" required />
+```
+
+- `isNewPassword` adds `autoComplete="new-password"`, the length-only strength meter (weak below 12 characters, medium from 12, strong from 15, counted in code points like the server) and, under it, the guidance text and whether the value meets the policy minimum. The guidance, and once something is typed the policy line, are linked to the input with `aria-describedby`; the policy line is a polite live region and the meter is visual only.
+- The guidance is the text of qiick/laravel-access `PasswordPolicyService::guidance()` for the product's policy, never a product's own copy. Products share it through `HandleInertiaRequests` as two top-level props, read by the component:
+
+    ```php
+    'passwordGuidance' => fn (): string => app(PasswordPolicyService::class)->guidance($policy),
+    'passwordMinLength' => fn (): int => $policy->minLength(),
+    ```
+
+- NIST SP 800-63B-4 §3.1.1.2: length only, no composition rules, so the meter never rewards symbols, numbers or mixed case, and no form lists them. The meter is advice; the server's policy (`PasswordPolicyService::forAccount()`) is the only check that accepts or rejects a password.
+- The confirmation field and the current-password field (sign-in, confirm password, step-up, delete account) use `PasswordInput` without `isNewPassword`, so they get the show / hide toggle only.
+- An admin create or reset of another user's password may add `hasGenerateButton` with `onGenerated`; the generated password is 20 random characters.
+- Secrets that are not a person's password (an OIDC client secret, a webhook secret, a bot token) are not new-password fields, even when they carry `autoComplete="new-password"` to stop autofill.
+
+Standards drift check **F52** (`standards/scripts/check-new-password-inputs.mjs`) flags a raw `<input>` / `<Input>` with `autoComplete="new-password"` whose `name` or `id` says password, and a new-password `PasswordInput` (or a field wrapper that forwards to it, such as a setup page's `SetupField`) without `isNewPassword` that is not a confirmation. It warns until a product lists `F52` in `conventions.adopted` (enforced from 2027-03-01); an exception is a `conventions.divergences.F52` entry with `reason`, `decision` and `review_by`. It reads markup, so a field built only from a spread of props is not seen.
 
 ## Username is not a login
 

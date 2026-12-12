@@ -171,6 +171,7 @@ The code is copied unchanged except:
 - `data-table`: `onRowClick` adds a focusable row with Enter and Space activation and an inset focus outline, keeping the native table semantics.
 
 - `setup-closed` adapts Instituta’s sign-in handoff. `invitation-flow` adapts Signaculum’s acceptance states and exposes product-owned credential enrollment. `roles-page` extracts the shared list columns from Externa and accepts product authorization and links as props.
+- `password-input` adapts Instituta’s `resources/js/components/password-input.tsx` and `lib/password-strength.ts` (develop, 2026-12-12): a named export, `isNewPassword` instead of `showStrength` plus a caller-supplied `strengthId` (the meter links itself through `useId`), the guidance and minimum read from top-level shared props instead of `instanceSettings`, its own `passwordInput.*` locale keys, and a 20-character generator without forced character classes.
 
 - `page-layout` reuses `useScrollRegion` for the vertically scrolling body. The region enters the tab order only while its content overflows.
 - `nav-user` embeds the Excubia build line below the user trigger and receives a product-specific bug reporting URL. The optional `org-switcher` reuses the shadcn sidebar button and dropdown.

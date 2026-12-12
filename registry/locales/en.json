@@ -16,6 +16,19 @@
         "setPassword": "Set password",
         "setPasskey": "Set up a passkey"
     },
+    "passwordInput": {
+        "show": "Show password",
+        "hide": "Hide password",
+        "generate": "Generate a random password",
+        "strength": "Password strength",
+        "levels": {
+            "weak": "Weak",
+            "medium": "Medium",
+            "strong": "Strong"
+        },
+        "meetsPolicy": "Meets the password policy.",
+        "belowPolicy": "Keep going to meet the password policy."
+    },
     "rolesPage": {
         "name": "Name",
         "permissions": "Permissions",

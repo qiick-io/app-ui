@@ -369,6 +369,64 @@ test('F51 warns about sections revealed without a chevron or aria-expanded until
     );
 });
 
+test('F52 warns about new-password fields that bypass the shared PasswordInput until adopted', () => {
+    const root = makeRepo({
+        'resources/js/pages/auth/setup.tsx': `<Input id="password" name="password" type="password" autoComplete="new-password" />
+            <PasswordInput id="password_confirmation" name="password_confirmation" autoComplete="new-password" />`,
+        'resources/js/pages/settings/security.tsx': `<PasswordInput
+                id="password"
+                name="password"
+                autoComplete="new-password"
+            />
+            <PasswordInput id="current_password" autoComplete="current-password" />
+            <SetupField name="password" autoComplete="new-password" isNewPassword />
+            <SetupField name="password_confirmation" autoComplete="new-password" />
+            <SetupField
+                name="password"
+                autoComplete="new-password"
+            />`,
+        'resources/js/pages/auth/reset-password.tsx': `<PasswordInput id="password" name="password" isNewPassword />
+            <PasswordInput name="password_confirmation" autoComplete="new-password" />
+            <Input name="oidc_client_secret" type="password" autoComplete="new-password" />
+            {/* <input name="password" autoComplete="new-password" /> */}`,
+        'resources/js/components/password-input.tsx':
+            '<Input autoComplete="new-password" name="password" />',
+        'resources/js/pages/auth/setup.test.tsx':
+            '<input name="password" autoComplete="new-password" />',
+    });
+    /** @type {string[]} */
+    const warnings = [];
+
+    assert.deepEqual(
+        findConventionViolations(
+            root,
+            { app: true },
+            { today: '2026-12-12', warnings },
+        ).filter((error) => /\bF52\b/.test(error)),
+        [],
+    );
+    assert.deepEqual(
+        warnings
+            .filter((warning) => warning.includes('F52'))
+            .map((warning) =>
+                warning.replace(/^.*?: (resources\S+) (.*?)\. Use.*$/, '$1 $2'),
+            ),
+        [
+            'resources/js/pages/auth/setup.tsx:1 renders a new-password field as <Input>',
+            'resources/js/pages/settings/security.tsx:1 renders a new-password <PasswordInput> without isNewPassword, so it has no strength meter or guidance',
+            'resources/js/pages/settings/security.tsx:9 renders a new-password <SetupField> without isNewPassword, so it has no strength meter or guidance',
+        ],
+    );
+    assert.equal(
+        findConventionViolations(
+            root,
+            { app: true, conventions: { adopted: ['F52'] } },
+            { today: '2026-12-12' },
+        ).filter((error) => /\bF52\b/.test(error)).length,
+        3,
+    );
+});
+
 test('F50 ignores string examples, comments and custom elements that only look like select', async () => {
     const { findNativeSelectViolations } =
         await import('../standards/scripts/check-native-select.mjs');
