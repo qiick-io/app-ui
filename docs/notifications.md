@@ -118,7 +118,7 @@ Laravel database notifications (`php artisan make:notifications-table`, the `Not
 | `POST /notifications/unread` (`…unread`), optional  | `{ ids: uuid[] }`                    | `{ unread_count }`                                                                                         |
 
 - One `NotificationController` (four methods, thin), with `Mark*Request` form requests validating `ids.*` as `uuid`. Every query goes through `$request->user()->notifications()` / `unreadNotifications()`, so a user only ever reads or changes their own rows.
-- Times are ISO 8601 (`toIso8601String()`).
+- Times are RFC 3339 instants in UTC (`toIso8601String()` with `app.timezone=UTC`, F53).
 - **Shared Inertia prop** (`HandleInertiaRequests`): `notifications: { unread_count }` for the badge, plus the user's sound preference.
 - **Realtime** (optional): notifications go `via` `database`, plus `broadcast` only when `broadcasting.default` is a real driver (not `log` / `null`), sent with `->onConnection('sync')` so no queue worker is needed for the live update. The private channel is `App.Models.User.{id}` (`routes/channels.php`, the user's own id only); the client listens for `.Illuminate\Notifications\Events\BroadcastNotificationCreated`.
 - Prune old rows on a schedule (for example 30 days), so the table does not grow forever.
