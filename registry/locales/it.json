@@ -312,8 +312,8 @@
     },
     "apiKeys": {
         "effectiveAccess": {
-            "loading": "Verifica delle autorizzazioni della chiave…",
-            "unavailable": "Impossibile verificare le autorizzazioni di questa chiave."
+            "loading": "Verifica dell'accesso…",
+            "unavailable": "Impossibile verificare l'accesso."
         },
         "form": {
             "create": "Crea chiave API",
@@ -498,5 +498,24 @@
     "stepper": {
         "label": "Avanzamento",
         "completed": "completato"
+    },
+    "mcpOAuth": {
+        "consent": {
+            "formLabel": "Collega questo client",
+            "client": "{{name}} ti riporterà a {{host}}.",
+            "operator": "Gestito da {{name}}.",
+            "claimedName": "Il nome è stato fornito dal client. Controlla l'host di ritorno prima di collegarlo.",
+            "loopback": "L'approvazione torna a un programma su questo computer.",
+            "organisation": "Organizzazione",
+            "chooseOrganisation": "Scegli un'organizzazione",
+            "workspace": "Area di lavoro",
+            "workspaceLine": "Area di lavoro: {{name}}",
+            "access": "Accesso",
+            "accessDescription": "Cosa può fare il client con ogni risorsa. Puoi ridurre ciò che ha chiesto, mai aumentarlo. La scrittura include la lettura.",
+            "effectiveAccess": "Questo client può…",
+            "unavailable": "Non hai accessi da condividere con questo client.",
+            "deny": "Nega",
+            "approve": "Collega"
+        }
     }
 }

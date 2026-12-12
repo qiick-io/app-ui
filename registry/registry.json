@@ -2664,6 +2664,27 @@
             ]
         },
         {
+            "name": "mcp-oauth-consent",
+            "type": "registry:component",
+            "title": "MCP OAuth consent",
+            "description": "McpOAuthConsent: the body of qiick/laravel-mcp-oauth's oauth/authorize page. Client and return host with the self-asserted name and loopback warnings, the organisation (and workspace) the grant is for, the API key scope picker limited to the client's requested scopes, the server's This client can… summary, Deny / Connect.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/alert",
+                "@qiick/api-key-scope-picker",
+                "@qiick/api-key-scopes",
+                "@qiick/button",
+                "@qiick/field",
+                "@qiick/select"
+            ],
+            "files": [
+                {
+                    "path": "src/components/mcp-oauth/mcp-oauth-consent.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "api-key-list-row",
             "type": "registry:component",
             "title": "API key list row",

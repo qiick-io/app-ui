@@ -1,6 +1,6 @@
 # API keys
 
-**Registry:** `api-key-form`, `api-key-scope-picker`, `api-key-effective-access`, `api-key-secret-dialog`, `api-key-list-row`, `api-key-detail-drawer`, `api-key-scopes`; around them `data-table`, `drawer`, `sheet`, `confirm-destructive-dialog`, `page-empty-state`.
+**Registry:** `api-key-form`, `api-key-scope-picker`, `api-key-effective-access`, `mcp-oauth-consent`, `api-key-secret-dialog`, `api-key-list-row`, `api-key-detail-drawer`, `api-key-scopes`; around them `data-table`, `drawer`, `sheet`, `confirm-destructive-dialog`, `page-empty-state`.
 
 **Package:** contract mechanics (issue, parse, verify, scopes, IP allowlist, rotation grace, RFC 6750 refusals) live in [`qiick/laravel-api-keys`](https://github.com/qiick-io/laravel-api-keys) (`v0.1.0`). Products own models, migrations, scope enums, tenancy and HTTP middleware. Binding decision: [2026-11-19 shared packages](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-19-shared-packages-for-api-keys-and-outbound-http.md).
 
@@ -116,6 +116,7 @@ The items are separate so they fit either place:
 | `api-key-list-row`         | `useApiKeyColumns()` for `DataTable`, `ApiKeyStatusBadge`, `ApiKeyRowActions` (rotate, revoke), `ApiKeyRevokeDialog`. |
 | `api-key-detail-drawer`    | `ApiKeyDetailDrawer`: a saved key's status, usage, scopes and full effective-access summary.                          |
 | `api-key-scopes`           | `lib/api-key-scopes.ts`: the pattern, `apiKeyAccessLevel()`, `withApiKeyAccessLevel()`, `apiKeyStatus()`.             |
+| `mcp-oauth-consent`        | `McpOAuthConsent`: the MCP OAuth consent body (see [MCP OAuth consent](#mcp-oauth-consent)).                          |
 
 ### Common create shape
 
@@ -233,6 +234,18 @@ The one screen where a mistake cannot be undone, so `ApiKeySecretDialog` is stri
 - An `AlertDialog`: Esc and the overlay do not close it. **Done** stays disabled until the user ticks "I have stored the key somewhere safe".
 - The secret is in a read-only monospace field that takes focus when the dialog opens and selects its text, so it can be copied with the keyboard as well as with **Copy**; the opening and the copy result are announced in the live region. If the clipboard is unavailable, the text stays selected and the failure is announced.
 - The app drops the secret from its state in `onAcknowledge` (`router.reload({ only: [...] })` or clearing the flash), so Back or a re-render never shows it again.
+
+## MCP OAuth consent
+
+An MCP OAuth grant uses the API key vocabulary and the same authorizer as a key, so its consent screen uses the same picker and summary. `qiick/laravel-mcp-oauth` renders the Inertia page `oauth/authorize` with the props in its `docs/consent-page.md`. The page puts `McpOAuthConsent` in the product's auth layout, titled “Connect an MCP client”:
+
+- **Client:** “{{name}} will return you to {{host}}.”, the operator for a first-party client, and an alert when the name is self-asserted (“Check the return host before connecting.”) or the callback is loopback (“The approval returns to a program on this computer.”).
+- **Organisation:** `options.organisations`, labelled with the organisation's name, never a placeholder such as “Your organisation”. One is shown as text, several as a required select. Pass `workspaceName` when the product confines a grant to a workspace.
+- **Access:** `ApiKeyScopePicker` with **Set all to** and “Highest you can grant”, built from `options.scopes` by `mcpOAuthConsentResources()` and the product's API key resource labels. Only the resources the client requested get a row. A requested level the user may not grant stays visible and disabled. The user can narrow the request and never widen it. Start the form from `mcpOAuthConsentDefaultScopes(options.scopes)`.
+- **This client can…:** pass `<ApiKeyEffectiveAccessPreview url={…} />` as `effectiveAccess`, built from the selected scopes and organisation. The product's `ApiKeyEffectiveAccessService` answers it with “This client can…” wording.
+- **Product choices** such as a role or collections go in `children`, after Access. Show every `options.notices` entry. With `canGrant: false`, only Deny is enabled.
+
+The server owns the narrowing. `ConsentProviderContract::options()` offers the intersection of the scopes the client requested and the scopes the user may grant. When a client requests `write`, also offer `read`, so the user can lower it. `validate()` refuses any posted scope, organisation, role or resource outside what `options()` offered for the same request. Test both an approval of a narrowed subset and a refused wider post.
 
 ## AI access
 

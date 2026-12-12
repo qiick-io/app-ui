@@ -7,6 +7,7 @@ import signaculumPreset from '../../registry/src/css/qiick-theme-signaculum.css?
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
 import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
+import McpOAuthConsentDemo from './demos/mcp-oauth-consent';
 import PageLoadStateDemo from './demos/page-load-state';
 import StepperDemo from './demos/stepper';
 import TextPreferencesDemo from './demos/text-preferences';
@@ -44,6 +45,7 @@ const SCREENS: Record<
     | ScreenName
     | 'api-key-list-row'
     | 'date-picker'
+    | 'mcp-oauth-consent'
     | 'mcp-settings'
     | 'page-load-state'
     | 'stepper'
@@ -55,6 +57,7 @@ const SCREENS: Record<
     dashboard: DashboardScreen,
     users: UsersScreen,
     settings: SettingsScreen,
+    'mcp-oauth-consent': McpOAuthConsentScreen,
     'mcp-settings': McpSettingsScreen,
     assistant: AssistantScreen,
     chat: ChatScreen,
@@ -170,6 +173,18 @@ function DatePickerScreen() {
     return (
         <main className="p-6">
             <DatePickerDemo />
+        </main>
+    );
+}
+
+/** The consent body at auth-layout width, as products render `oauth/authorize`. */
+function McpOAuthConsentScreen() {
+    return (
+        <main className="mx-auto grid max-w-md gap-6 p-6">
+            <h1 className="text-center text-xl font-medium">
+                Connect an MCP client
+            </h1>
+            <McpOAuthConsentDemo />
         </main>
     );
 }
