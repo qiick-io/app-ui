@@ -61,11 +61,14 @@ describe('PasswordInput', () => {
         expect(screen.getByText('Strong')).toBeTruthy();
         expect(screen.getByText('Meets the password policy.')).toBeTruthy();
 
-        const strengthId = input.getAttribute('aria-describedby') ?? '';
+        const describedBy = (input.getAttribute('aria-describedby') ?? '')
+            .split(' ')
+            .map(
+                (identifier) =>
+                    document.getElementById(identifier)?.textContent,
+            );
 
-        expect(document.getElementById(strengthId)?.textContent).toContain(
-            guidance,
-        );
+        expect(describedBy).toEqual([guidance, 'Meets the password policy.']);
     });
 
     it('shows no meter or guidance on a current-password field and toggles visibility', () => {

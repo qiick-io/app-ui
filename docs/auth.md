@@ -64,7 +64,7 @@ Every field where a user chooses a new password looks and reads the same in ever
 <PasswordInput id="password_confirmation" name="password_confirmation" autoComplete="new-password" required />
 ```
 
-- `isNewPassword` adds `autoComplete="new-password"`, the length-only strength meter (weak below 12 characters, medium from 12, strong from 15, counted in code points like the server) and, under it, the guidance text and whether the value meets the policy minimum. The meter and the hint are linked to the input with `aria-describedby`; the policy line is a polite live region.
+- `isNewPassword` adds `autoComplete="new-password"`, the length-only strength meter (weak below 12 characters, medium from 12, strong from 15, counted in code points like the server) and, under it, the guidance text and whether the value meets the policy minimum. The guidance, and once something is typed the policy line, are linked to the input with `aria-describedby`; the policy line is a polite live region and the meter is visual only.
 - The guidance is the text of qiick/laravel-access `PasswordPolicyService::guidance()` for the product's policy, never a product's own copy. Products share it through `HandleInertiaRequests` as two top-level props, read by the component:
 
     ```php
