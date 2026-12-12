@@ -39,4 +39,9 @@ The in-app MCP administration surface is the OAuth clients list, available only 
 
 ## Limits
 
-Named rate limiters in `AppServiceProvider` (`api`: 60/min per key or IP), an optional per-key `rate_limit_per_minute`, and `X-RateLimit-Limit` / `X-RateLimit-Remaining` headers. On **429**, also emit **`Retry-After`** (Laravel `ThrottleRequests`). Do not invent custom header names. CORS only for the origins the operator configures.
+Named rate limiters in `AppServiceProvider` (`api`: 60/min per key or IP) and an optional per-key `rate_limit_per_minute`. Throttle API routes with `qiick/laravel-http-basics`' `ThrottleRequestsWithRateLimitHeadersMiddleware` (Laravel's `ThrottleRequests` plus the IETF fields), so every throttled response carries:
+
+- `RateLimit-Policy: "<limiter>";q=<limit>;w=<window seconds>` and `RateLimit: "<limiter>";a=<requests left>;w=<seconds until reset>` (draft-ietf-httpapi-ratelimit-headers-12 §2 and §3). The identifier is the named limiter, never the key, user id or IP address (draft §10).
+- On **429**, also **`Retry-After`** (RFC 9110 §10.2.3), with `a=0` and `w` equal to it.
+
+A 429 that a product or package builds by hand (a per-key or per-grant limiter outside `throttle`) sends the same three fields from its own limiter. `X-RateLimit-Limit` / `X-RateLimit-Remaining` (and `X-RateLimit-Reset`) are deprecated: Laravel still sends them for one minor release so clients can switch, and laravel-http-basics 1.1 removes them. New code and docs name only the IETF fields. Do not invent custom header names. CORS only for the origins the operator configures, and expose `RateLimit`, `RateLimit-Policy` and `Retry-After` to them.
