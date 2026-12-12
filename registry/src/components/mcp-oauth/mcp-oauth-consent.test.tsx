@@ -16,6 +16,8 @@ const SCOPE_OPTIONS = [
     { value: 'not a scope', label: 'not a scope', isGrantable: true },
 ];
 
+const SUMMARY = 'This client can read health reports.';
+
 const CLIENT = {
     name: 'Claude Code',
     redirectHost: 'localhost',
@@ -87,7 +89,7 @@ it('shows the organisation and warnings and approves the narrowed selection', ()
             onOrganisationChange={vi.fn()}
             onApprove={onApprove}
             onDeny={vi.fn()}
-            effectiveAccess={<p>This client can read health reports.</p>}
+            effectiveAccess={<p>{SUMMARY}</p>}
         />,
     );
 
@@ -97,7 +99,7 @@ it('shows the organisation and warnings and approves the narrowed selection', ()
     expect(screen.getByText(en.mcpOAuth.consent.loopback)).toBeTruthy();
     expect(
         screen.getByRole('region', { name: 'This client can…' }).textContent,
-    ).toContain('This client can read health reports.');
+    ).toContain(SUMMARY);
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Health reports' }));
     expect(
