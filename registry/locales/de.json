@@ -16,6 +16,19 @@
         "setPassword": "Passwort festlegen",
         "setPasskey": "Passkey einrichten"
     },
+    "passwordInput": {
+        "show": "Passwort anzeigen",
+        "hide": "Passwort ausblenden",
+        "generate": "Zufälliges Passwort erzeugen",
+        "strength": "Passwortstärke",
+        "levels": {
+            "weak": "Schwach",
+            "medium": "Mittel",
+            "strong": "Stark"
+        },
+        "meetsPolicy": "Erfüllt die Passwortrichtlinie.",
+        "belowPolicy": "Noch etwas länger, um die Passwortrichtlinie zu erfüllen."
+    },
     "rolesPage": {
         "name": "Name",
         "permissions": "Berechtigungen",

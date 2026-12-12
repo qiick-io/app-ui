@@ -9,7 +9,15 @@ import type {
 } from 'react';
 
 export function usePage() {
-    return { props: { sidebarOpen: true } };
+    return {
+        props: {
+            sidebarOpen: true,
+            // The strong policy's text from qiick/laravel-access guidance(), for @qiick/password-input.
+            passwordGuidance:
+                'Use at least 15 characters, up to 128. A few unrelated words make a strong password; you do not need symbols or numbers.',
+            passwordMinLength: 15,
+        },
+    };
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- Inertia-only props are dropped, not passed to the DOM. */
