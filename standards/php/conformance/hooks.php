@@ -49,4 +49,12 @@ return [
     // 'assertAccessActivityUuidOnly' => function ($probe): void { ... },
     // C77 — return the actual policy decisions for the same user, ability and subject:
     // 'policySuperAdminDecisions' => function (): array { ... return ['web' => $isWebAllowed, 'api' => $isApiAllowed]; },
+    // C80 — decoded JSON of real API responses that carry *_at fields:
+    // 'apiTimestampPayloads' => fn (): array => [test()->getJson('/api/v1/...')->json()],
+    // C81 — the language tags the product offers in locale settings and emits in Content-Language:
+    // 'publicLanguageTags' => fn (): array => ['en', 'it', 'de'],
+    // C82 — the validation rules of the product's time zone field (the same rules its requests use):
+    // 'timeZoneRules' => fn (): array => ['required', 'timezone:all'],
+    // C83 — only with conformance.hasPhoneNumbers: the rules of the phone field:
+    // 'phoneNumberRules' => fn (): array => ['required', 'regex:/^\+[1-9]\d{1,14}$/D'],
 ];
