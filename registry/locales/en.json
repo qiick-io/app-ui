@@ -312,8 +312,8 @@
     },
     "apiKeys": {
         "effectiveAccess": {
-            "loading": "Checking what this key can do…",
-            "unavailable": "Could not check what this key can do."
+            "loading": "Checking access…",
+            "unavailable": "Could not check access."
         },
         "form": {
             "create": "Create API key",
@@ -498,5 +498,24 @@
     "stepper": {
         "label": "Progress",
         "completed": "completed"
+    },
+    "mcpOAuth": {
+        "consent": {
+            "formLabel": "Connect this client",
+            "client": "{{name}} will return you to {{host}}.",
+            "operator": "Operated by {{name}}.",
+            "claimedName": "The client supplied this name. Check the return host before connecting.",
+            "loopback": "The approval returns to a program on this computer.",
+            "organisation": "Organisation",
+            "chooseOrganisation": "Choose an organisation",
+            "workspace": "Workspace",
+            "workspaceLine": "Workspace: {{name}}",
+            "access": "Access",
+            "accessDescription": "What the client can do with each resource. You can lower what it asked for, never raise it. Write includes read.",
+            "effectiveAccess": "This client can…",
+            "unavailable": "You have no access to share with this client.",
+            "deny": "Deny",
+            "approve": "Connect"
+        }
     }
 }
