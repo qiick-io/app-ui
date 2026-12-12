@@ -41,7 +41,7 @@
                 "isRequired": false,
                 "isReadOnly": false,
                 "value": "",
-                "placeholder": "https://example.com",
+                "placeholder": "e.g. https://example.com",
                 "descriptions": []
             },
             {
