@@ -33,7 +33,8 @@ via the reusable [`.github/workflows/conformance.yml`](../.github/workflows/conf
         "hasPrincipals": true,
         "hasApiKeys": true,
         "hasSettings": true,
-        "hasUserIdentities": true
+        "hasUserIdentities": true,
+        "hasPhoneNumbers": false
     },
     "divergences": {
         "C3": {
@@ -126,6 +127,10 @@ MySQL and MariaDB).
 | C78 | behaviour | `users.email` unique case-insensitively on every engine (a raw case-variant insert fails); the user model stores email lower-cased and trimmed (`NormalisesUserEmailTrait`); `fortify.lowercase_usernames` on                 | [fleet-core-schema](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-19-fleet-core-schema.md)                                                      |
 | C79 | schema    | `users` date columns are `dateTime`, not MySQL `TIMESTAMP` (MySQL and MariaDB; skipped elsewhere, so a divergence never looks stale)                                                                                          | [fleet-conventions](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-24-fleet-conventions.md)                                                      |
 | C77 | behaviour | A product policy grants a super-admin exception to the web actor and denies it to a scoped API actor for the same user, ability and subject (usesLaravelAccess)                                                               | [laravel-access #49](https://github.com/qiick-io/laravel-access/issues/49)                                                                                              |
+| C80 | behaviour | API instants (every `*_at` key and every date-and-time string in the `apiTimestampPayloads` hook's payloads) are RFC 3339 §5.6 `date-time` in UTC (`Z` / `+00:00`)                                                            | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
+| C81 | behaviour | Language tags from the `publicLanguageTags` hook are BCP 47 (RFC 5646 §2.1) `language[-Script][-REGION][-variant]` in canonical case                                                                                          | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
+| C82 | behaviour | The `timeZoneRules` hook's rules accept every IANA zone of the shared fixture and refuse offsets, abbreviations, wrong case and unknown names                                                                                 | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
+| C83 | behaviour | With `hasPhoneNumbers`: the `phoneNumberRules` hook's rules accept E.164 only (`+`, country code 1–9, ≤ 15 digits); skipped otherwise                                                                                         | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
 
 Source of the ordered list: merged OpenCode cross-review §5 and Cursor cross-review §5
 (2026-11-20), with Cursor's `permission:setup-teams` check kept as C36 and the
@@ -162,6 +167,31 @@ without a factory returns a created user (or its key) from a `fixtureUser`
 hook instead. Only when neither exists does it insert a minimal row, which
 fails on any extra `NOT NULL` column without a default (excubia's
 `first_name`).
+
+## Wire formats (C80–C83)
+
+Convention F53 ([conventions.md](rules/conventions.md#f53-wire-formats)). The
+shared predicates and fixtures live in `Support/FormatContract.php`
+(`isRfc3339UtcInstant`, `isBcp47LanguageTag`, `isIanaTimeZone`,
+`isE164PhoneNumber`, and a `VALID_*` / `INVALID_*` list for each). A product's
+own tests may use them; the harness proves every fixture against its predicate.
+
+- **C80** `apiTimestampPayloads`: return decoded JSON of real API responses,
+  e.g. `[test()->actingAs($user)->getJson('/api/v1/projects')->json()]`. The
+  check walks every payload; each non-null `*_at` value and every other string
+  that starts like a date and a time must be a UTC RFC 3339 instant. Date-only
+  strings are left alone. A payload with no instant at all fails, so the hook
+  cannot pass by returning an empty list.
+- **C81** `publicLanguageTags`: return the tags the product offers in locale
+  settings and emits in `Content-Language` (read them from the same config the
+  middleware uses).
+- **C82** `timeZoneRules`: return the validation rules of the real time zone
+  field (the FormRequest's or the shared trait's rules, not a copy).
+- **C83** `phoneNumberRules`, only with `conformance.hasPhoneNumbers: true`:
+  the rules of the real phone field. Without the flag the check is skipped.
+
+The empty string is not in the zone or phone fixtures: whether a field is
+required is the product's choice.
 
 ## Access-package checks (C71–C75, C77)
 
