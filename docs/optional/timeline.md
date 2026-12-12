@@ -46,4 +46,4 @@ Ordered steps (an upgrade plan, a setup checklist, a migration runbook) shown as
 
 ## i18n
 
-`timeline.status.done`, `timeline.status.current`, `timeline.status.pending`, `timeline.status.warning`, `timeline.status.blocked`, `timeline.showMore` (`{{count}}`), `timeline.showLess`, `timeline.valueChange` (`{{from}}`, `{{to}}`) and `timeline.itemCount_one` / `_other` (the count's fallback screen-reader text). Titles, descriptions, chip labels and values, `statusLabel` and `countLabel` come translated from the app.
+`timeline.status.done`, `timeline.status.current`, `timeline.status.pending`, `timeline.status.warning`, `timeline.status.blocked`, `timeline.showMore_one` / `_other` (`{{count}}`), `timeline.showLess`, `timeline.valueChange` (`{{from}}`, `{{to}}`) and `timeline.itemCount_one` / `_other` (the count's fallback screen-reader text). Titles, descriptions, chip labels and values, `statusLabel` and `countLabel` come translated from the app.

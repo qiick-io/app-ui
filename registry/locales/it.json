@@ -30,7 +30,9 @@
         "loading": "Caricamento",
         "moreActions": "Altre azioni",
         "notifications": "Notifiche",
-        "notificationsUnread": "Notifiche, {{count}} non lette",
+        "notificationsUnread_one": "Notifiche, {{count}} non letta",
+        "notificationsUnread_many": "Notifiche, {{count}} non lette",
+        "notificationsUnread_other": "Notifiche, {{count}} non lette",
         "pageActions": "Azioni della pagina",
         "openTableRow": "Premi Invio o Spazio per aprire questa riga.",
         "saving": "Salvataggio",
@@ -39,7 +41,9 @@
         "search": "Cerca",
         "toggleSidebar": "Attiva/disattiva barra laterale",
         "opensInNewTab": "si apre in una nuova scheda",
-        "unreadCount": "{{count}} non lette"
+        "unreadCount_one": "{{count}} non letto",
+        "unreadCount_many": "{{count}} non letti",
+        "unreadCount_other": "{{count}} non letti"
     },
     "ai": {
         "fabDescription": "Drawer rapido dell'assistente. Apri la pagina completa per la cronologia.",
@@ -49,10 +53,12 @@
             "thinking": "Sto ragionando…",
             "thoughtFewSeconds": "Ha ragionato per qualche secondo",
             "thoughtFor_one": "Ha ragionato per {{count}} secondo",
+            "thoughtFor_many": "Ha ragionato per {{count}} secondi",
             "thoughtFor_other": "Ha ragionato per {{count}} secondi"
         },
         "sources": {
             "used_one": "{{count}} fonte usata",
+            "used_many": "{{count}} fonti usate",
             "used_other": "{{count}} fonti usate"
         },
         "tool": {
@@ -67,8 +73,10 @@
                 "web_search": "Ho cercato sul web"
             },
             "steps_one": "Fatto in {{count}} passaggio",
+            "steps_many": "Fatto in {{count}} passaggi",
             "steps_other": "Fatto in {{count}} passaggi",
             "stepsRunning_one": "Al lavoro, {{count}} passaggio finora",
+            "stepsRunning_many": "Al lavoro, {{count}} passaggi finora",
             "stepsRunning_other": "Al lavoro, {{count}} passaggi finora"
         },
         "usage": {
@@ -112,11 +120,12 @@
         "online": "Online",
         "pageOf": "Pagina {{page}} di {{total}}",
         "pageRange": "{{from}}–{{to}} di {{total}}",
-        "perPageOption": "{{count}} / pagina",
+        "perPageOption_one": "{{count}} / pagina",
+        "perPageOption_many": "{{count}} / pagina",
+        "perPageOption_other": "{{count}} / pagina",
         "rowsPerPage": "Righe per pagina",
         "save": "Salva",
         "saved": "Salvato",
-        "selectedCount": "{{count}} selezionati",
         "sortAscending": "Ordine crescente",
         "sortDescending": "Ordine decrescente"
     },
@@ -147,6 +156,7 @@
             "select": "Seleziona {{name}}",
             "moreActions": "Altre azioni per {{name}}",
             "tagsMenu_one": "{{count}} tag su {{name}}",
+            "tagsMenu_many": "{{count}} tag su {{name}}",
             "tagsMenu_other": "{{count}} tag su {{name}}"
         },
         "loadMore": "Carica altri",
@@ -236,7 +246,9 @@
         "buildCommit": "Build {{id}}: apri il commit (si apre in una nuova scheda)",
         "accessibility": "Accessibilità",
         "accessibilityOff": "Off",
-        "accessibilityOnCount": "{{count}} attive",
+        "accessibilityOnCount_one": "{{count}} attiva",
+        "accessibilityOnCount_many": "{{count}} attive",
+        "accessibilityOnCount_other": "{{count}} attive",
         "appearance": "Aspetto",
         "highContrast": "Alto contrasto",
         "language": "Lingua",
@@ -298,9 +310,12 @@
     },
     "timeline": {
         "itemCount_one": "{{count}} elemento",
+        "itemCount_many": "{{count}} elementi",
         "itemCount_other": "{{count}} elementi",
         "showLess": "Mostra meno",
-        "showMore": "Mostra altri {{count}}",
+        "showMore_one": "Mostra {{count}} altro",
+        "showMore_many": "Mostra altri {{count}}",
+        "showMore_other": "Mostra altri {{count}}",
         "status": {
             "done": "Fatto",
             "current": "In corso",
@@ -382,6 +397,7 @@
             "neverUsed": "Mai utilizzata",
             "noPermissions": "Nessun permesso",
             "morePermissions_one": "{{count}} altro permesso",
+            "morePermissions_many": "{{count}} altri permessi",
             "morePermissions_other": "{{count}} altri permessi",
             "rotate": "Ruota {{name}}",
             "revoke": "Revoca {{name}}"
@@ -453,10 +469,15 @@
     "dataTable": {
         "filters": "Filtri",
         "activeFilters_one": "{{count}} filtro attivo",
-        "activeFilters_other": "{{count}} filtri attivi"
+        "activeFilters_many": "{{count}} filtri attivi",
+        "activeFilters_other": "{{count}} filtri attivi",
+        "selectedRows_one": "{{count}} selezionato",
+        "selectedRows_many": "{{count}} selezionati",
+        "selectedRows_other": "{{count}} selezionati"
     },
     "filterBar": {
         "activeCount_one": "{{count}} filtro attivo",
+        "activeCount_many": "{{count}} filtri attivi",
         "activeCount_other": "{{count}} filtri attivi",
         "activeFilters": "Filtri attivi",
         "apply": "Applica",
@@ -484,7 +505,10 @@
         "selected": "Selezionato",
         "sheetDescription": "Scegli un campo, poi i suoi valori. Le modifiche si applicano subito.",
         "timeRange": "Periodo",
-        "to": "A"
+        "to": "A",
+        "selectedValues_one": "{{count}} selezionato",
+        "selectedValues_many": "{{count}} selezionati",
+        "selectedValues_other": "{{count}} selezionati"
     },
     "unsavedChanges": {
         "title": "Modifiche non salvate",

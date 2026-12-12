@@ -23,10 +23,12 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Changed
 
+- Registry locales (item 207): every counted string is an i18next plural (`a11y.notificationsUnread`, `a11y.unreadCount`, `common.perPageOption`, `timeline.showMore`, `userMenu.accessibilityOnCount`, plus Italian `_many`). `common.selectedCount` is split by context so each language can agree with its own noun: `dataTable.selectedRows` (selected rows in `data-table-toolbar` and `filter-bar`) and `filterBar.selectedValues` (selected filter values in `data-table-faceted-filter` and `filter-bar-menu`). Apps that re-pull those items add the two keys to their locales.
 - Stepper (#436): it always fills its container, and focus is a round ring with an offset around the step circle plus an underlined title instead of a square box; connectors stop short of the circles so the ring never touches them (WCAG 2.4.7, 2.4.11). The playground demo also shows it in a dialog.
 
 ### Added
 
+- Plural forms check (item 207): `standards/scripts/check-i18n-plurals.mjs`, synced into Vite+ apps as `scripts/check-i18n-plurals.mjs` and run from `lint:i18n`, fails when a locale string interpolates `{{count}}` without i18next plural keys, or when a locale misses a plural category CLDR gives its language (read from `Intl.PluralRules`; Italian has `one`, `many` and `other`). app-ui runs it on `registry/locales` and the product template locales.
 - API key create form: section dividers (Key details, Permissions, Expiry, Restrictions), `@qiick/field-help` “?” popovers for long copy (tap, click or keyboard), and a Permissions **Set all to** control (No access / Read / Write / Maximum available) that caps each resource at the user’s grantable ceiling. Products mount the shared `ApiKeyForm` and must not fork its markup (`docs/api-keys.md`, `docs/forms.md`).
 - Multi-step flows ([`docs/stepper.md`](docs/stepper.md), UI rule 20): new registry `stepper` for the header of wizards, setup and import flows: numbered circles joined by a line, a check mark on finished steps, the current step filled with `aria-current="step"`, optional descriptions; a `nav` around an `ol`; finished steps are buttons that go back, upcoming ones only when the flow allows (`canSelectStep`); horizontal (fits a 390px drawer) or vertical, default or small; localized accessible name, reduced-motion friendly. shadcn/ui has no stepper, and the community ones add a flow-state runtime or tab semantics.
 

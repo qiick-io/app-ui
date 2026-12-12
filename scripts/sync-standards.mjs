@@ -679,6 +679,12 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
                 kind: 'file',
                 content: readSource('oxlint/oxlintrc.i18n.json'),
             },
+            // Counted strings carry every CLDR plural form (run from `lint:i18n`).
+            {
+                path: 'scripts/check-i18n-plurals.mjs',
+                kind: 'file',
+                content: readSource('scripts/check-i18n-plurals.mjs'),
+            },
         );
     }
 

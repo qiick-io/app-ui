@@ -30,7 +30,8 @@
         "loading": "Wird geladen",
         "moreActions": "Weitere Aktionen",
         "notifications": "Benachrichtigungen",
-        "notificationsUnread": "Benachrichtigungen, {{count}} ungelesen",
+        "notificationsUnread_one": "Benachrichtigungen, {{count}} ungelesen",
+        "notificationsUnread_other": "Benachrichtigungen, {{count}} ungelesen",
         "pageActions": "Seitenaktionen",
         "openTableRow": "Drücken Sie die Eingabe- oder Leertaste, um diese Zeile zu öffnen.",
         "saving": "Wird gespeichert",
@@ -39,7 +40,8 @@
         "search": "Suchen",
         "toggleSidebar": "Seitenleiste umschalten",
         "opensInNewTab": "öffnet in einem neuen Tab",
-        "unreadCount": "{{count}} ungelesen"
+        "unreadCount_one": "{{count}} ungelesen",
+        "unreadCount_other": "{{count}} ungelesen"
     },
     "ai": {
         "fabDescription": "Schnelle Assistenten-Schublade. Öffnen Sie die Vollseite für den Verlauf.",
@@ -112,11 +114,11 @@
         "online": "Online",
         "pageOf": "Seite {{page}} von {{total}}",
         "pageRange": "{{from}}–{{to}} von {{total}}",
-        "perPageOption": "{{count}} / Seite",
+        "perPageOption_one": "{{count}} / Seite",
+        "perPageOption_other": "{{count}} / Seite",
         "rowsPerPage": "Zeilen pro Seite",
         "save": "Speichern",
         "saved": "Gespeichert",
-        "selectedCount": "{{count}} ausgewählt",
         "sortAscending": "Aufsteigend sortieren",
         "sortDescending": "Absteigend sortieren"
     },
@@ -236,7 +238,8 @@
         "buildCommit": "Build {{id}}: Commit öffnen (öffnet in einem neuen Tab)",
         "accessibility": "Barrierefreiheit",
         "accessibilityOff": "Aus",
-        "accessibilityOnCount": "{{count}} an",
+        "accessibilityOnCount_one": "{{count}} an",
+        "accessibilityOnCount_other": "{{count}} an",
         "appearance": "Darstellung",
         "highContrast": "Hoher Kontrast",
         "language": "Sprache",
@@ -300,7 +303,8 @@
         "itemCount_one": "{{count}} Eintrag",
         "itemCount_other": "{{count}} Einträge",
         "showLess": "Weniger anzeigen",
-        "showMore": "{{count}} weitere anzeigen",
+        "showMore_one": "{{count}} weiteren anzeigen",
+        "showMore_other": "{{count}} weitere anzeigen",
         "status": {
             "done": "Erledigt",
             "current": "In Arbeit",
@@ -453,7 +457,9 @@
     "dataTable": {
         "filters": "Filter",
         "activeFilters_one": "{{count}} aktiver Filter",
-        "activeFilters_other": "{{count}} aktive Filter"
+        "activeFilters_other": "{{count}} aktive Filter",
+        "selectedRows_one": "{{count}} ausgewählt",
+        "selectedRows_other": "{{count}} ausgewählt"
     },
     "filterBar": {
         "activeCount_one": "{{count}} aktiver Filter",
@@ -484,7 +490,9 @@
         "selected": "Ausgewählt",
         "sheetDescription": "Wählen Sie ein Feld und dann seine Werte. Änderungen gelten sofort.",
         "timeRange": "Zeitraum",
-        "to": "Bis"
+        "to": "Bis",
+        "selectedValues_one": "{{count}} ausgewählt",
+        "selectedValues_other": "{{count}} ausgewählt"
     },
     "unsavedChanges": {
         "title": "Ungespeicherte Änderungen",
