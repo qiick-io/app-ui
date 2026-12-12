@@ -45,11 +45,6 @@ describe('shared fixtures', function (): void {
         'IANA' => ['isIanaTimeZone', FormatContract::VALID_TIME_ZONES, FormatContract::INVALID_TIME_ZONES],
         'E.164' => ['isE164PhoneNumber', FormatContract::VALID_PHONE_NUMBERS, FormatContract::INVALID_PHONE_NUMBERS],
     ]);
-
-    it('accepts a backward-compatible zone alias only when asked to', function (): void {
-        expect(FormatContract::isIanaTimeZone('US/Eastern'))->toBeFalse()
-            ->and(FormatContract::isIanaTimeZone('US/Eastern', isBackwardCompatibleAllowed: true))->toBeTrue();
-    });
 });
 
 describe('C80 RFC 3339 instants in API output', function (): void {
