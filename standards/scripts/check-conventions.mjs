@@ -42,15 +42,16 @@ const standardsRoot = path.join(
 export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
-).concat('F48', 'F49', 'F50', 'F51', 'F52'); // F47 uses the browser origin allowlist.
+).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55'); // F47 uses the browser origin allowlist; F53–F54 are documented elsewhere.
 
 const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49', 'F50', 'F51', 'F52']);
 
 /**
- * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12) that a repo adopts one by one: until it
- * lists an id in `conventions.adopted`, or until the date below, their
- * findings are warnings, so a standards pin bump never fails on a convention
- * the bump did not set out to adopt.
+ * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12, F55 on
+ * 2026-12-13) that a repo adopts one by one: until it lists an id in
+ * `conventions.adopted`, or until the date below, their findings are warnings,
+ * so a standards pin bump never fails on a convention the bump did not set out
+ * to adopt.
  */
 const STAGED_CONVENTION_IDS = new Set([
     'F36',
@@ -65,8 +66,35 @@ const STAGED_CONVENTION_IDS = new Set([
     'F45',
     'F51',
     'F52',
+    'F55',
 ]);
 const STAGED_CONVENTIONS_ENFORCED_FROM = '2027-03-01';
+
+/**
+ * robots.txt user-agent tokens for F55 (docs/ai-readable-docs.md).
+ * Verified against vendor docs on 2026-12-13.
+ */
+export const AI_RETRIEVAL_USER_AGENTS = [
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'Claude-SearchBot',
+    'Claude-User',
+    'Claude-Agent',
+    'PerplexityBot',
+    'Perplexity-User',
+    'Applebot',
+    'Googlebot',
+    // Allowed until Google ships __usage_ai-training (early 2027); Disallow also stops Gemini grounding.
+    'Google-Extended',
+];
+
+/** Training crawlers and training-control tokens that must Disallow: /. */
+export const AI_TRAINING_USER_AGENTS = [
+    'GPTBot',
+    'ClaudeBot',
+    'CCBot',
+    'Applebot-Extended',
+];
 
 /** Static properties a framework or library reads as configuration, never written at runtime. */
 const FRAMEWORK_STATIC_PROPERTIES = new Set(['$wrap', '$objectClasses']);
@@ -131,6 +159,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  *     configFiles: { path: string, text: string }[],
  *     scheduleFiles: { path: string, text: string }[],
  *     hasUi: boolean,
+ *     isPublicSite?: boolean,
  *     today?: string,
  *     isAlignmentReport?: boolean,
  * }} RepoSnapshot
@@ -982,6 +1011,15 @@ export const CONVENTION_CHECKS = [
         appliesTo: ['app'],
         run: (repo) => findProductUiViolations(repo.root, 'new-password'),
     },
+    {
+        id: 'F55',
+        title: 'AI-readable docs (llms.txt and crawler policy)',
+        appliesTo: ['package', 'app'],
+        run: (repo) =>
+            findAiReadableDocsViolations(repo.root, {
+                isPublicSite: repo.isPublicSite === true,
+            }),
+    },
 ];
 
 const UI_TAG =
@@ -1100,6 +1138,157 @@ function readText(root, relativePath) {
         fs.readdirSync(directory).includes(path.basename(absolutePath))
         ? fs.readFileSync(absolutePath, 'utf8')
         : null;
+}
+
+/**
+ * Parse robots.txt into groups of { userAgents, disallowRoot }.
+ * A group has disallowRoot when it contains a `Disallow: /` line (exact root).
+ * @param {string} robotsText
+ * @returns {Array<{ userAgents: string[], hasDisallowRoot: boolean }>}
+ */
+export function parseRobotsGroups(robotsText) {
+    /** @type {Array<{ userAgents: string[], hasDisallowRoot: boolean }>} */
+    const groups = [];
+    /** @type {string[]} */
+    let pendingUserAgents = [];
+    /** @type {{ userAgents: string[], hasDisallowRoot: boolean } | null} */
+    let currentGroup = null;
+
+    const finishGroup = () => {
+        if (currentGroup !== null) {
+            groups.push(currentGroup);
+            currentGroup = null;
+        }
+    };
+
+    for (const rawLine of robotsText.split(/\r?\n/)) {
+        const line = rawLine.replace(/#.*$/, '').trim();
+
+        if (line.length === 0) {
+            continue;
+        }
+
+        const userAgentMatch = /^user-agent:\s*(.+)$/i.exec(line);
+
+        if (userAgentMatch) {
+            const token = userAgentMatch[1].trim();
+
+            if (currentGroup !== null) {
+                finishGroup();
+                pendingUserAgents = [];
+            }
+
+            pendingUserAgents.push(token);
+            continue;
+        }
+
+        if (pendingUserAgents.length > 0 && currentGroup === null) {
+            currentGroup = {
+                userAgents: [...pendingUserAgents],
+                hasDisallowRoot: false,
+            };
+            pendingUserAgents = [];
+        }
+
+        if (currentGroup === null) {
+            continue;
+        }
+
+        const disallowMatch = /^disallow:\s*(.*)$/i.exec(line);
+
+        if (disallowMatch && disallowMatch[1].trim() === '/') {
+            currentGroup.hasDisallowRoot = true;
+        }
+    }
+
+    finishGroup();
+
+    return groups;
+}
+
+/**
+ * F55: llms.txt present. When `conventions.site` is true, also require the
+ * crawler robots policy and llms-full.txt (products with a default Laravel
+ * public/robots.txt must not set site).
+ * @param {string} root
+ * @param {{ isPublicSite?: boolean }} [options]
+ * @returns {string[]}
+ */
+export function findAiReadableDocsViolations(
+    root,
+    { isPublicSite = false } = {},
+) {
+    /** @type {string[]} */
+    const errors = [];
+
+    if (readText(root, 'llms.txt') === null) {
+        errors.push(
+            'llms.txt is missing at the repository root (docs/ai-readable-docs.md / llmstxt.org).',
+        );
+    }
+
+    if (!isPublicSite) {
+        return errors;
+    }
+
+    const robotsRelativePath = ['robots.txt', 'public/robots.txt'].find(
+        (relativePath) => readText(root, relativePath) !== null,
+    );
+
+    if (robotsRelativePath === undefined) {
+        errors.push(
+            'robots.txt is missing (conventions.site requires a public-site crawler policy; docs/ai-readable-docs.md).',
+        );
+
+        return errors;
+    }
+
+    const robotsText = readText(root, robotsRelativePath) ?? '';
+    const groups = parseRobotsGroups(robotsText);
+    const groupsFor = (token) =>
+        groups.filter((group) =>
+            group.userAgents.some(
+                (userAgent) => userAgent.toLowerCase() === token.toLowerCase(),
+            ),
+        );
+
+    if (groupsFor('*').some((group) => group.hasDisallowRoot)) {
+        errors.push(
+            `${robotsRelativePath}: User-agent: * must not Disallow: / (it would block retrieval crawlers that fall through to *; docs/ai-readable-docs.md).`,
+        );
+    }
+
+    for (const token of AI_TRAINING_USER_AGENTS) {
+        const namedGroups = groupsFor(token);
+
+        if (
+            namedGroups.length === 0 ||
+            !namedGroups.some((group) => group.hasDisallowRoot)
+        ) {
+            errors.push(
+                `${robotsRelativePath}: training token ${token} must have its own group with Disallow: / (docs/ai-readable-docs.md).`,
+            );
+        }
+    }
+
+    for (const token of AI_RETRIEVAL_USER_AGENTS) {
+        if (groupsFor(token).some((group) => group.hasDisallowRoot)) {
+            errors.push(
+                `${robotsRelativePath}: retrieval token ${token} must not Disallow: / (docs/ai-readable-docs.md).`,
+            );
+        }
+    }
+
+    if (
+        readText(root, 'llms-full.txt') === null &&
+        readText(root, 'public/llms-full.txt') === null
+    ) {
+        errors.push(
+            'llms-full.txt is missing (required when conventions.site is true; docs/ai-readable-docs.md).',
+        );
+    }
+
+    return errors;
 }
 
 /** Checks the L2 register's shape and coverage; evidence and applicability are reviewed by people. */
@@ -2811,7 +3000,7 @@ export function findDivergenceErrors(divergences, today) {
  * Product UI rules always run in products. The other rules require a
  * `conventions` object.
  * @param {string} targetRoot
- * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown> } }} config
+ * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown>, site?: boolean, adopted?: string[] } }} config
  * @param {{ today?: string, checks?: ConventionCheck[] }} [options]
  * @returns {string[]}
  */
@@ -2837,6 +3026,7 @@ export function findConventionViolations(
         ...readRepo(targetRoot, config),
         today,
         isAlignmentReport,
+        isPublicSite: config.conventions?.site === true,
     };
     const adoptedIds = new Set(config.conventions?.adopted ?? []);
     const isStagedOnly = (id) =>

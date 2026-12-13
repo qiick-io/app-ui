@@ -5,10 +5,12 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
+    findAiReadableDocsViolations,
     findConventionViolations,
     findErrorCodeRegistryErrors,
     findExpandContractViolations,
     generatedIndexNames,
+    parseRobotsGroups,
     readErrorCodeRegistry,
 } from '../standards/scripts/check-conventions.mjs';
 
@@ -1884,4 +1886,161 @@ test('the SECURITY.md template passes F38 and F41 once its date is filled in', (
         ),
         /F19 |F38 |F41 /,
     );
+});
+
+test('F55 requires llms.txt; robots and llms-full only when conventions.site is true', () => {
+    const policyTemplate = fs.readFileSync(
+        new URL(
+            '../standards/templates/robots-ai-crawlers.txt',
+            import.meta.url,
+        ),
+        'utf8',
+    );
+    const llms = '# Demo\n\n> One line.\n';
+    const full = '# Demo full\n';
+    const siteOptions = { isPublicSite: true };
+
+    assert.match(
+        findAiReadableDocsViolations(makeRepo({})).join('\n'),
+        /llms\.txt is missing/,
+    );
+
+    // A product Laravel public/robots.txt must not trigger site checks.
+    assert.deepEqual(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'public/robots.txt': 'User-agent: *\nAllow: /\n',
+            }),
+        ),
+        [],
+    );
+
+    assert.match(
+        findAiReadableDocsViolations(
+            makeRepo({ 'llms.txt': llms }),
+            siteOptions,
+        ).join('\n'),
+        /robots\.txt is missing/,
+    );
+
+    const trainingAllowed = [
+        'User-agent: GPTBot',
+        'Allow: /',
+        '',
+        'User-agent: *',
+        'Allow: /',
+        '',
+    ].join('\n');
+
+    assert.match(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'public/robots.txt': trainingAllowed,
+            }),
+            siteOptions,
+        ).join('\n'),
+        /GPTBot must have its own group with Disallow: \//,
+    );
+
+    assert.match(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'llms-full.txt': full,
+                'robots.txt': `${policyTemplate}\nUser-agent: OAI-SearchBot\nDisallow: /\n`,
+            }),
+            siteOptions,
+        ).join('\n'),
+        /OAI-SearchBot must not Disallow: \//,
+    );
+
+    assert.match(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'llms-full.txt': full,
+                'robots.txt': 'User-agent: *\nDisallow: /\n',
+            }),
+            siteOptions,
+        ).join('\n'),
+        /User-agent: \* must not Disallow: \//,
+    );
+
+    assert.match(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'public/robots.txt': policyTemplate,
+            }),
+            siteOptions,
+        ).join('\n'),
+        /llms-full\.txt is missing/,
+    );
+
+    assert.deepEqual(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'public/llms-full.txt': full,
+                'public/robots.txt': policyTemplate,
+            }),
+            siteOptions,
+        ),
+        [],
+    );
+
+    const groups = parseRobotsGroups(policyTemplate);
+    assert.ok(
+        groups.some(
+            (group) =>
+                group.userAgents.includes('GPTBot') && group.hasDisallowRoot,
+        ),
+    );
+    assert.equal(
+        groups.some((group) => group.userAgents.includes('OAI-SearchBot')),
+        false,
+    );
+    // Google-Extended stays allowed (grounding); revisit __usage_ai-training in 2027.
+    assert.equal(
+        groups.some(
+            (group) =>
+                group.userAgents.includes('Google-Extended') &&
+                group.hasDisallowRoot,
+        ),
+        false,
+    );
+
+    assert.match(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'llms-full.txt': full,
+                'robots.txt': `${policyTemplate}\nUser-agent: Google-Extended\nDisallow: /\n`,
+            }),
+            siteOptions,
+        ).join('\n'),
+        /Google-Extended must not Disallow: \//,
+    );
+
+    const f55Errors = findConventionViolations(
+        makeRepo({ ...conformingPackage }),
+        {
+            package: true,
+            conventions: { adopted: ['F55'] },
+        },
+    ).filter((error) => error.includes('F55'));
+
+    assert.match(f55Errors.join('\n'), /llms\.txt is missing/);
+
+    const siteWithoutRobots = findConventionViolations(
+        makeRepo({ ...conformingPackage, 'llms.txt': llms }),
+        {
+            package: true,
+            conventions: { adopted: ['F55'], site: true },
+        },
+    ).filter((error) => error.includes('F55'));
+
+    assert.match(siteWithoutRobots.join('\n'), /robots\.txt is missing/);
 });
