@@ -9,7 +9,6 @@ import {
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HeaderIconButton } from '@/components/admin/header-icon-button';
-import { ExternalLink } from '@/components/external-link';
 import {
     Item,
     ItemContent,
@@ -33,7 +32,10 @@ const TONE_CLASSES = {
 const STRETCHED_LINK =
     'inline-flex min-w-0 scroll-mt-7 items-center gap-1 after:absolute after:inset-0 after:rounded-md focus-visible:outline-none';
 
-/** Payload links may navigate to web pages or downloads only. */
+/**
+ * Payload links may navigate only to same-origin http(s) paths. External
+ * origins are refused so a mapper cannot turn the drawer into an open redirect.
+ */
 function notificationDestination(link?: string | null): URL | null {
     if (!globalThis.location || !link?.trim()) {
         return null;
@@ -42,8 +44,9 @@ function notificationDestination(link?: string | null): URL | null {
     try {
         const destination = new URL(link, window.location.href);
 
-        return destination.protocol === 'https:' ||
-            destination.protocol === 'http:'
+        return (destination.protocol === 'https:' ||
+            destination.protocol === 'http:') &&
+            destination.origin === window.location.origin
             ? destination
             : null;
     } catch {
@@ -82,8 +85,6 @@ export function NotificationRow({
         dateTimePreferences,
     );
     const destination = notificationDestination(link);
-    const isExternal =
-        destination !== null && destination.origin !== window.location.origin;
     const isDocumentLink =
         notification.isDocumentLink || notification.isDownload;
     const NavigationIcon = isDocumentLink
@@ -121,23 +122,11 @@ export function NotificationRow({
     let titleContent = <span className="min-w-0 wrap-anywhere">{title}</span>;
 
     if (destination && link) {
-        if (isExternal && !isDocumentLink) {
-            titleContent = (
-                <ExternalLink
-                    href={link}
-                    className={cn(STRETCHED_LINK, 'text-foreground')}
-                    onClick={handleClick}
-                >
-                    {title}
-                </ExternalLink>
-            );
-        } else if (isDocumentLink) {
+        if (isDocumentLink) {
             titleContent = (
                 <a
                     href={link}
-                    download={
-                        (!isExternal && notification.isDownload) || undefined
-                    }
+                    download={notification.isDownload || undefined}
                     className={STRETCHED_LINK}
                     onClick={handleClick}
                 >
@@ -202,10 +191,10 @@ export function NotificationRow({
                 {absoluteTime && (
                     <time
                         dateTime={time}
-                        title={absoluteTime}
                         className="relative z-10 self-start text-xs text-muted-foreground"
                     >
                         {formatRelativeTime(time, i18n.language, now)}
+                        <span className="sr-only">{`, ${absoluteTime}`}</span>
                     </time>
                 )}
             </ItemContent>
@@ -214,9 +203,18 @@ export function NotificationRow({
                     type="button"
                     label={readLabel}
                     size="icon-sm"
-                    className="relative z-10 scroll-mt-7"
-                    disabled={isMutating}
-                    onClick={onToggleRead}
+                    className={cn(
+                        'relative z-10 scroll-mt-7',
+                        isMutating && 'pointer-events-none opacity-50',
+                    )}
+                    aria-disabled={isMutating || undefined}
+                    onClick={() => {
+                        if (isMutating) {
+                            return;
+                        }
+
+                        onToggleRead();
+                    }}
                     data-test={
                         isRead
                             ? 'notifications-mark-unread'

@@ -14,6 +14,7 @@ import {
 import {
     createNotificationsSource,
     defaultNotificationItem,
+    unknownNotificationItem,
 } from '../registry/src/lib/notifications-api.ts';
 
 const originalWindow = globalThis.window;
@@ -86,7 +87,7 @@ test('the chat sound plays on an unread rise or the playSound flag', () => {
     assert.equal(shouldPlayChatSoundForUnreadEvent(0, 0, false), false);
 });
 
-test('the default item reads title, body and url from the notification data', () => {
+test('the deprecated default item reads title, body and url from the notification data', () => {
     const item = defaultNotificationItem({
         id: 'a1',
         type: 'App\\Notifications\\AlertNotification',
@@ -100,6 +101,29 @@ test('the default item reads title, body and url from the notification data', ()
         title: 'Disk full',
         body: '92% used',
         link: '/servers/3',
+        time: '2026-11-12T10:00:00+00:00',
+        isRead: false,
+    });
+});
+
+test('unknown types keep structured facts and omit raw title and body', () => {
+    const item = unknownNotificationItem({
+        id: 'a2',
+        type: 'App\\Notifications\\FutureNotification',
+        data: {
+            type: 'future_event',
+            title: 'Raw server title',
+            body: 'Raw server body',
+            url: '/things/9',
+        },
+        read_at: null,
+        created_at: '2026-11-12T10:00:00+00:00',
+    });
+
+    assert.deepEqual(item, {
+        id: 'a2',
+        title: '',
+        link: '/things/9',
         time: '2026-11-12T10:00:00+00:00',
         isRead: false,
     });
@@ -138,14 +162,17 @@ test('the Laravel source calls the app endpoints with the CSRF cookie', async ()
         '/inbox/notifications/unread-count': { count: 4 },
         '/inbox/notifications/read': { unread_count: 3 },
     });
-    const source = createNotificationsSource({
-        index: '/inbox/notifications',
-        unreadCount: { url: '/inbox/notifications/unread-count' },
-        read: '/inbox/notifications/read',
-    });
+    const source = createNotificationsSource(
+        {
+            index: '/inbox/notifications',
+            unreadCount: { url: '/inbox/notifications/unread-count' },
+            read: '/inbox/notifications/read',
+        },
+        unknownNotificationItem,
+    );
 
     const items = await source.fetchNotifications();
-    assert.equal(items[0].title, 'Hello');
+    assert.equal(items[0].title, '');
     assert.equal(items[0].isRead, true);
     assert.equal(await source.fetchUnreadCount(), 4);
     assert.equal(await source.markRead(['n1']), 3);
@@ -163,12 +190,15 @@ test('the Laravel source calls the app endpoints with the CSRF cookie', async ()
 test('the Laravel source rejects on an error response', async () => {
     mockServer({});
     globalThis.fetch = async () => ({ ok: false, status: 500 });
-    const source = createNotificationsSource({
-        index: '/notifications',
-        unreadCount: '/notifications/unread-count',
-        read: '/notifications/read',
-        unread: '/notifications/unread',
-    });
+    const source = createNotificationsSource(
+        {
+            index: '/notifications',
+            unreadCount: '/notifications/unread-count',
+            read: '/notifications/read',
+            unread: '/notifications/unread',
+        },
+        unknownNotificationItem,
+    );
 
     await assert.rejects(source.markUnread(['n1']));
 });
@@ -189,11 +219,14 @@ test('the Laravel source paginates resource and direct paginator responses', asy
             meta: { current_page: 3, last_page: 3 },
         },
     });
-    const source = createNotificationsSource({
-        index: { url: '/notifications?scope=account' },
-        unreadCount: '/notifications/unread-count',
-        read: '/notifications/read',
-    });
+    const source = createNotificationsSource(
+        {
+            index: { url: '/notifications?scope=account' },
+            unreadCount: '/notifications/unread-count',
+            read: '/notifications/read',
+        },
+        unknownNotificationItem,
+    );
 
     assert.deepEqual(await source.fetchNotificationsPage(1), {
         items: [],

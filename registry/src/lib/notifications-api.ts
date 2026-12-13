@@ -62,7 +62,7 @@ export type NotificationsSource = {
     /** Optional for existing custom sources that only provide a first page. */
     fetchNotificationsPage?: (page: number) => Promise<NotificationsPage>;
     fetchUnreadCount: () => Promise<number>;
-    /** Marks the ids, or every notification, read; resolves to the new unread count. */
+    /** Marks the ids, or every notification, as read; resolves to the new unread count. */
     markRead: (ids: string[] | 'all') => Promise<number>;
     /** Marks the ids unread; without it the drawer offers no "Mark as unread". */
     markUnread?: (ids: string[]) => Promise<number>;
@@ -84,6 +84,11 @@ export type NotificationsEndpoints = {
     read: EndpointUrl;
     unread?: EndpointUrl;
 };
+
+/** Maps one database row to drawer copy; products own the typed matrix. */
+export type NotificationItemMapper = (
+    row: DatabaseNotificationRow,
+) => NotificationItem;
 
 function endpointUrl(endpoint: EndpointUrl): string {
     return typeof endpoint === 'string' ? endpoint : endpoint.url;
@@ -148,9 +153,11 @@ async function requestJson<ResponseBody>(
 }
 
 /**
- * The default mapping: `data.title`, `data.body` and `data.url` of the
- * notification's `toArray()`, no icon. Apps with typed notifications pass
- * their own `toItem` to pick icons and build links.
+ * Compatibility mapper that still reads `data.title` / `data.body` / `data.url`.
+ *
+ * @deprecated Copy must come from a typed product mapper (`docs/notifications.md`).
+ * Prefer an exhaustive `toNotificationItem` that falls back to localized generic
+ * copy for unknown types, never raw server strings. Kept only while products migrate.
  */
 export function defaultNotificationItem(
     row: DatabaseNotificationRow,
@@ -168,16 +175,36 @@ export function defaultNotificationItem(
 }
 
 /**
+ * Fallback for an unknown `data.type`: empty title so the row shows the
+ * localized `notifications.untitled` key, and no body. Keeps a relative `url`
+ * when present so Wave 2 mappers can still attach destinations.
+ */
+export function unknownNotificationItem(
+    row: DatabaseNotificationRow,
+): NotificationItem {
+    const { url } = row.data;
+
+    return {
+        id: row.id,
+        title: '',
+        link: typeof url === 'string' ? url : null,
+        time: row.created_at,
+        isRead: row.read_at !== null,
+    };
+}
+
+/**
  * A {@link NotificationsSource} for the Laravel backend contract: `GET index`
  * (pagination in `meta` or at the root), `GET unreadCount` (`{ count }`), `POST read`
  * (`{ ids }` or `{ all: true }`) and `POST unread` (`{ ids }`), both answering
  * `{ unread_count }`.
+ *
+ * `toItem` is required: unknown types must render the product's per-type copy
+ * fallback (or {@link unknownNotificationItem}), never raw `data.title` / `data.body`.
  */
 export function createNotificationsSource(
     endpoints: NotificationsEndpoints,
-    toItem: (
-        row: DatabaseNotificationRow,
-    ) => NotificationItem = defaultNotificationItem,
+    toItem: NotificationItemMapper,
 ): NotificationsSource {
     const unreadEndpoint = endpoints.unread;
     const indexUrl = endpointUrl(endpoints.index);

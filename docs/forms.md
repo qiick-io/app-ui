@@ -17,7 +17,7 @@ Pick the first row that fits. A form with **exactly three** fields follows the d
 
 API key create (name, permissions, expiry, restrictions, product scoping) is a **drawer**. After it saves, the plain-text secret is shown once in a **dialog** (`ApiKeySecretDialog`); that dialog is the one-shot result, not the form ([api-keys.md](api-keys.md)).
 
-`Sheet` is for read-only side panels (details, notifications), never for a form. Install `@qiick/use-drawer-deep-link` to open a drawer form from `?new=1` or `?edit=12` when its page mounts. Call `syncNew` or `syncEdit(id)` when the user opens a drawer, and `syncClosed` after the unsaved-changes guard approves closing it. These calls replace the current URL and preserve unrelated filters and Inertia history state.
+`Sheet` is for read-only side panels (details, notifications), never for a form. Install `@qiick/use-drawer-deep-link` to open a drawer form from `?new=1` or `?edit=12` when its page mounts. Call `syncNew` or `syncEdit(id)` when the user opens a drawer, and `syncClosed` after the unsaved-changes guard approves closing it. These calls replace the current URL and preserve unrelated filters and Inertia history state. Treat the raw `?edit=` string as an untrusted id: look it up in already-loaded rows, or validate it before building a fetch URL.
 
 ### Sticky header and footer
 

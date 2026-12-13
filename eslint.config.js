@@ -203,23 +203,12 @@ export default [
     ]),
     // Off here; `npm run lint:standards` turns them on and ratchets them against
     // qiick-lint-baseline.json (qiick standards, Automated checks).
+    // Native locale helpers (`toLocaleString` / `DateString` / `TimeString`) are
+    // banned in qiickStandards() so every product that syncs the pack inherits them.
     ...qiickRatchetedRules([
         'registry/src/**/*.{ts,tsx}',
         'playground/src/**/*.{ts,tsx}',
     ]),
-    {
-        files: ['registry/src/**/*.{ts,tsx}', 'playground/src/**/*.{ts,tsx}'],
-        rules: {
-            'no-restricted-syntax': [
-                'error',
-                {
-                    selector:
-                        'MemberExpression[property.name="toLocaleString"][computed=false], MemberExpression[property.value="toLocaleString"][computed=true]',
-                    message: 'Use @qiick/format or an explicit Intl formatter.',
-                },
-            ],
-        },
-    },
     prettier, // Turn off all rules that might conflict with Prettier
     {
         plugins: {

@@ -113,7 +113,7 @@ it('groups across an account midnight after DST and formats the same instant for
     const today = await screen.findByRole('region', { name: 'Today' });
     const timestamp = within(today).getByText('10 minutes ago');
     expect(timestamp.getAttribute('datetime')).toBe('2026-03-29T22:05:00Z');
-    expect(timestamp.getAttribute('title')).toContain('00:05');
+    expect(timestamp.textContent).toContain('00:05');
     expect(
         within(screen.getByRole('region', { name: 'Yesterday' })).getByText(
             'Previous day',
@@ -190,6 +190,13 @@ it('opens a deep link with an optimistic badge and rolls back a failed read', as
                 time,
                 isRead: true,
             },
+            {
+                id: 'external',
+                title: 'External destination',
+                link: 'https://evil.example/phish',
+                time,
+                isRead: true,
+            },
         ]),
         markRead: vi.fn().mockReturnValue(write.promise),
     };
@@ -209,6 +216,9 @@ it('opens a deep link with an optimistic badge and rolls back a failed read', as
     expect(
         screen.queryByRole('link', { name: 'Invalid destination' }),
     ).toBeNull();
+    expect(
+        screen.queryByRole('link', { name: 'External destination' }),
+    ).toBeNull();
 
     fireEvent.click(link);
     expect(source.markRead).toHaveBeenCalledExactlyOnceWith(['linked']);
@@ -223,4 +233,41 @@ it('opens a deep link with an optimistic badge and rolls back a failed read', as
     expect(
         await screen.findByRole('button', { name: 'Mark as read' }),
     ).toBeTruthy();
+});
+
+it('keeps the read toggle focusable while a mutation is in flight', async () => {
+    const time = '2026-03-29T15:00:00Z';
+    const write = Promise.withResolvers<number>();
+    const source = {
+        ...makeSource([
+            {
+                id: 'pending',
+                title: 'Pending update',
+                time,
+                isRead: false,
+            },
+        ]),
+        markRead: vi.fn().mockReturnValue(write.promise),
+        markUnread: vi.fn().mockResolvedValue(1),
+    };
+
+    render(
+        <TooltipProvider>
+            <NotificationsDrawer
+                open
+                onOpenChange={vi.fn()}
+                source={source}
+                onUnreadCountChange={vi.fn()}
+            />
+        </TooltipProvider>,
+    );
+
+    const toggle = await screen.findByRole('button', { name: 'Mark as read' });
+    toggle.focus();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-disabled')).toBe('true');
+    expect((toggle as HTMLButtonElement).disabled).toBe(false);
+    expect(document.activeElement).toBe(toggle);
+
+    await act(async () => write.resolve(0));
 });
