@@ -24,6 +24,7 @@ One answer per topic for every qiick package and product (decision of 2026-11-24
 - **F39 OpenAPI 3.1:** every OpenAPI file declares `openapi: 3.1.x` (JSON Schema 2020-12, never 3.0 or Swagger 2.0), and conformance C26 matches it with the routes in both directions: no route missing from the file, no documented operation without a route.
 - **F28 UI quality:** a product with a UI calls the shared `ui-quality` and drift checks, and proves its screens in a browser test in light and dark.
 - **F48 Date and time controls**, **F49 data tables**, **F50 select / combobox controls**, **F51 show and hide sections** and **F52 new-password fields** are in the UI rules. Products use the shared pickers, data table, Select, Combobox, PaginatedMultiSelect, CollapsibleSection and PasswordInput; native `<select>` is forbidden outside the exceptions in forms.md, a plain button never reveals a section, and a new-password field always shows the shared strength meter and guidance.
+- **F55 AI-readable docs:** every product and package ships [`llms.txt`](https://llmstxt.org/); sites also ship `llms-full.txt`, Markdown page alternates, product-page sections (what / who for and not for / alternatives / install / FAQ), schema.org `SoftwareApplication` (and `FAQPage`), identical one-line descriptions across README / Packagist / GitHub, Context7 listing for packages, and a robots.txt that allows retrieval crawlers while blocking training ones (decision 2026-12-13). Full page: [`docs/ai-readable-docs.md`](https://github.com/qiick-io/app-ui/blob/develop/docs/ai-readable-docs.md).
 - **F15–F17** (repository settings, labels and project, agent rules) are in the repository rules. **F19–F24, F26, F29–F34, F36–F38 and F40–F42** (security, supply chain, privacy, EU regulations and operations) are in the security, data and operations rules; **F43–F46** (governance files, licensing, reviews and docs, periodic cross-review) in the repository rules.
 
 With a `conventions` object in `qiick-standards.json`, `app-ui-drift / standards` runs the static checks of these rules; an exception is a `conventions.divergences` entry with `reason`, `decision` and `review_by`.
@@ -329,3 +330,19 @@ Every PHP repo's test setup (`tests/Pest.php` or `tests/TestCase.php`) calls `Ht
 **Checked by.** F28 (_app_ with `uiPreset`): the workflows call `ui-quality.yml` and `drift-check.yml`, and `tests/Browser/` has a test.
 
 **Exceptions.** A product whose UI is only the starter kit's auth screens may write a divergence for the browser tests until it ships its first own screen.
+
+## F55 AI-readable documentation
+
+**Rule.** Every product and package is understandable to people and to AI agents without scraping HTML. The full page is [`docs/ai-readable-docs.md`](https://github.com/qiick-io/app-ui/blob/develop/docs/ai-readable-docs.md) (Team Leader item 261, Luca decision 2026-12-13 on crawlers).
+
+1. **`llms.txt`** at the repository (or site) root, following [llms.txt.org](https://llmstxt.org/) v2.1: H1 name, blockquote one-liner, H2 link lists to Markdown sources.
+2. **Sites** also ship **`llms-full.txt`** generated from the same content as the HTML, Markdown alternates for every public docs/marketing page (`rel="alternate" type="text/markdown"`), product pages that cover what it is / who it is for and not for / alternatives and comparison / install / FAQ, and schema.org `SoftwareApplication` plus `FAQPage` JSON-LD on those pages.
+3. **One description:** the README, Packagist (or npm) short description and GitHub repository description use the same one-line summary and the same product/package names.
+4. **Context7:** every published Composer package is registered on Context7.
+5. **Crawler policy** in `robots.txt` (when the repo serves a public site): **allow** retrieval/search/user-triggered tokens (`OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`, `Applebot`, `Googlebot`); **disallow** training/training-control tokens (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`). Cite the vendor pages listed in `docs/ai-readable-docs.md`; re-verify user-agent names before changing the lists. Template: `standards/templates/robots-ai-crawlers.txt`.
+
+**Why.** Agents already answer install and comparison questions from our sites. Without a curated map, Markdown sources and a clear training opt-out, they either miss the product or train on content the maintainer did not intend to contribute.
+
+**Checked by.** F55 (_package_ and _app_): `llms.txt` at the repo root; when `robots.txt` or `public/robots.txt` exists, the allow/block token lists match the rule and `llms-full.txt` (or `public/llms-full.txt`) is present. Markdown alternates, schema.org, Context7 and one-line parity are reviewed when the repo adopts F55.
+
+**Exceptions.** A package with no public documentation site still ships root `llms.txt` pointing at its README and `docs/`; it has no robots.txt and no `llms-full.txt` until it publishes a site.

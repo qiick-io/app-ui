@@ -42,4 +42,6 @@ Backend conventions (with the summary in [`standards/rules/backend.md`](../stand
 
 Composer packages: [shared Laravel / PHP compatibility matrix](package-matrix.md) (reusable workflow, add/drop policy, `fromJSON` consumption).
 
+Fleet discoverability: [AI-readable documentation (F55)](ai-readable-docs.md) (`llms.txt`, Markdown alternates, schema.org, crawler policy).
+
 Rules for all of them: [`../AGENTS.md`](../AGENTS.md). Copy the code and the positions; if a screen needs something not covered by a pattern, ask the maintainer.
