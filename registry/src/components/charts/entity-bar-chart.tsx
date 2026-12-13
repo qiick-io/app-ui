@@ -10,6 +10,7 @@ import {
     ChartTooltipContent,
 } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /** One entity on the shared measure (a project and its open findings). */
@@ -27,7 +28,7 @@ export function EntityBarChart({
     valueLabel,
     entityColumnHeader,
     entities,
-    formatValue = (value) => value.toLocaleString(),
+    formatValue = formatNumber,
     className,
 }: {
     /** The comparison, read as the table caption ("Open findings by project"). */

@@ -8,6 +8,7 @@ import themeSource from '../../registry/src/css/qiick-theme.css?raw';
 import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
 import McpOAuthConsentDemo from './demos/mcp-oauth-consent';
+import NotificationsDemo from './demos/notifications';
 import PageLoadStateDemo from './demos/page-load-state';
 import StepperDemo from './demos/stepper';
 import TextPreferencesDemo from './demos/text-preferences';
@@ -47,6 +48,7 @@ const SCREENS: Record<
     | 'date-picker'
     | 'mcp-oauth-consent'
     | 'mcp-settings'
+    | 'notifications'
     | 'page-load-state'
     | 'stepper'
     | 'text-preferences'
@@ -59,6 +61,7 @@ const SCREENS: Record<
     settings: SettingsScreen,
     'mcp-oauth-consent': McpOAuthConsentScreen,
     'mcp-settings': McpSettingsScreen,
+    notifications: NotificationsScreen,
     assistant: AssistantScreen,
     chat: ChatScreen,
     files: FilesScreen,
@@ -194,6 +197,15 @@ function PageLoadStateScreen() {
     return (
         <main className="mx-auto max-w-3xl p-4">
             <PageLoadStateDemo />
+        </main>
+    );
+}
+
+/** Full-page notification drawer with light and dark portal themes. */
+function NotificationsScreen() {
+    return (
+        <main className="p-6">
+            <NotificationsDemo />
         </main>
     );
 }

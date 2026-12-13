@@ -53,14 +53,16 @@ Source: externa-core `components/ui/sonner.tsx`, `lib/toast.ts`, `lib/live-annou
 
 ## Notification centre
 
-**Registry item:** `@qiick/notifications` (`components/notifications/notifications-bell.tsx`, `components/notifications/notifications-drawer.tsx`, `components/sidebar-unread-badge.tsx`, `lib/notifications-api.ts`, `lib/notification-sound.ts`). **Playground:** the `notifications` section of the catalogue.
+**Registry item:** `@qiick/notifications`. **Playground:** `#/notifications` and `#/notifications/dark`.
 
 ### Rules
 
 - **Bell:** a sidebar menu item (bell icon, "Notifications") with the red unread badge (`SidebarUnreadBadge`, capped at 99+). It sits in the **sidebar footer**, right above the user menu, as externa-core and instituta-core have it. The ⌘K search lives in the page header since v0.9.0, so the sidebar header keeps only the logo. In the icon-only sidebar it stays an icon with the badge on it.
-- **Drawer:** a `Sheet` on the **right**, `sm:max-w-md`: title and description, then "Mark all as read" right-aligned under them, then the list, newest first.
-- **Item:** icon, title, body, time, in an outlined `Item`; unread items have the `bg-muted/40` tint and a "Mark as read" action, read ones "Mark as unread" (when the app has the endpoint). Clicking the item marks it read and opens its link; an item without a link is text only.
-- **Item types are the app's.** The drawer knows only `{ id, icon, title, body, link, time, isRead }`; the app maps each of its notification types to an icon, a title and the page where the user acts (`toItem`). The drawer points elsewhere; it is not a second inbox.
+- **Drawer:** a right `Sheet` with `sm:max-w-md`. Put the compact All / Unread toggle on the left and the ghost Mark all as read action with `CheckCheck` on the right. Show newest first under Today, Yesterday and Earlier in the account's IANA time zone.
+- **Item:** an outlined `Item` with status-tinted `ItemMedia`, a title, an unread dot, a body clamped to two lines and a relative timestamp. Render `<time dateTime={iso} title={formatDateTime(iso, undefined, language, timeZone, preferences)}>` so the wire instant and the account-formatted absolute time stay available. Put a labelled `HeaderIconButton` (`Check` or `MailOpen`) on the title row. Offer Mark as unread when the source has that endpoint.
+- **Navigation:** link directly to the entity, with a chevron for Inertia navigation and `ArrowUpRight` or `Download` for documents. Use `isDocumentLink` for destinations that need a native navigation and `isDownload` for a same-origin download. Linked unread items optimistically mark themselves read and close the drawer on activation. A failed write restores the item and count and shows `toast.error`.
+- **Loading and history:** append older pages with Load more. The Unread filter applies to loaded pages and lets the user continue looking for older unread items. Use compact `Empty` for an empty history and Show all for an empty Unread view. A recoverable failure uses `PageLoadState` with Retry on the failed page. A failed append keeps the pages already loaded.
+- **Repeated events:** for noisy types such as `sync_finished`, coalesce same-day events for the same recipient, type and subject into an unread backend notification. Keep the latest result, the number of occurrences and the entity link. A product that preserves individual events may show an expandable summary with the same grouping. The drawer deduplicates overlapping pages by notification ID.
 - **Without realtime** the badge comes from a shared Inertia prop, so it updates on every navigation. **With realtime** (Reverb, `docs/realtime.md`) the app passes `subscribe`, and the badge and the open list update live.
 - **Sound:** off by default; a user preference ("Sound for notifications", with a test button calling `playTestSound()`). It plays only for live notifications, with the drawer closed and the tab visible.
 - **Screen readers:** the bell's label carries the count ("Notifications, 3 unread"); a rise is announced politely once (debounced over bursts) when the drawer is closed.
@@ -79,7 +81,7 @@ export const notificationsSource = createNotificationsSource(
     toNotificationItem, // the app's mapping: icon, title, body, link per type
 );
 
-// app-sidebar.tsx, in <SidebarHeader> after the logo
+// app-sidebar.tsx, in <SidebarFooter> above the user menu
 const subscribe = useCallback(
     (onNotificationCreated: () => void) => {
         if (!isRealtimeEnabled(realtime)) {
@@ -101,23 +103,63 @@ const subscribe = useCallback(
     unreadCount={notificationsProp.unread_count}
     subscribe={subscribe}
     isSoundEnabled={notificationsProp.sound_enabled}
+    timeZone={user.timezone}
+    dateTimePreferences={accountDateTimePreferences}
 />;
 ```
 
 Create the source once (module scope or `useMemo`) and keep `subscribe` stable (`useCallback`): a new one re-subscribes. Anything else in the app that changes read state calls `notifyNotificationsUpdated()`, and the bell re-reads the count.
 
+Pass the account IANA zone from `auth.user.timezone` and optional display preferences when mounting the bell. If the mapper formats dates within a notification body, supply the same preferences to it. An unset or obsolete account zone uses the browser zone. Merge the `notifications.*` and `pageLoad.*` keys from the registry locales.
+
+### Payload and copy contract
+
+Each database notification stores a snake_case `data.type`, its entity identifiers and display names, numeric counts, RFC 3339 instants, and a deep-link `data.url` when a related view exists. Persist structured facts so an old notification can be translated in the current locale. Use the existing `defaultNotificationItem` only for compatibility with stored `data.title` and `data.body` while migrating callers.
+
+Each product documents a matrix of its database notification types and provides a typed `toNotificationItem` mapping. Use `satisfies Record<DatabaseNotificationType, NotificationMapper>` for exhaustiveness and a contract test comparing the mapping keys with the types emitted by the backend. A title names the event and its subject. The body is one actionable or factual sentence. Validate the received fields and map statuses, reasons and event codes through an explicit allowlist of translation keys. Use the localized generic title or reason when a type or field is unknown.
+
+| Backend type                                                               | English title                     | Body and translation rules                                                                                                                                          | Destination                                             |
+| -------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `sync_finished`                                                            | Sync finished: {{name}}           | `body_one`: “{{count}} item indexed.”, `body_other`: “{{count}} items indexed.”                                                                                     | Source detail or repositories filtered by source ID     |
+| `sync_failed`                                                              | Sync failed: {{name}}             | Map known reasons to translation keys. For example, “Authentication failed. Update repository credentials.” Fall back to “Check repository settings and try again.” | Source detail or credentials                            |
+| `api_key_expiring`                                                         | API key expiring: {{name}}        | “Expires {{formattedDate}}.” Format the expiry instant with `formatDateTime` and account preferences.                                                               | `/settings/api-keys`                                    |
+| `git_credential_expiring`                                                  | Git credential expiring: {{name}} | `body_one`: “Expires in {{count}} day ({{host}}).”, `body_other`: “Expires in {{count}} days ({{host}}).”                                                           | `/settings/instance/integrations`                       |
+| `proposal_opened`, `proposal_resolved`, `gap_reported`, `freeze_activated` | Localized event and subject       | Map proposal status and freeze reasons to localized phrases.                                                                                                        | Proposal, gap or affected source                        |
+| `alert`, `file_zip_ready`, `item_approval`                                 | Localized event and subject       | Map the alert event and approval state. Use action-specific copy for an available archive.                                                                          | Filtered findings, authorized download or affected item |
+
+Use the base key with `{ count }` at the i18next call site. Add every CLDR category required by each locale, including Italian `_many` where applicable. Keep equivalent keys and interpolation placeholders in English, Italian and German. Map unknown reason codes to a known fallback key before translation. For example:
+
+```ts
+const syncFailureReasonKeys = {
+    authentication_failed: 'notifications.reasons.authenticationFailed',
+    source_unavailable: 'notifications.reasons.sourceUnavailable',
+} as const;
+
+const reasonKey =
+    typeof payload.reason === 'string' &&
+    Object.hasOwn(syncFailureReasonKeys, payload.reason)
+        ? syncFailureReasonKeys[
+              payload.reason as keyof typeof syncFailureReasonKeys
+          ]
+        : 'notifications.reasons.syncFailed';
+
+const failureBody = t(reasonKey);
+const successBody = t('notifications.types.syncFinished.body', { count });
+```
+
 ### Backend contract
 
-Laravel database notifications (`php artisan make:notifications-table`, the `Notifiable` trait on `User`); each notification's `toArray()` holds what the app's `toItem` reads (at least `type`, `title`, `body`, `url`, plus ids the link needs).
+Use Laravel database notifications (`php artisan make:notifications-table`, the `Notifiable` trait on `User`). Each notification's `toArray()` returns the structured payload described above.
 
-| Route (name)                                        | Request                              | Response                                                                                                   |
-| --------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `GET /notifications` (`notifications.index`)        | `?page=`                             | `{ data: [{ id, type, data, read_at, created_at }], current_page, last_page, per_page, total }`, 20 a page |
-| `GET /notifications/unread-count` (`…unread-count`) |                                      | `{ count }`                                                                                                |
-| `POST /notifications/read` (`notifications.read`)   | `{ ids: uuid[] }` or `{ all: true }` | `{ unread_count }`                                                                                         |
-| `POST /notifications/unread` (`…unread`), optional  | `{ ids: uuid[] }`                    | `{ unread_count }`                                                                                         |
+| Route (name)                                        | Request                              | Response                                                                                            |
+| --------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `GET /notifications` (`notifications.index`)        | `?page=`                             | `{ data: [{ id, type, data, read_at, created_at }], meta: { current_page, last_page } }`, 20 a page |
+| `GET /notifications/unread-count` (`…unread-count`) |                                      | `{ count }`                                                                                         |
+| `POST /notifications/read` (`notifications.read`)   | `{ ids: uuid[] }` or `{ all: true }` | `{ unread_count }`                                                                                  |
+| `POST /notifications/unread` (`…unread`), optional  | `{ ids: uuid[] }`                    | `{ unread_count }`                                                                                  |
 
 - One `NotificationController` (four methods, thin), with `Mark*Request` form requests validating `ids.*` as `uuid`. Every query goes through `$request->user()->notifications()` / `unreadNotifications()`, so a user only ever reads or changes their own rows.
+- `createNotificationsSource()` also accepts paginator metadata at the response root. Existing custom sources can keep `fetchNotifications()`; implement `fetchNotificationsPage(page)` to return `{ items, nextPage }` for Load more.
 - Times are RFC 3339 instants in UTC (`toIso8601String()` with `app.timezone=UTC`, F53).
 - **Shared Inertia prop** (`HandleInertiaRequests`): `notifications: { unread_count }` for the badge, plus the user's sound preference.
 - **Realtime** (optional): notifications go `via` `database`, plus `broadcast` only when `broadcasting.default` is a real driver (not `log` / `null`), sent with `->onConnection('sync')` so no queue worker is needed for the live update. The private channel is `App.Models.User.{id}` (`routes/channels.php`, the user's own id only); the client listens for `.Illuminate\Notifications\Events\BroadcastNotificationCreated`.

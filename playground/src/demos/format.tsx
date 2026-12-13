@@ -1,6 +1,6 @@
-import { formatNumber } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 
-/** Compare how the same amount appears in the three fleet locales. */
+/** Compare account formatting for the same amount and instant. */
 export default function FormatDemo() {
     return (
         <dl>
@@ -12,6 +12,18 @@ export default function FormatDemo() {
                             1234.5,
                             { style: 'currency', currency: 'EUR' },
                             language,
+                        )}
+                        {' · '}
+                        {formatDateTime(
+                            '2026-12-07T22:00:00Z',
+                            undefined,
+                            language,
+                            'Europe/Berlin',
+                            {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                                hourCycle: 'h23',
+                            },
                         )}
                     </dd>
                 </div>

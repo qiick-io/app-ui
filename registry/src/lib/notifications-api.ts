@@ -35,27 +35,44 @@ export type NotificationItem = {
     id: string;
     /** A `lucide-react` icon; none shows no media column. */
     icon?: ComponentType<{ className?: string }>;
+    tone?: 'success' | 'destructive' | 'warning' | 'info';
     title: string;
     body?: string;
     /** Where clicking the notification goes; none makes it plain text. */
     link?: string | null;
     /** Open the link with a full page load (a download, a non-Inertia URL). */
     isDocumentLink?: boolean;
+    /** Download a same-origin file instead of opening the document. */
+    isDownload?: boolean;
     /** ISO 8601 creation time. */
     time: string;
     isRead: boolean;
+};
+
+/** Newest first; null means that there are no older pages. */
+export type NotificationsPage = {
+    items: NotificationItem[];
+    nextPage: number | null;
 };
 
 /** Everything the bell and the drawer need from the server. */
 export type NotificationsSource = {
     /** The newest notifications (the first page). */
     fetchNotifications: () => Promise<NotificationItem[]>;
+    /** Optional for existing custom sources that only provide a first page. */
+    fetchNotificationsPage?: (page: number) => Promise<NotificationsPage>;
     fetchUnreadCount: () => Promise<number>;
     /** Marks the ids, or every notification, read; resolves to the new unread count. */
     markRead: (ids: string[] | 'all') => Promise<number>;
     /** Marks the ids unread; without it the drawer offers no "Mark as unread". */
     markUnread?: (ids: string[]) => Promise<number>;
 };
+
+type PaginationMetadata = { current_page: number; last_page: number };
+type NotificationsResponse = {
+    data: DatabaseNotificationRow[];
+    meta?: PaginationMetadata;
+} & Partial<PaginationMetadata>;
 
 /** A URL string or a Wayfinder route (`{ url, method }`). */
 type EndpointUrl = string | { url: string };
@@ -70,6 +87,16 @@ export type NotificationsEndpoints = {
 
 function endpointUrl(endpoint: EndpointUrl): string {
     return typeof endpoint === 'string' ? endpoint : endpoint.url;
+}
+
+/** Preserve existing endpoint filters and replace only the requested page. */
+function notificationPageUrl(indexUrl: string, page: number): string {
+    const [url, fragment] = indexUrl.split('#', 2);
+    const [path, query] = url.split(/\?(.*)/s, 2);
+    const parameters = new URLSearchParams(query);
+    parameters.set('page', String(page));
+
+    return `${path}?${parameters}${fragment === undefined ? '' : `#${fragment}`}`;
 }
 
 /**
@@ -142,7 +169,7 @@ export function defaultNotificationItem(
 
 /**
  * A {@link NotificationsSource} for the Laravel backend contract: `GET index`
- * (paginated `{ data: rows }`), `GET unreadCount` (`{ count }`), `POST read`
+ * (pagination in `meta` or at the root), `GET unreadCount` (`{ count }`), `POST read`
  * (`{ ids }` or `{ all: true }`) and `POST unread` (`{ ids }`), both answering
  * `{ unread_count }`.
  */
@@ -153,14 +180,26 @@ export function createNotificationsSource(
     ) => NotificationItem = defaultNotificationItem,
 ): NotificationsSource {
     const unreadEndpoint = endpoints.unread;
+    const indexUrl = endpointUrl(endpoints.index);
+    const loadPage = (url: string) => requestJson<NotificationsResponse>(url);
 
     return {
-        fetchNotifications: async () => {
-            const payload = await requestJson<{
-                data: DatabaseNotificationRow[];
-            }>(endpointUrl(endpoints.index));
+        fetchNotifications: async () =>
+            (await loadPage(indexUrl)).data.map(toItem),
+        fetchNotificationsPage: async (page) => {
+            const payload = await loadPage(notificationPageUrl(indexUrl, page));
+            const { current_page: currentPage, last_page: lastPage } =
+                payload.meta ?? payload;
 
-            return payload.data.map(toItem);
+            return {
+                items: payload.data.map(toItem),
+                nextPage:
+                    currentPage === page &&
+                    typeof lastPage === 'number' &&
+                    page < lastPage
+                        ? page + 1
+                        : null,
+            };
         },
         fetchUnreadCount: async () => {
             const payload = await requestJson<{ count: number }>(

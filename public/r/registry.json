@@ -112,7 +112,7 @@
             "name": "format",
             "type": "registry:lib",
             "title": "Locale-aware value formatting",
-            "description": "Shared date, relative time, number, money, file size, name and speech locale helpers.",
+            "description": "Shared date and time with account preferences, relative time, numbers, money, file size, names and speech locale helpers.",
             "dependencies": ["i18next"],
             "files": [
                 {
@@ -1467,6 +1467,7 @@
             "registryDependencies": [
                 "@qiick/chart",
                 "@qiick/chart-data-table",
+                "@qiick/format",
                 "@qiick/utils"
             ],
             "files": [
@@ -1696,7 +1697,7 @@
             "name": "notifications",
             "type": "registry:component",
             "title": "Notifications",
-            "description": "Core notification centre: NotificationsBell (sidebar bell with the unread badge, live through an optional subscribe) and NotificationsDrawer (right-side list, mark as read, mark all as read), createNotificationsSource() for the Laravel database notifications contract, SidebarUnreadBadge and the opt-in notification sound.",
+            "description": "Core notification centre with unread badge, live updates, grouped and paginated drawer, read actions, Laravel source and opt-in sound.",
             "dependencies": [
                 "@inertiajs/react",
                 "lucide-react",
@@ -1705,12 +1706,18 @@
             "registryDependencies": [
                 "@qiick/badge",
                 "@qiick/button",
+                "@qiick/empty",
+                "@qiick/external-link",
+                "@qiick/format",
+                "@qiick/header-icon-button",
                 "@qiick/item",
+                "@qiick/page-load-state",
                 "@qiick/scroll-area",
                 "@qiick/sheet",
                 "@qiick/sidebar",
                 "@qiick/spinner",
                 "@qiick/toast",
+                "@qiick/toggle-group",
                 "@qiick/utils"
             ],
             "files": [
@@ -1721,6 +1728,15 @@
                 {
                     "path": "src/components/notifications/notifications-drawer.tsx",
                     "type": "registry:component"
+                },
+                {
+                    "path": "src/components/notifications/notification-row.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/notifications/use-notifications-feed.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/components/notifications/use-notifications-feed.ts"
                 },
                 {
                     "path": "src/components/sidebar-unread-badge.tsx",
@@ -1822,7 +1838,11 @@
             "title": "Chart",
             "description": "ChartContainer, ChartTooltip and ChartLegend around recharts, coloured from a ChartConfig.",
             "dependencies": ["recharts", "lucide-react"],
-            "registryDependencies": ["@qiick/card", "@qiick/utils"],
+            "registryDependencies": [
+                "@qiick/card",
+                "@qiick/format",
+                "@qiick/utils"
+            ],
             "files": [
                 {
                     "path": "src/components/ui/chart.tsx",

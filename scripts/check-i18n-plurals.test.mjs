@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+    findLocaleParityViolations,
     findPluralViolations,
     pluralCategories,
 } from '../standards/scripts/check-i18n-plurals.mjs';
@@ -17,6 +18,68 @@ test('reads the plural categories from CLDR', () => {
         'one',
         'other',
     ]);
+});
+
+test('checks fleet keys and placeholders and allows locale-specific plural categories', () => {
+    const english = {
+        title: 'Run for {{name}}',
+        rows_one: '{{count}} row',
+        rows_other: '{{count}} rows',
+    };
+    const italian = {
+        title: 'Esegui per {{name}}',
+        rows_one: '{{count}} riga',
+        rows_other: '{{count}} righe',
+        rows_many: '{{count}} di righe',
+    };
+    const german = {
+        title: 'Lauf für {{name}}',
+        rows_one: '{{count}} Zeile',
+        rows_other: '{{count}} Zeilen',
+    };
+
+    assert.deepEqual(
+        findLocaleParityViolations({ en: english, it: italian, de: german }),
+        [],
+    );
+    assert.deepEqual(
+        keysOf(
+            findLocaleParityViolations({
+                en: english,
+                it: {
+                    ...italian,
+                    title: 'Esegui per {{source}}',
+                    rows_many: 'Molte righe',
+                },
+                de: {
+                    rows_one: german.rows_one,
+                    rows_other: german.rows_other,
+                },
+            }),
+        ).sort(),
+        ['de:title', 'it:rows_many', 'it:title'],
+    );
+    assert.deepEqual(
+        keysOf(findLocaleParityViolations({ en: english, it: italian })),
+        ['de:*'],
+    );
+});
+
+test('requires separate plural groups for cardinal and ordinal counts', () => {
+    assert.deepEqual(
+        keysOf(
+            findPluralViolations({
+                en: {
+                    position_other: '{{count}} positions',
+                    position_ordinal_one: '{{- count}}st',
+                    position_ordinal_two: '{{count}}nd',
+                    position_ordinal_few: '{{count}}rd',
+                    position_ordinal_other: '{{count}}th',
+                },
+            }),
+        ),
+        ['en:position'],
+    );
 });
 
 test('passes complete plural groups and numbers that are not counts', () => {

@@ -56,6 +56,34 @@ describe('fleet display formatting', () => {
         expect(initialsFromName('Maria Grazia Rossi')).toBe('MR');
     });
 
+    it('applies account date and hour preferences without changing explicit date-only displays', () => {
+        const instant = '2026-03-29T22:05:00Z';
+        const preferences = { dateStyle: 'long', hourCycle: 'h23' } as const;
+        vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GB']);
+
+        const formatted = formatDateTime(
+            instant,
+            undefined,
+            'en',
+            'Europe/Berlin',
+            preferences,
+        );
+        expect(formatted).toContain('30 March 2026');
+        expect(formatted).toContain('00:05:00');
+        expect(
+            formatDateTime(
+                instant,
+                { day: 'numeric' },
+                'en',
+                'Europe/Berlin',
+                preferences,
+            ),
+        ).toBe('30');
+        expect(formatDateTime(instant, undefined, 'en', 'Unknown/Zone')).toBe(
+            formatDateTime(instant, undefined, 'en'),
+        );
+    });
+
     it('formats relative time numerically and validates money strings', () => {
         const noon = Date.parse('2026-12-06T12:00:00Z');
         const lateEvening = Date.parse('2026-12-06T23:40:00Z');

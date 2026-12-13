@@ -39,8 +39,8 @@ export function Link({
             {...props}
             href={typeof href === 'string' ? href : href.url}
             onClick={(event) => {
-                event.preventDefault();
                 props.onClick?.(event);
+                event.preventDefault();
             }}
         >
             {children}

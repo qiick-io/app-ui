@@ -207,6 +207,19 @@ export default [
         'registry/src/**/*.{ts,tsx}',
         'playground/src/**/*.{ts,tsx}',
     ]),
+    {
+        files: ['registry/src/**/*.{ts,tsx}', 'playground/src/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        'MemberExpression[property.name="toLocaleString"][computed=false], MemberExpression[property.value="toLocaleString"][computed=true]',
+                    message: 'Use @qiick/format or an explicit Intl formatter.',
+                },
+            ],
+        },
+    },
     prettier, // Turn off all rules that might conflict with Prettier
     {
         plugins: {

@@ -172,3 +172,40 @@ test('the Laravel source rejects on an error response', async () => {
 
     await assert.rejects(source.markUnread(['n1']));
 });
+
+test('the Laravel source paginates resource and direct paginator responses', async () => {
+    const requests = mockServer({
+        '/notifications?scope=account&page=1': {
+            data: [],
+            meta: { current_page: 1, last_page: 3 },
+        },
+        '/notifications?scope=account&page=2': {
+            data: [],
+            current_page: 2,
+            last_page: 3,
+        },
+        '/notifications?scope=account&page=3': {
+            data: [],
+            meta: { current_page: 3, last_page: 3 },
+        },
+    });
+    const source = createNotificationsSource({
+        index: { url: '/notifications?scope=account' },
+        unreadCount: '/notifications/unread-count',
+        read: '/notifications/read',
+    });
+
+    assert.deepEqual(await source.fetchNotificationsPage(1), {
+        items: [],
+        nextPage: 2,
+    });
+    assert.deepEqual(await source.fetchNotificationsPage(2), {
+        items: [],
+        nextPage: 3,
+    });
+    assert.deepEqual(await source.fetchNotificationsPage(3), {
+        items: [],
+        nextPage: null,
+    });
+    assert.equal(requests.length, 3);
+});
