@@ -663,10 +663,22 @@
             "name": "use-debounced-search",
             "type": "registry:hook",
             "title": "useDebouncedSearch",
-            "description": "List search debounce: 300 ms, commit from 2 characters, clear resets immediately (docs/list-page.md).",
+            "description": "List search debounce: 300 ms, commit from 2 characters, immediate clear, URL restore and AbortSignal (docs/list-page.md).",
             "files": [
                 {
                     "path": "src/hooks/use-debounced-search.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
+            "name": "use-drawer-deep-link",
+            "type": "registry:hook",
+            "title": "useDrawerDeepLink",
+            "description": "Open a drawer from its URL on mount and keep the query in sync without a server visit.",
+            "files": [
+                {
+                    "path": "src/hooks/use-drawer-deep-link.ts",
                     "type": "registry:hook"
                 }
             ]

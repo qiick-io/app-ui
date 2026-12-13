@@ -12,6 +12,7 @@ import PageLoadStateDemo from './demos/page-load-state';
 import StepperDemo from './demos/stepper';
 import TextPreferencesDemo from './demos/text-preferences';
 import UploadQueueDemo from './demos/upload-queue';
+import UseDrawerDeepLinkDemo from './demos/use-drawer-deep-link';
 import WebhookEndpointsDemo from './demos/webhook-endpoints';
 import { AssistantScreen } from './screens/assistant';
 import { ChatScreen } from './screens/chat';
@@ -45,6 +46,7 @@ const SCREENS: Record<
     | ScreenName
     | 'api-key-list-row'
     | 'date-picker'
+    | 'drawer-deep-link'
     | 'mcp-oauth-consent'
     | 'mcp-settings'
     | 'page-load-state'
@@ -64,6 +66,7 @@ const SCREENS: Record<
     files: FilesScreen,
     'api-key-list-row': ApiKeyListScreen,
     'date-picker': DatePickerScreen,
+    'drawer-deep-link': DrawerDeepLinkScreen,
     'page-load-state': PageLoadStateScreen,
     stepper: StepperScreen,
     'upload-queue': UploadQueueScreen,
@@ -173,6 +176,15 @@ function DatePickerScreen() {
     return (
         <main className="p-6">
             <DatePickerDemo />
+        </main>
+    );
+}
+
+/** Run the URL-backed drawer on its own page so its history can be tested. */
+function DrawerDeepLinkScreen() {
+    return (
+        <main className="p-6">
+            <UseDrawerDeepLinkDemo />
         </main>
     );
 }
@@ -320,9 +332,13 @@ function Catalogue() {
                                 {item.description}
                             </p>
                         </div>
-                        <LightAndDark>
-                            {Demo ? <Demo /> : <p>No demo.</p>}
-                        </LightAndDark>
+                        {item.name === 'use-drawer-deep-link' && Demo ? (
+                            <Demo />
+                        ) : (
+                            <LightAndDark>
+                                {Demo ? <Demo /> : <p>No demo.</p>}
+                            </LightAndDark>
+                        )}
                     </section>
                 );
             })}
