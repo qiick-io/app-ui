@@ -1888,7 +1888,7 @@ test('the SECURITY.md template passes F38 and F41 once its date is filled in', (
     );
 });
 
-test('F55 requires llms.txt and a matching robots policy when robots.txt exists', () => {
+test('F55 requires llms.txt; robots and llms-full only when conventions.site is true', () => {
     const policyTemplate = fs.readFileSync(
         new URL(
             '../standards/templates/robots-ai-crawlers.txt',
@@ -1898,15 +1898,29 @@ test('F55 requires llms.txt and a matching robots policy when robots.txt exists'
     );
     const llms = '# Demo\n\n> One line.\n';
     const full = '# Demo full\n';
+    const siteOptions = { isPublicSite: true };
 
     assert.match(
         findAiReadableDocsViolations(makeRepo({})).join('\n'),
         /llms\.txt is missing/,
     );
 
+    // A product Laravel public/robots.txt must not trigger site checks.
     assert.deepEqual(
-        findAiReadableDocsViolations(makeRepo({ 'llms.txt': llms })),
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'public/robots.txt': 'User-agent: *\nAllow: /\n',
+            }),
+        ),
         [],
+    );
+
+    assert.match(
+        findAiReadableDocsViolations(makeRepo({ 'llms.txt': llms }), siteOptions).join(
+            '\n',
+        ),
+        /robots\.txt is missing/,
     );
 
     const trainingAllowed = [
@@ -1924,19 +1938,19 @@ test('F55 requires llms.txt and a matching robots policy when robots.txt exists'
                 'llms.txt': llms,
                 'public/robots.txt': trainingAllowed,
             }),
+            siteOptions,
         ).join('\n'),
         /GPTBot must have its own group with Disallow: \//,
     );
-
-    const retrievalBlocked = `${policyTemplate}\nUser-agent: OAI-SearchBot\nDisallow: /\n`;
 
     assert.match(
         findAiReadableDocsViolations(
             makeRepo({
                 'llms.txt': llms,
                 'llms-full.txt': full,
-                'robots.txt': retrievalBlocked,
+                'robots.txt': `${policyTemplate}\nUser-agent: OAI-SearchBot\nDisallow: /\n`,
             }),
+            siteOptions,
         ).join('\n'),
         /OAI-SearchBot must not Disallow: \//,
     );
@@ -1945,8 +1959,21 @@ test('F55 requires llms.txt and a matching robots policy when robots.txt exists'
         findAiReadableDocsViolations(
             makeRepo({
                 'llms.txt': llms,
+                'llms-full.txt': full,
+                'robots.txt': 'User-agent: *\nDisallow: /\n',
+            }),
+            siteOptions,
+        ).join('\n'),
+        /User-agent: \* must not Disallow: \//,
+    );
+
+    assert.match(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
                 'public/robots.txt': policyTemplate,
             }),
+            siteOptions,
         ).join('\n'),
         /llms-full\.txt is missing/,
     );
@@ -1958,6 +1985,7 @@ test('F55 requires llms.txt and a matching robots policy when robots.txt exists'
                 'public/llms-full.txt': full,
                 'public/robots.txt': policyTemplate,
             }),
+            siteOptions,
         ),
         [],
     );
@@ -1969,12 +1997,9 @@ test('F55 requires llms.txt and a matching robots policy when robots.txt exists'
                 group.userAgents.includes('GPTBot') && group.hasDisallowRoot,
         ),
     );
-    assert.ok(
-        groups.some(
-            (group) =>
-                group.userAgents.includes('OAI-SearchBot') &&
-                !group.hasDisallowRoot,
-        ),
+    assert.equal(
+        groups.some((group) => group.userAgents.includes('OAI-SearchBot')),
+        false,
     );
 
     const f55Errors = findConventionViolations(
@@ -1986,4 +2011,14 @@ test('F55 requires llms.txt and a matching robots policy when robots.txt exists'
     ).filter((error) => error.includes('F55'));
 
     assert.match(f55Errors.join('\n'), /llms\.txt is missing/);
+
+    const siteWithoutRobots = findConventionViolations(
+        makeRepo({ ...conformingPackage, 'llms.txt': llms }),
+        {
+            package: true,
+            conventions: { adopted: ['F55'], site: true },
+        },
+    ).filter((error) => error.includes('F55'));
+
+    assert.match(siteWithoutRobots.join('\n'), /robots\.txt is missing/);
 });

@@ -1,27 +1,16 @@
 # Fleet AI crawler policy (F55 / docs/ai-readable-docs.md).
 # Verified against vendor docs on 2026-12-13. Merge into the site's robots.txt.
+#
+# RFC 9309: a named User-agent group replaces the User-agent: * group for that
+# crawler. Do not add empty Allow-only groups for retrieval bots that already
+# match *; those would drop the site's path Disallow lines (e.g. /search-index/).
+# Retrieval bots therefore ride on User-agent: * unless a site needs a stricter
+# named rule. Name only the training / training-control tokens below.
 
-# Retrieval / answer (allow)
-User-agent: OAI-SearchBot
+User-agent: *
 Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: Claude-SearchBot
-Allow: /
-
-User-agent: Claude-User
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Perplexity-User
-Allow: /
-
-User-agent: Applebot
-Allow: /
+# Repeat site-specific Disallow lines here (example):
+# Disallow: /search-index/
 
 # Training / training-control (block)
 User-agent: GPTBot
@@ -33,6 +22,10 @@ Disallow: /
 User-agent: CCBot
 Disallow: /
 
+# PENDING MAINTAINER DECISION (Google-Extended):
+# Disallowing Google-Extended opts out of Gemini training and also stops Gemini
+# grounding on crawled content. Keep Disallow until the maintainer chooses
+# otherwise; flip to Allow: / (or delete this group) only after that decision.
 User-agent: Google-Extended
 Disallow: /
 

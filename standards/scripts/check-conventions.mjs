@@ -79,6 +79,7 @@ export const AI_RETRIEVAL_USER_AGENTS = [
     'ChatGPT-User',
     'Claude-SearchBot',
     'Claude-User',
+    'Claude-Agent',
     'PerplexityBot',
     'Perplexity-User',
     'Applebot',
@@ -157,6 +158,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  *     configFiles: { path: string, text: string }[],
  *     scheduleFiles: { path: string, text: string }[],
  *     hasUi: boolean,
+ *     isPublicSite?: boolean,
  *     today?: string,
  *     isAlignmentReport?: boolean,
  * }} RepoSnapshot
@@ -1012,7 +1014,10 @@ export const CONVENTION_CHECKS = [
         id: 'F55',
         title: 'AI-readable docs (llms.txt and crawler policy)',
         appliesTo: ['package', 'app'],
-        run: (repo) => findAiReadableDocsViolations(repo.root),
+        run: (repo) =>
+            findAiReadableDocsViolations(repo.root, {
+                isPublicSite: repo.isPublicSite === true,
+            }),
     },
 ];
 
@@ -1201,12 +1206,17 @@ export function parseRobotsGroups(robotsText) {
 }
 
 /**
- * F55: llms.txt present; when robots.txt exists, training tokens Disallow:/ and
- * retrieval tokens are not Disallow:/; sites also need llms-full.txt.
+ * F55: llms.txt present. When `conventions.site` is true, also require the
+ * crawler robots policy and llms-full.txt (products with a default Laravel
+ * public/robots.txt must not set site).
  * @param {string} root
+ * @param {{ isPublicSite?: boolean }} [options]
  * @returns {string[]}
  */
-export function findAiReadableDocsViolations(root) {
+export function findAiReadableDocsViolations(
+    root,
+    { isPublicSite = false } = {},
+) {
     /** @type {string[]} */
     const errors = [];
 
@@ -1216,11 +1226,19 @@ export function findAiReadableDocsViolations(root) {
         );
     }
 
+    if (!isPublicSite) {
+        return errors;
+    }
+
     const robotsRelativePath = ['robots.txt', 'public/robots.txt'].find(
         (relativePath) => readText(root, relativePath) !== null,
     );
 
     if (robotsRelativePath === undefined) {
+        errors.push(
+            'robots.txt is missing (conventions.site requires a public-site crawler policy; docs/ai-readable-docs.md).',
+        );
+
         return errors;
     }
 
@@ -1232,6 +1250,12 @@ export function findAiReadableDocsViolations(root) {
                 (userAgent) => userAgent.toLowerCase() === token.toLowerCase(),
             ),
         );
+
+    if (groupsFor('*').some((group) => group.hasDisallowRoot)) {
+        errors.push(
+            `${robotsRelativePath}: User-agent: * must not Disallow: / (it would block retrieval crawlers that fall through to *; docs/ai-readable-docs.md).`,
+        );
+    }
 
     for (const token of AI_TRAINING_USER_AGENTS) {
         const namedGroups = groupsFor(token);
@@ -1259,7 +1283,7 @@ export function findAiReadableDocsViolations(root) {
         readText(root, 'public/llms-full.txt') === null
     ) {
         errors.push(
-            'llms-full.txt is missing (required when robots.txt is present; docs/ai-readable-docs.md).',
+            'llms-full.txt is missing (required when conventions.site is true; docs/ai-readable-docs.md).',
         );
     }
 
@@ -2975,7 +2999,7 @@ export function findDivergenceErrors(divergences, today) {
  * Product UI rules always run in products. The other rules require a
  * `conventions` object.
  * @param {string} targetRoot
- * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown> } }} config
+ * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown>, site?: boolean, adopted?: string[] } }} config
  * @param {{ today?: string, checks?: ConventionCheck[] }} [options]
  * @returns {string[]}
  */
@@ -3001,6 +3025,7 @@ export function findConventionViolations(
         ...readRepo(targetRoot, config),
         today,
         isAlignmentReport,
+        isPublicSite: config.conventions?.site === true,
     };
     const adoptedIds = new Set(config.conventions?.adopted ?? []);
     const isStagedOnly = (id) =>
