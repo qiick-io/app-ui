@@ -23,6 +23,8 @@ const confirmation = {
     proof: 'example-proof',
 };
 
+const reviewLabel = 'Review';
+
 function setup(settings: Partial<Transport> = {}) {
     const transport = {
         methods: vi.fn(async () => ['password_and_totp', 'password'] as const),
@@ -41,7 +43,7 @@ function setup(settings: Partial<Transport> = {}) {
             <>
                 <input aria-label="Draft" defaultValue="Keep my changes" />
                 <button type="button" onClick={() => setIsOpen(true)}>
-                    Review
+                    {reviewLabel}
                 </button>
                 <StepUpDialog
                     open={isOpen}
@@ -59,7 +61,7 @@ function setup(settings: Partial<Transport> = {}) {
     }
 
     render(<Harness />);
-    const opener = screen.getByRole('button', { name: 'Review' });
+    const opener = screen.getByRole('button', { name: reviewLabel });
     opener.focus();
     fireEvent.click(opener);
 
