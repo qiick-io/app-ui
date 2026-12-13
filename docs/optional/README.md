@@ -56,3 +56,5 @@ Rules for every optional pattern:
 - It builds on core patterns and never contradicts them. An app that adopts it still passes every core rule.
 - Its items work with or without the other optional patterns. Where an optional pattern uses a core pattern, its page explains how they work together.
 - A variant is a documented choice, never a per-app fork: an app picks one of the listed variants or proposes a new one here.
+
+Use [step-up identity confirmation](step-up-confirmation.md) when adopting the shared backend for sensitive actions.

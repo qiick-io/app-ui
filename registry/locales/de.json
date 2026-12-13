@@ -135,6 +135,24 @@
         "sortAscending": "Aufsteigend sortieren",
         "sortDescending": "Absteigend sortieren"
     },
+    "stepUp": {
+        "title": "Identität bestätigen",
+        "passkey": "Passkey",
+        "totp": "Authenticator-Code",
+        "passwordAndTotp": "Passwort und Authenticator-Code",
+        "identityProvider": "Erneut beim Identitätsanbieter anmelden",
+        "recoveryCode": "Wiederherstellungscode",
+        "code": "Authenticator-Code eingeben",
+        "password": "Aktuelles Passwort",
+        "confirm": "Bestätigen",
+        "anotherMethod": "Andere Methode verwenden",
+        "loading": "Verfügbare Methoden werden geprüft…",
+        "blocked": "Für diese Aktion ist keine geeignete Bestätigungsmethode verfügbar.",
+        "expired": "Deine Bestätigung ist abgelaufen. Bestätige deine Identität erneut.",
+        "invalid": "Die Anmeldedaten konnten nicht geprüft werden. Versuche es erneut.",
+        "sessionEnded": "Deine Sitzung ist beendet. Melde dich erneut an.",
+        "throttled": "Zu viele Anfragen. Warte eine Minute und versuche es erneut."
+    },
     "confirmDestructive": {
         "typeToConfirm": "Tippe „{{name}}“ zur Bestätigung"
     },

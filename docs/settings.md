@@ -129,7 +129,7 @@ Document intentional departures from the shared field shape here (catalogue clas
 
 ### Account → Security and Sessions
 
-Every product wraps Account → Security and Account → Sessions with Laravel `RequirePassword` (recent password confirmation) before the page or revoke actions run. There is no product exception for omitting that gate.
+Account → Security and Sessions require [recent identity confirmation](sensitive-actions.md) to open. Check the live method, action and five-minute freshness on each protected route, including Fortify 2FA enrollment, confirmation and recovery-code reads, passkey management, and session revocation. When a tab expires, keep its draft and prompt before the next submission. Actions requiring a single-use proof always prompt. Preserve the dedicated post-password-reset session recovery flow with its own single-use authorization.
 
 ### Account → Profile
 

@@ -135,6 +135,24 @@
         "sortAscending": "Sort ascending",
         "sortDescending": "Sort descending"
     },
+    "stepUp": {
+        "title": "Confirm it’s you",
+        "passkey": "Passkey",
+        "totp": "Authenticator code",
+        "passwordAndTotp": "Password and authenticator code",
+        "identityProvider": "Sign in again at your provider",
+        "recoveryCode": "Recovery code",
+        "code": "Enter your authenticator code",
+        "password": "Current password",
+        "confirm": "Confirm",
+        "anotherMethod": "Use another method",
+        "loading": "Checking available methods…",
+        "blocked": "No eligible confirmation method is available for this action.",
+        "expired": "Your confirmation expired. Confirm again to continue.",
+        "invalid": "We couldn’t verify your credentials. Try again.",
+        "sessionEnded": "Your session ended. Sign in again to continue.",
+        "throttled": "Too many requests. Wait a minute before trying again."
+    },
     "confirmDestructive": {
         "typeToConfirm": "Type \"{{name}}\" to confirm"
     },

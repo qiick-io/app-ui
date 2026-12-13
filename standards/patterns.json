@@ -50,6 +50,11 @@
             "title": "Sidebar navigation with children: submenus, sections, tree",
             "page": "docs/optional/sidebar-nav.md"
         },
+        "step-up-confirmation": {
+            "title": "Step-up identity confirmation",
+            "page": "docs/optional/step-up-confirmation.md",
+            "requiredItems": ["step-up-dialog"]
+        },
         "table-cell-details": {
             "title": "Table cell details: lists inside table cells",
             "page": "docs/optional/table-cell-details.md"
