@@ -35,11 +35,11 @@ In addition to the above:
    HTML pages; do not hand-maintain a second copy.
 2. **Product page sections** (human and agent readable, in the page or clearly
    linked from it):
-   - what it is
-   - who it is for, and who it is not for
-   - alternatives and comparison
-   - install
-   - FAQ
+    - what it is
+    - who it is for, and who it is not for
+    - alternatives and comparison
+    - install
+    - FAQ
 3. **schema.org** JSON-LD on product pages: at least
    [`SoftwareApplication`](https://schema.org/SoftwareApplication) (and
    [`SoftwareSourceCode`](https://schema.org/SoftwareSourceCode) when the repo
@@ -56,16 +56,16 @@ User-agent tokens were verified against each vendor's official page on
 
 ### Allow (retrieval / search / user-triggered fetch)
 
-| Token | Role | Official docs |
-| --- | --- | --- |
-| `OAI-SearchBot` | ChatGPT search index | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
-| `ChatGPT-User` | User-triggered fetch in ChatGPT | same |
-| `Claude-SearchBot` | Claude search index | [Anthropic crawler help](https://support.anthropic.com/en/articles/8896518-does-anthropic-crawl-the-web-and-how-can-site-owners-block-the-crawler) |
-| `Claude-User` | User-triggered fetch in Claude | same |
-| `PerplexityBot` | Perplexity search index | [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) |
-| `Perplexity-User` | User-triggered fetch in Perplexity | same |
-| `Applebot` | Apple search (Spotlight, Siri, Safari) | [About Applebot](https://support.apple.com/en-us/119829) |
-| `Googlebot` | Google Search | [Google common crawlers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers) |
+| Token              | Role                                   | Official docs                                                                                                                                      |
+| ------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OAI-SearchBot`    | ChatGPT search index                   | [OpenAI crawlers](https://developers.openai.com/api/docs/bots)                                                                                     |
+| `ChatGPT-User`     | User-triggered fetch in ChatGPT        | same                                                                                                                                               |
+| `Claude-SearchBot` | Claude search index                    | [Anthropic crawler help](https://support.anthropic.com/en/articles/8896518-does-anthropic-crawl-the-web-and-how-can-site-owners-block-the-crawler) |
+| `Claude-User`      | User-triggered fetch in Claude         | same                                                                                                                                               |
+| `PerplexityBot`    | Perplexity search index                | [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers)                                                               |
+| `Perplexity-User`  | User-triggered fetch in Perplexity     | same                                                                                                                                               |
+| `Applebot`         | Apple search (Spotlight, Siri, Safari) | [About Applebot](https://support.apple.com/en-us/119829)                                                                                           |
+| `Googlebot`        | Google Search                          | [Google common crawlers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers)                                     |
 
 User-triggered agents (`ChatGPT-User`, `Claude-User`, `Perplexity-User`) may
 ignore robots.txt; naming them with `Allow: /` still documents intent and helps
@@ -73,13 +73,13 @@ operators who mirror the file into edge rules.
 
 ### Block (training / training-control)
 
-| Token | Role | Official docs |
-| --- | --- | --- |
-| `GPTBot` | OpenAI foundation-model training crawl | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
-| `ClaudeBot` | Anthropic training crawl | [Anthropic crawler help](https://support.anthropic.com/en/articles/8896518-does-anthropic-crawl-the-web-and-how-can-site-owners-block-the-crawler) |
-| `CCBot` | Common Crawl open web corpus | [Common Crawl FAQ](https://commoncrawl.org/faq/) |
-| `Google-Extended` | robots.txt control for Gemini training / grounding | [Google-Extended](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers#google-extended) |
-| `Applebot-Extended` | robots.txt control for Apple foundation-model training | [About Applebot](https://support.apple.com/en-us/119829) |
+| Token               | Role                                                   | Official docs                                                                                                                                      |
+| ------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GPTBot`            | OpenAI foundation-model training crawl                 | [OpenAI crawlers](https://developers.openai.com/api/docs/bots)                                                                                     |
+| `ClaudeBot`         | Anthropic training crawl                               | [Anthropic crawler help](https://support.anthropic.com/en/articles/8896518-does-anthropic-crawl-the-web-and-how-can-site-owners-block-the-crawler) |
+| `CCBot`             | Common Crawl open web corpus                           | [Common Crawl FAQ](https://commoncrawl.org/faq/)                                                                                                   |
+| `Google-Extended`   | robots.txt control for Gemini training / grounding     | [Google-Extended](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers#google-extended)                            |
+| `Applebot-Extended` | robots.txt control for Apple foundation-model training | [About Applebot](https://support.apple.com/en-us/119829)                                                                                           |
 
 `Google-Extended` and `Applebot-Extended` are control tokens (they may not send
 a distinct HTTP User-Agent). Disallowing them opts the site out of those
