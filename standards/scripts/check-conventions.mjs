@@ -84,6 +84,8 @@ export const AI_RETRIEVAL_USER_AGENTS = [
     'Perplexity-User',
     'Applebot',
     'Googlebot',
+    // Allowed until Google ships __usage_ai-training (early 2027); Disallow also stops Gemini grounding.
+    'Google-Extended',
 ];
 
 /** Training crawlers and training-control tokens that must Disallow: /. */
@@ -91,7 +93,6 @@ export const AI_TRAINING_USER_AGENTS = [
     'GPTBot',
     'ClaudeBot',
     'CCBot',
-    'Google-Extended',
     'Applebot-Extended',
 ];
 

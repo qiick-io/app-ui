@@ -92,19 +92,25 @@ not block the whole site for it in robots.txt.
 | `GPTBot`            | OpenAI foundation-model training crawl                 | [OpenAI crawlers](https://developers.openai.com/api/docs/bots)                                                                                        |
 | `ClaudeBot`         | Anthropic training crawl                               | [Anthropic crawlers](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) |
 | `CCBot`             | Common Crawl open web corpus                           | [Common Crawl FAQ](https://commoncrawl.org/faq/)                                                                                                      |
-| `Google-Extended`   | robots.txt control for Gemini training / grounding     | [Google-Extended](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers#google-extended)                               |
 | `Applebot-Extended` | robots.txt control for Apple foundation-model training | [About Applebot](https://support.apple.com/en-us/119829)                                                                                              |
 
-`Google-Extended` and `Applebot-Extended` are control tokens (they may not send
-a distinct HTTP User-Agent). Search inclusion continues through `Googlebot` /
-`Applebot`.
+`Applebot-Extended` is a control token (it may not send a distinct HTTP
+User-Agent). Search inclusion continues through `Applebot`.
 
-### PENDING MAINTAINER DECISION: `Google-Extended`
+### `Google-Extended` (allowed until a training-only control exists)
 
-Disallowing `Google-Extended` opts the site out of Gemini **training** and also
-stops Gemini **grounding** on crawled content. The fleet keeps `Disallow: /` for
-now. When the maintainer decides whether grounding should stay available, update
-this section, the template, and every site `robots.txt` in the same change.
+`Google-Extended` is Google's robots.txt product token for Gemini **training**
+and non-Search **grounding**
+([Google-Extended](https://developers.google.com/crawling/docs/google-extended)).
+Disallowing it opts the site out of both. The maintainer decided on **2026-12-13**
+to **leave `Google-Extended` allowed** (no named `Disallow` group) so Gemini
+grounding stays available, accepting training use until Google ships a
+training-only preference.
+
+**Revisit in early 2027:** Google intends to support the shared machine-readable
+training preference signal `User-agent: __usage_ai-training` then. When that
+ships, add a named group that blocks training only and keep grounding allowed.
+Until then, do not add `User-agent: Google-Extended` / `Disallow: /`.
 
 ### Example `robots.txt` fragment
 
@@ -114,6 +120,7 @@ Allow: /
 Disallow: /search-index/
 
 # Training / training-control (block). Named groups replace * (RFC 9309).
+# Google-Extended: leave allowed (grounding); revisit __usage_ai-training in 2027.
 User-agent: GPTBot
 Disallow: /
 
@@ -121,10 +128,6 @@ User-agent: ClaudeBot
 Disallow: /
 
 User-agent: CCBot
-Disallow: /
-
-# PENDING MAINTAINER DECISION (Google-Extended): see docs/ai-readable-docs.md
-User-agent: Google-Extended
 Disallow: /
 
 User-agent: Applebot-Extended

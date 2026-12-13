@@ -2001,6 +2001,27 @@ test('F55 requires llms.txt; robots and llms-full only when conventions.site is 
         groups.some((group) => group.userAgents.includes('OAI-SearchBot')),
         false,
     );
+    // Google-Extended stays allowed (grounding); revisit __usage_ai-training in 2027.
+    assert.equal(
+        groups.some(
+            (group) =>
+                group.userAgents.includes('Google-Extended') &&
+                group.hasDisallowRoot,
+        ),
+        false,
+    );
+
+    assert.match(
+        findAiReadableDocsViolations(
+            makeRepo({
+                'llms.txt': llms,
+                'llms-full.txt': full,
+                'robots.txt': `${policyTemplate}\nUser-agent: Google-Extended\nDisallow: /\n`,
+            }),
+            siteOptions,
+        ).join('\n'),
+        /Google-Extended must not Disallow: \//,
+    );
 
     const f55Errors = findConventionViolations(
         makeRepo({ ...conformingPackage }),
