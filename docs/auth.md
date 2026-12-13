@@ -81,7 +81,7 @@ Standards drift check **F52** (`standards/scripts/check-new-password-inputs.mjs`
 
 ## Confirm identity
 
-Use the [shared step-up dialog](sensitive-actions.md) for recent or action-bound confirmation. Offer only the methods the server allows for the live action and factor inventory. SSO-only accounts authenticate again at the linked provider. Saved recovery codes can confirm replacement-passkey enrollment through the dedicated recovery flow. A sign-in recovery code does not confirm sensitive actions. Preserve Fortify’s named confirmation routes and response contracts when routing their submissions through the shared verifier.
+Use the [shared step-up dialog](sensitive-actions.md) for recent or action-bound confirmation. Offer only the methods the server allows for the live action and factor inventory. Any account with linked SSO can authenticate again at its provider, including accounts with local factors. Saved recovery codes can confirm replacement-passkey enrollment through the dedicated recovery flow. A sign-in recovery code does not confirm sensitive actions. Preserve Fortify’s named confirmation routes and response contracts when routing their submissions through the shared verifier.
 
 ## Username is not a login
 

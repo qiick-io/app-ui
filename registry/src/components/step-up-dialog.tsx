@@ -222,9 +222,11 @@ export function StepUpForm({
     const [isChoosingMethod, setIsChoosingMethod] = useState(false);
     const [isBusy, setIsBusy] = useState(true);
     const [hasLoadedMethods, setHasLoadedMethods] = useState(false);
+    const [methodLoad, setMethodLoad] = useState(0);
     const active = useRef<AbortController | null>(null);
     const submitButton = useRef<HTMLButtonElement>(null);
     const firstMethod = useRef<HTMLButtonElement>(null);
+    const cancelButton = useRef<HTMLButtonElement>(null);
     const hasPassword = method === 'password' || method === 'password_and_totp';
     const hasCode =
         method === 'totp' ||
@@ -232,6 +234,7 @@ export function StepUpForm({
         method === 'recovery_code';
     const isBlocked = problem === 'blocked' || problem === 'session-ended';
     const hasFieldError = problem === 'invalid';
+    const canRetryMethods = !hasLoadedMethods && !!problem && !isBlocked;
 
     useEffect(() => {
         const controller = new AbortController();
@@ -260,7 +263,7 @@ export function StepUpForm({
         );
 
         return () => active.current?.abort();
-    }, [transport]);
+    }, [transport, methodLoad]);
 
     useEffect(() => {
         if (isChoosingMethod) {
@@ -271,6 +274,13 @@ export function StepUpForm({
     function cancel() {
         active.current?.abort();
         onCancel();
+    }
+
+    function retryMethods() {
+        cancelButton.current?.focus();
+        setProblem(undefined);
+        setIsBusy(true);
+        setMethodLoad((previous) => previous + 1);
     }
 
     async function submit(event: FormEvent<HTMLFormElement>) {
@@ -354,18 +364,14 @@ export function StepUpForm({
             onSubmit={(event) => void submit(event)}
             aria-busy={isBusy}
         >
-            {expired && !problem ? (
-                <p role="status">{t('stepUp.expired')}</p>
-            ) : null}
-            {isBusy && !hasLoadedMethods ? (
-                <p role="status">{t('stepUp.loading')}</p>
-            ) : null}
-            {problem ? (
-                <FieldError id={errorId} role="alert">
-                    {t(problemLabels[problem])}
-                </FieldError>
-            ) : null}
-            {isBlocked ? recovery : null}
+            <StepUpFeedback
+                errorId={errorId}
+                problem={problem}
+                expired={expired}
+                hasLoadedMethods={hasLoadedMethods}
+                isLoading={isBusy && !hasLoadedMethods}
+                recovery={recovery}
+            />
 
             {method && !isBlocked ? (
                 <>
@@ -454,32 +460,32 @@ export function StepUpForm({
                                 </Field>
                             ) : null}
                             {typedName === undefined ? null : (
-                                <Field>
-                                    <FieldLabel htmlFor={nameId}>
-                                        {t('confirmDestructive.typeToConfirm', {
-                                            name: typedName,
-                                        })}
-                                    </FieldLabel>
-                                    <Input
-                                        id={nameId}
-                                        value={name}
-                                        onChange={(event) =>
-                                            setName(event.target.value)
-                                        }
-                                        autoComplete="off"
-                                        disabled={isBusy}
-                                        required
-                                    />
-                                </Field>
+                                <StepUpTypedNameField
+                                    id={nameId}
+                                    typedName={typedName}
+                                    name={name}
+                                    onChange={setName}
+                                    disabled={isBusy}
+                                />
                             )}
                         </>
                     )}
                 </>
             ) : null}
             <div className="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="outline" onClick={cancel}>
+                <Button
+                    ref={cancelButton}
+                    type="button"
+                    variant="outline"
+                    onClick={cancel}
+                >
                     {t('common.cancel')}
                 </Button>
+                {canRetryMethods ? (
+                    <Button type="button" onClick={retryMethods}>
+                        {t('pageLoad.retry')}
+                    </Button>
+                ) : null}
                 {methods.length > 1 && !isBlocked && !isChoosingMethod ? (
                     <Button
                         type="button"
@@ -509,6 +515,77 @@ export function StepUpForm({
                 ) : null}
             </div>
         </form>
+    );
+}
+
+function StepUpTypedNameField({
+    id,
+    typedName,
+    name,
+    onChange,
+    disabled,
+}: {
+    id: string;
+    typedName: string;
+    name: string;
+    onChange: (name: string) => void;
+    disabled: boolean;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <Field>
+            <FieldLabel htmlFor={id}>
+                {t('confirmDestructive.typeToConfirm', { name: typedName })}
+            </FieldLabel>
+            <Input
+                id={id}
+                value={name}
+                onChange={(event) => onChange(event.target.value)}
+                autoComplete="off"
+                disabled={disabled}
+                required
+            />
+        </Field>
+    );
+}
+
+function StepUpFeedback({
+    errorId,
+    problem,
+    expired,
+    hasLoadedMethods,
+    isLoading,
+    recovery,
+}: {
+    errorId: string;
+    problem?: StepUpProblem;
+    expired?: boolean;
+    hasLoadedMethods: boolean;
+    isLoading: boolean;
+    recovery?: ReactNode;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <>
+            {expired && !problem ? (
+                <p role="status">{t('stepUp.expired')}</p>
+            ) : null}
+            {isLoading ? <p role="status">{t('stepUp.loading')}</p> : null}
+            {problem ? (
+                <FieldError id={errorId} role="alert">
+                    {t(
+                        !hasLoadedMethods && problem === 'invalid'
+                            ? 'stepUp.loadFailed'
+                            : problemLabels[problem],
+                    )}
+                </FieldError>
+            ) : null}
+            {problem === 'blocked'
+                ? (recovery ?? <p>{t('stepUp.enrolMethod')}</p>)
+                : null}
+        </>
     );
 }
 
