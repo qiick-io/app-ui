@@ -11,6 +11,7 @@ import {
 import type { WebhookEndpointRow } from '@/components/admin/webhooks/webhook-endpoint-table';
 import { SecretOnceDialog } from '@/components/secrets/secret-once-dialog';
 import { Button } from '@/components/ui/button';
+import { formatDateTime } from '@/lib/format';
 import { announce } from '@/lib/live-announcer';
 
 const events = [
@@ -154,9 +155,7 @@ export default function WebhookEndpointsDemo() {
             ) : (
                 <WebhookEndpointTable
                     endpoints={visibleRows}
-                    formatDateTime={(dateTime) =>
-                        new Date(dateTime).toLocaleString()
-                    }
+                    formatDateTime={(dateTime) => formatDateTime(dateTime)}
                     actions={{
                         onEdit: (endpoint) => {
                             setEventsError(undefined);

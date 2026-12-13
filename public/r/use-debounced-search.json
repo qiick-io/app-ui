@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "use-debounced-search",
   "title": "useDebouncedSearch",
-  "description": "List search debounce: 300 ms, commit from 2 characters, immediate clear, URL restore and AbortSignal (docs/list-page.md).",
+  "description": "List search debounce: 300 ms, commit from 2 characters, clear resets immediately (docs/list-page.md).",
   "files": [
     {
       "path": "src/hooks/use-debounced-search.ts",

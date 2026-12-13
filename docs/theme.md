@@ -17,8 +17,10 @@ Install `@qiick/format`. Translate the interface with `react-i18next` and merge 
 
 The item copies Externa's `resources/js/lib/format.ts` and its scalar helper. It keeps existing display conventions, formats byte counts with the active locale, and does not change the stored value. Registry drift requires the item for products.
 
-- **Dates:** store and transport UTC, as RFC 3339 instants on the wire (F53); display with `formatDateTime` in the user’s locale (`appLocale()`: the app language refined by the browser's region of the same language) and IANA zone (API key and list timestamps included). Use `formatRelativeTime` with numeric units (“3 minutes ago”, “1 day ago” — never “yesterday”) only in dense feeds (notifications, activity) and always expose the absolute time in a tooltip or `dateTime` attribute.
+- **Dates:** store and transport UTC as RFC 3339 instants (F53). Display in the user’s locale (app language refined by the browser region of the same language) with `formatDateTime(value, options, language, user.timezone, preferences)`. Supply an IANA zone such as `Europe/Berlin`; unset or obsolete account zones fall back to the browser. Account `dateStyle`, `timeStyle` and `hourCycle` shape default timestamp displays. Explicit format options still control date-only and time-only contexts. Use numeric `formatRelativeTime` only in dense feeds and expose the absolute time accessibly (for example screen-reader text next to the relative label), not only in a `title` tooltip.
 - **Numbers:** all numbers through `formatNumber` / locale. Byte sizes through `formatBytes`. Money through `formatMoney` with an explicit ISO currency code from the server (never hard-coded symbols in copy). Prefer major units in the API (decimal string) and format only in the UI.
+
+Registry, playground and product lint (the synced `qiickStandards` / `.oxlintrc.standards.json` pack) forbid direct `.toLocaleString()`, `.toLocaleDateString()` and `.toLocaleTimeString()` (member access and destructuring). Use `@qiick/format` or an explicit `Intl.*` formatter. The i18n check runs `check-i18n-plurals.mjs --fleet-parity` for the registry and product starter locales so counted strings use i18next plural groups and EN/IT/DE keys and placeholders stay in sync.
 
 ## Capitalisation and microcopy
 

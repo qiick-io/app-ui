@@ -112,9 +112,9 @@ export const AGENT_METRICS: TimeSeriesMetric[] = [
 
 /** "Nov 3" from an ISO date, in UTC so the label never shifts by a day. */
 export function formatShortDate(isoDate: string): string {
-    return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en', {
+    return new Intl.DateTimeFormat('en', {
         month: 'short',
         day: 'numeric',
         timeZone: 'UTC',
-    });
+    }).format(new Date(`${isoDate}T00:00:00Z`));
 }

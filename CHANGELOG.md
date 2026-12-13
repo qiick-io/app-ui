@@ -8,6 +8,11 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Added
+
+- Notification centre Wave 1 (#452, Team Leader item 156): grouped Today / Yesterday / Earlier drawer, All / Unread filter, paginated history, read / unread actions, same-origin deep links, account-zone `formatDateTime` / relative time with accessible absolute time, and a required typed `toItem` mapper for `createNotificationsSource` (unknown types use localized fallback / `unknownNotificationItem`; deprecated `defaultNotificationItem` kept only for migration). Fleet lint bans `.toLocaleString()`, `.toLocaleDateString()` and `.toLocaleTimeString()` in the synced `qiickStandards` / `.oxlintrc.standards.json` pack. Plural checker gains EN/IT/DE key and placeholder parity (`--fleet-parity`).
+- Shared drawer deep link and form a11y (#453): `@qiick/use-drawer-deep-link` for `?new=` / `?edit=` drawer URLs; slider thumbs forward `aria-label` / `aria-labelledby`; settings Save stays disabled while the form is clean via `isPrimaryDisabled`.
+
 ### Removed
 
 - `stat-card` (deprecated in #441): no product imports it anymore. Use `kpi-tile` with `kpiDeltaOf` for key numbers. Apps pinned to an earlier commit keep their copy until they re-pull `kpi-tile`.
