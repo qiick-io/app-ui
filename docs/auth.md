@@ -79,6 +79,10 @@ Every field where a user chooses a new password looks and reads the same in ever
 
 Standards drift check **F52** (`standards/scripts/check-new-password-inputs.mjs`) flags a raw `<input>` / `<Input>` with `autoComplete="new-password"` whose `name` or `id` says password, and a new-password `PasswordInput` (or a field wrapper that forwards to it, such as a setup page's `SetupField`) without `isNewPassword` that is not a confirmation. It warns until a product lists `F52` in `conventions.adopted` (enforced from 2027-03-01); an exception is a `conventions.divergences.F52` entry with `reason`, `decision` and `review_by`. It reads markup, so a field built only from a spread of props is not seen.
 
+## Confirm identity
+
+Use the [shared step-up dialog](sensitive-actions.md) for recent or action-bound confirmation. Offer only the methods the server allows for the live action and factor inventory. Any account with linked SSO can authenticate again at its provider, including accounts with local factors. Saved recovery codes can confirm replacement-passkey enrollment through the dedicated recovery flow. A sign-in recovery code does not confirm sensitive actions. Preserve Fortify’s named confirmation routes and response contracts when routing their submissions through the shared verifier.
+
 ## Username is not a login
 
 - Login is **by email only**. There is **no username login**, no "username or email" field and no username route; keep Fortify's email validation and the `login` rate limiter keyed on email.

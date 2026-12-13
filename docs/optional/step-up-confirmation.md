@@ -1,0 +1,13 @@
+# Step-up identity confirmation
+
+**Use when:** a product adopts the shared server-side policy for Security, Sessions or another [sensitive action](../sensitive-actions.md).
+
+**Registry:** `step-up-dialog`. **Playground:** `#/step-up-dialog`.
+
+Use `StepUpDialog` to open a standalone confirmation. Pass a localized consequence, a stable transport, and the typed name when required. For an existing drawer or dialog, show `StepUpForm` in the same surface, move focus into confirmation and restore it to the initiating control on cancellation. Keep the parent draft in its owner and render the confirmation form outside the parent HTML form.
+
+Supply a transport using the product’s first-party browser routes, session and CSRF handling. Keep the opaque context reference in the transport closure. `methods` calls begin without a method and passes `can_use_passkey`. `begin` selects the method and obtains a fresh attempt. `verify` submits that attempt with the credential fields. The component asks the browser for a passkey only after the user activates confirmation and the server returns options. For a linked provider, the transport follows the returned redirect. Restore a pending draft from server-held context on return and prompt the user to submit the exact action again.
+
+Map denial, throttling, session expiry, attempt expiry and invalid credentials to the dialog’s localized states. Supply the product’s enrollment or recovery link in the `recovery` slot for the blocked case. When the session ends, the dialog directs the user to sign in again. A failed method lookup offers Retry. A failed verification can retry with a new attempt. A later `423` remounts the dialog with `expired` and retains the parent draft. When confirmation returns a proof, keep it in memory only until sending it with the protected request. Avoid retrying the mutation on modal cancellation.
+
+Merge `stepUp.*` and `confirmDestructive.typeToConfirm` in English, Italian and German. Test Tab, Shift+Tab, Esc, return focus, typed-name matching and preservation of the draft after cancellation.

@@ -10,6 +10,7 @@ import DatePickerDemo from './demos/date-picker';
 import McpOAuthConsentDemo from './demos/mcp-oauth-consent';
 import NotificationsDemo from './demos/notifications';
 import PageLoadStateDemo from './demos/page-load-state';
+import StepUpDialogDemo from './demos/step-up-dialog';
 import StepperDemo from './demos/stepper';
 import TextPreferencesDemo from './demos/text-preferences';
 import UploadQueueDemo from './demos/upload-queue';
@@ -52,6 +53,7 @@ const SCREENS: Record<
     | 'mcp-settings'
     | 'notifications'
     | 'page-load-state'
+    | 'step-up-dialog'
     | 'stepper'
     | 'text-preferences'
     | 'upload-queue'
@@ -71,6 +73,7 @@ const SCREENS: Record<
     'date-picker': DatePickerScreen,
     'drawer-deep-link': DrawerDeepLinkScreen,
     'page-load-state': PageLoadStateScreen,
+    'step-up-dialog': StepUpDialogDemo,
     stepper: StepperScreen,
     'upload-queue': UploadQueueScreen,
     'text-preferences': TextPreferencesScreen,
