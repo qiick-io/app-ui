@@ -1917,9 +1917,10 @@ test('F55 requires llms.txt; robots and llms-full only when conventions.site is 
     );
 
     assert.match(
-        findAiReadableDocsViolations(makeRepo({ 'llms.txt': llms }), siteOptions).join(
-            '\n',
-        ),
+        findAiReadableDocsViolations(
+            makeRepo({ 'llms.txt': llms }),
+            siteOptions,
+        ).join('\n'),
         /robots\.txt is missing/,
     );
 
