@@ -40,7 +40,7 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: (date) =>
-          new Intl.DateTimeFormat(undefined, { month: "short" }).format(date),
+          date.toLocaleString("default", { month: "short" }),
         ...formatters,
       }}
       classNames={{

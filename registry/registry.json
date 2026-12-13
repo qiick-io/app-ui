@@ -672,6 +672,18 @@
             ]
         },
         {
+            "name": "use-drawer-deep-link",
+            "type": "registry:hook",
+            "title": "useDrawerDeepLink",
+            "description": "Open a drawer from its URL on mount and keep the query in sync without a server visit.",
+            "files": [
+                {
+                    "path": "src/hooks/use-drawer-deep-link.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "use-scroll-region",
             "type": "registry:hook",
             "title": "useScrollRegion",
@@ -1840,7 +1852,6 @@
             "dependencies": ["recharts", "lucide-react"],
             "registryDependencies": [
                 "@qiick/card",
-                "@qiick/format",
                 "@qiick/utils"
             ],
             "files": [

@@ -103,6 +103,9 @@ const { search, setSearch } = useDebouncedSearch(
 
 - `lib/filter-bar.ts`: `parseFilterValues` / `filterValuesToParams` read and write the query (`param` overrides the key; lists as `a,b`; booleans as `1` or their `queryValue` (`assigned=me`); ranges as `from..to`; a filter at its default or unset is dropped, so the default list has a clean URL). The server validates the same parameters; the client never trusts them.
 - `useFilterBarVisit({ only })`: an Inertia **partial reload** of the same page with the new query (page reset, `replace`, scroll and state kept); a change made while a visit is in flight builds on the pending query, so the debounced search never brings back a cleared filter. Pass the `AbortSignal` from `useDebouncedSearch` as the second argument so the previous visit is cancelled through Inertia's cancel token.
+
+When replacing a local server-search hook, bind the input to the registry hook's `search` and `setSearch`. Seed `initialSearch` from the last applied URL query, and pass the commit signal through to the visit. This keeps pagination on mount and cancels pending edits when Back restores the query.
+
 - The playground `filter-bar` demo has every filter type, saved views, the time range and a column menu, and prints the query it would visit.
 
 `data-table-toolbar` (`DataTableToolbar`, the measured one-row toolbar of #298) is superseded by `FilterBar`: new list pages use the filter bar, and existing ones move to it when they are next touched. It stays in the registry until no app uses it.

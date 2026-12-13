@@ -45,6 +45,8 @@ Every new API key requires an expiry. The shared form starts at 90 days and caps
 
 Use `Heading variant="small"` for a title and description, followed by a `FieldGroup className="gap-6"` of `Field`s with their labels, controls, descriptions and errors. Use the shared `Switch` at its default size for booleans. Place `SettingsFormActions` at the end of the form (sticky bar wrapping [`FormFooterActions`](forms.md#footer-actions)): one primary **Save**, **Saved** status to its left, no Cancel on Save-only bars. Wrap multi-section settings editors with the [unsaved-changes guard](forms.md#unsaved-changes); the sticky Save bar alone does not replace it when the form has many fields or tabs.
 
+Pass the form's `isDirty` to `SettingsFormActions` when it tracks changes. Save is disabled while the form is clean, including after a successful save updates the form defaults.
+
 ### Cards and record lists
 
 Use the settings form layout for a singleton configuration, such as a single alert destination. Use a shared `Card` when a section is a distinct settings unit with its own status or action. Put related fields in the same section and save them together.
