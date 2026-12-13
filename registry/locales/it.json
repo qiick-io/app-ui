@@ -142,6 +142,24 @@
         "sortAscending": "Ordine crescente",
         "sortDescending": "Ordine decrescente"
     },
+    "stepUp": {
+        "title": "Conferma la tua identità",
+        "passkey": "Passkey",
+        "totp": "Codice di autenticazione",
+        "passwordAndTotp": "Password e codice di autenticazione",
+        "identityProvider": "Accedi di nuovo tramite il tuo provider",
+        "recoveryCode": "Codice di recupero",
+        "code": "Inserisci il codice di autenticazione",
+        "password": "Password attuale",
+        "confirm": "Conferma",
+        "anotherMethod": "Usa un altro metodo",
+        "loading": "Verifica dei metodi disponibili…",
+        "blocked": "Non è disponibile un metodo di conferma per questa azione.",
+        "expired": "La conferma è scaduta. Conferma di nuovo per continuare.",
+        "invalid": "Impossibile verificare le credenziali. Riprova.",
+        "sessionEnded": "La sessione è terminata. Accedi di nuovo per continuare.",
+        "throttled": "Troppe richieste. Attendi un minuto prima di riprovare."
+    },
     "confirmDestructive": {
         "typeToConfirm": "Digita \"{{name}}\" per confermare"
     },
