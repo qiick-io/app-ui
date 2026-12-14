@@ -804,10 +804,7 @@
             "name": "use-focus-first-invalid",
             "type": "registry:hook",
             "title": "useFocusFirstInvalid",
-            "description": "After validation errors appear (including when a step-up dialog has just closed), scrolls to the first invalid field, focuses it and toasts a short summary (WCAG 3.3.1).",
-            "dependencies": [
-                "sonner"
-            ],
+            "description": "After validation errors appear (including when a step-up dialog has just closed), scrolls to the first invalid primary control, focuses it and announces a short summary once (WCAG 3.3.1).",
             "registryDependencies": [
                 "@qiick/toast"
             ],

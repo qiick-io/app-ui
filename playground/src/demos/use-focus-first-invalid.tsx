@@ -1,11 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import {
-    Field,
-    FieldError,
-    FieldLabel,
-} from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useFocusFirstInvalid } from '@/hooks/use-focus-first-invalid';
 
@@ -17,9 +13,11 @@ export default function UseFocusFirstInvalidDemo() {
     const [name, setName] = useState('');
     const [branch, setBranch] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [isProcessing, setIsProcessing] = useState(false);
 
     useFocusFirstInvalid(errors, {
         summary: t('a11y.fixHighlightedFields'),
+        isProcessing,
     });
 
     return (
@@ -28,9 +26,13 @@ export default function UseFocusFirstInvalidDemo() {
             noValidate
             onSubmit={(event) => {
                 event.preventDefault();
-                setErrors({
-                    branch: 'Choose a branch or tag that exists in this repository.',
-                });
+                setIsProcessing(true);
+                window.setTimeout(() => {
+                    setErrors({
+                        branch: 'Choose a branch or tag that exists in this repository.',
+                    });
+                    setIsProcessing(false);
+                }, 50);
             }}
         >
             <p className="text-sm text-muted-foreground">
