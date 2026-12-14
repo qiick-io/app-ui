@@ -1,5 +1,5 @@
 import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi, type Mock } from 'vitest';
 import { useFocusFirstInvalid } from '@/hooks/use-focus-first-invalid';
 import type { FocusFirstInvalidOptions } from '@/lib/focus-first-invalid';
 
@@ -7,13 +7,15 @@ type FocusSchedule = {
     cancel: () => void;
 };
 
-const { mockedScheduleFocusFirstInvalidField } = vi.hoisted(() => ({
-    mockedScheduleFocusFirstInvalidField: vi.fn(
-        (_options: FocusFirstInvalidOptions): FocusSchedule => ({
-            cancel: vi.fn(),
-        }),
-    ),
-}));
+const { mockedScheduleFocusFirstInvalidField } = vi.hoisted(() => {
+    const mockedScheduleFocusFirstInvalidField: Mock<
+        (options: FocusFirstInvalidOptions) => FocusSchedule
+    > = vi.fn(() => ({
+        cancel: vi.fn(),
+    }));
+
+    return { mockedScheduleFocusFirstInvalidField };
+});
 
 vi.mock('@/lib/focus-first-invalid', () => ({
     scheduleFocusFirstInvalidField: mockedScheduleFocusFirstInvalidField,
