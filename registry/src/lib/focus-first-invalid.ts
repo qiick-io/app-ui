@@ -6,7 +6,7 @@ export type FocusFirstInvalidOptions = {
      * node is read when focus runs (after paint / after a step-up dialog closes).
      */
     root?: ParentNode | null;
-    /** Resolved when focus runs, not when scheduling. Wins over `root`. */
+    /** Resolved when focus runs. A missing scoped root cancels the attempt. */
     getRoot?: () => ParentNode | null | undefined;
     /**
      * Short translated summary announced assertively once (for example
@@ -18,11 +18,8 @@ export type FocusFirstInvalidOptions = {
      * Appended to the announcement so the failure is described in text.
      */
     description?: string;
-    /**
-     * Open the tab, accordion or collapsible that owns the control before
-     * scrolling. Required when invalid controls live in unmounted panels.
-     */
-    onBeforeFocus?: (control: HTMLElement) => void;
+    /** Field messages, keyed by control name or id, when no error ID is wired. */
+    errors?: Readonly<Record<string, string>>;
     /**
      * When no focusable invalid control is in the tree, focus this element
      * instead (a persistent validation summary with links to the fields).
@@ -50,6 +47,7 @@ const PRIMARY_CONTROL_SELECTOR = [
     '[role="radio"]',
     '[role="switch"]',
     '[role="slider"]',
+    '[contenteditable="true"]',
 ].join(', ');
 
 const WAIT_POLL_MS = 50;
@@ -73,7 +71,7 @@ function canReceiveFocus(element: HTMLElement): boolean {
 
     while (ancestor) {
         if (
-            ancestor.hasAttribute('hidden') ||
+            ancestor.matches('[hidden], [inert]') ||
             ancestor.getAttribute('aria-hidden') === 'true'
         ) {
             return false;
@@ -123,6 +121,24 @@ function resolveControl(candidate: HTMLElement): HTMLElement | null {
     }
 
     return primaryControlIn(candidate);
+}
+
+function getControlError(control: HTMLElement): string | undefined {
+    const errorIds = control.getAttribute('aria-errormessage')?.trim();
+    const descriptionIds = control.getAttribute('aria-describedby')?.trim();
+
+    return (errorIds || descriptionIds || '')
+        .split(/\s+/)
+        .map((id) => control.ownerDocument.getElementById(id))
+        .find(
+            (element) =>
+                element &&
+                (errorIds ||
+                    element.matches(
+                        '[data-slot="field-error"], [data-validation-error], [role="alert"]',
+                    )),
+        )
+        ?.textContent?.trim();
 }
 
 /**
@@ -180,9 +196,18 @@ function scrollControlIntoView(target: HTMLElement): void {
     });
 }
 
-function announcementText(options: FocusFirstInvalidOptions): string {
+function announcementText(
+    options: FocusFirstInvalidOptions,
+    target: HTMLElement,
+    isFallback: boolean,
+): string {
     const summary = options.summary?.trim() ?? '';
-    const description = options.description?.trim() ?? '';
+    const name = target.getAttribute('name') ?? target.id;
+    const description =
+        (isFallback ? target.textContent?.trim() : getControlError(target)) ||
+        (name ? options.errors?.[name]?.trim() : undefined) ||
+        options.description?.trim() ||
+        '';
 
     if (summary !== '' && description !== '' && summary !== description) {
         return `${summary}. ${description}`;
@@ -203,11 +228,21 @@ export function focusFirstInvalidField(
         return null;
     }
 
-    const root = options.getRoot?.() ?? options.root ?? document;
+    const root = options.getRoot
+        ? options.getRoot()
+        : options.root === undefined
+          ? document
+          : options.root;
+
+    if (!root || ('isConnected' in root && root.isConnected === false)) {
+        return null;
+    }
+
     let target = findFirstInvalidField(root);
+    const isFallback = target === null;
 
     if (!target && options.fallbackSelector) {
-        const fallback = document.querySelector<HTMLElement>(
+        const fallback = root.querySelector<HTMLElement>(
             options.fallbackSelector,
         );
 
@@ -220,19 +255,18 @@ export function focusFirstInvalidField(
         return null;
     }
 
-    options.onBeforeFocus?.(target);
-    scrollControlIntoView(target);
-
-    const spoken = announcementText(options);
-
-    if (spoken !== '') {
-        announce(spoken, { politeness: 'assertive' });
-    }
-
     target.focus({ preventScroll: true });
 
     if (document.activeElement !== target) {
         return null;
+    }
+
+    scrollControlIntoView(target);
+
+    const spoken = announcementText(options, target, isFallback);
+
+    if (spoken !== '') {
+        announce(spoken, { politeness: 'assertive' });
     }
 
     return target;
@@ -265,6 +299,12 @@ export function scheduleFocusFirstInvalidField(
         window.cancelAnimationFrame(outerFrame);
         window.cancelAnimationFrame(innerFrame);
         window.clearTimeout(pollTimeout);
+        options.signal?.removeEventListener('abort', cancel);
+    };
+
+    const complete = (target: HTMLElement | null) => {
+        options.signal?.removeEventListener('abort', cancel);
+        options.onComplete?.(target);
     };
 
     const runOnce = () => {
@@ -274,7 +314,7 @@ export function scheduleFocusFirstInvalidField(
 
         if (options.waitUntil && !options.waitUntil()) {
             if (waitedMs >= WAIT_POLL_MAX_MS) {
-                options.onComplete?.(focusFirstInvalidField(options));
+                complete(null);
 
                 return;
             }
@@ -285,7 +325,7 @@ export function scheduleFocusFirstInvalidField(
             return;
         }
 
-        options.onComplete?.(focusFirstInvalidField(options));
+        complete(focusFirstInvalidField(options));
     };
 
     outerFrame = window.requestAnimationFrame(() => {

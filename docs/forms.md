@@ -102,7 +102,7 @@ When a submit returns field validation errors, the first invalid control must be
 1. Keep each error on its `Field` (`aria-invalid="true"`, `data-invalid={Boolean(error) || undefined}`, `FieldError`, `aria-describedby`) as in [Fields and errors](#fields-and-errors). Never leave a field with only a free-standing error paragraph.
 2. Install `@qiick/use-focus-first-invalid`. Call it with the form’s `errors`, `isProcessing: form.processing`, and an optional `rootRef` for the drawer body. Pass `summary={t('a11y.fixHighlightedFields')}`. The hook announces once (summary plus the first error message), scrolls with `behavior: 'instant'` when `prefers-reduced-motion: reduce`, and focuses the first primary control — not a FieldHelp button, not `data-invalid="false"`, not a control inside a closed `<details>` or `hidden` / `aria-hidden` ancestor.
 3. **One attempt per rejected submission.** Do not also call `scheduleFocusFirstInvalidField` from `onError` when the hook is mounted. Pass `waitUntil: () => !document.querySelector('[role="alertdialog"]')` (or the product’s step-up selector) so focus runs after the dialog has closed — still a single announcement.
-4. **Closed tabs and sections.** Controls that unmount when a tab or collapsible is closed cannot receive focus. Before focusing, open the owning panel with `onBeforeFocus`, or keep a persistent validation summary (links to each field id) and pass `fallbackSelector` so focus lands on that summary when the control is not in the tree. Document the reveal path next to the form.
+4. **Closed tabs and sections.** Use the error keys to open the owning panel before focus runs. If a control is unavailable, render a persistent validation summary with links to the affected controls or panels and pass its selector within the form. Inside an Inertia `<Form>` render callback, `FormValidationFocus` scopes the same behaviour to the enclosing form.
 5. Merge the `a11y.fixHighlightedFields` locale key (en / it / de) when installing the item.
 
 ```tsx
@@ -111,9 +111,6 @@ useFocusFirstInvalid(form.errors, {
     summary: t('a11y.fixHighlightedFields'),
     isProcessing: form.processing,
     waitUntil: () => document.querySelector('[role="alertdialog"]') === null,
-    onBeforeFocus: (control) => {
-        // Open the tab / CollapsibleSection that contains `control` when needed.
-    },
     fallbackSelector: '#source-validation-summary',
 });
 ```

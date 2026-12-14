@@ -161,3 +161,41 @@ it('waits until waitUntil is true before focusing once', async () => {
     expect(completed).toBe(control);
     expect(announce).toHaveBeenCalledTimes(1);
 });
+
+it('focuses and describes the first reachable field without a completion callback', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'setTimeout'] });
+    document.body.innerHTML = `
+        <div inert><input aria-invalid="true"></div>
+        <input id="model" aria-invalid="true" aria-describedby="model-error">
+        <p id="model-error" data-slot="field-error">Enter a model.</p>
+        <input id="input-price" aria-invalid="true">
+    `;
+    const model = document.getElementById('model') as HTMLInputElement;
+    model.scrollIntoView = vi.fn();
+
+    scheduleFocusFirstInvalidField({
+        errors: { 'input-price': 'Enter the input price.' },
+    });
+    await vi.runAllTimersAsync();
+
+    expect(document.activeElement).toBe(model);
+    expect(model.scrollIntoView).toHaveBeenCalledOnce();
+    const { announce } = await import('@/lib/live-announcer');
+    expect(announce).toHaveBeenCalledExactlyOnceWith('Enter a model.', {
+        politeness: 'assertive',
+    });
+});
+
+it('does not focus controls or fallback summaries outside the supplied root', () => {
+    document.body.innerHTML = `
+        <input aria-invalid="true">
+        <div id="summary" tabindex="-1">Enter a model.</div>
+        <form></form>
+    `;
+    const form = document.querySelector('form');
+
+    expect(focusFirstInvalidField({ getRoot: () => null })).toBeNull();
+    expect(
+        focusFirstInvalidField({ root: form, fallbackSelector: '#summary' }),
+    ).toBeNull();
+});

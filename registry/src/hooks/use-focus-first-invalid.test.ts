@@ -60,6 +60,16 @@ it('schedules one focus when errors appear after processing', () => {
                 'Choose a branch or tag that exists in this repository.',
         }),
     );
+
+    mockedScheduleFocusFirstInvalidField.mock.calls[0]?.[0].onComplete?.(null);
+    rerender({
+        errors: {
+            ref: 'Choose a branch or tag that exists in this repository.',
+        },
+        isProcessing: false,
+    });
+
+    expect(mockedScheduleFocusFirstInvalidField).toHaveBeenCalledTimes(1);
 });
 
 it('re-arms after a new submit even when the error text is unchanged', () => {
