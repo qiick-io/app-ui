@@ -1,5 +1,6 @@
 import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, expect, it, vi, type Mock } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { useFocusFirstInvalid } from '@/hooks/use-focus-first-invalid';
 import type { FocusFirstInvalidOptions } from '@/lib/focus-first-invalid';
 
