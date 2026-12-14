@@ -54,7 +54,8 @@
         "toggleSidebar": "Seitenleiste umschalten",
         "opensInNewTab": "öffnet in einem neuen Tab",
         "unreadCount_one": "{{count}} ungelesen",
-        "unreadCount_other": "{{count}} ungelesen"
+        "unreadCount_other": "{{count}} ungelesen",
+        "fixHighlightedFields": "Markierte Felder korrigieren"
     },
     "ai": {
         "fabDescription": "Schnelle Assistenten-Schublade. Öffnen Sie die Vollseite für den Verlauf.",

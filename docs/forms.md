@@ -1,6 +1,6 @@
 # Forms
 
-**Registry:** `field`, `field-help`, `input`, `textarea`, `select`, `combobox`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`. (`native-select` only for the [exceptions](#selection-controls) below.)
+**Registry:** `field`, `field-help`, `input`, `textarea`, `select`, `combobox`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`, `use-focus-first-invalid`. (`native-select` only for the [exceptions](#selection-controls) below.)
 
 **App-ui starting point:** use the starter kit's Settings forms and the shared [settings form demo](../playground/src/demos/settings-form-actions.tsx). Compose create/edit forms in a **right drawer** (or a full page when the URL should be shareable) with the product's typed FormRequest — never a Sheet. See [authorization in FormRequests](roles-and-permissions.md#resolver-and-formrequest).
 
@@ -93,7 +93,23 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 - Drawers and multi-step pages: `useForm` (`setData` / `setDefaults` when the drawer opens, `transform` to drop empty optional values, `preserveScroll: true`, `reset()` on success). Simple pages: `<Form {...store.form()} resetOnSuccess noValidate>{({ processing, errors }) => …}</Form>`. Routes from Wayfinder.
 - Put footer actions through `FormFooterActions` ([Footer actions](#footer-actions)), never a hand-rolled button row.
 - Put an [unsaved-changes guard](#unsaved-changes) around every long form. Cancel, Esc, the header close control and `onOpenChange(false)` must all go through `confirmLeave`.
-- Success: the drawer closes and `toast.success()` confirms (`docs/notifications.md`); errors stay inline, plus `toast.error()` only for failures that are not about a field.
+- Success: the drawer closes and `toast.success()` confirms (`docs/notifications.md`); field errors stay inline. Use `toast.error()` only for failures that are not about a field. The short validation summary in [Validation errors and focus](#validation-errors-and-focus-wcag-331) uses `announce` plus `toast.message` so focus stays on the invalid control.
+
+## Validation errors and focus (WCAG 3.3.1)
+
+When a submit returns field validation errors, the first invalid control must become visible and focused. Long drawers leave that field off-screen when the user submitted from the footer; a step-up (password) dialog that closes before the errors paint makes the failure look like a silent no-op.
+
+1. Keep each error on its `Field` (`aria-invalid`, `FieldError`, `aria-describedby`) as in [Fields and errors](#fields-and-errors).
+2. Call `@qiick/use-focus-first-invalid` with the form's `errors` (and an optional `rootRef` for the drawer body). Pass `summary={t('a11y.fixHighlightedFields')}` so a short toast and assertive live announcement say "Fix the highlighted fields" while focus moves to the control.
+3. The hook waits for paint, so it still works when a step-up / confirmation overlay closed and Inertia replayed the request. Prefer the hook over calling focus only from `onError` (which runs before React commits `aria-invalid`). For a one-shot call after paint, use `scheduleFocusFirstInvalidField` from `@/lib/focus-first-invalid`.
+4. Merge the `a11y.fixHighlightedFields` locale key (en / it / de) when installing the item.
+
+```tsx
+useFocusFirstInvalid(form.errors, {
+    rootRef: drawerBodyRef,
+    summary: t('a11y.fixHighlightedFields'),
+});
+```
 
 ## Footer actions
 
@@ -114,7 +130,7 @@ Auxiliary probes such as **Test connection** and **Send test email** report outs
 
 | Outcome          | Surface                                                                                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Input validation | A `FieldError` beside each affected field. Set `aria-invalid`, associate the error with `aria-describedby` and focus the first field with an error. |
+| Input validation | A `FieldError` beside each affected field. Set `aria-invalid`, associate the error with `aria-describedby`, and use [`useFocusFirstInvalid`](#validation-errors-and-focus-wcag-331) (or `scheduleFocusFirstInvalidField`) so the first invalid field scrolls into view and receives focus. |
 | Success          | A short success toast (for example "Connection works" plus the host).                                                                               |
 | Probe failure    | A `destructive` Alert at the **top** of the drawer or dialog body, scrolled into view, in a live region (`role="alert"`).                           |
 
