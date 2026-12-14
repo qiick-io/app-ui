@@ -1,9 +1,7 @@
 import type { RefObject } from 'react';
 import { useEffect, useRef } from 'react';
-import {
-    scheduleFocusFirstInvalidField,
-    type FocusFirstInvalidOptions,
-} from '@/lib/focus-first-invalid';
+import { scheduleFocusFirstInvalidField } from '@/lib/focus-first-invalid';
+import type { FocusFirstInvalidOptions } from '@/lib/focus-first-invalid';
 
 type UseFocusFirstInvalidOptions = {
     /** Limit the search to a form or drawer body (read when focus runs). */
