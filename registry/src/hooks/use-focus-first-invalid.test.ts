@@ -1,19 +1,27 @@
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useFocusFirstInvalid } from '@/hooks/use-focus-first-invalid';
+import type { FocusFirstInvalidOptions } from '@/lib/focus-first-invalid';
 
-const scheduleFocusFirstInvalidField = vi.fn(() => ({
-    cancel: vi.fn(),
+type FocusSchedule = {
+    cancel: () => void;
+};
+
+const { mockedScheduleFocusFirstInvalidField } = vi.hoisted(() => ({
+    mockedScheduleFocusFirstInvalidField: vi.fn(
+        (_options: FocusFirstInvalidOptions): FocusSchedule => ({
+            cancel: vi.fn(),
+        }),
+    ),
 }));
 
 vi.mock('@/lib/focus-first-invalid', () => ({
-    scheduleFocusFirstInvalidField: (...args: unknown[]) =>
-        scheduleFocusFirstInvalidField(...args),
+    scheduleFocusFirstInvalidField: mockedScheduleFocusFirstInvalidField,
 }));
 
 afterEach(() => {
     cleanup();
-    scheduleFocusFirstInvalidField.mockClear();
+    mockedScheduleFocusFirstInvalidField.mockClear();
     vi.useRealTimers();
 });
 
@@ -32,7 +40,7 @@ it('schedules one focus when errors appear after processing', () => {
         },
     );
 
-    expect(scheduleFocusFirstInvalidField).not.toHaveBeenCalled();
+    expect(mockedScheduleFocusFirstInvalidField).not.toHaveBeenCalled();
 
     rerender({
         errors: {
@@ -41,8 +49,8 @@ it('schedules one focus when errors appear after processing', () => {
         isProcessing: false,
     });
 
-    expect(scheduleFocusFirstInvalidField).toHaveBeenCalledTimes(1);
-    expect(scheduleFocusFirstInvalidField).toHaveBeenCalledWith(
+    expect(mockedScheduleFocusFirstInvalidField).toHaveBeenCalledTimes(1);
+    expect(mockedScheduleFocusFirstInvalidField).toHaveBeenCalledWith(
         expect.objectContaining({
             summary: 'Fix the highlighted fields',
             description:
@@ -65,21 +73,20 @@ it('re-arms after a new submit even when the error text is unchanged', () => {
     );
 
     rerender({ isProcessing: false });
-    expect(scheduleFocusFirstInvalidField).toHaveBeenCalledTimes(1);
+    expect(mockedScheduleFocusFirstInvalidField).toHaveBeenCalledTimes(1);
 
-    const firstCall = scheduleFocusFirstInvalidField.mock.calls[0]?.[0] as {
-        onComplete?: (focused: HTMLElement | null) => void;
-    };
-    firstCall.onComplete?.(null);
+    const firstCallOptions =
+        mockedScheduleFocusFirstInvalidField.mock.calls[0]?.[0];
+    firstCallOptions?.onComplete?.(null);
 
     rerender({ isProcessing: true });
     rerender({ isProcessing: false });
 
-    expect(scheduleFocusFirstInvalidField).toHaveBeenCalledTimes(2);
+    expect(mockedScheduleFocusFirstInvalidField).toHaveBeenCalledTimes(2);
 });
 
 it('does nothing when there are no errors', () => {
     renderHook(() => useFocusFirstInvalid({}));
 
-    expect(scheduleFocusFirstInvalidField).not.toHaveBeenCalled();
+    expect(mockedScheduleFocusFirstInvalidField).not.toHaveBeenCalled();
 });
