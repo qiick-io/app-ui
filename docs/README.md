@@ -44,4 +44,6 @@ Composer packages: [shared Laravel / PHP compatibility matrix](package-matrix.md
 
 Fleet discoverability: [AI-readable documentation (F55)](ai-readable-docs.md) (`llms.txt`, Markdown alternates, schema.org, crawler policy).
 
+Fleet product checklist for delegated setup and configuration: [AI-first ergonomics](standards/ai-first-ergonomics.md).
+
 Rules for all of them: [`../AGENTS.md`](../AGENTS.md). Copy the code and the positions; if a screen needs something not covered by a pattern, ask the maintainer.

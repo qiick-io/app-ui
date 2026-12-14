@@ -2,6 +2,8 @@
 
 One public source for the rules every qiick repo follows. The sync writes a short entry point that agents load at the start of each task and full topic pages that they read as needed. CI fails when a managed copy drifts.
 
+[AI-first ergonomics](../docs/standards/ai-first-ergonomics.md) defines the product checklist for delegated setup, configuration and ongoing work.
+
 ## What a repo gets
 
 | File in the repo                                  | Read by                              | Managed                          |
