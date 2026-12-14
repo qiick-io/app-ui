@@ -145,6 +145,8 @@ function getControlError(control: HTMLElement): string | undefined {
  * First invalid primary control in document order. Prefers `aria-invalid="true"`
  * and `data-invalid="true"` (never `data-invalid="false"`). Skips help buttons,
  * hidden ancestors and closed `<details>`.
+ *
+ * @public For callers that need to inspect a form before moving focus.
  */
 export function findFirstInvalidField(
     root: ParentNode = document,
@@ -220,6 +222,8 @@ function announcementText(
  * Scrolls the first invalid field into view, moves focus to it, and announces a
  * short summary once (WCAG 3.3.1). Returns the focused element, or null when
  * focus did not move.
+ *
+ * @public For callers that already know the form has rendered its errors.
  */
 export function focusFirstInvalidField(
     options: FocusFirstInvalidOptions = {},

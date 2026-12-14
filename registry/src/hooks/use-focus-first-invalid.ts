@@ -26,7 +26,11 @@ type UseFocusFirstInvalidOptions = {
     isEnabled?: boolean;
 };
 
-/** Focuses and announces once per failed submit, after the controls have rendered. */
+/**
+ * Focuses and announces once per failed submit, after the controls have rendered.
+ *
+ * @public For forms that keep their own root ref.
+ */
 export function useFocusFirstInvalid(
     errors: Record<string, unknown> | undefined,
     {
@@ -48,7 +52,7 @@ export function useFocusFirstInvalid(
             return;
         }
 
-        if (!isEnabled || hasHandledErrors.current) {
+        if (!isEnabled) {
             return;
         }
 
@@ -61,6 +65,12 @@ export function useFocusFirstInvalid(
         const descriptions = Object.values(messages);
 
         if (descriptions.length === 0) {
+            hasHandledErrors.current = false;
+
+            return;
+        }
+
+        if (hasHandledErrors.current) {
             return;
         }
 
@@ -91,7 +101,11 @@ export function useFocusFirstInvalid(
     ]);
 }
 
-/** Scopes validation feedback to the enclosing form in a render-prop form. */
+/**
+ * Scopes validation feedback to the enclosing form in a render-prop form.
+ *
+ * @public For forms that expose validation state through a render callback.
+ */
 export function FormValidationFocus({
     errors,
     ...options
