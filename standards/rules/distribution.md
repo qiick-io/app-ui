@@ -4,7 +4,7 @@ For apps a customer installs (not for Composer packages, which ship with plain `
 
 <!-- qiick-standards:detail when: changing install, upgrade, the Docker image, the release workflow, the docs pages or Packagist metadata -->
 
-Use the [AI-first ergonomics checklist](https://github.com/qiick-io/app-ui/blob/develop/docs/standards/ai-first-ergonomics.md) for the setup prompt, agent-runnable install and doctor.
+Use the [AI-first ergonomics checklist](https://github.com/qiick-io/app-ui/blob/develop/docs/standards/ai-first-ergonomics.md) for the setup prompt, agent-runnable install and diagnostics through the existing `<app>:check` command.
 
 1. **Install from Packagist:** `composer create-project qiick/<app>`. The local checkout may copy `.env.example` and generate a key. Leave migrations and seeding out of Composer hooks. Supply the app key, public URL and database settings through the deployment environment on managed hosts.
 2. **First run:** Configure the app key, public URL and database before running `php artisan <app>:install`. It migrates, syncs permissions, optionally builds assets, and issues a one-time browser setup link. Create the first owner only through that link. The starter installer never writes `.env`. On production and runtime-configured hosts, refuse installer bootstrap before any mutation unless explicitly authorized with `--write-env`; `--force` only skips migration confirmation. For managed deploys, run migrations and permission sync through the deploy process, then issue the link with `php artisan <app>:setup-link`. Local CI can use `--no-interaction --force --no-npm` with preconfigured settings and assets built separately.
