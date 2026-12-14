@@ -77,4 +77,5 @@ npm run standards:check
 
 - Read [docs/agents/app-ui-registry.md](docs/agents/app-ui-registry.md) before touching registry items, pattern docs, the theme, or the playground.
 - Read [standards/README.md](standards/README.md) before editing or syncing the standards pack.
+- Read [AI-first ergonomics](docs/standards/ai-first-ergonomics.md) before changing product setup, AI connections, settings or notifications.
 - Read [RELEASING.md](RELEASING.md) before preparing an app-ui release PR.
