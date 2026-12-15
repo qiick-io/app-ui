@@ -49,7 +49,7 @@ The Laravel installer with the official **React starter kit** (Inertia, React, T
 | Node        | Node.js LTS (`.nvmrc` `26`, `"engines": { "node": "26.x" }`), npm            | 26         |
 | Agents      | `laravel/boost` (dev, existing consumers)                                    | 2          |
 
-The [dependency baseline](https://github.com/qiick-io/app-ui/blob/develop/standards/dependency-baseline.json) records the manifest ranges, compatible lock floors, and first alignment targets. Upgrade within the approved support line for security fixes. Coordinate major upgrades in their own PRs with the maintainer's approval.
+The [dependency baseline](https://github.com/qiick-io/app-ui/blob/develop/standards/dependency-baseline.json) records the manifest ranges, compatible lock floors, and first alignment targets. The product inventory (aligned ranges, capability packages, reviewed keeps and open alignments) is [`docs/fleet-dependencies.md`](../../docs/fleet-dependencies.md). Upgrade within the approved support line for security fixes. Coordinate major upgrades in their own PRs with the maintainer's approval. Externa's Node 24 / i18next 26 / Vite+ 1.5 lane remains a dated baseline exception until that release-lane migration finishes.
 
 ### Externa migration exception
 

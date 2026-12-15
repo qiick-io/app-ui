@@ -92,6 +92,24 @@
                     "initialLock": "5.52.0",
                     "capability": "Redis queues"
                 },
+                "laravel/chisel": {
+                    "section": "require",
+                    "range": "^0.1.0",
+                    "initialLock": "0.1.0",
+                    "capability": "Vite+ Chisel"
+                },
+                "laravel/pulse": {
+                    "section": "require",
+                    "range": "^1.7",
+                    "initialLock": "1.7.0",
+                    "capability": "Operator metrics"
+                },
+                "nuwave/lighthouse": {
+                    "section": "require",
+                    "range": "^6.69",
+                    "initialLock": "6.69.0",
+                    "capability": "GraphQL"
+                },
                 "league/flysystem-aws-s3-v3": {
                     "section": "require",
                     "range": "^3.25",
@@ -103,6 +121,11 @@
                     "range": "^2.13",
                     "initialLock": "2.14.0",
                     "capability": "PDF parsing"
+                },
+                "qiick/laravel-ai-conversations": {
+                    "section": "require",
+                    "capability": "AI conversation memory",
+                    "decision": "Share one reviewed develop pin or tagged beta across AI products."
                 },
                 "qiick/laravel-oidc": {
                     "section": "require",
