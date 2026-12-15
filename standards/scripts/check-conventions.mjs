@@ -42,16 +42,16 @@ const standardsRoot = path.join(
 export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
-).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55'); // F47 uses the browser origin allowlist; F53–F54 are documented elsewhere.
+).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55', 'F57'); // F47 uses the browser origin allowlist; F53–F54 and F56, F58–F62 are documented elsewhere.
 
 const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49', 'F50', 'F51', 'F52']);
 
 /**
  * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12, F55 on
- * 2026-12-13) that a repo adopts one by one: until it lists an id in
- * `conventions.adopted`, or until the date below, their findings are warnings,
- * so a standards pin bump never fails on a convention the bump did not set out
- * to adopt.
+ * 2026-12-13, F57 on 2026-12-15) that a repo adopts one by one: until it lists
+ * an id in `conventions.adopted`, or until the date below, their findings are
+ * warnings, so a standards pin bump never fails on a convention the bump did
+ * not set out to adopt.
  */
 const STAGED_CONVENTION_IDS = new Set([
     'F36',
@@ -67,6 +67,7 @@ const STAGED_CONVENTION_IDS = new Set([
     'F51',
     'F52',
     'F55',
+    'F57',
 ]);
 const STAGED_CONVENTIONS_ENFORCED_FROM = '2027-03-01';
 
@@ -946,6 +947,12 @@ export const CONVENTION_CHECKS = [
         title: 'governance files',
         appliesTo: ['package', 'app'],
         run: (repo) => findGovernanceViolations(repo.root),
+    },
+    {
+        id: 'F57',
+        title: 'CRA classification and Art. 14 reporting in GOVERNANCE.md',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findCraClassificationViolations(repo.root),
     },
     {
         id: 'F44',
@@ -2901,6 +2908,153 @@ export function findGovernanceViolations(root) {
         )
             ? ['CODE_OF_CONDUCT.md is not the Contributor Covenant 2.1.']
             : []),
+    ];
+}
+
+/** Placeholder tokens that mean the Regulatory role section is not filled in. */
+const CRA_PLACEHOLDER_TOKEN =
+    /\b(?:TBD|TODO|TBC|FIXME|XXX|placeholder|lorem ipsum)\b/i;
+
+/**
+ * Ignore example fences and comments before reading the governance fields.
+ * A fence closes only with the same marker and at least the opening length.
+ * @param {string} governance
+ * @returns {string[]}
+ */
+function readVisibleGovernanceLines(governance) {
+    const visibleLines = [];
+    let fenceMarker = '';
+    let hasOpenComment = false;
+
+    for (const line of governance.split(/\r?\n/)) {
+        const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+
+        if (fenceMarker) {
+            if (fence?.[1].startsWith(fenceMarker) && !fence[2].trim()) {
+                fenceMarker = '';
+            }
+
+            continue;
+        }
+
+        if (
+            !hasOpenComment &&
+            fence &&
+            (fence[1][0] === '~' || !fence[2].includes('`'))
+        ) {
+            fenceMarker = fence[1];
+            continue;
+        }
+
+        const lineWithoutClosedComments = (
+            (hasOpenComment ? '<!--' : '') + line
+        ).replace(/<!--.*?-->/g, '');
+        const commentStart = lineWithoutClosedComments.indexOf('<!--');
+        hasOpenComment = commentStart !== -1;
+        visibleLines.push(
+            hasOpenComment
+                ? lineWithoutClosedComments.slice(0, commentStart)
+                : lineWithoutClosedComments,
+        );
+    }
+
+    return visibleLines;
+}
+
+/**
+ * F57: GOVERNANCE.md Regulatory role records the current CRA classification,
+ * contingent Art. 14 reporting and revisit triggers (decision 2026-12-10).
+ * A missing GOVERNANCE.md is an F57 finding (and F43's) so private repos can
+ * diverge both. The check verifies the documented fields, leaving the legal
+ * classification and adequacy of the reporting assignment to review.
+ * @param {string} root
+ */
+export function findCraClassificationViolations(root) {
+    const governance =
+        readText(root, 'GOVERNANCE.md') ??
+        readText(root, '.github/GOVERNANCE.md') ??
+        readText(root, 'docs/GOVERNANCE.md');
+
+    if (governance === null) {
+        return [
+            'GOVERNANCE.md is missing (record CRA classification under F57, or diverge F57 with F43 for a private repository).',
+        ];
+    }
+
+    const lines = readVisibleGovernanceLines(governance);
+    const headingPattern =
+        /^ {0,3}(#{1,6})(?:[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*)?$/;
+    const headings = lines.flatMap((line, position) => {
+        const heading = headingPattern.exec(line);
+
+        return heading
+            ? [{ level: heading[1].length, title: heading[2] ?? '', position }]
+            : [];
+    });
+    const sectionIndex = headings.findIndex(
+        ({ title }) => title.toLowerCase() === 'regulatory role',
+    );
+
+    if (sectionIndex === -1) {
+        return ['GOVERNANCE.md has no "Regulatory role" section (F57).'];
+    }
+
+    const section = headings[sectionIndex];
+    const followingHeadings = headings.slice(sectionIndex + 1);
+    const sectionEnd =
+        followingHeadings.find(({ level }) => level <= section.level)
+            ?.position ?? lines.length;
+    const visibleSection = lines
+        .slice(section.position + 1, sectionEnd)
+        .join('\n')
+        .trim();
+
+    if (visibleSection === '') {
+        return ['GOVERNANCE.md "Regulatory role" has no content.'];
+    }
+
+    const fieldHeadings = followingHeadings.filter(
+        ({ position }) => position < sectionEnd,
+    );
+    const requiredFields = [
+        'Current classification',
+        'Reporting owner',
+        'Revisit triggers',
+    ];
+
+    return [
+        ...(CRA_PLACEHOLDER_TOKEN.test(visibleSection)
+            ? ['GOVERNANCE.md "Regulatory role" still contains a placeholder.']
+            : []),
+        ...requiredFields.flatMap((fieldName) => {
+            const field = fieldHeadings.find(
+                ({ title }) => title.toLowerCase() === fieldName.toLowerCase(),
+            );
+            const nextPeerHeading =
+                field &&
+                fieldHeadings.find(
+                    ({ level, position }) =>
+                        position > field.position && level <= field.level,
+                );
+            const hasFieldContent =
+                field &&
+                lines
+                    .slice(
+                        field.position + 1,
+                        nextPeerHeading?.position ?? sectionEnd,
+                    )
+                    .some(
+                        (line) =>
+                            /[\p{L}\p{N}]/u.test(line) &&
+                            !headingPattern.test(line),
+                    );
+
+            return hasFieldContent
+                ? []
+                : [
+                      `GOVERNANCE.md "Regulatory role" needs a populated "${fieldName}" subheading.`,
+                  ];
+        }),
     ];
 }
 
