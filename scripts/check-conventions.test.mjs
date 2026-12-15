@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
     findAiReadableDocsViolations,
     findConventionViolations,
+    findCraClassificationViolations,
     findErrorCodeRegistryErrors,
     findExpandContractViolations,
     generatedIndexNames,
@@ -95,7 +96,14 @@ final class DemoServiceProvider {
         'on: pull_request\njobs:\n  reuse:\n    uses: qiick-io/app-ui/.github/workflows/reuse.yml@11bd71901bbe5b1630ceea73d27597364c9af683 # v0.16.0\n',
     'SECURITY.md':
         '# Security policy\n\n## Supported versions\n\n| 1.x | Yes | 2031-11-24 |\n\n## Reporting a vulnerability\n\nUse GitHub private vulnerability reporting.\n\n## Security updates\n\nEvery advisory carries a CVE ID.\n',
-    'GOVERNANCE.md': '# Governance\n',
+    'GOVERNANCE.md': `# Governance
+
+## Regulatory role
+
+**Current CRA classification (decision 2026-12-10, F57).** The publisher is a natural person and nothing is monetized in the EU, so this repository distributes non-commercial free and open-source software outside the CRA product-on-the-market scope.
+
+**What still applies.** Vulnerability handling continues. If manufacturer scope applies later, the maintainer reports under Article 14 to ENISA. Revisit when paid EU distribution starts or a legal entity is incorporated.
+`,
     'CODE_OF_CONDUCT.md':
         '# Contributor Covenant Code of Conduct\n\nAdapted from the Contributor Covenant, version 2.1.\n',
     'CONTRIBUTING.md': '# Contributing\n',
@@ -137,7 +145,7 @@ const evidencedTraceabilityPage = traceabilityTemplate.replaceAll(
     '| Covered | `PolicyTest.php` proves it. |',
 );
 
-/** Every staged convention (F36–F45) adopted, so their findings fail. */
+/** Every staged convention (F36–F45, F57) adopted, so their findings fail. */
 const stagedIds = [
     'F36',
     'F37',
@@ -149,6 +157,7 @@ const stagedIds = [
     'F43',
     'F44',
     'F45',
+    'F57',
 ];
 
 /** Limit fixtures to the product UI checks so unrelated standards cannot mask a result. */
@@ -1755,6 +1764,174 @@ test('the staged conventions warn until adopted or until 2027-03-01', () => {
         ).join('\n'),
         /adopted lists F5, which is not a staged convention/,
     );
+});
+
+test('F57 accepts the GOVERNANCE template and equivalent wording', () => {
+    const template = fs.readFileSync(
+        new URL('../standards/templates/GOVERNANCE.md', import.meta.url),
+        'utf8',
+    );
+
+    assert.deepEqual(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md': template,
+            }),
+        ),
+        [],
+    );
+    assert.deepEqual(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md': `# Governance
+
+## Regulatory role ##
+
+Current distribution is non-commercial FOSS outside the CRA market scope from a natural person. The maintainer reports under Article 14 to ENISA if manufacturer scope applies later. Paid EU distribution or incorporation triggers a revisit.
+`,
+            }),
+        ),
+        [],
+    );
+});
+
+test('F57 rejects placeholders, commented headings and incomplete sections', () => {
+    assert.match(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md':
+                    '# Governance\n\n## Regulatory role\n\n<!-- placeholder -->\n',
+            }),
+        ).join('\n'),
+        /only a comment placeholder/,
+    );
+    assert.match(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md':
+                    '# Governance\n\n<!-- ## Regulatory role\n\nNatural person. Art. 14 maintainer. Revisit on monetization. -->\n',
+            }),
+        ).join('\n'),
+        /no "Regulatory role" section/,
+    );
+    assert.match(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md':
+                    '# Governance\n\n## Regulatory role\n\nCRA: natural person. Art. 14: TBD. Revisit: TBD.\n',
+            }),
+        ).join('\n'),
+        /placeholder/,
+    );
+    assert.match(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md':
+                    '# Governance\n\n## Decisions\n\nPull requests.\n',
+            }),
+        ).join('\n'),
+        /no "Regulatory role" section/,
+    );
+    assert.match(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md':
+                    '# Governance\n\n## Regulatory role\n\nSomething without the required fields.\n',
+            }),
+        ).join('\n'),
+        /current CRA classification/,
+    );
+    assert.match(
+        findCraClassificationViolations(makeRepo({})).join('\n'),
+        /GOVERNANCE\.md is missing/,
+    );
+});
+
+test('F57 is staged: warns until adopted or 2027-03-01', () => {
+    const root = makeRepo({
+        ...conformingPackage,
+        'GOVERNANCE.md': '# Governance\n',
+    });
+    /** @type {string[]} */
+    const warnings = [];
+
+    assert.deepEqual(
+        findConventionViolations(
+            root,
+            { package: true, conventions: {} },
+            { today: '2026-12-15', warnings },
+        ),
+        [],
+    );
+    assert.match(warnings.join('\n'), /F57 .*Regulatory role/);
+    assert.match(
+        findConventionViolations(
+            root,
+            { package: true, conventions: { adopted: ['F57'] } },
+            { today: '2026-12-15' },
+        ).join('\n'),
+        /F57 /,
+    );
+    assert.match(
+        findConventionViolations(
+            root,
+            { package: true, conventions: {} },
+            { today: '2027-03-01' },
+        ).join('\n'),
+        /F57 /,
+    );
+});
+
+test('F57 with F43 allows a private repository without GOVERNANCE.md', () => {
+    const divergence = {
+        reason: 'Private repository',
+        decision: 'knowledge/decisions/private-repo',
+        review_by: '2027-06-01',
+    };
+    const root = makeRepo({
+        ...conformingPackage,
+    });
+
+    fs.rmSync(path.join(root, 'GOVERNANCE.md'));
+
+    const config = {
+        package: true,
+        conventions: {
+            adopted: ['F43', 'F57'],
+            divergences: { F43: divergence, F57: divergence },
+        },
+    };
+
+    assert.doesNotMatch(
+        findConventionViolations(root, config, {
+            today: '2026-12-15',
+        }).join('\n'),
+        /F57 .*passes; remove its divergence|F43 .*passes; remove its divergence/,
+    );
+    assert.equal(
+        findConventionViolations(root, config, {
+            today: '2026-12-15',
+        }).filter((error) => /\bF57\b/.test(error)).length,
+        0,
+    );
+
+    /** @type {string[]} */
+    const warnings = [];
+
+    assert.deepEqual(
+        findConventionViolations(
+            root,
+            {
+                package: true,
+                conventions: {
+                    divergences: { F43: divergence },
+                },
+            },
+            { today: '2026-12-15', warnings },
+        ),
+        [],
+    );
+    assert.match(warnings.join('\n'), /F57 .*GOVERNANCE\.md is missing/);
 });
 
 test('the alignment report lists the legal rules before the first stable release', () => {

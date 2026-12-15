@@ -42,16 +42,16 @@ const standardsRoot = path.join(
 export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
-).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55'); // F47 uses the browser origin allowlist; F53–F54 are documented elsewhere.
+).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55', 'F57'); // F47 uses the browser origin allowlist; F53–F54 and F56, F58–F62 are documented elsewhere.
 
 const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49', 'F50', 'F51', 'F52']);
 
 /**
  * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12, F55 on
- * 2026-12-13) that a repo adopts one by one: until it lists an id in
- * `conventions.adopted`, or until the date below, their findings are warnings,
- * so a standards pin bump never fails on a convention the bump did not set out
- * to adopt.
+ * 2026-12-13, F57 on 2026-12-15) that a repo adopts one by one: until it lists
+ * an id in `conventions.adopted`, or until the date below, their findings are
+ * warnings, so a standards pin bump never fails on a convention the bump did
+ * not set out to adopt.
  */
 const STAGED_CONVENTION_IDS = new Set([
     'F36',
@@ -67,6 +67,7 @@ const STAGED_CONVENTION_IDS = new Set([
     'F51',
     'F52',
     'F55',
+    'F57',
 ]);
 const STAGED_CONVENTIONS_ENFORCED_FROM = '2027-03-01';
 
@@ -946,6 +947,12 @@ export const CONVENTION_CHECKS = [
         title: 'governance files',
         appliesTo: ['package', 'app'],
         run: (repo) => findGovernanceViolations(repo.root),
+    },
+    {
+        id: 'F57',
+        title: 'CRA classification and Art. 14 reporting in GOVERNANCE.md',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findCraClassificationViolations(repo.root),
     },
     {
         id: 'F44',
@@ -2902,6 +2909,110 @@ export function findGovernanceViolations(root) {
             ? ['CODE_OF_CONDUCT.md is not the Contributor Covenant 2.1.']
             : []),
     ];
+}
+
+/** Placeholder tokens that mean the Regulatory role section is not filled in. */
+const CRA_PLACEHOLDER_TOKEN =
+    /\b(?:TBD|TODO|TBC|FIXME|XXX|placeholder|lorem ipsum)\b|\.{3}|…/i;
+
+/**
+ * F57: GOVERNANCE.md Regulatory role records the current CRA classification,
+ * contingent Art. 14 reporting and revisit triggers (decision 2026-12-10).
+ * A missing GOVERNANCE.md is an F57 finding (and F43's) so private repos can
+ * diverge both.
+ * @param {string} root
+ */
+export function findCraClassificationViolations(root) {
+    const governance =
+        readText(root, 'GOVERNANCE.md') ??
+        readText(root, '.github/GOVERNANCE.md') ??
+        readText(root, 'docs/GOVERNANCE.md');
+
+    if (governance === null) {
+        return [
+            'GOVERNANCE.md is missing (record CRA classification under F57, or diverge F57 with F43 for a private repository).',
+        ];
+    }
+
+    // Strip HTML comments before looking for the heading so a commented-out
+    // section cannot satisfy the check.
+    const withoutComments = governance.replace(/<!--[\s\S]*?-->/g, '');
+    const lines = withoutComments.split(/\r?\n/);
+    const sectionStart = lines.findIndex((line) =>
+        /^#{2,6}[ \t]+Regulatory role(?:[ \t]+#+)?[ \t]*$/i.test(line),
+    );
+
+    if (sectionStart === -1) {
+        return ['GOVERNANCE.md has no "Regulatory role" section (F57).'];
+    }
+
+    let sectionEnd = lines.length;
+
+    for (let index = sectionStart + 1; index < lines.length; index += 1) {
+        if (/^#{2,6}[ \t]+/.test(lines[index])) {
+            sectionEnd = index;
+            break;
+        }
+    }
+
+    const visibleText = lines
+        .slice(sectionStart + 1, sectionEnd)
+        .join('\n')
+        .trim();
+
+    if (visibleText === '') {
+        return [
+            'GOVERNANCE.md "Regulatory role" has no content (only a comment placeholder).',
+        ];
+    }
+
+    /** @type {string[]} */
+    const findings = [];
+
+    if (CRA_PLACEHOLDER_TOKEN.test(visibleText)) {
+        findings.push(
+            'GOVERNANCE.md Regulatory role still contains a placeholder (TBD, TODO, …); fill the current classification.',
+        );
+    }
+
+    const hasClassification =
+        /(?:non[-\s]?commercial|outside (?:the )?CRA|outside (?:the )?(?:product[-\s]?on[-\s]?the[-\s]?market|market) scope|natural person|commercial activity|open-source steward|Art\.?\s*24|component of)/i.test(
+            visibleText,
+        );
+
+    if (!hasClassification) {
+        findings.push(
+            'GOVERNANCE.md Regulatory role must state the current CRA classification (for example non-commercial FOSS outside market scope, commercial activity, steward, or component).',
+        );
+    }
+
+    const hasReportingAssignment =
+        /(?:Art(?:icle)?\.?\s*14|ENISA)/i.test(visibleText) &&
+        /(?:maintainer|reporting owner|reports?|report(?:ing)?)/i.test(
+            visibleText,
+        );
+
+    if (!hasReportingAssignment) {
+        findings.push(
+            'GOVERNANCE.md Regulatory role must assign Art. 14 / ENISA reporting (including contingent wording) to the maintainer or another named owner.',
+        );
+    }
+
+    const hasRevisit =
+        /(?:revisit|review again|when .+ (?:changes|starts|is created))/i.test(
+            visibleText,
+        ) &&
+        /(?:monetiz|paid (?:EU )?distribution|legal entity|incorporat)/i.test(
+            visibleText,
+        );
+
+    if (!hasRevisit) {
+        findings.push(
+            'GOVERNANCE.md Regulatory role must say when to revisit the classification (monetisation, paid EU distribution, or a legal entity / incorporation).',
+        );
+    }
+
+    return findings;
 }
 
 /**

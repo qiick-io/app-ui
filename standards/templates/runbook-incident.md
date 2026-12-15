@@ -13,6 +13,7 @@ What to do first when the product is down, slow, or something leaked (fleet conv
 
 - The users affected, when their data or their work is affected, with what happened and what they need to do.
 - A vulnerability in the product itself: the maintainers, privately, as `SECURITY.md` says.
+- An actively exploited vulnerability or a severe incident affecting product security: the Art. 14 reporting owner named in `GOVERNANCE.md` (F57), for the coordinating CSIRT and ENISA through the Single Reporting Platform when the manufacturer regime applies (early warning within 24 hours).
 
 ## After the incident
 
