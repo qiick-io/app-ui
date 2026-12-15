@@ -29,3 +29,5 @@ Fleet rule: **F56** in [`standards/rules/operations.md`](../../standards/rules/o
 
 - Implements Team Leader HSTS fleet-rule item (2026-12-15).
 - Supersedes the “HSTS is the reverse proxy's job; the app never sets it” line in earlier `docs/security-headers.md` / backend security notes.
+
+[Implementation PR](https://github.com/qiick-io/app-ui/pull/462)
