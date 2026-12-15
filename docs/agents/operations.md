@@ -2,7 +2,7 @@
 
 # Security, data and operations
 
-Operations rules F19–F24, F26, F29–F34, F36–F38, F40–F42, F47 and F54 cover vulnerability reporting, secrets, migrations, backups, releases and their provenance, observability, privacy, browser requests, the EU regulations a product must meet, incident response and security verification. F25, F27, F28, F35 and F39 are in the conventions rules, F43–F46 in the repository rules.
+Operations rules F19–F24, F26, F29–F34, F36–F38, F40–F42, F47, F54 and F56 cover vulnerability reporting, secrets, migrations, backups, releases and their provenance, observability, privacy, browser requests, HSTS, the EU regulations a product must meet, incident response and security verification. F25, F27, F28, F35 and F39 are in the conventions rules, F43–F46 in the repository rules.
 
 - **F19 Security policy:** every repo has a `SECURITY.md` (supported versions, how to report, response time) and GitHub private vulnerability reporting switched on, because the policy sends reporters there.
 - **F20 Secrets runbook:** every product has `docs/runbooks/secrets.md`: each secret of `.env.example` and each key file, where it lives, who rotates it, how, what the rotation breaks, and what to do after a leak.
@@ -13,6 +13,7 @@ Operations rules F19–F24, F26, F29–F34, F36–F38, F40–F42, F47 and F54 co
 - **F26 Observability with Excubia:** every product requires `qiick/excubia-core` (not `--dev`), keeps an `excubia.json`, schedules `excubia:check` daily, and serves `/health/live` and `/health/ready`; pushing to an `excubia-app` is the operator's choice, configured only through `EXCUBIA_APP_URL` and `EXCUBIA_APP_TOKEN`.
 - **F29 Privacy:** every product keeps `docs/privacy.md`: the personal data it stores (table and column), why, for how long, which processors and outbound destinations receive any of it, and how a person's data is exported and erased. No telemetry, ever, unless the operator turns it on.
 - **F30 Runbooks:** every product keeps `docs/runbooks/deploy.md` (deploy, upgrade and rollback) and `docs/runbooks/incident.md` (first steps, who to tell, what to write down afterwards), next to the secrets and backup runbooks.
+- **F56 HSTS:** every product sends `Strict-Transport-Security: max-age=31536000` in production over HTTPS, without `includeSubDomains` and without `preload` (decision 2026-12-15). Prefer the app header by default; a host-level header is acceptable when the app one is off, never both with different values.
 - **F31 Security discovery:** every deployed product and the three marketing sites serve an RFC 9116 `/.well-known/security.txt` with a private reporting contact, an expiry within a year, `Preferred-Languages: en, it`, and a policy link.
 - **F32 Code scanning:** public `qiick-io` repositories run CodeQL and OpenSSF Scorecard weekly and on pushes to `develop`. They use standard hosted runners, display a Scorecard badge and report to GitHub code scanning. PHP uses PHPStan at max and the existing checks.
 - **F33 Release inventory:** every GitHub release attaches a CycloneDX SBOM. Release artefacts that already carry build provenance also carry an SBOM attestation.
@@ -167,6 +168,24 @@ A runbook step that turned out wrong during a real deploy or incident is correct
 **Why.** On 2026-11-25 no repo had a runbook directory: deploy and upgrade steps were spread over READMEs and `docs/upgrade.md` pages, and no product said how to roll back or what to do first in an incident. Every qiick product is self-hosted, so the operator, not the maintainer, is the one who needs the page.
 
 **Checked by.** F30 (_app_): `docs/runbooks/deploy.md` with a **Rollback** section and `docs/runbooks/incident.md` with **First steps** and **After the incident**. Adopting the conventions writes all four runbooks from `standards/templates/`.
+
+## F56 HTTP Strict Transport Security
+
+**Rule.** Every product answers production HTTPS with exactly:
+
+```http
+Strict-Transport-Security: max-age=31536000
+```
+
+One year (`31536000` seconds). No `includeSubDomains`. No `preload`. Set the header in the app by default so any host that terminates TLS in front of the app still gets HSTS (products on `qiick/laravel-http-basics` use `config/http-basics.php` → `security.hsts.max_age_seconds`; products with their own `SetSecurityHeadersMiddleware` send the same value on secure requests). A host-level header (Laravel Cloud response headers, the reverse proxy, Cloudflare) is acceptable when the app header is off (`max_age_seconds` `0`, or the middleware never sets HSTS). Never send the header from both layers with different values. `preload` is a one-way choice for the whole domain: only the maintainer decides it.
+
+Send HSTS only on requests the app (or host) treats as HTTPS. Behind a TLS proxy that means trusted proxies (`TRUSTED_PROXIES`, or the platform's built-in trust such as Laravel Cloud). Document the chosen layer in `docs/runbooks/deploy.md` when the product relies on the host instead of the app.
+
+**Why.** Excubia already sends one-year HSTS from the app (merged in excubia-app #742). Instituta production reached the same value through a Laravel Cloud response header because its config left HSTS to the proxy. The old standards pack said HSTS belonged only on the reverse proxy, so self-hosted and app-only installs could ship without it. Luca approved one year without preload on 2026-12-15 ([ADR](https://github.com/qiick-io/app-ui/blob/develop/docs/adr/0001-hsts-one-year-without-preload.md)).
+
+**Checked by.** Review and the product's security-header feature test: on an HTTPS request the response carries `Strict-Transport-Security: max-age=31536000` when the app owns the header, or the deploy runbook names the host-level setting when the app leaves it off. ASVS rows that cover HSTS cite this rule. No static conventions check yet: host-level compliance is not visible in the git tree.
+
+**Exceptions.** Local and non-TLS installs send no HSTS. A product that must use a different max-age or directives writes a `conventions.divergences` entry for F56 with reason, decision and `review_by`. Adding `preload` or `includeSubDomains` needs an explicit maintainer decision, not a divergence alone.
 
 ## F31 Security discovery
 
