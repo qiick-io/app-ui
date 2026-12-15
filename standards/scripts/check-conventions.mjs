@@ -2913,7 +2913,7 @@ export function findGovernanceViolations(root) {
 
 /** Placeholder tokens that mean the Regulatory role section is not filled in. */
 const CRA_PLACEHOLDER_TOKEN =
-    /\b(?:TBD|TODO|TBC|FIXME|XXX|placeholder|lorem ipsum)\b|\.{3}|…/i;
+    /\b(?:TBD|TODO|TBC|FIXME|XXX|placeholder|lorem ipsum)\b/i;
 
 /**
  * Ignore example fences and comments before reading the governance fields.
@@ -2982,9 +2982,10 @@ export function findCraClassificationViolations(root) {
     }
 
     const lines = readVisibleGovernanceLines(governance);
+    const headingPattern =
+        /^ {0,3}(#{1,6})(?:[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*)?$/;
     const headings = lines.flatMap((line, position) => {
-        const heading =
-            /^ {0,3}(#{1,6})(?:[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*)?$/.exec(line);
+        const heading = headingPattern.exec(line);
 
         return heading
             ? [{ level: heading[1].length, title: heading[2] ?? '', position }]
@@ -3026,18 +3027,27 @@ export function findCraClassificationViolations(root) {
             ? ['GOVERNANCE.md "Regulatory role" still contains a placeholder.']
             : []),
         ...requiredFields.flatMap((fieldName) => {
-            const fieldIndex = fieldHeadings.findIndex(
+            const field = fieldHeadings.find(
                 ({ title }) => title.toLowerCase() === fieldName.toLowerCase(),
             );
-            const field = fieldHeadings[fieldIndex];
+            const nextPeerHeading =
+                field &&
+                fieldHeadings.find(
+                    ({ level, position }) =>
+                        position > field.position && level <= field.level,
+                );
             const hasFieldContent =
                 field &&
                 lines
                     .slice(
                         field.position + 1,
-                        fieldHeadings[fieldIndex + 1]?.position ?? sectionEnd,
+                        nextPeerHeading?.position ?? sectionEnd,
                     )
-                    .some((line) => /[\p{L}\p{N}]/u.test(line));
+                    .some(
+                        (line) =>
+                            /[\p{L}\p{N}]/u.test(line) &&
+                            !headingPattern.test(line),
+                    );
 
             return hasFieldContent
                 ? []

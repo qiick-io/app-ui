@@ -914,7 +914,7 @@ test('a divergence skips its check, and fails when stale, expired or incomplete'
     });
     const divergence = {
         reason: 'Design names until 2.0',
-        decision: 'knowledge/decisions/2026-11-24-fleet-conventions',
+        decision: 'decisions/example-convention',
         review_by: '2027-05-01',
     };
     const withDivergence = (value) => ({
@@ -1797,6 +1797,8 @@ test('F57 accepts the GOVERNANCE template and equivalent wording', () => {
 
 ### Current classification
 
+#### Distribution
+
 The project is published outside commercial activity in the Union.
 
 ### Reporting owner
@@ -1867,6 +1869,32 @@ test('F57 rejects placeholders, commented headings and incomplete sections', () 
     );
 });
 
+test('F57 allows ellipses in prose but requires text in each field', () => {
+    const regulatoryRole = conformingPackage['GOVERNANCE.md'];
+    const reportingOwner =
+        'The maintainer reports under Article 14 if manufacturer scope applies later.';
+
+    assert.deepEqual(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md': regulatoryRole.replace(
+                    reportingOwner,
+                    'If the scope changes... the maintainer reports. If it changes again… reassess the assignment.',
+                ),
+            }),
+        ),
+        [],
+    );
+    assert.match(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md': regulatoryRole.replace(reportingOwner, '…'),
+            }),
+        ).join('\n'),
+        /Reporting owner/,
+    );
+});
+
 test('F57 requires a populated reporting owner within the visible regulatory section', () => {
     const regulatoryRole = conformingPackage['GOVERNANCE.md'];
     const rolesWithoutOwner = [
@@ -1877,6 +1905,10 @@ test('F57 requires a populated reporting owner within the visible regulatory sec
         regulatoryRole.replace(
             'The maintainer reports under Article 14 if manufacturer scope applies later.',
             '<!-- The maintainer. -->\n\n~~~~markdown\n~~~\nThe maintainer.\n~~~~',
+        ),
+        regulatoryRole.replace(
+            'The maintainer reports under Article 14 if manufacturer scope applies later.',
+            '#### Responsibilities',
         ),
     ];
 
@@ -1947,7 +1979,7 @@ test('F57 is staged: warns until adopted or 2027-03-01', () => {
 test('F57 with F43 allows a private repository without GOVERNANCE.md', () => {
     const divergence = {
         reason: 'Private repository',
-        decision: 'knowledge/decisions/private-repo',
+        decision: 'decisions/example-private-repository',
         review_by: '2027-06-01',
     };
     const root = makeRepo({
