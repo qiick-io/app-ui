@@ -344,14 +344,14 @@ _Required before the first stable release_ (the fleet's definition: the first CH
 **Rule.** Every public repo's `GOVERNANCE.md` is fleet policy for that repository. It has a **Regulatory role** section that records, in public wording:
 
 1. **Current classification.** The outcome under Regulation (EU) 2024/2847 for the current distribution, not an open menu. The fleet default (decision 2026-12-10): the publisher is a natural person and nothing is monetized in the EU, so releases are **non-commercial free and open-source software outside the CRA product-on-the-market scope** (Art. 2(1), Art. 3(23) and recital 18). Art. 3(14) requires a legal person to be an open-source steward, so the steward regime does not apply while the publisher remains a natural person. Say so explicitly.
-2. **What still applies.** Vulnerability handling under F19, F38 and F41 continues regardless of classification. If a release later falls under the manufacturer regime, the repository maintainer is the Art. 14 reporting owner (no deputy yet): early warning within 24 hours of awareness and notification within 72 hours to the coordinating CSIRT and ENISA through the Single Reporting Platform; the final vulnerability report is due within 14 days after a corrective or mitigating measure is **available**; the final incident report within one month after the 72-hour notification. If a legal person later provides sustained support as an open-source steward, Art. 24(3) can extend Art. 14(1), (3) and (8) in its specified circumstances — record that contingency.
+2. **Reporting owner.** Vulnerability handling under F19, F38 and F41 continues regardless of classification. If a release enters the manufacturer regime, the repository maintainer owns Art. 14 reporting (no deputy yet). Send the early warning and notification to the coordinating CSIRT and ENISA through the Single Reporting Platform without undue delay and no later than 24 and 72 hours after awareness, respectively. Submit the final vulnerability report within 14 days after a corrective or mitigating measure is **available**, and the final incident report within one month after the 72-hour notification. From 2027-12-11, Art. 24(3) applies Art. 14(1) to an open-source steward to the extent it participates in product development. Art. 14(3) and (8) apply to severe incidents affecting systems the steward provides for that development, including the duty to notify affected users where applicable. Record who coordinates reporting if that regime applies.
 3. **Revisit triggers.** Revisit when anything is monetized in the EU, when paid EU distribution starts, or when a legal entity is created for the publisher (incorporation).
 
 Copy the filled section from `standards/templates/GOVERNANCE.md` unless a repo has a different, written basis.
 
 **Why.** The 2026-12-10 general standards review found `SECURITY.md` and incident runbooks, but no public governance page stated the non-commercial outcome or who would report under Art. 14 if a product entered scope.
 
-**Checked by.** F57 in the conventions check (staged: warnings until listed in `conventions.adopted`, or until 2027-03-01): `GOVERNANCE.md` has a **Regulatory role** heading (ATX `#` … `#` closing hashes allowed), visible body text that is not only HTML comments, no placeholder tokens (`TBD`, `TODO`, `FIXME`, …), a stated current classification, an Art. 14 / ENISA reporting assignment (including contingent wording), and revisit triggers. A missing `GOVERNANCE.md` is an F57 finding as well as F43's, so a private repository can diverge both.
+**Checked by.** F57 in the conventions check (staged: warnings until listed in `conventions.adopted`, or until 2027-03-01). Use a **Regulatory role** ATX heading and the **Current classification**, **Reporting owner** and **Revisit triggers** ATX subheadings below it. Each field needs visible content. Comments and fenced examples do not count, and placeholders such as `TBD` fail the check. Review the classification, reporting assignment and triggers against the repository's circumstances. A missing `GOVERNANCE.md` is an F57 finding as well as F43's, so a private repository can diverge both.
 
 **Exceptions.** A private repository diverges F43 and F57 together (reason, decision, `review_by`) when it has no public `GOVERNANCE.md`, and still keeps the same three points somewhere the maintainer can find under pressure.
 
@@ -437,7 +437,7 @@ After `npm run build`, run `node scripts/check-browser-origins.mjs --require-bui
 
 **Checked by.** Package and product security checklists (F12) and their red-first tests; review of authorization and token endpoints. No fleet-wide static conventions check yet: the controls live in package and product code that a source scan cannot name safely across repos.
 
-**Exceptions.** A protocol surface that must diverge documents the RFC section and the compensating control in its F12 checklist, or a `conventions.divergences` entry when a product-owned server is the outlier.
+**Exceptions.** A protocol surface that must diverge documents the RFC section and the compensating control in its F12 checklist.
 
 ## F59 JWT BCP (RFC 8725)
 
@@ -472,8 +472,9 @@ After `npm run build`, run `node scripts/check-browser-origins.mjs --require-bui
 
 **Clients**
 
-- Discover and validate authorization-server metadata before use; record the issuer from that validated metadata.
-- Validate the authorization response (including `iss` when the server advertises or sends it) before exchanging the code.
+- Discover the authorization server through RFC 9728 Protected Resource Metadata. Support both RFC 8414 and OpenID Connect Discovery, validate the authorization-server metadata before use, and record its issuer.
+- Validate `iss` on both success and error responses. Reject an absent `iss` if metadata advertises `authorization_response_iss_parameter_supported: true`. Compare any supplied `iss` exactly with the recorded issuer after form decoding. A mismatch requires rejecting the response before exchanging the code or acting on or displaying an error. Compare the strings without URL normalization.
+- Send the canonical MCP resource URI as the RFC 8707 `resource` parameter on authorization and token requests. Send the bearer token in the `Authorization` header on every protected HTTP request.
 
 **Access tokens (RFC 9068 highlights for Signaculum and `laravel-mcp-oauth` before RC):** `typ` `at+jwt` (or `application/at+jwt`), `iss`, `aud` (the resource), public `sub`, `client_id`, `scope`, plus mandatory `exp`, `iat`, `jti` and signature validation; resource servers check `typ`, `iss` and `aud`. Full profile: [RFC 9068 §§2 and 4](https://www.rfc-editor.org/rfc/rfc9068.html#section-2) and [ADR 0010](https://github.com/qiick-io/app-ui/blob/develop/docs/adr/0010-security-and-release-defaults.md).
 
@@ -487,8 +488,8 @@ After `npm run build`, run `node scripts/check-browser-origins.mjs --require-bui
 
 **Rule.** Every OpenID Provider and relying party in the fleet implements [OpenID Connect RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html) and [OpenID Connect Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html), approved for the fleet on 2026-12-10:
 
-- **Provider (RP-Initiated §§2–3):** `end_session_endpoint`; `post_logout_redirect_uri` matched exactly against the registered list; `state` returned when supplied. Obtain end-user confirmation when no `id_token_hint` is provided or the hint does not identify the OP's current session / user. An `id_token_hint` that matches a recent or current OP session or user may still be accepted when the ID token is expired — do not apply a generic F59 `exp` rejection to that hint path alone.
-- **Provider (Back-Channel §§2.4–2.7):** logout tokens carry `iss`, `aud`, `iat`, `exp`, `jti`, `events`, `sid` and/or `sub`, no `nonce`. Fleet policy: `typ: logout+jwt`. Deliver with delay and retry **only** on potentially recoverable failures; do not retry clearly permanent failures. Log failures.
+- **Provider (RP-Initiated §§2–3):** publish `end_session_endpoint`, match `post_logout_redirect_uri` exactly against the registered list, and return `state` when supplied. Verify that the OP issued any `id_token_hint` and that a supplied `client_id` matches the client for which the token was issued. The OP should accept an expired hint if the RP identified by `aud` or `sid` has a current or recent session at the OP. Obtain end-user confirmation when no hint is provided or the hint does not belong to the current OP session with the RP or the signed-in user. If the hint is absent, redirect only if the OP confirms the legitimacy of the registered target by other means.
+- **Provider (Back-Channel §§2.4–2.7):** logout tokens carry `iss`, `aud`, `iat`, `exp`, `jti`, `events`, `sid` and/or `sub`, no `nonce`. Fleet policy: `typ: logout+jwt`. Retry only potentially recoverable failures and allow time for recovery before retransmitting. Log failures.
 - **Relying party:** sends `id_token_hint`, `client_id`, `post_logout_redirect_uri` and `state`; checks `state` on return. Validates the logout token (§2.6), rejects replays (`jti`), and keeps revocations durable (fleet policy may be stricter than the minimum).
 - **Front-channel logout** ([Front-Channel Logout 1.0 §§2–4](https://openid.net/specs/openid-connect-frontchannel-1_0.html)) remains optional behind an explicit config flag; iframe origins follow F47 when used.
 
@@ -500,13 +501,13 @@ After `npm run build`, run `node scripts/check-browser-origins.mjs --require-bui
 
 ## F62 OpenTelemetry semantic conventions
 
-**Rule.** When a product or package collects or emits telemetry (F29: off-server telemetry stays off until the operator turns it on), it uses [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/) for resource, HTTP, exception and log correlation attributes:
+**Rule.** Telemetry is off by default. Under F29, any feature that sends telemetry off-server requires operator opt-in and disclosure in `docs/privacy.md`. When a product or package collects or emits telemetry, it uses [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/) for resource, HTTP, exception and log correlation attributes:
 
 - **Resource:** `service.name` on the resource.
-- **HTTP server spans:** `http.request.method`, `http.response.status_code`, and `http.route` when a low-cardinality server route template is available.
+- **HTTP server spans:** `http.request.method`, `http.response.status_code` when a response status was sent, and `http.route` when a low-cardinality server route template is available.
 - **HTTP client spans:** include `url.full` with credentials removed and sensitive query values scrubbed ([HTTP span conventions](https://opentelemetry.io/docs/specs/semconv/http/http-spans/)). Do not emit raw URLs with secrets or personal data. Omitting `url.full` entirely is a documented divergence from the stable client convention, not the fleet default.
 - **Logs:** when trace context exists, record `TraceId` and `SpanId` on the log record ([Logs Data Model](https://opentelemetry.io/docs/specs/otel/logs/data-model/#trace-context-fields)). Exception logs follow the [exception semantic conventions](https://opentelemetry.io/docs/specs/semconv/exceptions/exceptions-logs/).
-- **Privacy (F10):** never put secrets or personal data in span attributes, log bodies or exception messages (including emails, tokens, passwords, raw Authorization headers or unredacted URLs).
+- **Privacy (F10):** keep secrets and personal data out of telemetry attributes, including structured log and exception attributes, as well as log bodies, exception messages and captured stack traces. This includes emails, tokens, passwords, raw Authorization headers and unredacted URLs containing sensitive values.
 
 The first delivery shape (OpenTelemetry-shaped internal logs, an optional Excubia OTLP adapter, or both) is a product choice; this rule binds the attribute contract whenever telemetry exists, not a mandatory OTLP exporter.
 

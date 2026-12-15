@@ -100,9 +100,17 @@ final class DemoServiceProvider {
 
 ## Regulatory role
 
-**Current CRA classification (decision 2026-12-10, F57).** The publisher is a natural person and nothing is monetized in the EU, so this repository distributes non-commercial free and open-source software outside the CRA product-on-the-market scope.
+### Current classification
 
-**What still applies.** Vulnerability handling continues. If manufacturer scope applies later, the maintainer reports under Article 14 to ENISA. Revisit when paid EU distribution starts or a legal entity is incorporated.
+The publisher distributes non-commercial FOSS outside the CRA market scope.
+
+### Reporting owner
+
+The maintainer reports under Article 14 if manufacturer scope applies later.
+
+### Revisit triggers
+
+Revisit when paid EU distribution starts or a legal entity is incorporated.
 `,
     'CODE_OF_CONDUCT.md':
         '# Contributor Covenant Code of Conduct\n\nAdapted from the Contributor Covenant, version 2.1.\n',
@@ -1785,9 +1793,21 @@ test('F57 accepts the GOVERNANCE template and equivalent wording', () => {
             makeRepo({
                 'GOVERNANCE.md': `# Governance
 
-## Regulatory role ##
+   ## Regulatory role ##
 
-Current distribution is non-commercial FOSS outside the CRA market scope from a natural person. The maintainer reports under Article 14 to ENISA if manufacturer scope applies later. Paid EU distribution or incorporation triggers a revisit.
+### Current classification
+
+The project is published outside commercial activity in the Union.
+
+### Reporting owner
+
+<!-- This example does not count as a field value: TBD. -->
+
+The security lead reports if manufacturer duties apply.
+
+### Revisit triggers
+
+Revisit on monetisation or formation of a company.
 `,
             }),
         ),
@@ -1803,7 +1823,7 @@ test('F57 rejects placeholders, commented headings and incomplete sections', () 
                     '# Governance\n\n## Regulatory role\n\n<!-- placeholder -->\n',
             }),
         ).join('\n'),
-        /only a comment placeholder/,
+        /no content/,
     );
     assert.match(
         findCraClassificationViolations(
@@ -1839,11 +1859,53 @@ test('F57 rejects placeholders, commented headings and incomplete sections', () 
                     '# Governance\n\n## Regulatory role\n\nSomething without the required fields.\n',
             }),
         ).join('\n'),
-        /current CRA classification/,
+        /Current classification/,
     );
     assert.match(
         findCraClassificationViolations(makeRepo({})).join('\n'),
         /GOVERNANCE\.md is missing/,
+    );
+});
+
+test('F57 requires a populated reporting owner within the visible regulatory section', () => {
+    const regulatoryRole = conformingPackage['GOVERNANCE.md'];
+    const rolesWithoutOwner = [
+        regulatoryRole.replace(
+            '### Reporting owner\n\nThe maintainer reports under Article 14 if manufacturer scope applies later.',
+            'Article 14 reporting could apply.',
+        ),
+        regulatoryRole.replace(
+            'The maintainer reports under Article 14 if manufacturer scope applies later.',
+            '<!-- The maintainer. -->\n\n~~~~markdown\n~~~\nThe maintainer.\n~~~~',
+        ),
+    ];
+
+    for (const roleWithoutOwner of rolesWithoutOwner) {
+        assert.match(
+            findCraClassificationViolations(
+                makeRepo({
+                    'GOVERNANCE.md': `${roleWithoutOwner}\n## Other roles\n\n### Reporting owner\n\nThe maintainer.`,
+                }),
+            ).join('\n'),
+            /Reporting owner/,
+        );
+    }
+
+    const fencedExample = `\`\`\`markdown\n${regulatoryRole}\n\`\`\``;
+
+    assert.match(
+        findCraClassificationViolations(
+            makeRepo({ 'GOVERNANCE.md': fencedExample }),
+        ).join('\n'),
+        /no "Regulatory role" section/,
+    );
+    assert.deepEqual(
+        findCraClassificationViolations(
+            makeRepo({
+                'GOVERNANCE.md': `${fencedExample}\n\n${regulatoryRole}`,
+            }),
+        ),
+        [],
     );
 });
 

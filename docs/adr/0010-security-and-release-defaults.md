@@ -20,7 +20,7 @@ Signaculum and `laravel-mcp-oauth` access tokens adopt RFC 9068 (`typ: at+jwt` w
 
 **Identity baselines (F58–F61).** The fleet follows RFC 9700 (including multi-issuer mix-up defence and the independent sender-constrained access-token recommendation), RFC 8725 (mutually exclusive JWT-kind validation without mandating distinct keys for every OIDC profile), the MCP authorization specification revision 2026-07-28 (server and client duties, including authorization-response issuer validation), and OpenID Connect RP-Initiated Logout 1.0 plus Back-Channel Logout 1.0 (with confirmation and recoverable-only back-channel retries).
 
-**OpenTelemetry (F62).** When telemetry is collected or emitted, use OpenTelemetry semantic conventions, including scrubbed `url.full` on HTTP client spans and F10 privacy on attributes and exception messages. Off-server telemetry stays opt-in off by default (F29).
+**OpenTelemetry (F62).** Telemetry is off by default. Off-server telemetry requires operator opt-in and privacy disclosure (F29). When telemetry is collected or emitted, use OpenTelemetry semantic conventions, including scrubbed `url.full` on HTTP client spans and F10 privacy on telemetry attributes, log bodies and exception details.
 
 Product-specific webhook dual-header migrations stay in the product's own ADR.
 

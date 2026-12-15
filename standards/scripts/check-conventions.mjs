@@ -2916,10 +2916,57 @@ const CRA_PLACEHOLDER_TOKEN =
     /\b(?:TBD|TODO|TBC|FIXME|XXX|placeholder|lorem ipsum)\b|\.{3}|…/i;
 
 /**
+ * Ignore example fences and comments before reading the governance fields.
+ * A fence closes only with the same marker and at least the opening length.
+ * @param {string} governance
+ * @returns {string[]}
+ */
+function readVisibleGovernanceLines(governance) {
+    const visibleLines = [];
+    let fenceMarker = '';
+    let hasOpenComment = false;
+
+    for (const line of governance.split(/\r?\n/)) {
+        const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+
+        if (fenceMarker) {
+            if (fence?.[1].startsWith(fenceMarker) && !fence[2].trim()) {
+                fenceMarker = '';
+            }
+
+            continue;
+        }
+
+        if (
+            !hasOpenComment &&
+            fence &&
+            (fence[1][0] === '~' || !fence[2].includes('`'))
+        ) {
+            fenceMarker = fence[1];
+            continue;
+        }
+
+        const lineWithoutClosedComments = (
+            (hasOpenComment ? '<!--' : '') + line
+        ).replace(/<!--.*?-->/g, '');
+        const commentStart = lineWithoutClosedComments.indexOf('<!--');
+        hasOpenComment = commentStart !== -1;
+        visibleLines.push(
+            hasOpenComment
+                ? lineWithoutClosedComments.slice(0, commentStart)
+                : lineWithoutClosedComments,
+        );
+    }
+
+    return visibleLines;
+}
+
+/**
  * F57: GOVERNANCE.md Regulatory role records the current CRA classification,
  * contingent Art. 14 reporting and revisit triggers (decision 2026-12-10).
  * A missing GOVERNANCE.md is an F57 finding (and F43's) so private repos can
- * diverge both.
+ * diverge both. The check verifies the documented fields, leaving the legal
+ * classification and adequacy of the reporting assignment to review.
  * @param {string} root
  */
 export function findCraClassificationViolations(root) {
@@ -2934,85 +2981,71 @@ export function findCraClassificationViolations(root) {
         ];
     }
 
-    // Strip HTML comments before looking for the heading so a commented-out
-    // section cannot satisfy the check.
-    const withoutComments = governance.replace(/<!--[\s\S]*?-->/g, '');
-    const lines = withoutComments.split(/\r?\n/);
-    const sectionStart = lines.findIndex((line) =>
-        /^#{2,6}[ \t]+Regulatory role(?:[ \t]+#+)?[ \t]*$/i.test(line),
+    const lines = readVisibleGovernanceLines(governance);
+    const headings = lines.flatMap((line, position) => {
+        const heading =
+            /^ {0,3}(#{1,6})(?:[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*)?$/.exec(line);
+
+        return heading
+            ? [{ level: heading[1].length, title: heading[2] ?? '', position }]
+            : [];
+    });
+    const sectionIndex = headings.findIndex(
+        ({ title }) => title.toLowerCase() === 'regulatory role',
     );
 
-    if (sectionStart === -1) {
+    if (sectionIndex === -1) {
         return ['GOVERNANCE.md has no "Regulatory role" section (F57).'];
     }
 
-    let sectionEnd = lines.length;
-
-    for (let index = sectionStart + 1; index < lines.length; index += 1) {
-        if (/^#{2,6}[ \t]+/.test(lines[index])) {
-            sectionEnd = index;
-            break;
-        }
-    }
-
-    const visibleText = lines
-        .slice(sectionStart + 1, sectionEnd)
+    const section = headings[sectionIndex];
+    const followingHeadings = headings.slice(sectionIndex + 1);
+    const sectionEnd =
+        followingHeadings.find(({ level }) => level <= section.level)
+            ?.position ?? lines.length;
+    const visibleSection = lines
+        .slice(section.position + 1, sectionEnd)
         .join('\n')
         .trim();
 
-    if (visibleText === '') {
-        return [
-            'GOVERNANCE.md "Regulatory role" has no content (only a comment placeholder).',
-        ];
+    if (visibleSection === '') {
+        return ['GOVERNANCE.md "Regulatory role" has no content.'];
     }
 
-    /** @type {string[]} */
-    const findings = [];
+    const fieldHeadings = followingHeadings.filter(
+        ({ position }) => position < sectionEnd,
+    );
+    const requiredFields = [
+        'Current classification',
+        'Reporting owner',
+        'Revisit triggers',
+    ];
 
-    if (CRA_PLACEHOLDER_TOKEN.test(visibleText)) {
-        findings.push(
-            'GOVERNANCE.md Regulatory role still contains a placeholder (TBD, TODO, …); fill the current classification.',
-        );
-    }
+    return [
+        ...(CRA_PLACEHOLDER_TOKEN.test(visibleSection)
+            ? ['GOVERNANCE.md "Regulatory role" still contains a placeholder.']
+            : []),
+        ...requiredFields.flatMap((fieldName) => {
+            const fieldIndex = fieldHeadings.findIndex(
+                ({ title }) => title.toLowerCase() === fieldName.toLowerCase(),
+            );
+            const field = fieldHeadings[fieldIndex];
+            const hasFieldContent =
+                field &&
+                lines
+                    .slice(
+                        field.position + 1,
+                        fieldHeadings[fieldIndex + 1]?.position ?? sectionEnd,
+                    )
+                    .some((line) => /[\p{L}\p{N}]/u.test(line));
 
-    const hasClassification =
-        /(?:non[-\s]?commercial|outside (?:the )?CRA|outside (?:the )?(?:product[-\s]?on[-\s]?the[-\s]?market|market) scope|natural person|commercial activity|open-source steward|Art\.?\s*24|component of)/i.test(
-            visibleText,
-        );
-
-    if (!hasClassification) {
-        findings.push(
-            'GOVERNANCE.md Regulatory role must state the current CRA classification (for example non-commercial FOSS outside market scope, commercial activity, steward, or component).',
-        );
-    }
-
-    const hasReportingAssignment =
-        /(?:Art(?:icle)?\.?\s*14|ENISA)/i.test(visibleText) &&
-        /(?:maintainer|reporting owner|reports?|report(?:ing)?)/i.test(
-            visibleText,
-        );
-
-    if (!hasReportingAssignment) {
-        findings.push(
-            'GOVERNANCE.md Regulatory role must assign Art. 14 / ENISA reporting (including contingent wording) to the maintainer or another named owner.',
-        );
-    }
-
-    const hasRevisit =
-        /(?:revisit|review again|when .+ (?:changes|starts|is created))/i.test(
-            visibleText,
-        ) &&
-        /(?:monetiz|paid (?:EU )?distribution|legal entity|incorporat)/i.test(
-            visibleText,
-        );
-
-    if (!hasRevisit) {
-        findings.push(
-            'GOVERNANCE.md Regulatory role must say when to revisit the classification (monetisation, paid EU distribution, or a legal entity / incorporation).',
-        );
-    }
-
-    return findings;
+            return hasFieldContent
+                ? []
+                : [
+                      `GOVERNANCE.md "Regulatory role" needs a populated "${fieldName}" subheading.`,
+                  ];
+        }),
+    ];
 }
 
 /**

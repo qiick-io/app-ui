@@ -13,7 +13,8 @@ What to do first when the product is down, slow, or something leaked (fleet conv
 
 - The users affected, when their data or their work is affected, with what happened and what they need to do.
 - A vulnerability in the product itself: the maintainers, privately, as `SECURITY.md` says.
-- An actively exploited vulnerability or a severe incident affecting product security: the Art. 14 reporting owner named in `GOVERNANCE.md` (F57), for the coordinating CSIRT and ENISA through the Single Reporting Platform when the manufacturer regime applies (early warning within 24 hours).
+- An actively exploited vulnerability or a severe incident affecting product security requires immediate escalation to the reporting owner named in `GOVERNANCE.md` (F57). When the manufacturer regime applies, that owner sends the early warning and notification through the Single Reporting Platform to the coordinating CSIRT and ENISA without undue delay and no later than 24 and 72 hours after awareness, respectively.
+- From 2027-12-11, if the open-source steward regime applies, the reporting owner coordinates the Art. 24(3) response. Escalate actively exploited vulnerabilities affecting products the steward helps develop and severe incidents affecting systems it provides for development. Follow the applicable Art. 14 reporting and affected-user notification duties in F57.
 
 ## After the incident
 
