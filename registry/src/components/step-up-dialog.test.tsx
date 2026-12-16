@@ -190,12 +190,18 @@ it('offers a primary recovery link in the footer when confirmation is blocked', 
     const recoveryHref = '/settings/security';
     const recoveryLabel = 'Open security settings';
     setup({ methods: async () => [] }, { recoveryHref, recoveryLabel });
+    const cancelButton = screen.getByRole('button', { name: en.common.cancel });
+    expect(document.activeElement).toBe(cancelButton);
+
     const recoveryLink = await screen.findByRole('link', {
         name: recoveryLabel,
     });
+    const warning = screen.getByRole('status');
     expect(recoveryLink.getAttribute('href')).toBe(recoveryHref);
-    expect(screen.queryByText(en.stepUp.enrolMethod)).toBeNull();
-    expect(screen.getByText(en.stepUp.blocked)).toBeTruthy();
+    expect(recoveryLink.parentElement).toBe(cancelButton.parentElement);
+    expect(recoveryLink.classList.contains('bg-primary')).toBe(true);
+    expect(warning.classList.contains('text-warning')).toBe(true);
+    expect(warning.textContent).toBe(en.stepUp.blocked);
 });
 
 it('hides enrollment guidance and retry when the session ended', async () => {

@@ -27,6 +27,8 @@ Products that pass a recovery slot as ReactNode must switch to `recoveryHref` (a
 
 ## Links
 
+- Implementation: [App UI #469](https://github.com/qiick-io/app-ui/pull/469)
+
 - UI rule: [standards/rules/ui.md](../../standards/rules/ui.md)
 - Pattern: [docs/optional/step-up-confirmation.md](../optional/step-up-confirmation.md)
 - Blocked state: [docs/sensitive-actions.md](../sensitive-actions.md#blocked-and-recovery-states)
