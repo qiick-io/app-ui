@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Changed
+
+- Step-up dialog blocked state: warning-toned body copy and a primary footer recovery button (`recoveryHref` / `recoveryLabel`, default label **Set up passkey or 2FA**) instead of a body text link; UI rule 17 and [ADR 0016](docs/adr/0016-modal-required-actions-as-footer-buttons.md) record that a modal’s required action is a primary footer button, never a text link alone (Team Leader item: step-up modal).
+
 ### Added
 
 - **Laravel Boost fleet standard** (Team Leader item, 2026-12-16): every product keeps `laravel/boost` `^2.10` in `require-dev` with identical `boost.json` (`guidelines: false`, `mcp: true`). Documented in [`standards/rules/stack.md`](standards/rules/stack.md) and [`docs/new-product.md`](docs/new-product.md); baseline range raised to `^2.10`.

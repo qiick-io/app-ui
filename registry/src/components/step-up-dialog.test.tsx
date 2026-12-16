@@ -27,7 +27,11 @@ const reviewLabel = 'Review';
 
 function setup(
     settings: Partial<Transport> = {},
-    options: { recovery?: string; submitAction?: () => number } = {},
+    options: {
+        recoveryHref?: string;
+        recoveryLabel?: string;
+        submitAction?: () => number;
+    } = {},
 ) {
     const transport = {
         methods: vi.fn(async () => ['password_and_totp', 'password'] as const),
@@ -53,7 +57,8 @@ function setup(
                     key={isExpired ? 'expired' : 'initial'}
                     open={isOpen}
                     expired={isExpired}
-                    recovery={options.recovery}
+                    recoveryHref={options.recoveryHref}
+                    recoveryLabel={options.recoveryLabel}
                     transport={transport}
                     typedName="Example"
                     description="Change source trust"
@@ -150,15 +155,16 @@ it('abandons the action and returns focus while retaining the parent draft', asy
 
 it('blocks execution when there are no eligible methods', async () => {
     const { transport, confirmed } = setup({ methods: async () => [] });
-    expect((await screen.findByRole('alert')).textContent).toBe(
-        en.stepUp.blocked,
-    );
+    expect(await screen.findByText(en.stepUp.blocked)).toBeTruthy();
+    expect(screen.getByText(en.stepUp.enrolMethod)).toBeTruthy();
     expect(
         screen.queryByRole('button', { name: en.stepUp.confirm }),
     ).toBeNull();
     expect(transport.begin).not.toHaveBeenCalled();
     expect(confirmed).not.toHaveBeenCalled();
-    expect(screen.getByText(en.stepUp.enrolMethod)).toBeTruthy();
+    expect(
+        screen.queryByRole('link', { name: en.stepUp.setUpMethod }),
+    ).toBeNull();
 });
 
 it('retries a failed method lookup and displays the newly available methods', async () => {
@@ -180,14 +186,26 @@ it('retries a failed method lookup and displays the newly available methods', as
     );
 });
 
-it('shows custom enrollment guidance for blocked confirmation', async () => {
-    const recovery = 'Open security settings';
-    setup({ methods: async () => [] }, { recovery });
-    expect(await screen.findByText(recovery)).toBeTruthy();
+it('offers a primary recovery link in the footer when confirmation is blocked', async () => {
+    const recoveryHref = '/settings/security';
+    const recoveryLabel = 'Open security settings';
+    setup({ methods: async () => [] }, { recoveryHref, recoveryLabel });
+    const cancelButton = screen.getByRole('button', { name: en.common.cancel });
+    expect(document.activeElement).toBe(cancelButton);
+
+    const recoveryLink = await screen.findByRole('link', {
+        name: recoveryLabel,
+    });
+    const warning = screen.getByRole('status');
+    expect(recoveryLink.getAttribute('href')).toBe(recoveryHref);
+    expect(recoveryLink.parentElement).toBe(cancelButton.parentElement);
+    expect(recoveryLink.classList.contains('bg-primary')).toBe(true);
+    expect(warning.classList.contains('text-warning')).toBe(true);
+    expect(warning.textContent).toBe(en.stepUp.blocked);
 });
 
 it('hides enrollment guidance and retry when the session ended', async () => {
-    const recovery = 'Open security settings';
+    const recoveryHref = '/settings/security';
     setup(
         {
             methods: async () => {
@@ -195,12 +213,14 @@ it('hides enrollment guidance and retry when the session ended', async () => {
             },
             problem: () => 'session-ended',
         },
-        { recovery },
+        { recoveryHref },
     );
     expect((await screen.findByRole('alert')).textContent).toBe(
         en.stepUp.sessionEnded,
     );
-    expect(screen.queryByText(recovery)).toBeNull();
+    expect(
+        screen.queryByRole('link', { name: en.stepUp.setUpMethod }),
+    ).toBeNull();
     expect(
         screen.queryByRole('button', { name: en.pageLoad.retry }),
     ).toBeNull();

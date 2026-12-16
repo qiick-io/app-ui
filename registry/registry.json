@@ -1253,8 +1253,9 @@
             "type": "registry:component",
             "title": "Step-up dialog",
             "description": "Confirm identity for a sensitive action with the server\u2019s eligible methods.",
-            "dependencies": ["react-i18next"],
+            "dependencies": ["react-i18next", "lucide-react"],
             "registryDependencies": [
+                "@qiick/alert",
                 "@qiick/alert-dialog",
                 "@qiick/button",
                 "@qiick/field",
@@ -1263,6 +1264,15 @@
                 "@qiick/use-return-focus"
             ],
             "files": [
+                {
+                    "path": "src/components/step-up-dialog-support.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/components/step-up-dialog-support.ts"
+                },
+                {
+                    "path": "src/components/step-up-dialog-parts.tsx",
+                    "type": "registry:component"
+                },
                 {
                     "path": "src/components/step-up-dialog.tsx",
                     "type": "registry:component"
