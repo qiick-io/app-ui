@@ -28,4 +28,4 @@ Products adopt the updated `@qiick/calendar` and `@qiick/date-picker` (and date-
 ## Links
 
 - [Date picker standard](../date-picker.md)
-- Implementation PR: to be linked when opened
+- [Implementation PR](https://github.com/qiick-io/app-ui/pull/475)
