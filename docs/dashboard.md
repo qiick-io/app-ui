@@ -13,6 +13,14 @@ The dashboard has no mandatory widgets. Select widgets for the product. Use `Kpi
 - Tables inside cards: `CardTableScroll` (below), names `truncate font-medium` with a `font-mono text-xs text-muted-foreground` secondary line, numbers `text-right tabular-nums`.
 - Empty card content uses `PageEmptyState compact`.
 
+## Internally scrolling tables
+
+**Internally scrolling tables keep a sticky header.** The scroll box owns `overflow-auto` and sticky `thead` styles; rows move under the header while the header stays pinned. Use one scroll owner only:
+
+- **Plain table in a card:** wrap `Table` in `CardTableScroll` (`max-h-80` or the fill-row classes below). Do not use a bare `overflow-auto` wrapper.
+- **`DataTable` in a card:** wrap it in `CardTableScroll` and pass `isEmbedded` so `DataTable` skips `TablePanel`. Nesting `TablePanel` inside `CardTableScroll` creates a second overflow ancestor and the header scrolls away with the rows.
+- **Full list pages:** keep the default `DataTable` → `TablePanel` scroller (no `CardTableScroll`).
+
 ## Card grids
 
 A dashboard or overview never shows a ragged gap: no card beside an empty space, at any width (phone, tablet, desktop).

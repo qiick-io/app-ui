@@ -1039,7 +1039,7 @@ const TABLE_PRIMITIVE_IMPORT =
 // Registry drift verifies these implementations. Their internal markup is part
 // of the shared table or the shared screen-reader equivalent of a chart.
 const SHARED_TABLE_IMPLEMENTATION_FILES =
-    /^resources\/js\/components\/(?:admin\/data-table|ui\/table|charts\/chart-data-table)\.[jt]sx?$/;
+    /^resources\/js\/components\/(?:admin\/data-table(?:-content)?|ui\/table|charts\/chart-data-table)\.[jt]sx?$/;
 
 /** Read the literal HTML and JSX attributes without matching text inside another attribute. */
 function literalUiAttributes(attributes) {
