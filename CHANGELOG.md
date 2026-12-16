@@ -10,7 +10,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Changed
 
-- Step-up dialog blocked state: warning-toned body copy and a primary footer recovery button (`recoveryHref` / `recoveryLabel`, default label **Set up passkey or 2FA**) instead of a body text link; UI rule 17 and [ADR 0015](docs/adr/0015-modal-required-actions-as-footer-buttons.md) record that a modal’s required action is a primary footer button, never a text link alone (Team Leader item: step-up modal).
+- Step-up dialog blocked state: warning-toned body copy and a primary footer recovery button (`recoveryHref` / `recoveryLabel`, default label **Set up passkey or 2FA**) instead of a body text link; UI rule 17 and [ADR 0016](docs/adr/0016-modal-required-actions-as-footer-buttons.md) record that a modal’s required action is a primary footer button, never a text link alone (Team Leader item: step-up modal).
 
 ### Added
 

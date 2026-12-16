@@ -29,7 +29,7 @@ Finish the menu with **Report a Bug** (`Bug`) in the footer. Every item label mu
 
 **API keys** live only under **Account → API keys**, in sentence case. Every key type (personal, organisation, agent, instance) uses the same page, the shared `ApiKeyForm` / `SecretOnceDialog` / list row, and an admin filter for organisation or agent keys when the signed-in user may see them. Product-specific key fields go in the form `children` slot. Previous placements under Brain, Access, Admin or Organisations are void.
 
-Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP). Use the enrollment and recovery flows in [auth.md](auth.md).
+Every product's **Account → Security** page offers authenticator-app two-factor authentication (TOTP) and passkeys. Use the enrollment and recovery flows in [auth.md](auth.md). Passkeys use `@qiick/manage-passkeys` ([auth.md § Passkeys](auth.md#passkeys-on-account--security)).
 
 **Instance → Mail** holds the install SMTP and sender settings and a test-email action. Every product sends mail, so the page is required: wire SMTP host, port, encryption, credentials, from name and from address, and offer **Send test email**. When a product has email templates, put them as a **tab on the same Mail page**, not a separate nav item and not a domain-group page.
 
