@@ -10,11 +10,11 @@ Accepted
 
 ## Context
 
-Opening a client row for editing hid the path to its products. The products page presented a Back to clients button alongside its page actions despite already linking to Clients in its breadcrumb.
+Opening a client row for editing hid the path to its products. The products page repeated the breadcrumb's back link in its header. The Clients header also gave the own company a separate navigation shortcut.
 
 ## Decision
 
-A parent row opens its child list through the record-name link. Its Edit command belongs in the row actions menu. An editable leaf row opens its edit form or drawer. Nested pages link to their parent in the breadcrumb. The header has no separate Back button.
+A parent row opens its child list through the record-name link. Its Edit command belongs in the row actions menu. An editable leaf row opens its edit form or drawer. Nested pages link to their parent in the breadcrumb. The page header contains the title, the scope switcher if used, and one primary action. When the own company appears on the Clients list, its row comes first and is marked “Your company”.
 
 ## Alternatives considered
 
@@ -30,4 +30,4 @@ Pages with a parent-to-child path give the record-name link a real URL and prese
 
 - [List row navigation](../list-page.md#row-navigation)
 - [Page header actions](../page.md#header-actions)
-- [Implementation pull request](https://github.com/qiick-io/app-ui/pulls?q=is%3Apr+head%3ALucaGiardi20%2Ffeat-list-page-row)
+- [Implementation pull request](https://github.com/qiick-io/app-ui/pull/473)

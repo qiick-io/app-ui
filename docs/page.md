@@ -42,11 +42,10 @@ Use a **link** for navigation (including `Button asChild` + `Link` styling); use
 
 ## Header actions
 
-- Page actions go in `AppLayout`'s `headerActions`, in the header, **right-aligned**. The primary action (e.g. "New user", "New chat") is the **rightmost**, default variant, with a lucide icon before the label.
-- Icon-only actions use `HeaderIconButton` (tooltip = accessible label), `variant="outline"` in filter rows, `ghost` in the header.
-- Do not add a second page title or header inside the panel: the breadcrumb is the title.
-- On a nested page, link the parent in the breadcrumb. Leave “Back to …” buttons out of the header.
-- A page without actions leaves the header's right side empty. Never fill it with views or filters.
+- The breadcrumb is the title. Link the parent in the breadcrumb of a nested page.
+- Keep the page's scope switcher in the header where the page uses one. Use `AppLayout`'s `headerActions` for one **right-aligned primary action**, such as "New user", with the default button variant and a lucide icon before the label.
+- Put navigation in the breadcrumb, sidebar, tabs or list rows. Leave navigation shortcuts and “Back to …” buttons out of the header. A page without a primary action leaves that slot empty.
+- Icon-only controls use `HeaderIconButton` (tooltip = accessible label), `variant="outline"` in filter rows and `ghost` in the header.
 
 ## Tabs or segmented control?
 

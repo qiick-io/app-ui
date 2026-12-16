@@ -159,7 +159,7 @@ Actions spill into a ⋯ menu **only when space runs out**, measured with `Resiz
 - **Parent rows** open the next level down. A client opens its products and a collection opens its items, including an empty child list. Use a real link for the record name so it has a destination, takes focus and opens on Enter. Keep the table's row and cell semantics. Put **Edit** in the last column's row actions menu when the user can edit.
 - In `DataTable`, add `data-row-primary-action` to that link and omit `onRowClick`. A pointer click on a non-interactive part of the row activates the same link. In a hand-built table, use the same attribute with `handleRowPrimaryAction` on the row. Keep the link's focus indicator visible and use `meta.isRowClickIgnored` for selection and action columns.
 - **Leaf rows** open the edit form or drawer when the user can edit, with `onRowClick` for a drawer or a link to a full-page edit form. `onRowClick` gives the row a visible focus outline and a translated keyboard hint. Enter and Space run the same action as a pointer click. The actions menu and selection controls keep their own tab stops.
-- **Nested lists** include a parent link in the breadcrumb so users can return to the parent list. Keep the header for [page actions](page.md#header-actions).
+- **Nested lists** include a parent link in the breadcrumb so users can return to the parent list. When a list includes the user's own company, put it first and label it “Your company”. Its row links to its products like any other company row. Keep navigation shortcuts out of the [page header](page.md#header-actions).
 
 ### Pinned columns
 
