@@ -95,7 +95,7 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 
 ## Slug and technical keys
 
-- On create, derive the slug from the name until the first manual edit of a visible slug field. On edit, start with the saved slug and preserve it when the name changes. Use the shared `@qiick/use-slug-autofill` and `@qiick/slugify` items when adopting the registry implementation.
+- Follow the [name-to-slug rule](../standards/rules/ui.md#slug-autofill) on create. On edit, start with the saved slug and preserve it when the name changes.
 - Normalize editable slugs and technical keys to the product's accepted format. Preserve the trailing separator while typing and trim it on blur and before submit. Keep existing underscore keys readable and unchanged when the user leaves them alone.
 - When a form already has a server-backed availability check, it may show a duplicate inline before submit. Debounce requests, cancel or ignore stale results and exclude the current record on edit. A submit error takes precedence. The save endpoint still validates both format and uniqueness.
 

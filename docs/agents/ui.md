@@ -51,7 +51,6 @@ Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-o
 22. **New-password fields (F52).** Every field where a user chooses a new password (first-run setup, registration, invitation, reset, own change, admin create and edit) is `PasswordInput` from `@qiick/password-input` with `isNewPassword`: the length-only strength meter and the text of qiick/laravel-access `PasswordPolicyService::guidance()`, from the shared Inertia props `passwordGuidance` and `passwordMinLength`. Confirmation and current-password fields use the same component without `isNewPassword`. Never a hand-made meter, hint or composition checklist ([auth.md](https://github.com/qiick-io/app-ui/blob/develop/docs/auth.md#new-password-fields)).
 
 23. **Secondary actions inside forms.** Use `primary-outline` from `@qiick/button` with a leading icon, such as Plus for a creation action. The button uses the theme primary colour for its border and text and shows distinct hover and keyboard focus states. An enabled action must look enabled. Actions directly below a field fill the field width, share space equally in a row, and stack at full width on narrow layouts ([forms.md](https://github.com/qiick-io/app-ui/blob/develop/docs/forms.md#section-actions)).
-24. **Name and slug.** Derive the slug from the name on create until the user edits it. Preserve the saved slug on rename. Follow the [form contract](https://github.com/qiick-io/app-ui/blob/develop/docs/forms.md#slug-and-technical-keys) for normalization and optional availability feedback.
 
 Standards drift checks F48, F49, F50, F51 and F52 (F51 and F52 warn until a product lists them in `conventions.adopted`, and are enforced from 2027-03-01). A product exception needs `reason`, `decision` and `review_by` under `conventions.divergences.F48`, `F49`, `F50`, `F51` or `F52`.
 
@@ -62,6 +61,10 @@ Open the next level down from a parent row, even when its child list is empty. T
 ## Dashboard and long forms
 
 Dashboard widgets follow product needs. Use the shared KPI tile and compact empty panel where applicable. Long forms use the shared unsaved-changes guard.
+
+## Slug autofill
+
+On create, derive the slug from the name until the user edits the slug. Follow the [form contract](https://github.com/qiick-io/app-ui/blob/develop/docs/forms.md#slug-and-technical-keys) for edits, normalization and optional availability feedback.
 
 ## Theme
 
