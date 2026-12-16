@@ -1066,14 +1066,14 @@
             "name": "manage-passkeys",
             "type": "registry:component",
             "title": "Manage passkeys",
-            "description": "Security settings Passkeys section: one-line empty state, list with delete, inline name and Add passkey.",
+            "description": "Security settings Passkeys section: one-line empty state, list with confirmed delete, inline name and Add passkey.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
+                "@qiick/confirm-destructive-dialog",
                 "@qiick/field",
                 "@qiick/input",
-                "@qiick/spinner",
-                "@qiick/tooltip"
+                "@qiick/spinner"
             ],
             "files": [
                 {
