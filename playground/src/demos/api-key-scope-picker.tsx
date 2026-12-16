@@ -11,19 +11,27 @@ export default function ApiKeyScopePickerDemo() {
                     {
                         resource: 'posts',
                         label: 'Posts',
-                        description: 'Collection items and their revisions',
+                        description:
+                            'No access hides posts. Read lists collection items. Write creates and edits them.',
                     },
-                    { resource: 'files', label: 'Files' },
+                    {
+                        resource: 'files',
+                        label: 'Files',
+                        description:
+                            'No access hides files. Read lists and downloads. Write uploads and deletes.',
+                    },
                     {
                         resource: 'users',
                         label: 'Users',
-                        description: 'Read only: users are managed in the app',
+                        description:
+                            'No access hides users. Read lists them. Write is not offered; users are managed in the app.',
                         availableActions: ['read'],
                     },
                     {
                         resource: 'mcp',
                         label: 'MCP',
-                        description: 'Tools for AI agents',
+                        description:
+                            'No access hides MCP tools. Read lists tools. Write runs tools that change data.',
                     },
                 ]}
                 value={scopes}

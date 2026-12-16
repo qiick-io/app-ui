@@ -23,13 +23,29 @@ const SCOPE_OPTIONS = [
 ];
 
 const RESOURCES = [
-    { resource: 'projects', label: 'Projects' },
-    { resource: 'reports', label: 'Health reports' },
-    { resource: 'exceptions', label: 'Exceptions' },
+    {
+        resource: 'projects',
+        label: 'Projects',
+        description:
+            'No access hides projects. Read lists them. Write creates and updates them.',
+    },
+    {
+        resource: 'reports',
+        label: 'Health reports',
+        description:
+            'No access hides reports. Read views them. Write creates and updates them.',
+    },
+    {
+        resource: 'exceptions',
+        label: 'Exceptions',
+        description:
+            'No access hides exceptions. Read views them. Write resolves and updates them.',
+    },
     {
         resource: 'maintenance-windows',
         label: 'Maintenance windows',
-        description: 'Mute alerts while you deploy',
+        description:
+            'No access hides windows. Read lists them. Write creates windows that mute alerts while you deploy.',
     },
 ];
 

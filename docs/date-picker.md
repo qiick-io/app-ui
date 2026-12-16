@@ -9,6 +9,7 @@ Install `@qiick/date-picker` for `DatePicker` and `TimePicker`, or `@qiick/date-
 ## Rules
 
 - In a form, use `DatePicker` as a field with its label above the input and calendar button on the right. Pass the server's validation error as `error`. For filters, place the picker among the controls on the left of the toolbar. Give each bound its own label and use `isLabelHidden` if the toolbar already makes the labels visually redundant.
+- The shared `Calendar` always renders **six week rows** (`fixedWeeks`, with outside days shown) so the popover height and placement side stay stable while navigating months. Month navigation uses the currently displayed side as the preferred placement. Radix keeps a 16 px viewport margin as the trigger moves and supplies the available space so the panel can scroll in a short viewport.
 - The component is controlled. Pass `value` and update it in `onChange`, including when the form is reset. Use `YYYY-MM-DD` for dates, `YYYY-MM-DDTHH:mm` with `hasTime`, and `null` for empty. Format persisted values before passing them in. Pass `name` for an Inertia `<Form>` or ordinary form to submit the controlled value from a hidden input. An empty field submits an empty string, which Laravel's usual empty-string middleware converts to `null`. With `useForm`, connect `onChange` to `setData`.
 - The picker commits valid typed edits and calendar selections. Blurring an invalid edit shows the inline error. For qiick's `noValidate` forms, check `event.currentTarget.checkValidity()` in the submit handler and proceed only when it returns true. For Inertia's `<Form>`, use `onSubmitCapture` and call both `preventDefault()` and `stopPropagation()` when invalid. Apply the same check before a programmatic submit. This surfaces the inline error and protects the previous value while a draft is invalid. Keep format, authorization, and bounds validation on the server.
 - `min` and `max` are optional inclusive limits in the same wire format as `value`. The calendar disables days outside those limits. In date-time mode, calendar selection keeps the saved time when possible, starts at midnight for an empty field, and clamps it to the day's allowed time at either bound. The editable field accepts a valid Gregorian date with a four-digit year and, in date-time mode, a 24-hour time to the minute.
@@ -27,6 +28,17 @@ If a product requires an exception, declare `conventions.divergences.F48` in `qi
 Type directly in the labelled input or Tab to the calendar button and press Enter or Space. Focus moves to the selected day, today, or the first available day in the displayed month. Use arrow keys for days and weeks, Home and End for the week boundaries, and Page Up and Page Down for months. Enter or Space chooses the focused day. Escape and Close return focus to the calendar button, as do selecting and clearing a value. Clear is available in the popover, and erasing the text also clears the field. The live region announces the chosen value or that it was cleared.
 
 In the playground, use `#/date-picker`, `#/date-picker/dark` and `#/date-picker/dark/high-contrast`. Navigate the calendar with the keyboard, verify Escape returns focus, enter a time, and try a value outside the date-time bounds. Check visible focus with high contrast enabled.
+
+Run the Chromium geometry test against the playground to verify both pickers at the viewport edges before and after month navigation. Start the server in a separate terminal, then run the test from the repo root.
+
+```bash
+npm run dev --workspace playground -- --host 127.0.0.1 --port 45475 --strictPort
+```
+
+```bash
+npm exec --yes --package=playwright@1.66.0 -- playwright install --only-shell chromium
+npm exec --yes --package=playwright@1.66.0 --call 'NODE_PATH="$(dirname "$(dirname "$(command -v playwright)")")" node --test playground/tests/date-picker.browser.mjs'
+```
 
 ## i18n
 

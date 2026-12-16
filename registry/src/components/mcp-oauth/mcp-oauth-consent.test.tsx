@@ -41,24 +41,41 @@ beforeAll(async () => {
 afterEach(cleanup);
 
 it('offers only requested scopes and keeps ungrantable levels disabled', () => {
+    const missingDescription =
+        'No product description was provided for this permission. Confirm what the server allows before granting it.';
+
     expect(
         mcpOAuthConsentResources(
             [
-                { resource: 'reports', label: 'Health reports' },
-                { resource: 'files', label: 'Files' },
+                {
+                    resource: 'reports',
+                    label: 'Health reports',
+                    description:
+                        'No access hides reports. Read views them. Write creates and updates them.',
+                },
+                {
+                    resource: 'files',
+                    label: 'Files',
+                    description:
+                        'No access hides files. Read lists them. Write uploads and deletes.',
+                },
             ],
             SCOPE_OPTIONS,
+            missingDescription,
         ),
     ).toEqual([
         {
             resource: 'reports',
             label: 'Health reports',
+            description:
+                'No access hides reports. Read views them. Write creates and updates them.',
             availableActions: ['read', 'write'],
             disabledActions: ['write'],
         },
         {
             resource: 'projects',
             label: 'projects',
+            description: missingDescription,
             availableActions: ['read'],
             disabledActions: [],
         },
@@ -69,6 +86,20 @@ it('offers only requested scopes and keeps ungrantable levels disabled', () => {
     ]);
 });
 
+it('never invents Read or Write claims when a consent row lacks a product description', () => {
+    const missingDescription =
+        'No product description was provided for this permission. Confirm what the server allows before granting it.';
+    const [alertsRow] = mcpOAuthConsentResources(
+        [],
+        [{ value: 'alerts:write', label: 'alerts:write', isGrantable: true }],
+        missingDescription,
+    );
+
+    expect(alertsRow?.description).toBe(missingDescription);
+    expect(alertsRow?.description.toLowerCase()).not.toContain('read allows');
+    expect(alertsRow?.availableActions).toEqual(['write']);
+});
+
 it('shows the organisation and warnings and approves the narrowed selection', () => {
     const onApprove = vi.fn();
     const onScopesChange = vi.fn();
@@ -77,7 +108,14 @@ it('shows the organisation and warnings and approves the narrowed selection', ()
         <McpOAuthConsent
             client={CLIENT}
             scopeOptions={SCOPE_OPTIONS}
-            resources={[{ resource: 'reports', label: 'Health reports' }]}
+            resources={[
+                {
+                    resource: 'reports',
+                    label: 'Health reports',
+                    description:
+                        'No access hides reports. Read views them. Write creates and updates them.',
+                },
+            ]}
             organisations={[
                 { value: 'org-1', label: 'Acme Ltd', isGrantable: true },
             ]}

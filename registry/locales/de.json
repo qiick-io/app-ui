@@ -411,7 +411,8 @@
         },
         "scopes": {
             "legend": "Berechtigungen",
-            "description": "Was der Schlüssel mit jeder Ressource tun darf. Schreiben schließt Lesen ein.",
+            "description": "Jede Zeile benennt eine Ressource. Kein Zugriff verweigert die Berechtigung dieser Zeile. Lesen erlaubt die Anzeigevorgänge der Ressource, sofern vorhanden. Schreiben schließt diese Lesevorgänge ein, sofern vorhanden, und erlaubt die Änderungsvorgänge der Ressource. Die Zeile unter jeder Bezeichnung entspricht dem, was der Server für die Ressource erlaubt; manche Zeilen sind nur Schreiben.",
+            "missingDescription": "Für diese Berechtigung liegt keine Produktbeschreibung vor. Prüfen Sie, was der Server erlaubt, bevor Sie sie gewähren.",
             "none": "Kein Zugriff",
             "unavailable": "Mit Ihrem Konto können Sie keinen Zugriff auf diese Ressource gewähren.",
             "unavailableLevel": "Die gewählte Zugriffsstufe ist nicht verfügbar. Wählen Sie eine andere Stufe.",
@@ -581,7 +582,7 @@
             "workspace": "Arbeitsbereich",
             "workspaceLine": "Arbeitsbereich: {{name}}",
             "access": "Zugriff",
-            "accessDescription": "Was der Client mit jeder Ressource tun darf. Du kannst die Anfrage einschränken, aber nicht erweitern. Schreiben schließt Lesen ein.",
+            "accessDescription": "Was der Client mit jeder Ressource tun darf. Du kannst die Anfrage einschränken, aber nicht erweitern. Lesen erlaubt die Anzeigeoperationen der Ressource, sofern vorhanden. Schreiben schließt diese Leseoperationen ein, sofern vorhanden, und erlaubt die Änderungsoperationen der Ressource. Die Zeile unter jedem Label entspricht dem, was der Server für diese Ressource erlaubt; manche Zeilen sind nur Schreiben.",
             "effectiveAccess": "Dieser Client kann…",
             "unavailable": "Du hast keinen Zugriff, den du mit diesem Client teilen kannst.",
             "deny": "Ablehnen",

@@ -411,7 +411,8 @@
         },
         "scopes": {
             "legend": "Permissions",
-            "description": "What the key can do with each resource. Write includes read.",
+            "description": "Each row names one resource. No access withholds that row’s permission. Read allows the resource’s view operations where they exist. Write includes those Read operations where they exist, and allows the resource’s change operations. The line under each label matches what the server allows for that resource; some rows are write-only.",
+            "missingDescription": "No product description was provided for this permission. Confirm what the server allows before granting it.",
             "none": "No access",
             "unavailable": "Your account cannot grant access to this resource.",
             "unavailableLevel": "The selected access level is unavailable. Choose another level.",
@@ -581,7 +582,7 @@
             "workspace": "Workspace",
             "workspaceLine": "Workspace: {{name}}",
             "access": "Access",
-            "accessDescription": "What the client can do with each resource. You can lower what it asked for, never raise it. Write includes read.",
+            "accessDescription": "What the client can do with each resource. You can lower what it asked for, never raise it. Read allows the resource’s view operations where they exist. Write includes those Read operations where they exist, and allows the resource’s change operations. The line under each label matches what the server allows for that resource; some rows are write-only.",
             "effectiveAccess": "This client can…",
             "unavailable": "You have no access to share with this client.",
             "deny": "Deny",

@@ -30,10 +30,14 @@ function ScopePickerDialog() {
                             {
                                 resource: 'mcp',
                                 label: 'AI clients (MCP server)',
+                                description:
+                                    'No access hides MCP tools. Read lists tools. Write runs tools that change data.',
                             },
                             {
                                 resource: 'files',
                                 label: 'Files',
+                                description:
+                                    'No access hides files. Read lists and downloads. Write is not offered here.',
                                 availableActions: ['read'],
                             },
                         ]}
@@ -92,6 +96,30 @@ it('lets the user choose and clear an MCP scope inside a dialog', () => {
     expect(screen.queryByRole('option', { name: 'Write' })).toBeNull();
 });
 
+it('renders the required permission description under each label', () => {
+    render(
+        <ApiKeyScopePicker
+            resources={[
+                {
+                    resource: 'files',
+                    label: 'Files',
+                    description:
+                        'No access hides files. Read lists them. Write uploads and deletes.',
+                    availableActions: ['read', 'write'],
+                },
+            ]}
+            value={[]}
+            onChange={vi.fn()}
+        />,
+    );
+
+    expect(
+        screen.getByText(
+            'No access hides files. Read lists them. Write uploads and deletes.',
+        ),
+    ).toBeTruthy();
+});
+
 it('shows why access is unavailable when no action is grantable', () => {
     render(
         <ApiKeyScopePicker
@@ -99,6 +127,8 @@ it('shows why access is unavailable when no action is grantable', () => {
                 {
                     resource: 'mcp',
                     label: 'AI clients (MCP server)',
+                    description:
+                        'No access hides MCP. Your account cannot grant this resource.',
                     availableActions: [],
                 },
             ]}
@@ -124,16 +154,19 @@ it('caps Set all to Maximum available at each resource ceiling', () => {
                 {
                     resource: 'mcp',
                     label: 'AI clients (MCP server)',
+                    description: 'MCP tools for AI clients.',
                     availableActions: ['read', 'write'],
                 },
                 {
                     resource: 'files',
                     label: 'Files',
+                    description: 'File list and download.',
                     availableActions: ['read'],
                 },
                 {
                     resource: 'reports',
                     label: 'Reports',
+                    description: 'Reports are not grantable here.',
                     availableActions: [],
                 },
             ]}
@@ -154,6 +187,7 @@ it('applies Set all to again after a row was changed by hand', () => {
         {
             resource: 'files',
             label: 'Files',
+            description: 'File list, download and upload.',
             availableActions: ['read', 'write'] as const,
         },
     ];
@@ -190,6 +224,7 @@ it('caps Set all to Write when a resource cannot grant write', () => {
                 {
                     resource: 'files',
                     label: 'Files',
+                    description: 'File list and download only.',
                     availableActions: ['read'],
                 },
             ]}
@@ -212,6 +247,7 @@ it('shows a stale permission until the user clears it', () => {
                 {
                     resource: 'mcp',
                     label: 'AI clients (MCP server)',
+                    description: 'MCP tools are not grantable here.',
                     availableActions: [],
                 },
             ]}

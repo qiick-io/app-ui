@@ -10,6 +10,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Changed
 
+- API key permissions: every `ApiKeyScopeResource` requires a `description` under the label (what the agent can do and what No access / Read / Write mean for that row, matching server authorization). FieldHelp copy explains the shared vocabulary ([api-keys.md](docs/api-keys.md); Team Leader item 2026-12-16).
 - Step-up dialog blocked state: warning-toned body copy and a primary footer recovery button (`recoveryHref` / `recoveryLabel`, default label **Set up passkey or 2FA**) instead of a body text link; UI rule 17 and [ADR 0016](docs/adr/0016-modal-required-actions-as-footer-buttons.md) record that a modal’s required action is a primary footer button, never a text link alone (Team Leader item: step-up modal).
 
 ### Added
@@ -34,6 +35,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Fixed
 
+- Date picker calendar popover: always six week rows (`fixedWeeks` + outside days) and a locked placement side once open, so month navigation no longer changes height or flips the popover away from the pointer ([ADR 0020](docs/adr/0020-calendar-fixed-weeks-and-stable-popover-side.md), [date-picker.md](docs/date-picker.md); Team Leader item 2026-12-16).
 - Standards: F27, the backend rules and `docs/api.md` disagreed on the rate limit headers (`RateLimit-*` against `X-RateLimit-*`). All three now name the IETF `RateLimit-Policy` and `RateLimit` fields (draft-ietf-httpapi-ratelimit-headers-12, sent by `qiick/laravel-http-basics`' `ThrottleRequestsWithRateLimitHeadersMiddleware`) and `Retry-After` on a 429, including hand-built 429s; `X-RateLimit-*` is deprecated for one minor, as in the package (Team Leader item 246).
 - `speechRecognitionLang()` (`@qiick/format`) asks for the regional tag that `appLocale()` returns since #447 (`it-CH`, `en-GB`). Before this fix, any regional tag fell through to `en-US`, so Italian or German dictation in a browser with a region listed recognised English.
 - Dates follow the user's regional locale (item 248): `appLocale()` (`@qiick/format`) refines the app language with the first browser language of the same base, and `DatePicker` (now depending on `@qiick/format`) uses it for the typed value, its format example and the calendar. An English interface in a British browser types and shows 24/11/2026 instead of 11/24/2026; lists and inputs keep agreeing. Products get it when they re-pull `format` and `date-picker`.

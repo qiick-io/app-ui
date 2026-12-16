@@ -330,6 +330,77 @@ it('uses the selected zone for today and the chosen day, with focus restored', a
     );
 });
 
+it('keeps six calendar week rows for a five-week month', async () => {
+    render(<PickerForm value="2027-03-16" />);
+
+    fireEvent.click(
+        screen.getByRole('button', { name: 'Choose date for Expiry' }),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    // Day buttons live in week rows; the weekday header row has none.
+    const calendarRows = within(dialog)
+        .getAllByRole('row')
+        .filter((row) => row.querySelectorAll('button').length > 0);
+
+    expect(calendarRows).toHaveLength(6);
+    expect(dialog.className).toContain('overflow-auto');
+    expect(dialog.getAttribute('data-side')).toBeTruthy();
+});
+
+it('names the range dialog after applying and reopening a range', async () => {
+    function RangeForm() {
+        const [value, setValue] = useState({
+            from: '2026-01-10T00:00',
+            to: '2026-01-12T23:59',
+        });
+
+        return (
+            <DateRangePicker
+                value={value}
+                onChange={setValue}
+                placeholder="Pick a range"
+                clearLabel="Clear range"
+                aria-label="Activity range"
+                withTime
+                dataTest="activity-range"
+            />
+        );
+    }
+
+    render(<RangeForm />);
+
+    fireEvent.click(
+        screen.getByRole('button', {
+            name: /Activity range/,
+        }),
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+        name: 'Activity range',
+    });
+
+    expect(dialog.getAttribute('data-side')).toBeTruthy();
+    expect(dialog.className).toContain('overflow-auto');
+    expect(dialog.className).toContain(
+        'max-h-(--radix-popover-content-available-height)',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(
+        screen.getByRole('button', {
+            name: /Activity range/,
+        }),
+    );
+
+    const reopened = await screen.findByRole('dialog', {
+        name: 'Activity range',
+    });
+
+    expect(reopened.getAttribute('data-side')).toBeTruthy();
+});
+
 it('preserves a non-canonical stored value until it is corrected', () => {
     const stored = '2026-11-24T00:00:00.000000Z';
     render(<PickerForm value={stored} />);
