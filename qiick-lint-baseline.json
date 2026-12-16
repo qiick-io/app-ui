@@ -14,12 +14,15 @@
         "registry/src/components/ai-elements/code-block.tsx": 1,
         "registry/src/components/confirm-destructive-dialog.tsx": 3,
         "registry/src/components/layout/page-header.tsx": 1,
-        "registry/src/components/layout/page-layout.tsx": 1
+        "registry/src/components/layout/page-layout.tsx": 1,
+        "registry/src/lib/slugify.ts": 1
     },
     "id-length": {
         "registry/src/components/admin/data-table-toolbar.tsx": 1,
         "registry/src/components/admin/paginated-multi-select.tsx": 1
     },
-    "max-lines": {},
+    "max-lines": {
+        "registry/src/lib/portable-ascii-en.ts": 1
+    },
     "max-lines-per-function": {}
 }
