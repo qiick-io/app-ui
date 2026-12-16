@@ -23,7 +23,7 @@ Publish a concise package guideline and skills for repeatable tasks in each Lara
 
 ## Consequences
 
-Maintain the assets alongside each package's public docs. The distribution review checks that `.gitattributes` keeps those assets in the archive.
+Maintain the assets alongside each package's public docs. Reviewers verify the exported files using the archive check in the distribution standard.
 
 ## Links
 
