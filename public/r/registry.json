@@ -1287,9 +1287,10 @@
             "name": "confirm-destructive-dialog",
             "type": "registry:component",
             "title": "Confirm destructive dialog",
-            "description": "Cancel / Delete confirmation, optionally gated by typing a name.",
+            "description": "Cancel / Delete confirmation, optionally gated by typing a name, with an optional in-dialog error for retry or cancel.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
+                "@qiick/alert",
                 "@qiick/alert-dialog",
                 "@qiick/input",
                 "@qiick/label",
