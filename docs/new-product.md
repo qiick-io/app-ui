@@ -51,7 +51,7 @@ The scaffold creates an empty `standards/third-party-origins.json`. Document eac
 
 - Fill `tests/Arch/naming-architecture.php`: the root namespace and the starter-kit scaffolding (Fortify actions, `HandleInertiaRequests`, `HandleAppearance`, `app/Concerns/*`), one reason per entry.
 - Below the managed block in `AGENTS.md`, add **only** the repo's own rules: the product in two sentences, its quality-gate commands, and any pre-release exception (for example "migrations may change until v1.0.0-beta.1").
-- Run `php artisan boost:install`: Boost writes its own block; the qiick block wins where they disagree.
+- Add `laravel/boost` `^2.10` to `require-dev`, commit the fleet `boost.json` (`"guidelines": false`, `"mcp": true`, shared skills), then run `php artisan boost:install --skills --mcp --no-interaction`. Do not enable Boost guidelines: keep `AGENTS.md` / `CLAUDE.md` slim and put any kept Boost guidance in `docs/agents/laravel-boost.md`, linked from the product section of `AGENTS.md`.
 
 ## 4. UI and settings
 

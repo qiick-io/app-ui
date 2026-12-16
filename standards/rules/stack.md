@@ -47,7 +47,11 @@ The Laravel installer with the official **React starter kit** (Inertia, React, T
 | Tests       | `pestphp/pest`, `pestphp/pest-plugin-laravel`, `pestphp/pest-plugin-browser` | 5          |
 | Static      | `larastan/larastan`, `laravel/pint`                                          | 3 / 1      |
 | Node        | Node.js LTS (`.nvmrc` `26`, `"engines": { "node": "26.x" }`), npm            | 26         |
-| Agents      | `laravel/boost` (dev, existing consumers)                                    | 2          |
+| Agents      | `laravel/boost` `^2.10` (dev only; all products)                             | 2          |
+
+### Laravel Boost (fleet agent tooling)
+
+Every product keeps `laravel/boost` in `require-dev` at `^2.10` (never in `require`). Commit an identical `boost.json` across products with `"guidelines": false` and `"mcp": true`, plus the shared skills list under `.github/skills`. That keeps hand-curated `AGENTS.md` / `CLAUDE.md` slim: Boost must not rewrite them on install or update. Guidelines worth keeping live in `docs/agents/laravel-boost.md`, linked from the product section of `AGENTS.md` in one line. Production Composer installs and Docker image builds use `--no-dev`, so Boost never reaches production or image size. Refresh with `php artisan boost:install --skills --mcp --no-interaction` after confirming `"guidelines": false` remains set. Details: [standards README — Laravel Boost](../README.md#laravel-boost).
 
 The [dependency baseline](https://github.com/qiick-io/app-ui/blob/develop/standards/dependency-baseline.json) records the manifest ranges, compatible lock floors, and first alignment targets. The product inventory (aligned ranges, capability packages, reviewed keeps and open alignments) is [`docs/fleet-dependencies.md`](../../docs/fleet-dependencies.md). Upgrade within the approved support line for security fixes. Coordinate major upgrades in their own PRs with the maintainer's approval. Externa's Node 24 / i18next 26 / Vite+ 1.5 lane remains a dated baseline exception until that release-lane migration finishes.
 
