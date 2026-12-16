@@ -3,6 +3,7 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
     within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -217,6 +218,47 @@ describe('ManagePasskeys', () => {
 
         expect(onDelete).toHaveBeenCalledTimes(1);
         expect(onDelete).toHaveBeenCalledWith(9);
+    });
+
+    it('returns focus to the Delete button that opened the dialog on cancel', async () => {
+        const onDelete = vi.fn();
+
+        render(
+            <ManagePasskeys
+                passkeys={[
+                    samplePasskey,
+                    {
+                        id: 9,
+                        name: 'Phone',
+                        createdAtDiff: '1 day ago',
+                    },
+                ]}
+                isSupported
+                isRegistering={false}
+                registerErrorMessage={null}
+                deletingPasskeyId={null}
+                onRegister={vi.fn()}
+                onDelete={onDelete}
+            />,
+        );
+
+        const deleteButtons = screen.getAllByRole('button', {
+            name: 'Delete',
+        });
+        const secondDeleteButton = deleteButtons[1]!;
+        secondDeleteButton.focus();
+        fireEvent.click(secondDeleteButton);
+
+        const dialog = screen.getByRole('alertdialog', {
+            name: 'Remove passkey',
+        });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+        expect(onDelete).not.toHaveBeenCalled();
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        await waitFor(() => {
+            expect(document.activeElement).toBe(secondDeleteButton);
+        });
     });
 
     it('omits the creation label when no date is available', () => {
