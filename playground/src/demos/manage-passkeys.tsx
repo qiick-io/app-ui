@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import {
-    ManagePasskeys,
-    type ManagePasskeysItem,
-} from '@/components/auth/manage-passkeys';
+import { ManagePasskeys } from '@/components/auth/manage-passkeys';
+import type { ManagePasskeysItem } from '@/components/auth/manage-passkeys';
 
 const seedPasskeys: ManagePasskeysItem[] = [
     {
