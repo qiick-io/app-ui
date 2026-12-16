@@ -251,6 +251,20 @@ it('marks sortable headers with aria-sort and leaves the others without it', () 
             columns={columns}
             data={[record]}
             getRowId={(row) => row.id}
+            sort={{ id: 'name', direction: 'asc' }}
+            onSortChange={() => undefined}
+        />,
+    );
+
+    expect(
+        screen.getAllByRole('columnheader')[0].getAttribute('aria-sort'),
+    ).toBe('ascending');
+
+    rerender(
+        <DataTable
+            columns={columns}
+            data={[record]}
+            getRowId={(row) => row.id}
             onSortChange={() => undefined}
         />,
     );

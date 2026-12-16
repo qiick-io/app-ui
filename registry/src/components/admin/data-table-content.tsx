@@ -1,5 +1,10 @@
 import { flexRender } from '@tanstack/react-table';
-import type { Column, RowData, Table as TanStackTable } from '@tanstack/react-table';
+import type {
+    Column,
+    RowData,
+    SortingState,
+    Table as TanStackTable,
+} from '@tanstack/react-table';
 import { Fragment, useRef } from 'react';
 import type {
     CSSProperties,
@@ -188,6 +193,12 @@ function DataTableEmptyRow({
 
 type DataTableContentProps<TData> = {
     table: TanStackTable<TData>;
+    /**
+     * Controlled TanStack sorting snapshot. Must be a prop (not only read from
+     * `table`): React Compiler memoizes against the stable table instance, so
+     * aria-sort would stay stale when only `state.sorting` changes.
+     */
+    sorting: SortingState;
     columnCount: number;
     rightPinnedWidth: number;
     rowActionHintId: string;
@@ -207,6 +218,7 @@ type DataTableContentProps<TData> = {
  */
 export function DataTableContent<TData>({
     table,
+    sorting,
     columnCount,
     rightPinnedWidth,
     rowActionHintId,
@@ -218,6 +230,8 @@ export function DataTableContent<TData>({
 }: DataTableContentProps<TData>) {
     const { t } = useTranslation();
     const spacePressedRow = useRef<HTMLTableRowElement>(null);
+    const sortedColumnId = sorting[0]?.id;
+    const sortedDirection = sorting[0]?.desc ? 'descending' : 'ascending';
 
     return (
         <>
@@ -244,16 +258,14 @@ export function DataTableContent<TData>({
                                     key={header.id}
                                     colSpan={header.colSpan}
                                     // Sorting lives in the headers (docs/list-page.md): a sortable
-                                    // column tells assistive technology its state.
+                                    // column tells assistive technology its state. Read from the
+                                    // `sorting` prop so React Compiler invalidates when it changes.
                                     aria-sort={
                                         header.column.getCanSort()
-                                            ? header.column.getIsSorted() ===
-                                              'asc'
-                                                ? 'ascending'
-                                                : header.column.getIsSorted() ===
-                                                    'desc'
-                                                  ? 'descending'
-                                                  : 'none'
+                                            ? sortedColumnId ===
+                                              header.column.id
+                                                ? sortedDirection
+                                                : 'none'
                                             : undefined
                                     }
                                     className={

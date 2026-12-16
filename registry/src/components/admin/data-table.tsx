@@ -1,7 +1,4 @@
-import {
-    getCoreRowModel,
-    useReactTable,
-} from '@tanstack/react-table';
+import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import type {
     ColumnDef,
     ColumnPinningState,
@@ -188,6 +185,7 @@ export function DataTable<TData>({
     const tableMarkup = (
         <DataTableContent
             table={table}
+            sorting={sorting}
             columnCount={columns.length}
             rightPinnedWidth={rightPinnedWidth}
             rowActionHintId={rowActionHintId}
