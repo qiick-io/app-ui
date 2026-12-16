@@ -20,6 +20,7 @@ Format: [MADR-light](https://github.com/adr/madr/blob/main/docs/madr-light/templ
 | 0010 | Security and release defaults                         | 2026-12-10 | Accepted |
 | 0011 | App UI interaction standards                          | 2026-12-08 | Accepted |
 | 0012 | Repository and supply-chain defaults                  | 2026-11-10 | Accepted |
+| 0013 | Laravel Boost fleet agent tooling standard            | 2026-12-16 | Accepted |
 | 0014 | Ship Laravel Boost guidance in Composer packages      | 2026-12-16 | Accepted |
 
 ## Product ADR indexes

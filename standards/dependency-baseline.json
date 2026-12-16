@@ -194,10 +194,10 @@
                 },
                 "laravel/boost": {
                     "section": "require-dev",
-                    "range": "^2.0",
+                    "range": "^2.10",
                     "initialLock": "2.10.4",
-                    "capability": "Agent skills",
-                    "lockMinimum": "2.0.0"
+                    "capability": "Agent skills and MCP tools",
+                    "lockMinimum": "2.10.0"
                 },
                 "pestphp/pest-plugin-drift": {
                     "section": "require-dev",

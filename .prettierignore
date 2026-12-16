@@ -10,3 +10,6 @@ registry/src/css/shadcn-tailwind.css
 standards/php/conformance-harness/vendor/
 standards/php/conformance-harness/composer.lock
 standards/php/conformance-harness/.phpunit.cache/
+
+# Boost writer format (multiline short arrays); products ignore destination too
+standards/templates/boost.json

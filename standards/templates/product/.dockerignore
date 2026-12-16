@@ -10,3 +10,6 @@ bootstrap/cache/*.php
 database/*.sqlite*
 storage/app/*
 storage/logs/*
+boost.json
+.github
+docs/agents/laravel-boost.md
