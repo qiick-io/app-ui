@@ -491,6 +491,7 @@ test('product UI drift accepts shared controls and excludes examples, comments a
             <TimePicker />
             <input type="text" placeholder="Example: type='week'" />`,
             'resources/js/components/admin/data-table.tsx': `import { Table } from '@/components/ui/table';`,
+            'resources/js/components/admin/data-table-content.tsx': `import { Table } from '@/components/ui/table';`,
             'resources/js/components/ui/table.tsx': '<table />',
             'resources/js/components/charts/chart-data-table.tsx': '<table />',
             'resources/js/pages/list.test.tsx':
