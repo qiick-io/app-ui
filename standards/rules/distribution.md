@@ -1,6 +1,6 @@
 # Self-hosted app distribution
 
-For apps a customer installs (not for Composer packages, which ship with plain `composer require` / `update`). The [app-ui starter files](https://github.com/qiick-io/app-ui/tree/develop/standards/templates/product) supply the initial commands, probes and container configuration. In short: install with `composer create-project qiick/<app>` and `php artisan <app>:install`, update with `php artisan <app>:upgrade` (never `create-project`).
+For apps a customer installs, the [app-ui starter files](https://github.com/qiick-io/app-ui/tree/develop/standards/templates/product) supply the initial commands, probes and container configuration. In short: install with `composer create-project qiick/<app>` and `php artisan <app>:install`, update with `php artisan <app>:upgrade` (never `create-project`).
 
 <!-- qiick-standards:detail when: changing install, upgrade, the Docker image, the release workflow, the docs pages or Packagist metadata -->
 
@@ -14,3 +14,11 @@ Use the [AI-first ergonomics checklist](https://github.com/qiick-io/app-ui/blob/
 6. **Packagist** (first release, by the maintainer): the package `qiick/<repo>` with the GitHub hook, `"type": "project"`, `license`, `support` (issues, source, docs) and keywords in `composer.json`; `composer create-project qiick/<repo>` tested from a clean machine before the release is announced.
 7. **CI smoke** (`qiick-io/app-ui/.github/workflows/app-distribution-smoke.yml`, check `distribution-smoke / smoke`): `create-project` from the current `develop`, non-interactive install, health endpoints, and an upgrade from the previous tag. An app whose install needs more than the workflow does (excubia-app: its core package and first-run wizard, `scripts/e2e/install-upgrade.sh`) may keep its own job, as long as it covers the same four steps; it says so in its own `AGENTS.md` section.
 8. **Reverse proxies:** Keep the app listener private behind a reverse proxy. Wire Laravel `TrustProxies` to `TRUSTED_PROXIES` and set it to the literal IP addresses of the reverse proxies as seen by the app. A host proxy may appear as the Docker bridge gateway. Never trust `*`, `**`, catch-all CIDRs or a shared subnet. Leave `TRUSTED_PROXIES` unset for direct serving. Configure the edge proxy to discard client-supplied forwarding headers before setting its own. See the [reverse proxy cookbook](https://docs.qiick.io/externa/reverse-proxy).
+
+## Laravel Composer packages
+
+Packages use `composer require` and `composer update`. Ship a concise Laravel Boost guideline at `resources/boost/guidelines/core.blade.php` with the package purpose, README install constraints and the rules an adopter should preserve. Verify commands, configuration keys and classes against the package's public API.
+
+For a repeatable task, ship a focused skill at `resources/boost/skills/<skill-name>/SKILL.md`. Its YAML frontmatter includes `name` (matching the folder) and `description`. Link the assets from the package README. Adopters with Boost can run `php artisan boost:install` and select the package when prompted. Boost discovers these assets in direct Composer dependencies. [Laravel Boost package guidelines and skills](https://laravel.com/docs/13.x/boost#third-party-package-ai-guidelines)
+
+Include `resources/boost` in the Composer dist archive. Keep it outside `.gitattributes` export exclusions and verify the paths with `git archive`. The assets require no new runtime dependency.
