@@ -1215,8 +1215,9 @@
             "type": "registry:component",
             "title": "Step-up dialog",
             "description": "Confirm identity for a sensitive action with the server’s eligible methods.",
-            "dependencies": ["react-i18next"],
+            "dependencies": ["react-i18next", "lucide-react"],
             "registryDependencies": [
+                "@qiick/alert",
                 "@qiick/alert-dialog",
                 "@qiick/button",
                 "@qiick/field",

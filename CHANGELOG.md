@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Changed
+
+- Step-up dialog blocked state: warning-toned body copy and a primary footer recovery button (`recoveryHref` / `recoveryLabel`, default label **Set up passkey or 2FA**) instead of a body text link; UI rule 17 records that a modal’s required action is a primary footer button, never a text link alone (Team Leader item: step-up modal).
+
 ### Added
 
 - Standards: AI-readable documentation convention **F55** ([`docs/ai-readable-docs.md`](docs/ai-readable-docs.md)): every product and package ships `llms.txt`; repos with `conventions.site` also ship `llms-full.txt` and a robots.txt that blocks training crawlers while leaving retrieval on `*` (RFC 9309; decision 2026-12-13; Team Leader item 261). Cheap check in `check-conventions.mjs` (staged until adopted or 2027-03-01); template `standards/templates/robots-ai-crawlers.txt`. `Google-Extended` stays allowed so Gemini grounding works; revisit in early 2027 for `__usage_ai-training` to block training only.

@@ -14,7 +14,7 @@ Keep the inline current password on the change-password form where product valid
 
 ## Blocked and recovery states
 
-Accounts with linked SSO can confirm any action by signing in again at the provider. An authenticator code alone qualifies for recent confirmation. If no eligible method is available, show the next step, such as enrolling a first factor, using an enrolled passkey on a compatible device or opening the product’s recovery flow. The provider confirmation has its own freshness and identity checks.
+Accounts with linked SSO can confirm any action by signing in again at the provider. An authenticator code alone qualifies for recent confirmation. If no eligible method is available, keep the explanation in the dialog body with a warning (not error) tone and put the required next step in the footer as the primary button next to Cancel (for example **Set up passkey or 2FA** → Account → Security). Do not leave that action as a body text link alone. Pass `recoveryHref` (and an optional `recoveryLabel`) into `StepUpDialog` / `StepUpForm`. The provider confirmation has its own freshness and identity checks.
 
 When a passkey is lost and no eligible alternative remains, the dedicated replacement flow can verify one saved recovery code. Its proof authorizes only enrolling the replacement passkey. A recovery code used during sign-in leaves sensitive actions blocked until a factor is restored. The product notifies the account holder of recovery and supplies a replacement code after successful recovery.
 

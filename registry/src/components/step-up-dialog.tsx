@@ -1,7 +1,9 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CircleAlert } from 'lucide-react';
 import { PasswordInput } from '@/components/password-input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -79,7 +81,10 @@ type StepUpFormProps = {
     transport: StepUpTransport;
     typedName?: string;
     expired?: boolean;
-    recovery?: ReactNode;
+    /** Account security (or recovery) URL when no eligible method is available. */
+    recoveryHref?: string;
+    /** Primary footer label for recoveryHref; defaults to stepUp.setUpMethod. */
+    recoveryLabel?: string;
     onCancel: () => void;
     onConfirmed: (confirmation: StepUpConfirmation) => void;
 };
@@ -203,7 +208,8 @@ export function StepUpForm({
     transport,
     typedName,
     expired = false,
-    recovery,
+    recoveryHref,
+    recoveryLabel,
     onCancel,
     onConfirmed,
 }: StepUpFormProps) {
@@ -227,14 +233,17 @@ export function StepUpForm({
     const submitButton = useRef<HTMLButtonElement>(null);
     const firstMethod = useRef<HTMLButtonElement>(null);
     const cancelButton = useRef<HTMLButtonElement>(null);
+    const recoveryButton = useRef<HTMLAnchorElement>(null);
     const hasPassword = method === 'password' || method === 'password_and_totp';
     const hasCode =
         method === 'totp' ||
         method === 'password_and_totp' ||
         method === 'recovery_code';
-    const isBlocked = problem === 'blocked' || problem === 'session-ended';
+    const isEnrollmentBlocked = problem === 'blocked';
+    const isBlocked = isEnrollmentBlocked || problem === 'session-ended';
     const hasFieldError = problem === 'invalid';
     const canRetryMethods = !hasLoadedMethods && !!problem && !isBlocked;
+    const canOpenRecovery = isEnrollmentBlocked && !!recoveryHref;
 
     useEffect(() => {
         const controller = new AbortController();
@@ -370,7 +379,7 @@ export function StepUpForm({
                 expired={expired}
                 hasLoadedMethods={hasLoadedMethods}
                 isLoading={isBusy && !hasLoadedMethods}
-                recovery={recovery}
+                hasRecoveryAction={canOpenRecovery}
             />
 
             {method && !isBlocked ? (
@@ -513,6 +522,13 @@ export function StepUpForm({
                         )}
                     </Button>
                 ) : null}
+                {canOpenRecovery ? (
+                    <Button asChild>
+                        <a ref={recoveryButton} href={recoveryHref}>
+                            {recoveryLabel ?? t('stepUp.setUpMethod')}
+                        </a>
+                    </Button>
+                ) : null}
             </div>
         </form>
     );
@@ -556,16 +572,17 @@ function StepUpFeedback({
     expired,
     hasLoadedMethods,
     isLoading,
-    recovery,
+    hasRecoveryAction,
 }: {
     errorId: string;
     problem?: StepUpProblem;
     expired?: boolean;
     hasLoadedMethods: boolean;
     isLoading: boolean;
-    recovery?: ReactNode;
+    hasRecoveryAction: boolean;
 }) {
     const { t } = useTranslation();
+    const isEnrollmentBlocked = problem === 'blocked';
 
     return (
         <>
@@ -573,7 +590,18 @@ function StepUpFeedback({
                 <p role="status">{t('stepUp.expired')}</p>
             ) : null}
             {isLoading ? <p role="status">{t('stepUp.loading')}</p> : null}
-            {problem ? (
+            {isEnrollmentBlocked ? (
+                <Alert id={errorId} variant="warning" role="status">
+                    <CircleAlert aria-hidden="true" />
+                    <AlertDescription>
+                        <p>{t('stepUp.blocked')}</p>
+                        {hasRecoveryAction ? null : (
+                            <p>{t('stepUp.enrolMethod')}</p>
+                        )}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+            {problem && !isEnrollmentBlocked ? (
                 <FieldError id={errorId} role="alert">
                     {t(
                         !hasLoadedMethods && problem === 'invalid'
@@ -582,9 +610,6 @@ function StepUpFeedback({
                     )}
                 </FieldError>
             ) : null}
-            {problem === 'blocked'
-                ? (recovery ?? <p>{t('stepUp.enrolMethod')}</p>)
-                : null}
         </>
     );
 }
