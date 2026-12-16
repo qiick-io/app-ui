@@ -14,6 +14,8 @@ A cell that holds several items (the largest tables, the packages blocking an up
 
 Every list page filters through **one compact filter bar**, the `filter-bar` item (`FilterBar`). Migrate older lists from `data-table-toolbar` to this item. No wrapping rows of buttons, no segmented control per filter, no second toolbar: a filter is a field in the bar's menu, whatever the product or the language.
 
+Active and Trash are two scopes of the same list. Put a boolean field in **Filters** to switch between them.
+
 ```
 [ 🔍 Search exceptions…              ][ Unresolved 9 ▾ ][ 🕒 Last 24 hours ][ ▥ Columns ][ ≡ Filters 3 ]   one row
 Assignee: Ada Lovelace ×   Environment: production ×   Where: Request, Job ×   Clear all      only while filters are active
@@ -110,7 +112,7 @@ When replacing a local server-search hook, bind the input to the registry hook's
 
 `data-table-toolbar` (`DataTableToolbar`, the measured one-row toolbar of #298) is superseded by `FilterBar`: new list pages use the filter bar, and existing ones move to it when they are next touched. It stays in the registry until no app uses it.
 
-**Segmented controls** elsewhere (a view toggle such as active / trash in `filtersRight`) are `ToggleGroup type="single" variant="outline"`: every segment bordered, the selected one `bg-accent` with its border. Links that act as segments (the [inbox list](optional/inbox-list.md) saved views) take the same look from `toggleVariants({ variant: 'outline' })` with `data-state="on"`. Never mark the selected segment with a different button variant (`secondary`), which drops its border.
+Links that act as segments (the [inbox list](optional/inbox-list.md) saved views) take the outlined look from `toggleVariants({ variant: 'outline' })` with `data-state="on"`. The selected segment keeps its border.
 
 ## Empty list
 
@@ -139,6 +141,8 @@ When rows are selected the same row becomes the selection bar:
 - **Right:** the bulk actions (icon buttons with tooltips in dense bars). `filtersRight` is hidden.
 - Sources: `FilterBar` with `selectedCount`, `onClearSelection`, `bulkActions`; `components/admin/files/files-selection-toolbar.tsx` (the bulk actions there are an `ActionsOverflow` with `iconOnly`, `className="justify-end"`, in a `flex-1` slot so it measures the free width). The playground `#/files` screen has it.
 
+The table header checkbox from `dataTableSelectColumn` selects the current page and shows its indeterminate state when only some of that page's rows are selected. Clear selection when the list scope changes, such as Active to Trash or switching collections. Pagination alone may preserve selected record IDs.
+
 ## Overflow
 
 Actions spill into a ⋯ menu **only when space runs out**, measured with `ResizeObserver`, never by counting items: the `actions-overflow` item (`ActionsOverflow`). Its `pinned` slot never spills. It needs the free width of its row: give it a `flex-1` slot, never a shrink-wrapped one such as `filtersRight`.
@@ -149,11 +153,17 @@ Actions spill into a ⋯ menu **only when space runs out**, measured with `Resiz
 - Columns are `ColumnDef`s. A sortable column has `accessorKey` and `enableSorting: true`, its id is the server sort field, and its header is `DataTableColumnHeader` (ascending / descending dropdown). Sortable and plain headers look the same (shadcn table head: normal case, `font-medium`, foreground, `text-sm`); only the sort icon tells them apart. `meta.headerClassName` / `meta.cellClassName` style a column; `meta.isRowClickIgnored` keeps clicks in a cell from opening the row.
 - Facets (status, action, type) are `DataTableFacetedFilter` in the filter row: outline dashed trigger, selected values as badges, `Command` list in a `Popover`.
 - First column: selection checkbox (`w-10`, `dataTableSelectColumn`) with a 24px hit area; a hand-built table passes `checkboxTargetClassName` to its checkboxes. Names: avatar (`UserAvatar` from `user-avatar`, with `isOnline` where presence is known) or icon + `font-medium` name; a slug or secondary id below or beside it in `font-mono text-xs text-muted-foreground` (one combined cell, not two columns).
-- `onRowClick` makes each `DataTable` row focusable with a visible outline and a translated description of its keyboard action. Enter and Space on the focused row run the same action as a pointer click, and the native row and cell semantics remain available to assistive technology. Use `meta.isRowClickIgnored` on columns with their own actions. In hand-built tables, use a named link or button inside a cell for the primary action.
 - **One row height: 41px** in every admin table (24px content + `p-2` cells + the border), text-only tables included (the DataTable sets the minimum). Nothing in a cell may be taller than 24px: avatars in cells are `size="sm"` (`UserAvatar size="sm"`, group and member avatars too), row actions are `icon-sm`, long text stays on one line, truncated, with the full text in a `Tooltip`.
 - Numbers right-aligned with `tabular-nums`.
 - Status as `Badge` (`success` / `muted` / `warning` / `destructive`).
-- Row actions in the **last column** (`meta: { headerClassName: 'w-[1%] text-right', cellClassName: 'text-right', isRowClickIgnored: true }`), the shadcn data-table look: `DataTableRowActions` (`label` = the column name) around **ghost icon-only** `HeaderIconButton`s at `size="icon-sm"` (24px hit area, WCAG 2.5.8; the only place `sm` is the norm), each with its tooltip and an `aria-label` naming the record ("Edit Ada Lovelace"); delete last with `className="text-destructive hover:text-destructive"`. They are **always visible**, never revealed on hover: hover-only actions cannot be found by looking and do not exist on touch screens. The playground `#/users` screen has it.
+- Put row actions in the **last column** (`meta: { headerClassName: 'w-[1%] text-right', cellClassName: 'text-right', isRowClickIgnored: true }`). Use `DataTableRowActions` with the column label and keep its controls visible. Give frequent actions ghost `HeaderIconButton`s at `size="icon-sm"`, with tooltips and accessible names that identify the record. When a row has several commands, put rare and destructive actions in an always-visible row menu. Put deletion last and use the destructive token.
+
+### Row navigation
+
+- **Parent rows** drill down to the next level, including an empty child list. Use a keyboard-focusable link on the record name with a visible focus indicator. A pointer click on a non-interactive part of the row opens the same destination. Put **Edit** in the row actions menu when authorized.
+- **Leaf rows** open the edit form or drawer when the user can edit in the current view. Omit the editor action for read-only records, denied permissions and Trash. A documented read-only record surface such as [API key details](api-keys.md#composition) can be the primary destination.
+- Preserve native table semantics. For in-place actions, `DataTable.onRowClick` adds a visible focus outline and a localized keyboard hint. Enter and Space perform the same action as a pointer click. Give links real destinations and keep selection and action cells independently accessible with `meta.isRowClickIgnored`.
+- Use the [parent breadcrumb](page.md#header-actions) to return from a nested list.
 
 ### Pinned columns
 
@@ -194,7 +204,7 @@ Use `@qiick/data-table` for product data tables. F49 checks literal table markup
 - **Left:** counter "1–20 of 67".
 - **Centre:** page links: Previous, a compact window of page numbers, Next. The window is the first and last page, the current one with a neighbour on each side and an ellipsis for every gap (`1 … 6420 [6421] 6422 … 12854`), at most seven numbers; near an end it keeps five pages (`1 2 3 4 5 … 120`). Below `sm` the numbers give way to "Page 3 of 120". Page buttons are square up to two digits and widen with longer numbers; numbers and the counter use the UI language's number format. Built by `paginationWindow` (`lib/pagination-window.ts`), not taken from Laravel's own window, which overflows at five-digit pages.
 - **Right:** rows-per-page `Select` showing "20 / page", options 10 / 20 / 50 / 100, no label, kept in the `per_page` query param (dropped at the default 20).
-- Shown only when `hasTablePaginationFooter(pagination)`.
+- Show the footer when `hasTablePaginationFooter(pagination)`: either there is a second page or choosing the smallest page size changes which records fit on the page. A list of 11–20 records still shows the footer at 20 per page. Changing page size returns to page 1 and preserves search, filters and sort.
 
 ## Table loading
 

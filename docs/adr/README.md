@@ -25,6 +25,7 @@ Format: [MADR-light](https://github.com/adr/madr/blob/main/docs/madr-light/templ
 | 0015 | Shared Passkeys security section                                                   | 2026-12-16 | Accepted |
 | 0016 | Modal required actions as footer buttons                                           | 2026-12-16 | Accepted |
 | 0017 | [Themed outline actions inside forms](0017-themed-outline-actions-inside-forms.md) | 2026-12-15 | Accepted |
+| 0018 | [Align admin UI interactions](0018-align-admin-ui-interactions.md)                 | 2026-12-16 | Accepted |
 
 ## Product ADR indexes
 

@@ -26,6 +26,8 @@ Registry, playground and product lint (the synced `qiickStandards` / `.oxlintrc.
 
 **Sentence case** for headings, buttons, tabs, menu items and empty-state titles (proper nouns and product names keep their casing; the app-ui check allow-lists fleet names such as “Super Admin”). Buttons use a clear verb (“Save changes”, “Delete user”). Tone is direct and calm; no exclamation marks in routine UI; en / it / de stay parallel. `npm run lint` runs `scripts/check-sentence-case.mjs` over the registry English locale only (pass another JSON path to check a product file locally; it is not a product CI gate yet).
 
+Use the localized equivalent of **New user** for a creation launcher and drawer title where that reads naturally. First-use copy can say **Create a user**. A create or save submit names the action and object, such as **Create user**, **Create API key** or **Save changes**, even when the title already names the record. Use the [destructive confirmation copy](destructive-actions.md) for target names, counts and consequences.
+
 ## Colours in code
 
 - Tokens only: `bg-background`, `text-muted-foreground`, `border-border`, `bg-primary`, `text-primary-foreground`, `bg-sidebar-accent`, …
