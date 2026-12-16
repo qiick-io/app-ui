@@ -344,6 +344,8 @@ it('keeps six calendar week rows for a five-week month', async () => {
         .filter((row) => row.querySelectorAll('button').length > 0);
 
     expect(calendarRows).toHaveLength(6);
+    expect(dialog.className).toContain('overflow-y-auto');
+    expect(dialog.getAttribute('data-side')).toBeTruthy();
 });
 
 it('names the range dialog and clears placement lock after Apply and reopen', async () => {
@@ -379,6 +381,10 @@ it('names the range dialog and clears placement lock after Apply and reopen', as
     });
 
     expect(dialog.getAttribute('data-side')).toBeTruthy();
+    expect(dialog.className).toContain('overflow-y-auto');
+    expect(dialog.className).toContain(
+        'max-h-[min(100dvh-1rem,var(--radix-popper-available-height,100dvh))]',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(screen.queryByRole('dialog')).toBeNull();
 

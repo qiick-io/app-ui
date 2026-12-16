@@ -10,17 +10,18 @@ Accepted
 
 ## Context
 
-The shared date picker calendar popover changed height between months that span five versus six weeks. Collision flipping then moved the popover above or below the field while the user navigated months, so the control jumped away from the pointer. An earlier approach locked the first side and turned collision avoidance off, which stopped flips but clipped the panel off-screen near viewport edges and left a stale lock after range Apply, Clear or selection.
+The shared date picker calendar popover changed height between months that span five versus six weeks. Collision flipping then moved the popover above or below the field while the user navigated months, so the control jumped away from the pointer. An earlier approach locked the first side and turned collision avoidance off, which stopped flips but clipped the panel off-screen near viewport edges and left a stale lock after range Apply, Clear or selection. Keeping `avoidCollisions` after the lock still allowed Radix `flip()` to change the rendered side when the anchor moved while the dialog stayed open.
 
 ## Decision
 
-The shared `Calendar` defaults to `fixedWeeks` with outside days shown, so every month paints six week rows at a constant height. `DatePicker` and `DateRangePicker` lock the Radix popover side chosen after the first placed position (`onPlaced`), keep `avoidCollisions` and `sticky="always"` so the panel can still shift within the viewport, and clear that lock on every close path including selection, Apply and Clear.
+The shared `Calendar` defaults to `fixedWeeks` with outside days shown, so every month paints six week rows at a constant height. `DatePicker` and `DateRangePicker` lock the Radix popover side chosen after the first placed position (`onPlaced`), then set `avoidCollisions={false}` so flip cannot change that side for the rest of the open session. Horizontal fitting uses a small margin clamp against the viewport edges. Vertical fitting uses a viewport-bounded, keyboard-scrollable popover shell (`max-height` with `overflow-y: auto`) so six week rows stay available without clipping day buttons. The lock clears on every close path including selection, Apply and Clear.
 
 ## Alternatives rejected
 
 - CSS `min-height` alone. Empty space without outside days looked broken and still allowed flip when other chrome changed size.
 - Always force `side="bottom"`. That clips the popover on short viewports when the field sits near the bottom edge.
-- Lock the side and set `avoidCollisions={false}`. That disables horizontal shifting as well as flipping, so the panel can open partly outside the viewport.
+- Keep `avoidCollisions` and `sticky="always"` after locking `side`. That still enables flip, so an open dialog can jump when the anchor moves or placement recomputes.
+- Lock the side and set `avoidCollisions={false}` with no other fitting. That disables horizontal shifting as well as flipping, so the panel can open partly outside the viewport unless a clamp and scroll shell compensate.
 
 ## Consequences
 
