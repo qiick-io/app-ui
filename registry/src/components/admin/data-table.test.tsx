@@ -42,6 +42,28 @@ beforeAll(async () => {
 
 afterEach(cleanup);
 
+it('skips TablePanel when embedded in CardTableScroll', () => {
+    const columns: ColumnDef<typeof record>[] = [
+        { accessorKey: 'name', header: 'Name' },
+    ];
+
+    const { container } = render(
+        <DataTable
+            columns={columns}
+            data={[record]}
+            getRowId={(row) => row.id}
+            isEmbedded
+        />,
+    );
+
+    expect(
+        container.querySelector('[data-slot="data-table-embedded"]'),
+    ).toBeTruthy();
+    expect(
+        container.querySelector('[data-slot="table-panel-scroll"]'),
+    ).toBeNull();
+});
+
 it('opens a focusable row by click, Enter and Space', () => {
     const openRecord = vi.fn();
     const row = renderTable(openRecord);

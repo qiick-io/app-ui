@@ -97,6 +97,12 @@ export type DataTableProps<TData> = {
      * fixed width equal to its `size` (the select and expand columns set both).
      */
     columnPinning?: ColumnPinningState;
+    /**
+     * When true, skip `TablePanel` and render the table for a parent scroll box
+     * (`CardTableScroll`). Nested `TablePanel` overflow breaks sticky headers
+     * (docs/dashboard.md, internally scrolling tables).
+     */
+    isEmbedded?: boolean;
     className?: string;
 };
 
@@ -257,7 +263,9 @@ function DataTableEmptyRow({
  * with sorting, pagination and filtering done by the server (`manual*`). The
  * page owns the query (Inertia visits, URL params, `per_page`); the table
  * renders the rows, reports header sort and selection changes, and puts the
- * shared pagination footer under the rows inside a `TablePanel`.
+ * shared pagination footer under the rows inside a `TablePanel`. Pass
+ * `isEmbedded` inside `CardTableScroll` so the card owns scroll and sticky
+ * headers (docs/dashboard.md).
  *
  * Generic on purpose: no app types here, so it can become a registry item.
  *
@@ -279,6 +287,7 @@ export function DataTable<TData>({
     emptyState,
     isLoading = false,
     columnPinning,
+    isEmbedded = false,
     className,
 }: DataTableProps<TData>) {
     const { t } = useTranslation();
@@ -340,15 +349,13 @@ export function DataTable<TData>({
             0,
         );
 
-    return (
-        <TablePanel
-            className={className}
-            footer={
-                pagination && hasTablePaginationFooter(pagination) ? (
-                    <TablePaginationFooter pagination={pagination} />
-                ) : undefined
-            }
-        >
+    const paginationFooter =
+        pagination && hasTablePaginationFooter(pagination) ? (
+            <TablePaginationFooter pagination={pagination} />
+        ) : undefined;
+
+    const tableMarkup = (
+        <>
             {onRowClick ? (
                 <span id={rowActionHintId} hidden>
                     {t('a11y.openTableRow', {
@@ -585,6 +592,28 @@ export function DataTable<TData>({
                     )}
                 </TableBody>
             </Table>
+        </>
+    );
+
+    if (isEmbedded) {
+        return (
+            <div
+                data-slot="data-table-embedded"
+                className={cn('min-h-0', className)}
+            >
+                {tableMarkup}
+                {paginationFooter ? (
+                    <div className="flex shrink-0 justify-center border-t px-2 pt-3">
+                        {paginationFooter}
+                    </div>
+                ) : null}
+            </div>
+        );
+    }
+
+    return (
+        <TablePanel className={className} footer={paginationFooter}>
+            {tableMarkup}
         </TablePanel>
     );
 }

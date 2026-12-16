@@ -27,6 +27,7 @@ Format: [MADR-light](https://github.com/adr/madr/blob/main/docs/madr-light/templ
 | 0017 | [Themed outline actions inside forms](0017-themed-outline-actions-inside-forms.md)               | 2026-12-15 | Accepted |
 | 0018 | [List row navigation and parent breadcrumbs](0018-list-row-navigation-and-parent-breadcrumbs.md) | 2026-12-16 | Accepted |
 | 0021 | [Align admin UI interactions](0021-align-admin-ui-interactions.md)                               | 2026-12-16 | Accepted |
+| 0022 | Internally scrolling tables keep a sticky header                                                 | 2026-12-16 | Accepted |
 
 ## Product ADR indexes
 
