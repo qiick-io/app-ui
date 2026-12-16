@@ -42,9 +42,10 @@ Use a **link** for navigation (including `Button asChild` + `Link` styling); use
 
 ## Header actions
 
-- The last breadcrumb is the page title. Give each navigable ancestor a link, including the parent list on nested pages. Keep Back buttons and navigation shortcuts out of the header.
-- Keep the scope switcher in the header where the page has one. Use `AppLayout`'s `headerActions` for one **right-aligned primary action** where available, using the default variant and a leading Lucide icon. Use the [action labels](theme.md#capitalisation-and-microcopy).
-- Secondary icon-only header shortcuts use `HeaderIconButton` with `variant="ghost"`, a tooltip, an accessible name and visible focus. Filter-row icon buttons use `outline`.
+- The last breadcrumb is the page title. Link each navigable ancestor, including the parent list on nested pages.
+- Keep the page's scope switcher in the header where the page uses one. Use `AppLayout`'s `headerActions` for one **right-aligned primary action**, such as "New user", with the default button variant and a lucide icon before the label.
+- Put navigation in the breadcrumb, sidebar, tabs or list rows. Leave navigation shortcuts and “Back to …” buttons out of the header. A page without a primary action leaves that slot empty.
+- Secondary icon-only header actions use `HeaderIconButton` with `variant="ghost"`, a tooltip, an accessible name and visible focus. Filter-row icon buttons use `outline`.
 - When the primary operation offers several outcomes, put its default outcome on the main button and the alternatives in an adjacent chevron menu. Give the chevron an accessible name that identifies the operation, such as “Upload options”. The pair is one primary action.
 
 ## Tabs or segmented control?
@@ -73,7 +74,7 @@ Views are navigation, not actions: they never go in `headerActions`. A page with
 - One `TabsTrigger asChild aria-controls={undefined}` per view, wrapping the router `Link`, with a lucide icon then the label. The page has no `TabsContent` (each view is its own page), so Radix's `aria-controls` would point at a missing id: axe reports it as critical (`aria-valid-attr-value`).
 - **Each view has its own URL** (`/projects/{slug}` for the first view, `/projects/{slug}/{view}` for the others), so back, links and bookmarks work. The server passes the view to the page; the page keeps no view state. Old `?view=` links redirect to the new URLs.
 - Links from other pages (dashboard, lists) go straight to the right view's URL.
-- Follow [row navigation](list-page.md#row-navigation) for lists that lead to these views. When the first view is the next level for a parent record, link its name to that view and put Edit in the row actions menu.
+- Follow [row navigation](list-page.md#row-navigation) for the list that leads into these views. A row can open the first child view when it is the entry point to the record's child lists. Put Edit in the row actions menu.
 - The sidebar item stays active on every view: match the section prefix (`/projects/*`).
 
 More than about six views: the optional [grouped view tabs](optional/grouped-tabs.md) pattern groups them, with counts and severity markers.

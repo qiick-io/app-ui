@@ -160,10 +160,10 @@ Actions spill into a ⋯ menu **only when space runs out**, measured with `Resiz
 
 ### Row navigation
 
-- **Parent rows** drill down to the next level, including an empty child list. Use a keyboard-focusable link on the record name with a visible focus indicator. A pointer click on a non-interactive part of the row opens the same destination. Put **Edit** in the row actions menu when authorized.
-- **Leaf rows** open the edit form or drawer when the user can edit in the current view. Omit the editor action for read-only records, denied permissions and Trash. A documented read-only record surface such as [API key details](api-keys.md#composition) can be the primary destination.
-- Preserve native table semantics. For in-place actions, `DataTable.onRowClick` adds a visible focus outline and a localized keyboard hint. Enter and Space perform the same action as a pointer click. Give links real destinations and keep selection and action cells independently accessible with `meta.isRowClickIgnored`.
-- Use the [parent breadcrumb](page.md#header-actions) to return from a nested list.
+- **Parent rows** open the next level down. A client opens its products and a collection opens its items, including an empty child list. Use a real link for the record name so it has a destination, takes focus and opens on Enter. Keep the table's row and cell semantics. Put **Edit** in the last column's row actions menu when the user can edit.
+- In `DataTable`, add `data-row-primary-action` to that link and omit `onRowClick`. A pointer click on a non-interactive part of the row activates the same link. In a hand-built table, use the same attribute with `handleRowPrimaryAction` on the row. Keep the link's focus indicator visible and use `meta.isRowClickIgnored` for selection and action columns.
+- **Leaf rows** open the edit form or drawer when the user can edit in the current view, with `onRowClick` for a drawer or a link to a full-page edit form. Omit the editor action for read-only records, denied permissions and Trash. A documented read-only surface such as [API key details](api-keys.md#composition) can be the primary destination. `onRowClick` gives the row a visible focus outline and a translated keyboard hint. Enter and Space run the same action as a pointer click. The actions menu and selection controls keep their own tab stops.
+- **Nested lists** include a parent link in the breadcrumb so users can return to the parent list. When a list includes the user's own company, put it first and label it “Your company”. Its row links to its products like any other company row. Keep navigation shortcuts out of the [page header](page.md#header-actions).
 
 ### Pinned columns
 
