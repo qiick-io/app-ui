@@ -115,6 +115,12 @@ useFocusFirstInvalid(form.errors, {
 });
 ```
 
+## Section actions
+
+Use `Button variant="primary-outline"` from `@qiick/button` for secondary actions inside a form section, such as **New product** or **Review move**. Include a leading Lucide icon that conveys the action, such as `Plus` for creation. Hide decorative icons from assistive technology when the button has a text label. Use `type="button"` when the action does not submit its owning form.
+
+Place actions tied to a field immediately below it. The row fills the field width and gives each button equal space. Stack the buttons at full width when the field is too narrow for the labels. For a pair of actions, give the field group `@container` and use `grid gap-2 @sm:grid-cols-2` for the action row.
+
 ## Footer actions
 
 One shared component, `FormFooterActions` (`form-footer-actions`), for drawer, dialog, page and settings footers (settings wraps it in `SettingsFormActions`). Do not invent a second layout. Pass structured `auxiliaryAction` / `destructiveAction` (not raw buttons) so variants and the processing disable/spinner are enforced.
