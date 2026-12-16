@@ -16,6 +16,18 @@
         "setPassword": "Imposta password",
         "setPasskey": "Configura una passkey"
     },
+    "managePasskeys": {
+        "title": "Passkey",
+        "description": "Gestisci le passkey per l'accesso senza password.",
+        "empty": "Nessuna passkey",
+        "name": "Nome passkey",
+        "namePlaceholder": "es. MacBook Pro",
+        "created": "Aggiunta {{date}}",
+        "add": "Aggiungi passkey",
+        "delete": "Elimina",
+        "unsupported": "Le passkey non sono supportate in questo browser.",
+        "needHttps": "Le passkey richiedono HTTPS."
+    },
     "passwordInput": {
         "show": "Mostra password",
         "hide": "Nascondi password",
