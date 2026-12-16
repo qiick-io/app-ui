@@ -29,3 +29,4 @@ Maintain the assets alongside each package's public docs. The distribution revie
 
 - [Distribution standard](../../standards/rules/distribution.md#laravel-composer-packages)
 - [Laravel Settings pilot](https://github.com/qiick-io/laravel-settings/pull/78)
+- [Package distribution pull request](https://github.com/qiick-io/app-ui/pull/468)
