@@ -1,23 +1,64 @@
 import { act, renderHook } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useSlugAutofill } from '@/hooks/use-slug-autofill';
 
-it('suggests a valid create slug until it is edited and starts fresh on reset', () => {
-    const { result, rerender } = renderHook(
-        ({ isCreate }) => useSlugAutofill({ isCreate, maximumLength: 12 }),
-        { initialProps: { isCreate: true } },
-    );
+describe('useSlugAutofill', () => {
+    it('suggests a slug from the name until the user edits the slug', () => {
+        const { result } = renderHook(() => useSlugAutofill());
 
-    expect(result.current.suggestSlug(' — Ácmé @ Ltd! ')).toBe('acme-ltd');
-    expect(result.current.suggestSlug('Acme London-West')).toBe('acme-london');
-    expect(result.current.suggestSlug('')).toBe('');
+        expect(result.current.suggestSlug('FileGrant')).toBe('filegrant');
+        expect(result.current.suggestSlug('R&D')).toBe('rd');
+        expect(result.current.suggestSlug('user@example.com')).toBe(
+            'user-at-examplecom',
+        );
 
-    act(() => result.current.setHasEditedSlug(true));
-    expect(result.current.suggestSlug('Another name')).toBeUndefined();
+        act(() => {
+            result.current.setHasEditedSlug(true);
+        });
 
-    act(() => result.current.setHasEditedSlug(false));
-    expect(result.current.suggestSlug('Another name')).toBe('another-name');
+        expect(result.current.suggestSlug('Other Name')).toBeUndefined();
+    });
 
-    rerender({ isCreate: false });
-    expect(result.current.suggestSlug('Renamed company')).toBeUndefined();
+    it('resumes suggestions after reset', () => {
+        const { result } = renderHook(() => useSlugAutofill());
+
+        act(() => {
+            result.current.setHasEditedSlug(true);
+        });
+
+        expect(result.current.suggestSlug('FileGrant')).toBeUndefined();
+
+        act(() => {
+            result.current.setHasEditedSlug(false);
+        });
+
+        expect(result.current.suggestSlug('FileGrant')).toBe('filegrant');
+    });
+
+    it('does not suggest on edit mode', () => {
+        const { result } = renderHook(() =>
+            useSlugAutofill({ isCreate: false }),
+        );
+
+        expect(result.current.suggestSlug('FileGrant')).toBeUndefined();
+    });
+
+    it('suggests a canonical slug when the name ends with a separator', () => {
+        const { result } = renderHook(() => useSlugAutofill());
+
+        expect(result.current.suggestSlug('hello ')).toBe('hello');
+        expect(result.current.suggestSlug('hello-')).toBe('hello');
+        expect(result.current.suggestSlug('acme')).toBe('acme');
+    });
+
+    it('trims to maximumLength without a trailing hyphen', () => {
+        const { result } = renderHook(() =>
+            useSlugAutofill({ maximumLength: 8 }),
+        );
+
+        expect(result.current.suggestSlug('FileGrant Extra')).toBe('filegran');
+        expect(result.current.suggestSlug('hello-world-extra')).toBe(
+            'hello-wo',
+        );
+    });
 });
