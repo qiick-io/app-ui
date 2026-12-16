@@ -37,20 +37,25 @@ On a narrow drawer, `FormFooterActions` wraps: the Cancel/primary cluster does n
 
 ## Fields and errors
 
-Every control sits in a shadcn `Field`; the server's errors are the only validation the user sees (`noValidate` on the form):
+Every control sits in a shadcn `Field`. Use `noValidate` on the form and render server validation inline. See [slug and technical keys](#slug-and-technical-keys) for optional availability feedback.
 
 ```tsx
 <Field data-invalid={errors.email ? true : undefined}>
     <FieldLabel htmlFor="email">{t('users.form.email')} *</FieldLabel>
-    <Input id="email" aria-invalid={Boolean(errors.email)} aria-describedby="email-error" … />
+    <Input id="email" required aria-invalid={Boolean(errors.email)} aria-describedby="email-error" … />
     <FieldError id="email-error">{errors.email}</FieldError>
 </Field>
 ```
 
-- Group with `FieldGroup` / `FieldSet` + `FieldLegend`; short hints with `FieldDescription`. Required fields end the label with ` *` and the form has one `requiredHint` line.
+- Group with `FieldGroup` / `FieldSet` and `FieldLegend`. Use `FieldDescription` for short hints.
+- Put one localized `requiredHint` line at the start of the form. End every required field label with ` *` and expose the requirement on the control using native `required` or `aria-required` for a custom control.
 - **Long forms use sections.** Split multi-section drawers and pages with short section titles and a `Separator` between them (for example Key details, Permissions, Expiry). Do not leave a long flat field stack.
 - **Long help uses `FieldHelp`.** Install `@qiick/field-help`: a “?” control that opens a popover by tap, click or keyboard (never on focus alone, so it works on touch and does not cover a drawer that just opened). Keep live errors and the required-field hint visible; move paragraph-length explanations into the popover so the form stays scannable.
 - No `InputError` or hand-made error paragraphs: `FieldError` only.
+
+### Admin user passwords
+
+When an administrator sets a user's credentials, use the shared [new-password field](auth.md#new-password-fields). Require a password on create. On edit, label the field **New password**, mark it optional, and omit it from the update when blank so the current password stays in place. If the form offers a password generator, show it on create.
 
 ### Placeholders
 
@@ -87,6 +92,12 @@ Use the shared [date and time pickers](date-picker.md) for all temporal form fie
 Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `nav-user`, `api-key-list-row`, `chat-pinned-bar`) type ids as `RecordId` from `@qiick/record-id`: `string | number`. Pass the UUID string an API exposes; numeric ids keep working while an app migrates (fleet decision 2026-11-20). Ids are compared strictly as the same type: `'7'` and `7` are different records, so never coerce one with `Number()` or `parseInt()` before passing it to an item.
 
 `paginated-multi-select` uses `RecordId` for `PickerOption.id`, `value` and `onChange`, so a selection round-trips with the exact id the endpoint returned.
+
+## Slug and technical keys
+
+- Follow the [name-to-slug rule](../standards/rules/ui.md#slug-autofill) on create. On edit, start with the saved slug and preserve it when the name changes.
+- Normalize editable slugs and technical keys to the product's accepted format. Preserve the trailing separator while typing and trim it on blur and before submit. Keep existing underscore keys readable and unchanged when the user leaves them alone.
+- When a form already has a server-backed availability check, it may show a duplicate inline before submit. Debounce requests, cancel or ignore stale results and exclude the current record on edit. A submit error takes precedence. The save endpoint still validates both format and uniqueness.
 
 ## Submitting
 
@@ -127,7 +138,7 @@ One shared component, `FormFooterActions` (`form-footer-actions`), for drawer, d
 
 | Slot            | Placement                                        | Variant       | Rules                                                                                                                                                                                                             |
 | --------------- | ------------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Primary**     | Rightmost (top of the stack on phones)           | `default`     | Exactly one. Label is verb + object ("Save credential", "Create API key"). `type="submit"` (or `form={id}` when the button sits outside the `<form>`). Enter activates it.                                        |
+| **Primary**     | Rightmost (top of the stack on phones)           | `default`     | Exactly one. Follow the [submit label rule](theme.md#capitalisation-and-microcopy). `type="submit"` (or `form={id}` when the button sits outside the `<form>`). Enter activates it.                               |
 | **Cancel**      | Immediately left of the primary (last on phones) | `outline`     | Esc equals Cancel in overlays, except one-shot secret / acknowledgment dialogs that block Esc ([api-keys.md](api-keys.md#the-secret-dialog)). Omit only on Save-only settings bars.                               |
 | **Auxiliary**   | Start (left) of the footer                       | `secondary`   | Test connection, Preview, Send test email, and similar; separated from Cancel/primary. See [Test action results](#test-action-results).                                                                           |
 | **Destructive** | Start of the footer                              | `destructive` | `FormFooterActions` always opens [`ConfirmDestructiveDialog`](destructive-actions.md) before calling `onClick`. Inside that confirmation the destructive control is the primary (AlertDialog), not a footer slot. |

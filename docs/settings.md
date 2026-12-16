@@ -7,6 +7,7 @@
 ## Heading and layout
 
 - Put **Settings** above the nav and content, with the localized description **Manage your account and settings.** Use the current page label for the content heading, followed by a short description of what the page controls. Use the same label in the nav and breadcrumbs.
+- Link the parent **Settings** breadcrumb to **Account → Profile**, including on admin settings pages.
 - Below the heading, put the secondary nav (`lg:w-48`) on the left and the content pane (`max-w-xl`, `md:max-w-2xl`, or up to 4xl for wide pages) on the right. On small screens, stack the nav above a separator and then the content.
 - At `lg`, the content pane scrolls and its sticky form actions pin to the bottom of the pane. On small screens the nav and content scroll as one column so a tall menu leaves room to reach every field.
 
@@ -25,7 +26,7 @@ Finish the menu with **Report a Bug** (`Bug`) in the footer. Every item label mu
 
 **Instance** is the install-wide settings label in every product. Put the install theme, colours and logo under **Instance → Appearance**. Put the signed-in user's theme preference inside **Account → Profile**.
 
-**Connected apps** are apps that have access to the signed-in account (personal OAuth / MCP grants). Admin-level OAuth or MCP client registries are an **admin tab on the same Connected apps page**, not a separate nav item and not under Integrations. **Integrations** are outgoing connections only (webhooks, Slack, the MCP server switch). Do not add standalone **MCP**, **MCP OAuth clients** or **Webhooks** nav items.
+**Connected apps** are apps that have access to the signed-in account (personal OAuth / MCP grants). Put admin-level OAuth or MCP client registries in an **admin tab under Connected apps**. Each tab links to its own URL and follows [view navigation](page.md#views-tabs-under-the-header), so reload, sharing and browser history restore the selected tab. **Integrations** are outgoing connections only (webhooks, Slack, the MCP server switch). Do not add standalone **MCP**, **MCP OAuth clients** or **Webhooks** nav items.
 
 **API keys** live only under **Account → API keys**, in sentence case. Every key type (personal, organisation, agent, instance) uses the same page, the shared `ApiKeyForm` / `SecretOnceDialog` / list row, and an admin filter for organisation or agent keys when the signed-in user may see them. Product-specific key fields go in the form `children` slot. Previous placements under Brain, Access, Admin or Organisations are void.
 
@@ -43,7 +44,7 @@ Every new API key requires an expiry. The shared form starts at 90 days and caps
 
 ## Form sections
 
-Use `Heading variant="small"` for a title and description, followed by a `FieldGroup className="gap-6"` of `Field`s with their labels, controls, descriptions and errors. Use the shared `Switch` at its default size for booleans. Place `SettingsFormActions` at the end of the form (sticky bar wrapping [`FormFooterActions`](forms.md#footer-actions)): one primary **Save**, **Saved** status to its left, no Cancel on Save-only bars. Wrap multi-section settings editors with the [unsaved-changes guard](forms.md#unsaved-changes); the sticky Save bar alone does not replace it when the form has many fields or tabs.
+Use `Heading variant="small"` for a title and description, followed by a `FieldGroup className="gap-6"` of `Field`s with their labels, controls, descriptions and errors. Use the shared `Switch` at its default size for booleans. Place `SettingsFormActions` at the end of the form (sticky bar wrapping [`FormFooterActions`](forms.md#footer-actions)): one primary **Save changes**, without Cancel on Save-only bars. The inline **Saved** status to its left is sufficient for a routine save. Wrap multi-section settings editors with the [unsaved-changes guard](forms.md#unsaved-changes).
 
 Pass the form's `isDirty` to `SettingsFormActions` when it tracks changes. Save is disabled while the form is clean, including after a successful save updates the form defaults.
 
@@ -57,9 +58,11 @@ Use the [list page](list-page.md) with `FilterBar` and `DataTable` when users ma
 
 The [playground](../playground/src/screens/settings.tsx) shows the MCP server switch at `#/mcp-settings` as content that belongs on **Instance → Integrations**.
 
-Use a settings form with the shared `Switch` labelled **Enable MCP server** and the standard **Save** actions. Explain that enabling it lets authenticated external clients use the server. Save an instance setting through a policy-protected request requiring `can-manage-mcp`. The loader and endpoint use the same effective boolean, with a default of off. The switch reflects the saved state on reload, and Integrations remains reachable by authorized administrators when the endpoint is off.
+Use a settings form with the shared `Switch` labelled **Enable MCP server** and the standard [form actions](#form-sections). Explain that enabling it lets authenticated external clients use the server. Save an instance setting through a policy-protected request requiring `can-manage-mcp`. The loader and endpoint use the same effective boolean, with a default of off. The switch reflects the saved state on reload, and Integrations remains reachable by authorized administrators when the endpoint is off.
 
-Display the endpoint and a link to **Account → API keys** when MCP is enabled. Keep the scope picker and credential issuance on the key page. Put admin OAuth / MCP client registries on **Account → Connected apps** as a tab visible to administrators. See the [server and tool authorization rules](ai-backend.md#tools).
+Display the endpoint and a link to **Account → API keys** when MCP is enabled. Keep the scope picker and credential issuance on the key page. Follow the [Connected apps navigation](#navigation) for the client registry and the [server and tool authorization rules](ai-backend.md#tools) for access.
+
+Put each integration's Test action alongside its configuration. Validate that action's own prerequisites and track its pending state separately from Save. Follow the [test action results](forms.md#test-action-results) for inline input errors and success feedback, and for probe failures in a drawer or dialog.
 
 ### Product slots on Integrations
 
