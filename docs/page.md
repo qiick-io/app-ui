@@ -45,6 +45,7 @@ Use a **link** for navigation (including `Button asChild` + `Link` styling); use
 - Page actions go in `AppLayout`'s `headerActions`, in the header, **right-aligned**. The primary action (e.g. "New user", "New chat") is the **rightmost**, default variant, with a lucide icon before the label.
 - Icon-only actions use `HeaderIconButton` (tooltip = accessible label), `variant="outline"` in filter rows, `ghost` in the header.
 - Do not add a second page title or header inside the panel: the breadcrumb is the title.
+- On a nested page, link the parent in the breadcrumb. Leave “Back to …” buttons out of the header.
 - A page without actions leaves the header's right side empty. Never fill it with views or filters.
 
 ## Tabs or segmented control?
@@ -73,7 +74,7 @@ Views are navigation, not actions: they never go in `headerActions`. A page with
 - One `TabsTrigger asChild aria-controls={undefined}` per view, wrapping the router `Link`, with a lucide icon then the label. The page has no `TabsContent` (each view is its own page), so Radix's `aria-controls` would point at a missing id: axe reports it as critical (`aria-valid-attr-value`).
 - **Each view has its own URL** (`/projects/{slug}` for the first view, `/projects/{slug}/{view}` for the others), so back, links and bookmarks work. The server passes the view to the page; the page keeps no view state. Old `?view=` links redirect to the new URLs.
 - Links from other pages (dashboard, lists) go straight to the right view's URL.
-- A list row of a record opens the record (the row and its name link to the first view). Editing becomes a row action (`HeaderIconButton` with a pencil), next to the other row actions.
+- Follow [row navigation](list-page.md#row-navigation) for the list that leads into these views. A row can open the first child view when it is the entry point to the record's child lists. Put Edit in the row actions menu.
 - The sidebar item stays active on every view: match the section prefix (`/projects/*`).
 
 More than about six views: the optional [grouped view tabs](optional/grouped-tabs.md) pattern groups them, with counts and severity markers.

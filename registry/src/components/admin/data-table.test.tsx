@@ -99,6 +99,64 @@ it('keeps non-actionable rows out of the tab order', () => {
     expect(renderTable().getAttribute('tabindex')).toBeNull();
 });
 
+it('opens a child list via its native row link and leaves other controls independent', () => {
+    const openChildren = vi.fn();
+    const editRecord = vi.fn();
+    const columns: ColumnDef<typeof record>[] = [
+        {
+            accessorKey: 'name',
+            header: 'Name',
+            cell: () => (
+                <a
+                    href="/tasks/incident/children"
+                    data-row-primary-action
+                    onClick={(event) => {
+                        event.preventDefault();
+                        openChildren();
+                    }}
+                >
+                    {record.name}
+                </a>
+            ),
+        },
+        { id: 'owner', header: 'Owner', cell: () => 'Ada' },
+        {
+            id: 'actions',
+            header: 'Actions',
+            meta: { isRowClickIgnored: true },
+            cell: () => (
+                <button type="button" onClick={editRecord}>
+                    Edit
+                </button>
+            ),
+        },
+    ];
+
+    render(
+        <DataTable
+            columns={columns}
+            data={[record]}
+            getRowId={(row) => row.id}
+        />,
+    );
+
+    const link = screen.getByRole('link', { name: record.name });
+    const row = screen.getByRole('row', { name: /Failed backup/ });
+    const owner = screen.getByRole('cell', { name: 'Ada' });
+
+    expect(row.hasAttribute('tabindex')).toBe(false);
+    expect(link.getAttribute('href')).toBe('/tasks/incident/children');
+    link.focus();
+    expect(document.activeElement).toBe(link);
+    fireEvent.click(link);
+    fireEvent.click(owner);
+    fireEvent.click(owner, { metaKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    expect(openChildren).toHaveBeenCalledTimes(2);
+    expect(editRecord).toHaveBeenCalledOnce();
+});
+
 it('pins columns with sticky offsets and keeps the cell order', () => {
     const columns: ColumnDef<typeof record>[] = [
         { id: 'select', size: 40, header: 'Select', cell: () => null },

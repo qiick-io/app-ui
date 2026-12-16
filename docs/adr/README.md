@@ -24,6 +24,7 @@ Format: [MADR-light](https://github.com/adr/madr/blob/main/docs/madr-light/templ
 | 0014 | Ship Laravel Boost guidance in Composer packages      | 2026-12-16 | Accepted |
 | 0015 | Shared Passkeys security section                      | 2026-12-16 | Accepted |
 | 0016 | Modal required actions as footer buttons              | 2026-12-16 | Accepted |
+| 0017 | List row navigation and parent breadcrumbs            | 2026-12-16 | Accepted |
 
 ## Product ADR indexes
 

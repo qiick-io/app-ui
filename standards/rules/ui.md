@@ -50,6 +50,10 @@ Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-o
 
 Standards drift checks F48, F49, F50, F51 and F52 (F51 and F52 warn until a product lists them in `conventions.adopted`, and are enforced from 2027-03-01). A product exception needs `reason`, `decision` and `review_by` under `conventions.divergences.F48`, `F49`, `F50`, `F51` or `F52`.
 
+## List row navigation
+
+Open the next level down from a parent row, even when its child list is empty. The record name is a visible, keyboard-focusable link to the child list, and a click on the row opens the same destination. Put Edit in the row actions menu when the user can edit. A leaf row opens its edit form or drawer when editing is available. The row action, selection controls and menu remain independently keyboard accessible. Nested pages link to their parent through the breadcrumb. Page headers have no “Back to …” buttons ([list-page.md](https://github.com/qiick-io/app-ui/blob/develop/docs/list-page.md#row-navigation), [page.md](https://github.com/qiick-io/app-ui/blob/develop/docs/page.md#header-actions)).
+
 ## Dashboard and long forms
 
 Dashboard widgets follow product needs. Use the shared KPI tile and compact empty panel where applicable. Long forms use the shared unsaved-changes guard.
