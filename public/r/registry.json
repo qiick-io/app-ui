@@ -184,7 +184,7 @@
             "name": "bubble",
             "type": "registry:ui",
             "title": "Bubble",
-            "description": "Chat bubble with muted, ghost, destructive, … variants.",
+            "description": "Chat bubble with muted, ghost, destructive, \u2026 variants.",
             "dependencies": ["class-variance-authority", "radix-ui"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
@@ -286,7 +286,7 @@
             "name": "field-help",
             "type": "registry:ui",
             "title": "Field help",
-            "description": "FieldHelp: a compact “?” popover for long field explanations that would crowd the form as permanent description text. Opens by tap, click or keyboard, never on focus alone.",
+            "description": "FieldHelp: a compact \u201c?\u201d popover for long field explanations that would crowd the form as permanent description text. Opens by tap, click or keyboard, never on focus alone.",
             "dependencies": ["lucide-react"],
             "registryDependencies": ["@qiick/button", "@qiick/popover"],
             "files": [
@@ -648,6 +648,24 @@
             ]
         },
         {
+            "name": "use-focus-first-invalid",
+            "type": "registry:hook",
+            "title": "useFocusFirstInvalid",
+            "description": "After validation errors appear (including when a step-up dialog has just closed), scrolls to the first invalid primary control, focuses it and announces a short summary once (WCAG 3.3.1).",
+            "registryDependencies": ["@qiick/toast"],
+            "files": [
+                {
+                    "path": "src/hooks/use-focus-first-invalid.ts",
+                    "type": "registry:hook"
+                },
+                {
+                    "path": "src/lib/focus-first-invalid.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/focus-first-invalid.ts"
+                }
+            ]
+        },
+        {
             "name": "use-slug-autofill",
             "type": "registry:hook",
             "title": "Slug autofill",
@@ -921,7 +939,7 @@
             "name": "date-range-picker",
             "type": "registry:component",
             "title": "Date range picker",
-            "description": "One field for a from–to range on the Calendar (externa-core): two clicks pick the days with a hover preview; withTime adds a start and an end time committed with Apply, min / max bound the days.",
+            "description": "One field for a from\u2013to range on the Calendar (externa-core): two clicks pick the days with a hover preview; withTime adds a start and an end time committed with Apply, min / max bound the days.",
             "dependencies": [
                 "lucide-react",
                 "react-day-picker",
@@ -1214,7 +1232,7 @@
             "name": "step-up-dialog",
             "type": "registry:component",
             "title": "Step-up dialog",
-            "description": "Confirm identity for a sensitive action with the server’s eligible methods.",
+            "description": "Confirm identity for a sensitive action with the server\u2019s eligible methods.",
             "dependencies": ["react-i18next", "lucide-react"],
             "registryDependencies": [
                 "@qiick/alert",
@@ -1557,7 +1575,7 @@
             "name": "actions-overflow",
             "type": "registry:component",
             "title": "Actions overflow",
-            "description": "Toolbar actions that spill into a ⋯ menu only when space runs out (ResizeObserver), with a pinned slot that never spills.",
+            "description": "Toolbar actions that spill into a \u22ef menu only when space runs out (ResizeObserver), with a pinned slot that never spills.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
@@ -1651,7 +1669,7 @@
             "name": "files-grid",
             "type": "registry:component",
             "title": "Files grid",
-            "description": "Files grid with square file / folder cards: preview above a 40px name row, tag hover card, ⋮ menu with the right-click actions, selection checkbox, infinite scroll with a Load more fallback.",
+            "description": "Files grid with square file / folder cards: preview above a 40px name row, tag hover card, \u22ee menu with the right-click actions, selection checkbox, infinite scroll with a Load more fallback.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/badge",
@@ -1679,7 +1697,7 @@
             "name": "assistant-panel",
             "type": "registry:component",
             "title": "Assistant panel",
-            "description": "Assistant side panel: right drawer with thread and composer, toggled by ⌘J / Ctrl+J and the sidebar Assistant item.",
+            "description": "Assistant side panel: right drawer with thread and composer, toggled by \u2318J / Ctrl+J and the sidebar Assistant item.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
@@ -2011,7 +2029,7 @@
             "name": "avatar-tone",
             "type": "registry:lib",
             "title": "Avatar tone",
-            "description": "avatarToneClass(id): the theme's avatar-1 … avatar-10 swatch classes for a user id, passed to AvatarFallback (and a sender name) where users must be told apart.",
+            "description": "avatarToneClass(id): the theme's avatar-1 \u2026 avatar-10 swatch classes for a user id, passed to AvatarFallback (and a sender name) where users must be told apart.",
             "registryDependencies": ["@qiick/record-id"],
             "files": [
                 {
@@ -2071,7 +2089,7 @@
             "name": "menubar",
             "type": "registry:ui",
             "title": "Menubar",
-            "description": "Desktop-style menu bar (File, Edit, View …) with submenus, checkbox and radio items, shortcuts.",
+            "description": "Desktop-style menu bar (File, Edit, View \u2026) with submenus, checkbox and radio items, shortcuts.",
             "dependencies": ["radix-ui", "lucide-react"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
@@ -2170,7 +2188,7 @@
             "name": "reasoning",
             "type": "registry:component",
             "title": "Reasoning",
-            "description": "AI Elements Reasoning on shadcn Trace: \"Thinking…\" shimmering while it streams, then \"Thought for N seconds\", collapsed, opening to the text.",
+            "description": "AI Elements Reasoning on shadcn Trace: \"Thinking\u2026\" shimmering while it streams, then \"Thought for N seconds\", collapsed, opening to the text.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": ["@qiick/trace"],
             "files": [
@@ -2417,7 +2435,7 @@
             "name": "command-palette",
             "type": "registry:component",
             "title": "Command palette",
-            "description": "Core pattern command-palette: CommandPalette (⌘K dialog with local groups, debounced server search, recent results, prefix-first ranking), CommandPaletteTrigger for the header, and navigationCommandPaletteItems to generate the pages from the app's menus.",
+            "description": "Core pattern command-palette: CommandPalette (\u2318K dialog with local groups, debounced server search, recent results, prefix-first ranking), CommandPaletteTrigger for the header, and navigationCommandPaletteItems to generate the pages from the app's menus.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
@@ -2619,7 +2637,7 @@
             "name": "timeline",
             "type": "registry:component",
             "title": "Timeline",
-            "description": "Optional pattern timeline: Timeline renders ordered steps (an upgrade plan, a setup checklist) as an <ol> on a vertical connector line, each with a number or icon marker, a status badge (icon and text), a title, an optional description, optional chips (package 1.2.0 → 1.3.0) that fold behind a Show N more Collapsible, and an optional count; default and compact density. lib/timeline.ts folds the chips.",
+            "description": "Optional pattern timeline: Timeline renders ordered steps (an upgrade plan, a setup checklist) as an <ol> on a vertical connector line, each with a number or icon marker, a status badge (icon and text), a title, an optional description, optional chips (package 1.2.0 \u2192 1.3.0) that fold behind a Show N more Collapsible, and an optional count; default and compact density. lib/timeline.ts folds the chips.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/badge",
@@ -2745,7 +2763,7 @@
             "name": "mcp-oauth-consent",
             "type": "registry:component",
             "title": "MCP OAuth consent",
-            "description": "McpOAuthConsent: the body of qiick/laravel-mcp-oauth's oauth/authorize page. Client and return host with the self-asserted name and loopback warnings, the organisation (and workspace) the grant is for, the API key scope picker limited to the client's requested scopes, the server's This client can… summary, Deny / Connect.",
+            "description": "McpOAuthConsent: the body of qiick/laravel-mcp-oauth's oauth/authorize page. Client and return host with the self-asserted name and loopback warnings, the organisation (and workspace) the grant is for, the API key scope picker limited to the client's requested scopes, the server's This client can\u2026 summary, Deny / Connect.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/alert",

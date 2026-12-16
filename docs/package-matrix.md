@@ -263,3 +263,12 @@ requires a call to this workflow, `fromJSON` use of both outputs, and the pull
 request plan: `matrix.skip`, `run-databases`, `mutate-classes` (with a mutation
 job), `cancel-in-progress`, a nightly `cron` and the nightly-failure issue.
 Packages that have not opted in are unaffected.
+
+## Product dependency baseline
+
+The package matrix above is for Composer **packages**. Laravel **products** share
+an application dependency profile
+([`standards/dependency-baseline.json`](../standards/dependency-baseline.json))
+and a human-readable inventory of aligned ranges, capability packages and open
+alignments in [`fleet-dependencies.md`](fleet-dependencies.md). The same
+standards check reports product drift as warnings only.

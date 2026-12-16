@@ -1,6 +1,6 @@
 # Governance
 
-How decisions about this repository are made (fleet convention F43).
+How decisions about this repository are made (fleet convention F43). This file is fleet policy for the repository.
 
 ## Roles
 
@@ -23,7 +23,21 @@ If the maintainer is unavailable for more than 30 days, the qiick-io organisatio
 
 ## Regulatory role
 
-<!-- The maintainer's decision under the EU Cyber Resilience Act (F38): a product made available in a commercial activity, free and open-source software with an open-source steward (Art. 24), or a component of the qiick products. -->
+### Current classification
+
+Under the 2026-12-10 decision (F57), the publisher of qiick releases is a natural person. Nothing is monetized in the European Union under the current distribution model. This repository therefore distributes **non-commercial free and open-source software outside the CRA product-on-the-market scope** (Regulation (EU) 2024/2847 Art. 2(1), Art. 3(23) and recital 18). An open-source steward under Art. 24 must be a legal person (Art. 3(14)); that regime does not apply while the publisher remains a natural person.
+
+### Reporting owner
+
+The repository maintainer coordinates any required reporting. There is no deputy yet. Vulnerability handling follows F19, F38 and F41 in every case.
+
+If the manufacturer regime applies, send the early warning and notification to the coordinating CSIRT and ENISA through the Single Reporting Platform without undue delay and no later than 24 and 72 hours after awareness, respectively. The final vulnerability report is due within 14 days after a corrective or mitigating measure is available. The final incident report is due within one month after the 72-hour notification.
+
+From 2027-12-11, if a legal person qualifies as an open-source steward, Art. 24(3) applies Art. 14(1) to the extent the steward participates in product development. Art. 14(3) and (8) apply to severe incidents affecting systems the steward provides for that development, including the duty to notify affected users where applicable.
+
+### Revisit triggers
+
+Revisit this classification when anything becomes monetized in the EU, when paid EU distribution starts, or when a legal entity is created for the publisher.
 
 ## Changes to this document
 

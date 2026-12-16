@@ -38,10 +38,12 @@ Optional patterns: [`optional/README.md`](optional/README.md) explains adopting 
 
 Core shell controls include the [command palette](command-palette.md) and [keyboard shortcuts dialog](keyboard-shortcuts.md).
 
-Backend conventions (with the summary in [`standards/rules/backend.md`](../standards/rules/backend.md)): [roles and permissions](roles-and-permissions.md), [permission and API scope catalogue](permission-catalogue.md), [API](api.md), [realtime](realtime.md), [security headers](security-headers.md), [logging and activity log](logging-and-audit.md), [AI backend](ai-backend.md).
+Backend conventions (with the summary in [`standards/rules/backend.md`](../standards/rules/backend.md)): [roles and permissions](roles-and-permissions.md), [permission and API scope catalogue](permission-catalogue.md), [API](api.md), [realtime](realtime.md), [security headers](security-headers.md) (includes **F56** HSTS), [logging and activity log](logging-and-audit.md), [AI backend](ai-backend.md). Decision records: [`adr/`](adr/).
 
-Composer packages: [shared Laravel / PHP compatibility matrix](package-matrix.md) (reusable workflow, add/drop policy, `fromJSON` consumption).
+Composer packages: [shared Laravel / PHP compatibility matrix](package-matrix.md) (reusable workflow, add/drop policy, `fromJSON` consumption). Product dependency inventory and alignment proposals: [fleet-dependencies.md](fleet-dependencies.md).
 
 Fleet discoverability: [AI-readable documentation (F55)](ai-readable-docs.md) (`llms.txt`, Markdown alternates, schema.org, crawler policy).
+
+Fleet product checklist for delegated setup and configuration: [AI-first ergonomics](standards/ai-first-ergonomics.md).
 
 Rules for all of them: [`../AGENTS.md`](../AGENTS.md). Copy the code and the positions; if a screen needs something not covered by a pattern, ask the maintainer.
