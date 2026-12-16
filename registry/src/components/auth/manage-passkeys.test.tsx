@@ -261,6 +261,54 @@ describe('ManagePasskeys', () => {
         });
     });
 
+    it('scopes cancel focus to the instance when two sections share a passkey id', async () => {
+        const onDeleteFirst = vi.fn();
+        const onDeleteSecond = vi.fn();
+
+        render(
+            <>
+                <ManagePasskeys
+                    passkeys={[samplePasskey]}
+                    isSupported
+                    isRegistering={false}
+                    registerErrorMessage={null}
+                    deletingPasskeyId={null}
+                    onRegister={vi.fn()}
+                    onDelete={onDeleteFirst}
+                />
+                <ManagePasskeys
+                    passkeys={[samplePasskey]}
+                    isSupported
+                    isRegistering={false}
+                    registerErrorMessage={null}
+                    deletingPasskeyId={null}
+                    onRegister={vi.fn()}
+                    onDelete={onDeleteSecond}
+                />
+            </>,
+        );
+
+        const deleteButtons = screen.getAllByRole('button', {
+            name: 'Delete',
+        });
+        expect(deleteButtons).toHaveLength(2);
+        const secondInstanceDelete = deleteButtons[1]!;
+        secondInstanceDelete.focus();
+        fireEvent.click(secondInstanceDelete);
+
+        const dialog = screen.getByRole('alertdialog', {
+            name: 'Remove passkey',
+        });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+        expect(onDeleteFirst).not.toHaveBeenCalled();
+        expect(onDeleteSecond).not.toHaveBeenCalled();
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        await waitFor(() => {
+            expect(document.activeElement).toBe(secondInstanceDelete);
+        });
+    });
+
     it('omits the creation label when no date is available', () => {
         render(
             <ManagePasskeys
