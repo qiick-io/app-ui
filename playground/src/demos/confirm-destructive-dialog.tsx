@@ -20,14 +20,14 @@ export default function ConfirmDestructiveDialogDemo() {
             </Button>
             <ConfirmDestructiveDialog
                 open={isOpen}
-                onOpenChange={(open) => {
-                    if (!open && isConfirming) {
+                onOpenChange={(isNextOpen) => {
+                    if (!isNextOpen && isConfirming) {
                         return;
                     }
 
-                    setIsOpen(open);
+                    setIsOpen(isNextOpen);
 
-                    if (!open) {
+                    if (!isNextOpen) {
                         setError(null);
                     }
                 }}
