@@ -182,7 +182,7 @@ To upgrade, bump `ref`, run the sync again and commit the result.
 
 ## Laravel Boost
 
-1. Copy [`standards/templates/boost.json`](templates/boost.json) to the product root and commit it. The template sets `"guidelines": false`, `"mcp": true`, `"sail": false`, `"nightwatch": false`, and the nine shared skill names that must match `.github/skills`, in Boost writer format so MCP setup leaves the file clean.
+1. Copy [`standards/templates/boost.json`](templates/boost.json) to the product root and commit it. The template sets `"guidelines": false`, `"mcp": true`, `"sail": false`, `"nightwatch": false`, and the nine shared skill names that must match `.github/skills`, in Boost writer format so MCP setup leaves the file clean. Add `boost.json` to Vite+ `fmt.ignorePatterns` (Oxfmt collapses short arrays and would fight the Boost writer).
 2. Leave **AI Guidelines** off. Commit the shared Copilot skill tree under `.github/skills` (identical across products). Put package-specific skills in agent-local directories such as `.agents/skills`, not in the fleet tree.
 3. Enable MCP with `php artisan boost:install --mcp --no-interaction` after the template is committed. Do **not** run `boost:install --skills` or an unscoped `boost:update` on a product checkout: those commands rediscover skills from installed packages and can rewrite the shared tree. Composer hooks that call Boost must pass `--ignore-skills`.
 4. Operator docs use `composer create-project --no-dev` and rollback `composer install --no-dev`. Docker builds already use `--no-dev`; also ignore `boost.json`, `.github`, and `docs/agents/laravel-boost.md` in `.dockerignore` (see `standards/templates/product/.dockerignore`).
