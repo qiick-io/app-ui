@@ -27,6 +27,7 @@ Products can adopt the shared variant at their section actions and remove local 
 
 ## Links
 
+- [Implementation PR](https://github.com/qiick-io/app-ui/pull/472)
 - [UI standard](../../standards/rules/ui.md)
 - [Forms pattern](../forms.md#section-actions)
 - [First product use](https://github.com/qiick-io/instituta-core/pull/682)
