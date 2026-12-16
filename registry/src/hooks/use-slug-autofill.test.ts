@@ -43,6 +43,14 @@ describe('useSlugAutofill', () => {
         expect(result.current.suggestSlug('FileGrant')).toBeUndefined();
     });
 
+    it('keeps a trailing hyphen while the name still ends in a separator', () => {
+        const { result } = renderHook(() => useSlugAutofill());
+
+        expect(result.current.suggestSlug('hello ')).toBe('hello-');
+        expect(result.current.suggestSlug('hello-')).toBe('hello-');
+        expect(result.current.suggestSlug('hello')).toBe('hello');
+    });
+
     it('trims to maximumLength without a trailing hyphen', () => {
         const { result } = renderHook(() =>
             useSlugAutofill({ maximumLength: 8 }),

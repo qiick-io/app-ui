@@ -95,9 +95,7 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 
 ## Slug and technical keys
 
-- Follow the [name-to-slug rule](../standards/rules/ui.md#slug-autofill) on create. On edit, start with the saved slug and preserve it when the name changes.
-- Normalize editable slugs and technical keys to the product's accepted format. Preserve the trailing separator while typing and trim it on blur and before submit. Keep existing underscore keys readable and unchanged when the user leaves them alone.
-- When a form already has a server-backed availability check, it may show a duplicate inline before submit. Debounce requests, cancel or ignore stale results and exclude the current record on edit. A submit error takes precedence. The save endpoint still validates both format and uniqueness.
+Create forms with a name and a slug follow [Name → slug on create](#name--slug-on-create) (hard rule 23). On edit, start with the saved slug and preserve it when the name changes. Normalize editable slugs and technical keys with `@qiick/slugify`: `slugifyInput` / `fieldKeyInput` while typing (keep a trailing separator), `slugify` on blur and before submit. Keep existing underscore field keys readable when the user leaves a complete valid key alone. When a form already has a server-backed availability check, it may show a duplicate inline before submit (debounce, cancel stale results, exclude the current record on edit); a submit error takes precedence. The save endpoint still validates format and uniqueness.
 
 ## Submitting
 

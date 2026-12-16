@@ -61,10 +61,6 @@ Open the next level down from a parent row, even when its child list is empty. T
 
 Dashboard widgets follow product needs. Use the shared KPI tile and compact empty panel where applicable. Long forms use the shared unsaved-changes guard.
 
-## Slug autofill
-
-On create, derive the slug from the name until the user edits the slug. Follow the [form contract](https://github.com/qiick-io/app-ui/blob/develop/docs/forms.md#slug-and-technical-keys) for edits, normalization and optional availability feedback.
-
 ## Theme
 
 Tokens come from the `@qiick/theme` registry item: one shared base (surfaces, the two-tone shell, text, borders) plus brand-only presets (Teal = Externa, Blue = Excubia, Rose = Signaculum). Each product imports one brand preset over the shared base and keeps the shared surface tokens. Translate UI copy through react-i18next in English, Italian and German. Use `@qiick/format` for locale-aware display formatting. This repo's preset: **{{preset}}**.

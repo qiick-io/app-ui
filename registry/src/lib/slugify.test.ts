@@ -101,6 +101,12 @@ describe('fieldKeyInput', () => {
         expect(fieldKeyInput('hero_title')).toBe('hero_title');
         expect(fieldKeyInput('Hero Title')).toBe('hero-title');
     });
+
+    it('keeps a trailing separator while typing', () => {
+        expect(fieldKeyInput('hero_')).toBe('hero_');
+        expect(fieldKeyInput('hero-')).toBe('hero-');
+        expect(fieldKeyInput('hero')).toBe('hero');
+    });
 });
 
 describe('FIELD_KEY_PATTERN', () => {
