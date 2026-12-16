@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-16
 - Deciders: the maintainer
-- PR: (this pull request)
+- PR: https://github.com/qiick-io/app-ui/pull/471
 
 ## Context
 
