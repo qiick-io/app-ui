@@ -109,13 +109,23 @@ export function mcpOAuthConsentResources(
 
     const labelled = new Map(resources.map((row) => [row.resource, row]));
 
-    return [...offered].map(([resource, { actions, disabled }]) => ({
-        ...(labelled.get(resource) ?? { resource, label: resource }),
-        availableActions: (['read', 'write'] as const).filter((action) =>
-            actions.includes(action),
-        ),
-        disabledActions: disabled,
-    }));
+    return [...offered].map(([resource, { actions, disabled }]) => {
+        const labelledRow = labelled.get(resource);
+
+        return {
+            resource,
+            label: labelledRow?.label ?? resource,
+            // Products pass the same descriptions as the API key form; fall back when a
+            // requested resource was omitted from that list so the picker contract stays met.
+            description:
+                labelledRow?.description ??
+                `Access to ${resource}. No access withholds it. Read allows viewing. Write includes Read and allows changes.`,
+            availableActions: (['read', 'write'] as const).filter((action) =>
+                actions.includes(action),
+            ),
+            disabledActions: disabled,
+        };
+    });
 }
 
 /** The starting selection: each requested resource at the highest level the user may grant. */

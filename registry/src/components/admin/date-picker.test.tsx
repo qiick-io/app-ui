@@ -330,6 +330,22 @@ it('uses the selected zone for today and the chosen day, with focus restored', a
     );
 });
 
+it('keeps six calendar week rows for a five-week month', async () => {
+    render(<PickerForm value="2027-03-16" />);
+
+    fireEvent.click(
+        screen.getByRole('button', { name: 'Choose date for Expiry' }),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    // Day buttons live in week rows; the weekday header row has none.
+    const calendarRows = within(dialog)
+        .getAllByRole('row')
+        .filter((row) => row.querySelectorAll('button').length > 0);
+
+    expect(calendarRows).toHaveLength(6);
+});
+
 it('preserves a non-canonical stored value until it is corrected', () => {
     const stored = '2026-11-24T00:00:00.000000Z';
     render(<PickerForm value={stored} />);

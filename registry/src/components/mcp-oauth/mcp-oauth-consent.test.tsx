@@ -44,8 +44,18 @@ it('offers only requested scopes and keeps ungrantable levels disabled', () => {
     expect(
         mcpOAuthConsentResources(
             [
-                { resource: 'reports', label: 'Health reports' },
-                { resource: 'files', label: 'Files' },
+                {
+                    resource: 'reports',
+                    label: 'Health reports',
+                    description:
+                        'No access hides reports. Read views them. Write creates and updates them.',
+                },
+                {
+                    resource: 'files',
+                    label: 'Files',
+                    description:
+                        'No access hides files. Read lists them. Write uploads and deletes.',
+                },
             ],
             SCOPE_OPTIONS,
         ),
@@ -53,12 +63,16 @@ it('offers only requested scopes and keeps ungrantable levels disabled', () => {
         {
             resource: 'reports',
             label: 'Health reports',
+            description:
+                'No access hides reports. Read views them. Write creates and updates them.',
             availableActions: ['read', 'write'],
             disabledActions: ['write'],
         },
         {
             resource: 'projects',
             label: 'projects',
+            description:
+                'Access to projects. No access withholds it. Read allows viewing. Write includes Read and allows changes.',
             availableActions: ['read'],
             disabledActions: [],
         },
@@ -77,7 +91,14 @@ it('shows the organisation and warnings and approves the narrowed selection', ()
         <McpOAuthConsent
             client={CLIENT}
             scopeOptions={SCOPE_OPTIONS}
-            resources={[{ resource: 'reports', label: 'Health reports' }]}
+            resources={[
+                {
+                    resource: 'reports',
+                    label: 'Health reports',
+                    description:
+                        'No access hides reports. Read views them. Write creates and updates them.',
+                },
+            ]}
             organisations={[
                 { value: 'org-1', label: 'Acme Ltd', isGrantable: true },
             ]}

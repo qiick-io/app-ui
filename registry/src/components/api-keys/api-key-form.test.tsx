@@ -67,7 +67,14 @@ async function renderForm(
             <>
                 <ApiKeyForm
                     id="create-key"
-                    resources={[{ resource: 'reports', label: 'Reports' }]}
+                    resources={[
+                        {
+                            resource: 'reports',
+                            label: 'Reports',
+                            description:
+                                'No access hides reports. Read views them. Write creates and updates them.',
+                        },
+                    ]}
                     onSubmit={onSubmit}
                     {...options}
                     values={values}

@@ -143,15 +143,20 @@ export default function ApiKeyFormDemo() {
                                         {
                                             resource: 'posts',
                                             label: 'Posts',
+                                            description:
+                                                'No access hides posts. Read lists them. Write creates and edits them.',
                                         },
                                         {
                                             resource: 'mcp',
                                             label: 'AI clients (MCP server)',
-                                            description: 'Tools for AI clients',
+                                            description:
+                                                'No access hides MCP tools. Read lists tools. Write runs tools that change data.',
                                         },
                                         {
                                             resource: 'audit-logs',
                                             label: 'Audit logs',
+                                            description:
+                                                'Your account cannot grant access to audit logs.',
                                             availableActions: [],
                                         },
                                     ]}
