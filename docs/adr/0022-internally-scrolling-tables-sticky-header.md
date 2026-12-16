@@ -28,5 +28,5 @@ Products that nest `DataTable` in `CardTableScroll` must pass `isEmbedded`. New 
 
 ## Links
 
-- PR: (this change)
+- PR: https://github.com/qiick-io/app-ui/pull/476
 - Pattern: [dashboard.md — Internally scrolling tables](../dashboard.md#internally-scrolling-tables)
