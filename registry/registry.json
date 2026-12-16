@@ -1245,6 +1245,15 @@
             ],
             "files": [
                 {
+                    "path": "src/components/step-up-dialog-support.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/components/step-up-dialog-support.ts"
+                },
+                {
+                    "path": "src/components/step-up-dialog-parts.tsx",
+                    "type": "registry:component"
+                },
+                {
                     "path": "src/components/step-up-dialog.tsx",
                     "type": "registry:component"
                 }
