@@ -102,6 +102,7 @@ it('keeps non-actionable rows out of the tab order', () => {
 it('opens a child list via its native row link and leaves other controls independent', () => {
     const openChildren = vi.fn();
     const editRecord = vi.fn();
+    const editLabel = 'Edit';
     const columns: ColumnDef<typeof record>[] = [
         {
             accessorKey: 'name',
@@ -126,7 +127,7 @@ it('opens a child list via its native row link and leaves other controls indepen
             meta: { isRowClickIgnored: true },
             cell: () => (
                 <button type="button" onClick={editRecord}>
-                    Edit
+                    {editLabel}
                 </button>
             ),
         },
@@ -151,7 +152,7 @@ it('opens a child list via its native row link and leaves other controls indepen
     fireEvent.click(link);
     fireEvent.click(owner);
     fireEvent.click(owner, { metaKey: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: editLabel }));
 
     expect(openChildren).toHaveBeenCalledTimes(2);
     expect(editRecord).toHaveBeenCalledOnce();
