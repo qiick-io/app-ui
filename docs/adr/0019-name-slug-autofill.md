@@ -11,14 +11,16 @@ Instituta's "New product" drawer left the slug empty while the name was filled, 
 
 ## Decision
 
-Ship `@qiick/slugify` (ASCII slug matching Laravel `Str::slug`) and `@qiick/use-slug-autofill` (fill from name until the user edits the slug). Document the rule in `docs/forms.md` and `standards/rules/ui.md` hard rule 23. Products install both items on every create form that has name + slug; the server may fill an omitted slug with `Str::slug($name)` in `prepareForValidation()`.
+Ship `@qiick/slugify` (exact Laravel `Str::slug` parity via the locked voku/portable-ascii `en` map) and `@qiick/use-slug-autofill` (fill from name until the user edits the slug; depends on `@qiick/slugify`). Document the rule in `docs/forms.md` and `standards/rules/ui.md` hard rule 23. Products install both items from the registry pin on every create form that has name + slug. The server fills with `Str::slug($name)` in `prepareForValidation()` only when the `slug` key is omitted.
 
 ## Alternatives rejected
 
 - Keep per-product helpers: algorithms drift (`@` → `at`, accent handling, max length).
+- NFD-only client transliteration: diverges from portable-ascii (`Straße`, Cyrillic, `@` padding).
 - Server-only derivation with a hidden slug field: users cannot override a bad suggestion before submit.
 - Auto-unique suffix on the client: uniqueness stays a server concern with a clear validation message.
+- Rewriting an explicit blank or invalid slug on the server: bypasses validation; omitted-only keeps the contract clear.
 
 ## Consequences
 
-Products replace local `slugify` / `use-slug-autofill` copies with the registry items after the next app-ui pin. Instituta wires the product drawer; Externa keeps `slugifyInput` + manual flag for collection keys; Excubia keeps server-side project slug derivation and can reuse `slugify` for colour preview.
+Products bump the `@qiick` pin and install the registry items — no host-copy algorithms. Instituta wires the product drawer; Externa keeps `slugifyInput` + manual flag for collection keys (legacy underscores stay untouched until edited); Excubia reuses `slugify` for colour preview so the swatch matches the saved project.

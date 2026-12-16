@@ -6,6 +6,25 @@ import {
     slugifyInput,
 } from '@/lib/slugify';
 
+/**
+ * Fixtures locked against Laravel 13.x `Str::slug` with voku/portable-ascii 2.x
+ * (language `en`, dictionary `@` → `at`). Update both sides together.
+ */
+const LARAVEL_PARITY: Array<[string, string]> = [
+    ['FileGrant', 'filegrant'],
+    ['user@example.com', 'user-at-examplecom'],
+    ['R&D', 'rd'],
+    ['Straße', 'strasse'],
+    ['Москва', 'moskva'],
+    ['Café', 'cafe'],
+    ['hello_world', 'hello-world'],
+    ['a--b', 'a-b'],
+    ['Ünïcödé façade', 'unicode-facade'],
+    ['日本語', ''],
+    ['emoji 🎉', 'emoji'],
+    ['  spaced   out  ', 'spaced-out'],
+];
+
 const SAMPLE_INPUTS = [
     '',
     '-',
@@ -23,6 +42,9 @@ const SAMPLE_INPUTS = [
     '123',
     'emoji 🎉 key',
     'FileGrant',
+    'R&D',
+    'Straße',
+    'Москва',
 ];
 
 /** Deterministic pseudo-random strings over ASCII, accents and symbols. */
@@ -52,23 +74,24 @@ describe('slugify', () => {
         }
     });
 
-    it('maps FileGrant to filegrant for create-form autofill', () => {
-        expect(slugify('FileGrant')).toBe('filegrant');
-    });
-
-    it('maps @ to at like Laravel Str::slug', () => {
-        expect(slugify('user@example.com')).toBe('useratexample-com');
-    });
-
-    it('transliterates accents', () => {
-        expect(slugify('Ünïcödé façade')).toBe('unicode-facade');
+    it('matches Laravel Str::slug on the parity fixtures', () => {
+        for (const [input, expected] of LARAVEL_PARITY) {
+            expect(slugify(input), input).toBe(expected);
+        }
     });
 });
 
 describe('slugifyInput', () => {
     it('keeps a trailing hyphen while typing a separator', () => {
         expect(slugifyInput('my-field-')).toBe('my-field-');
+        expect(slugifyInput('my-field_')).toBe('my-field-');
+        expect(slugifyInput('my-field@')).toBe('my-field-at-');
         expect(slugifyInput('my-field')).toBe('my-field');
+    });
+
+    it('does not keep a trailing hyphen for punctuation Laravel strips', () => {
+        expect(slugifyInput('R&')).toBe('r');
+        expect(slugifyInput('R&D')).toBe('rd');
     });
 });
 

@@ -177,14 +177,14 @@ Required on every long form: drawers, multi-section create/edit pages, and setti
 
 Every create form that has both a **name** and a **slug** derives the slug from the name until the user edits the slug by hand:
 
-1. Install `@qiick/slugify` and `@qiick/use-slug-autofill`.
+1. Install `@qiick/slugify` and `@qiick/use-slug-autofill` (the hook depends on `@qiick/slugify`).
 2. On name change (create only): `const suggestion = suggestSlug(name);` then set `slug` to `suggestion ?? current.slug`.
 3. On slug change: `setHasEditedSlug(true)` and set the slug (optionally through `slugifyInput` while typing, `slugify` on blur).
 4. When the create surface re-opens empty, call `setHasEditedSlug(false)`.
 
-`slugify` matches Laravel `Str::slug` (NFD accents, `@` → `at`, lowercase, hyphens). The server still validates shape and uniqueness; on create, an omitted or blank slug may be filled with `Str::slug($name)` in `prepareForValidation()` so API and UI share one rule. Do not invent a second client-side slug algorithm.
+`slugify` matches Laravel `Str::slug` exactly (voku/portable-ascii `en` map, `@` → `at` with separator padding, lowercase, hyphens). The server still validates shape and uniqueness. On create, derive with `Str::slug($name)` in `prepareForValidation()` **only when the `slug` key is omitted** — an explicitly blank or invalid slug must fail validation, not be rewritten. Do not invent a second client-side slug algorithm.
 
-Reference: externa-core `collections/collection-form-drawer.tsx` (manual flag + uniqueness check); instituta-core `brain/client-form-drawer.tsx` and `brain/product-form-drawer.tsx` (`useSlugAutofill`).
+Reference: externa-core `collections/collection-form-drawer.tsx`; instituta-core `brain/client-form-drawer.tsx` and `brain/product-form-drawer.tsx` (`useSlugAutofill`). ADR [0019](adr/0019-name-slug-autofill.md).
 
 ## Server side
 

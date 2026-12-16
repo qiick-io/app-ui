@@ -4,7 +4,7 @@
   "title": "useSlugAutofill",
   "description": "On create forms, derive the slug from the name until the user edits the slug field. Depends on @qiick/slugify.",
   "registryDependencies": [
-    "slugify"
+    "@qiick/slugify"
   ],
   "files": [
     {

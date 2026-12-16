@@ -34,12 +34,17 @@
             "name": "slugify",
             "type": "registry:lib",
             "title": "Slugify",
-            "description": "ASCII slug helpers matching Laravel Str::slug (NFD accents, @ → at, hyphens): slugify, slugifyInput while typing, SLUG_PATTERN and FIELD_KEY_PATTERN.",
+            "description": "ASCII slug helpers matching Laravel Str::slug (portable-ascii en map, @ → at, hyphens): slugify, slugifyInput while typing, SLUG_PATTERN and FIELD_KEY_PATTERN.",
             "files": [
                 {
                     "path": "src/lib/slugify.ts",
                     "type": "registry:file",
                     "target": "resources/js/lib/slugify.ts"
+                },
+                {
+                    "path": "src/lib/portable-ascii-en.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/portable-ascii-en.ts"
                 }
             ]
         },
@@ -653,7 +658,7 @@
             "type": "registry:hook",
             "title": "useSlugAutofill",
             "description": "On create forms, derive the slug from the name until the user edits the slug field. Depends on @qiick/slugify.",
-            "registryDependencies": ["slugify"],
+            "registryDependencies": ["@qiick/slugify"],
             "files": [
                 {
                     "path": "src/hooks/use-slug-autofill.ts",

@@ -7,12 +7,32 @@ describe('useSlugAutofill', () => {
         const { result } = renderHook(() => useSlugAutofill());
 
         expect(result.current.suggestSlug('FileGrant')).toBe('filegrant');
+        expect(result.current.suggestSlug('R&D')).toBe('rd');
+        expect(result.current.suggestSlug('user@example.com')).toBe(
+            'user-at-examplecom',
+        );
 
         act(() => {
             result.current.setHasEditedSlug(true);
         });
 
         expect(result.current.suggestSlug('Other Name')).toBeUndefined();
+    });
+
+    it('resumes suggestions after reset', () => {
+        const { result } = renderHook(() => useSlugAutofill());
+
+        act(() => {
+            result.current.setHasEditedSlug(true);
+        });
+
+        expect(result.current.suggestSlug('FileGrant')).toBeUndefined();
+
+        act(() => {
+            result.current.setHasEditedSlug(false);
+        });
+
+        expect(result.current.suggestSlug('FileGrant')).toBe('filegrant');
     });
 
     it('does not suggest on edit mode', () => {
@@ -29,5 +49,8 @@ describe('useSlugAutofill', () => {
         );
 
         expect(result.current.suggestSlug('FileGrant Extra')).toBe('filegran');
+        expect(result.current.suggestSlug('hello-world-extra')).toBe(
+            'hello-wo',
+        );
     });
 });
