@@ -1,6 +1,6 @@
 # Forms
 
-**Registry:** `field`, `field-help`, `input`, `textarea`, `select`, `combobox`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`, `use-focus-first-invalid`. (`native-select` only for the [exceptions](#selection-controls) below.)
+**Registry:** `field`, `field-help`, `input`, `textarea`, `select`, `combobox`, `checkbox`, `switch`, `radio-group`, `drawer`, `dialog`, `form-footer-actions`, `unsaved-changes-guard`, `settings-form-actions`, `paginated-multi-select`, `use-focus-first-invalid`, `slugify`, `use-slug-autofill`. (`native-select` only for the [exceptions](#selection-controls) below.)
 
 **App-ui starting point:** use the starter kit's Settings forms and the shared [settings form demo](../playground/src/demos/settings-form-actions.tsx). Compose create/edit forms in a **right drawer** (or a full page when the URL should be shareable) with the product's typed FormRequest — never a Sheet. See [authorization in FormRequests](roles-and-permissions.md#resolver-and-formrequest).
 
@@ -172,6 +172,19 @@ Core fleet flow for drawer and full-page editors. Install `@qiick/unsaved-change
 | Explicit Cancel / drawer close | Pass the leave through the render-prop `confirmLeave` (footer Cancel, Esc, header close, `onOpenChange(false)`). |
 
 Required on every long form: drawers, multi-section create/edit pages, and settings forms with many fields or tabs. A settings page that is only a short sticky-Save singleton may omit the guard until it grows; document that exemption in the product PR. The component cannot cancel same-document back/forward history — use the app's draft recovery where browser history is part of the editing flow. Programmatic visits with callbacks must go through an explicit guarded action.
+
+## Name → slug on create
+
+Every create form that has both a **name** and a **slug** derives the slug from the name until the user edits the slug by hand:
+
+1. Install `@qiick/slugify` and `@qiick/use-slug-autofill`.
+2. On name change (create only): `const suggestion = suggestSlug(name);` then set `slug` to `suggestion ?? current.slug`.
+3. On slug change: `setHasEditedSlug(true)` and set the slug (optionally through `slugifyInput` while typing, `slugify` on blur).
+4. When the create surface re-opens empty, call `setHasEditedSlug(false)`.
+
+`slugify` matches Laravel `Str::slug` (NFD accents, `@` → `at`, lowercase, hyphens). The server still validates shape and uniqueness; on create, an omitted or blank slug may be filled with `Str::slug($name)` in `prepareForValidation()` so API and UI share one rule. Do not invent a second client-side slug algorithm.
+
+Reference: externa-core `collections/collection-form-drawer.tsx` (manual flag + uniqueness check); instituta-core `brain/client-form-drawer.tsx` and `brain/product-form-drawer.tsx` (`useSlugAutofill`).
 
 ## Server side
 

@@ -26,6 +26,7 @@ Format: [MADR-light](https://github.com/adr/madr/blob/main/docs/madr-light/templ
 | 0016 | Modal required actions as footer buttons                                                             | 2026-12-16 | Accepted |
 | 0017 | [Themed outline actions inside forms](0017-themed-outline-actions-inside-forms.md)                   | 2026-12-15 | Accepted |
 | 0018 | [List row navigation and parent breadcrumbs](0018-list-row-navigation-and-parent-breadcrumbs.md)     | 2026-12-16 | Accepted |
+| 0019 | [Name → slug autofill on create forms](0019-name-slug-autofill.md)                                   | 2026-12-16 | Accepted |
 | 0020 | [Calendar fixed weeks and stable popover side](0020-calendar-fixed-weeks-and-stable-popover-side.md) | 2026-12-16 | Accepted |
 | 0021 | [Align admin UI interactions](0021-align-admin-ui-interactions.md)                                   | 2026-12-16 | Accepted |
 | 0022 | Internally scrolling tables keep a sticky header                                                     | 2026-12-16 | Accepted |

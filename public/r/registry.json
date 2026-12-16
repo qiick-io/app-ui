@@ -31,6 +31,19 @@
             ]
         },
         {
+            "name": "slugify",
+            "type": "registry:lib",
+            "title": "Slugify",
+            "description": "ASCII slug helpers matching Laravel Str::slug (NFD accents, @ → at, hyphens): slugify, slugifyInput while typing, SLUG_PATTERN and FIELD_KEY_PATTERN.",
+            "files": [
+                {
+                    "path": "src/lib/slugify.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/slugify.ts"
+                }
+            ]
+        },
+        {
             "name": "theme",
             "type": "registry:item",
             "title": "Theme",
@@ -636,6 +649,19 @@
             ]
         },
         {
+            "name": "use-slug-autofill",
+            "type": "registry:hook",
+            "title": "useSlugAutofill",
+            "description": "On create forms, derive the slug from the name until the user edits the slug field. Depends on @qiick/slugify.",
+            "registryDependencies": ["slugify"],
+            "files": [
+                {
+                    "path": "src/hooks/use-slug-autofill.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "use-return-focus",
             "type": "registry:hook",
             "title": "useReturnFocus",
@@ -662,18 +688,6 @@
                     "path": "src/lib/focus-first-invalid.ts",
                     "type": "registry:file",
                     "target": "resources/js/lib/focus-first-invalid.ts"
-                }
-            ]
-        },
-        {
-            "name": "use-slug-autofill",
-            "type": "registry:hook",
-            "title": "Slug autofill",
-            "description": "Suggests a slug from the name until the user edits the slug in a create form.",
-            "files": [
-                {
-                    "path": "src/hooks/use-slug-autofill.ts",
-                    "type": "registry:hook"
                 }
             ]
         },
