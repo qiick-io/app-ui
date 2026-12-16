@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     FIELD_KEY_PATTERN,
+    fieldKeyInput,
     SLUG_PATTERN,
     slugify,
     slugifyInput,
@@ -92,6 +93,13 @@ describe('slugifyInput', () => {
     it('does not keep a trailing hyphen for punctuation Laravel strips', () => {
         expect(slugifyInput('R&')).toBe('r');
         expect(slugifyInput('R&D')).toBe('rd');
+    });
+});
+
+describe('fieldKeyInput', () => {
+    it('keeps underscores that the server accepts unchanged', () => {
+        expect(fieldKeyInput('hero_title')).toBe('hero_title');
+        expect(fieldKeyInput('Hero Title')).toBe('hero-title');
     });
 });
 

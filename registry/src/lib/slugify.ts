@@ -89,6 +89,24 @@ export function slugifyInput(value: string): string {
     return slug;
 }
 
+/**
+ * Field-key while typing: same transliteration as {@link slugify}, but keeps `_`
+ * so a pasted legacy key like `hero_title` is not rewritten to hyphens. Blur may
+ * still call {@link slugify} when the value is not already a valid field key.
+ */
+export function fieldKeyInput(value: string): string {
+    const separator = '-';
+    let title = asciiEnglish(value);
+
+    title = title.replaceAll('@', `${separator}at${separator}`);
+    title = title.toLowerCase();
+    title = title.replace(/[^a-z0-9\s_-]+/g, '');
+    title = title.replace(/[\s-]+/g, separator);
+    title = title.replace(/_+/g, '_');
+
+    return title.replace(/^[-_]+|[-_]+$/g, '');
+}
+
 /** Field key shape after slugify (hyphens) or legacy underscore keys. */
 export const FIELD_KEY_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 
