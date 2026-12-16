@@ -189,10 +189,7 @@ it('retries a failed method lookup and displays the newly available methods', as
 it('offers a primary recovery link in the footer when confirmation is blocked', async () => {
     const recoveryHref = '/settings/security';
     const recoveryLabel = 'Open security settings';
-    setup(
-        { methods: async () => [] },
-        { recoveryHref, recoveryLabel },
-    );
+    setup({ methods: async () => [] }, { recoveryHref, recoveryLabel });
     const recoveryLink = await screen.findByRole('link', {
         name: recoveryLabel,
     });
