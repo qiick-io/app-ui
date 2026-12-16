@@ -78,10 +78,14 @@ export type McpOAuthConsentProps = {
  * Picker rows for the offered scopes only. A resource the client did not request has no
  * row, and an offered level the user may not grant stays visible but disabled, so the
  * user can narrow the request and never widen it. The server re-checks every approval.
+ *
+ * @param missingDescription Neutral copy when the product omitted a row description.
+ *   Never invent Read/Write capabilities: write-only scopes have no Read operation.
  */
 export function mcpOAuthConsentResources(
     resources: readonly ApiKeyScopeResource[],
     scopeOptions: readonly McpOAuthConsentOption[],
+    missingDescription: string,
 ): ApiKeyScopeResource[] {
     const offered = new Map<
         string,
@@ -115,11 +119,8 @@ export function mcpOAuthConsentResources(
         return {
             resource,
             label: labelledRow?.label ?? resource,
-            // Products pass the same descriptions as the API key form; fall back when a
-            // requested resource was omitted from that list so the picker contract stays met.
-            description:
-                labelledRow?.description ??
-                `Access to ${resource}. No access withholds it. Read allows viewing. Write includes Read and allows changes.`,
+            // Products pass the same descriptions as the API key form; never invent grants.
+            description: labelledRow?.description ?? missingDescription,
             availableActions: (['read', 'write'] as const).filter((action) =>
                 actions.includes(action),
             ),
@@ -132,7 +133,7 @@ export function mcpOAuthConsentResources(
 export function mcpOAuthConsentDefaultScopes(
     scopeOptions: readonly McpOAuthConsentOption[],
 ): string[] {
-    return mcpOAuthConsentResources([], scopeOptions).reduce<string[]>(
+    return mcpOAuthConsentResources([], scopeOptions, '').reduce<string[]>(
         (scopes, row) =>
             withApiKeyAccessLevel(
                 scopes,
@@ -302,7 +303,11 @@ export function McpOAuthConsent({
 }: McpOAuthConsentProps) {
     const { t } = useTranslation();
     const effectiveAccessTitleId = useId();
-    const pickerResources = mcpOAuthConsentResources(resources, scopeOptions);
+    const pickerResources = mcpOAuthConsentResources(
+        resources,
+        scopeOptions,
+        t('apiKeys.scopes.missingDescription'),
+    );
     const isOrganisationMissing = organisations.length > 1 && !organisation;
     const canApprove =
         canGrant &&

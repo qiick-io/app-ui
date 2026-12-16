@@ -346,6 +346,56 @@ it('keeps six calendar week rows for a five-week month', async () => {
     expect(calendarRows).toHaveLength(6);
 });
 
+it('names the range dialog and clears placement lock after Apply and reopen', async () => {
+    function RangeForm() {
+        const [value, setValue] = useState({
+            from: '2026-01-10T00:00',
+            to: '2026-01-12T23:59',
+        });
+
+        return (
+            <DateRangePicker
+                value={value}
+                onChange={setValue}
+                placeholder="Pick a range"
+                clearLabel="Clear range"
+                aria-label="Activity range"
+                withTime
+                dataTest="activity-range"
+            />
+        );
+    }
+
+    render(<RangeForm />);
+
+    fireEvent.click(
+        screen.getByRole('button', {
+            name: /Activity range/,
+        }),
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+        name: 'Activity range',
+    });
+
+    expect(dialog.getAttribute('data-side')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(
+        screen.getByRole('button', {
+            name: /Activity range/,
+        }),
+    );
+
+    const reopened = await screen.findByRole('dialog', {
+        name: 'Activity range',
+    });
+
+    // A fresh open must not keep a previous locked side attribute forced before place.
+    expect(reopened.getAttribute('data-side')).toBeTruthy();
+});
+
 it('preserves a non-canonical stored value until it is corrected', () => {
     const stored = '2026-11-24T00:00:00.000000Z';
     render(<PickerForm value={stored} />);

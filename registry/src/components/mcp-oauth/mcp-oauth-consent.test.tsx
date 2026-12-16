@@ -41,6 +41,9 @@ beforeAll(async () => {
 afterEach(cleanup);
 
 it('offers only requested scopes and keeps ungrantable levels disabled', () => {
+    const missingDescription =
+        'No product description was provided for this permission. Confirm what the server allows before granting it.';
+
     expect(
         mcpOAuthConsentResources(
             [
@@ -58,6 +61,7 @@ it('offers only requested scopes and keeps ungrantable levels disabled', () => {
                 },
             ],
             SCOPE_OPTIONS,
+            missingDescription,
         ),
     ).toEqual([
         {
@@ -71,8 +75,7 @@ it('offers only requested scopes and keeps ungrantable levels disabled', () => {
         {
             resource: 'projects',
             label: 'projects',
-            description:
-                'Access to projects. No access withholds it. Read allows viewing. Write includes Read and allows changes.',
+            description: missingDescription,
             availableActions: ['read'],
             disabledActions: [],
         },
@@ -81,6 +84,20 @@ it('offers only requested scopes and keeps ungrantable levels disabled', () => {
         'reports:read',
         'projects:read',
     ]);
+});
+
+it('never invents Read or Write claims when a consent row lacks a product description', () => {
+    const missingDescription =
+        'No product description was provided for this permission. Confirm what the server allows before granting it.';
+    const [alertsRow] = mcpOAuthConsentResources(
+        [],
+        [{ value: 'alerts:write', label: 'alerts:write', isGrantable: true }],
+        missingDescription,
+    );
+
+    expect(alertsRow?.description).toBe(missingDescription);
+    expect(alertsRow?.description.toLowerCase()).not.toContain('read allows');
+    expect(alertsRow?.availableActions).toEqual(['write']);
 });
 
 it('shows the organisation and warnings and approves the narrowed selection', () => {

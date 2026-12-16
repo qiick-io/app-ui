@@ -25,7 +25,8 @@ Format: [MADR-light](https://github.com/adr/madr/blob/main/docs/madr-light/templ
 | 0015 | Shared Passkeys security section                                                                     | 2026-12-16 | Accepted |
 | 0016 | Modal required actions as footer buttons                                                             | 2026-12-16 | Accepted |
 | 0017 | [Themed outline actions inside forms](0017-themed-outline-actions-inside-forms.md)                   | 2026-12-15 | Accepted |
-| 0018 | [Calendar fixed weeks and stable popover side](0018-calendar-fixed-weeks-and-stable-popover-side.md) | 2026-12-16 | Accepted |
+| 0018 | [List row navigation and parent breadcrumbs](0018-list-row-navigation-and-parent-breadcrumbs.md)     | 2026-12-16 | Accepted |
+| 0020 | [Calendar fixed weeks and stable popover side](0020-calendar-fixed-weeks-and-stable-popover-side.md) | 2026-12-16 | Accepted |
 
 ## Product ADR indexes
 
