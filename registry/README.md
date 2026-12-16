@@ -125,6 +125,8 @@ The playground has both as full screens (`#/users`, `#/settings`, `#/assistant`,
 
 ## Changes from externa-core
 
+- `button` adds `primary-outline` for [secondary actions inside forms](../docs/forms.md#section-actions). The [shadcn Radix Button](https://ui.shadcn.com/docs/components/radix/button) was reviewed on 2026-12-16. The themed variant is a qiick extension.
+
 The code is copied unchanged except:
 
 - `format` builds on Externa's format and scalar helpers. It uses Intl with the active locale and accepts account IANA zones and display preferences for timestamps.

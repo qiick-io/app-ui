@@ -5,6 +5,7 @@ const VARIANTS = [
     'default',
     'secondary',
     'outline',
+    'primary-outline',
     'ghost',
     'link',
     'destructive',
@@ -12,6 +13,7 @@ const VARIANTS = [
     'destructive-ghost',
 ] as const;
 
+/** Shows the shared button variants, control sizes, and form action layout. */
 export default function ButtonDemo() {
     return (
         <div className="flex flex-col gap-4">
@@ -40,6 +42,19 @@ export default function ButtonDemo() {
                 </Button>
                 <Button disabled>Disabled</Button>
             </div>
+            <form className="@container flex flex-col gap-2">
+                <span className="text-sm font-medium">Add source</span>
+                <div className="grid gap-2 @sm:grid-cols-2">
+                    <Button type="button" variant="primary-outline">
+                        <Plus aria-hidden="true" />
+                        New client company
+                    </Button>
+                    <Button type="button" variant="primary-outline">
+                        <Plus aria-hidden="true" />
+                        New product
+                    </Button>
+                </div>
+            </form>
         </div>
     );
 }

@@ -198,7 +198,7 @@
             "name": "button",
             "type": "registry:ui",
             "title": "Button",
-            "description": "Button on the control-size scale (sm 24 / default 32 / lg 40), primary hover token.",
+            "description": "Button on the control-size scale (sm 24 / default 32 / lg 40), with primary-outline for secondary actions inside forms.",
             "dependencies": ["radix-ui", "class-variance-authority"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
