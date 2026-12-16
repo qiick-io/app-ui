@@ -1,8 +1,8 @@
 # Auth pages and SSO
 
-**Registry:** `setup-closed`, `invitation-flow`, `password-input`, `field`, `input`, `input-otp`, `button`, `checkbox`, `separator`.
+**Registry:** `setup-closed`, `invitation-flow`, `manage-passkeys`, `password-input`, `field`, `input`, `input-otp`, `button`, `checkbox`, `separator`.
 
-**Starter:** Retain the Laravel React starter kit's Fortify pages, auth layouts, two-factor and passkey components. Wire [first-owner setup](../standards/templates/product/README.md#wire-laravel) and use the OIDC integration below when required.
+**Starter:** Retain the Laravel React starter kit's Fortify pages, auth layouts and two-factor components. Wire [first-owner setup](../standards/templates/product/README.md#wire-laravel) and use the OIDC integration below when required. Passkeys on Account → Security use `@qiick/manage-passkeys` (below).
 
 ## Local login (always on)
 
@@ -10,6 +10,22 @@
 - The login page renders, top to bottom: the SSO button (when configured), the passkey button, a `FieldSeparator` ("or continue with email"), then email, password, remember me and the submit. Errors are `FieldError` (`docs/forms.md`).
 - Rate limiters in `FortifyServiceProvider`: `login` (per email + IP), `two-factor` 5/min, `passkeys` 10/min, `auth-sensitive` 5/min for password and 2FA changes.
 - A local admin always works, also in SSO-only mode (break-glass).
+
+## Passkeys on Account → Security
+
+**Registry:** `manage-passkeys` (playground: `#/manage-passkeys`). ADR: [0015](adr/0015-manage-passkeys-security-section.md).
+
+Install `@qiick/manage-passkeys` and merge the `managePasskeys.*` locale keys. The item is presentational: the product wires Fortify `@laravel/passkeys` (`usePasskeyRegister`, delete via the Passkey registration controller) and passes callbacks. Do not change WebAuthn options, user verification or step-up in the UI layer.
+
+| Surface     | Behaviour                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------- |
+| Heading     | Title `managePasskeys.title`, description `managePasskeys.description` once.                                    |
+| Empty       | One muted line: `managePasskeys.empty`. Never repeat the section description.                                   |
+| List        | Name, optional authenticator / created / last-used; Delete opens `ConfirmDestructiveDialog`.                    |
+| Register    | Always-visible name field + Add passkey on one row (stacks on small screens). No separate Register/Cancel card. |
+| Unsupported | Visible status text for HTTPS vs browser (`managePasskeys.needHttps` / `unsupported`), not tooltip-only.        |
+
+Excubia’s `resources/js/components/manage-passkeys.tsx` (before the registry extract) is the reference product wiring. Rename of an existing passkey is not offered.
 
 ## First-run setup
 

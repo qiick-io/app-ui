@@ -26,6 +26,12 @@
             "page": "docs/keyboard-shortcuts.md",
             "isCore": true
         },
+        "manage-passkeys": {
+            "title": "Account Security Passkeys section",
+            "page": "docs/auth.md",
+            "isCore": true,
+            "requiredItems": ["manage-passkeys", "confirm-destructive-dialog"]
+        },
         "outbound-webhooks": {
             "title": "Outbound webhook settings",
             "page": "docs/optional/webhooks.md",
