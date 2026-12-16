@@ -29,4 +29,5 @@ Products can adopt the documented compositions screen by screen. The app-ui patt
 
 ## Links
 
+- [App UI #474](https://github.com/qiick-io/app-ui/pull/474)
 - [UI standards](../../standards/rules/ui.md)
