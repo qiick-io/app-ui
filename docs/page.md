@@ -42,28 +42,29 @@ Use a **link** for navigation (including `Button asChild` + `Link` styling); use
 
 ## Header actions
 
-- The breadcrumb is the title. Link the parent in the breadcrumb of a nested page.
+- The last breadcrumb is the page title. Link each navigable ancestor, including the parent list on nested pages.
 - Keep the page's scope switcher in the header where the page uses one. Use `AppLayout`'s `headerActions` for one **right-aligned primary action**, such as "New user", with the default button variant and a lucide icon before the label.
 - Put navigation in the breadcrumb, sidebar, tabs or list rows. Leave navigation shortcuts and “Back to …” buttons out of the header. A page without a primary action leaves that slot empty.
-- Icon-only controls use `HeaderIconButton` (tooltip = accessible label), `variant="outline"` in filter rows and `ghost` in the header.
+- Secondary icon-only header actions use `HeaderIconButton` with `variant="ghost"`, a tooltip, an accessible name and visible focus. Filter-row icon buttons use `outline`.
+- When the primary operation offers several outcomes, put its default outcome on the main button and the alternatives in an adjacent chevron menu. Give the chevron an accessible name that identifies the operation, such as “Upload options”. The pair is one primary action.
 
 ## Tabs or segmented control?
 
 Ask one question: **does the choice change the content of the page, or only which rows it shows?**
 
 - It changes the content (other sections, other components): these are **views**, shown as tabs under the header, each with its own URL. See [Views](#views-tabs-under-the-header).
-- It shows the same list or chart with other data: this is a **filter**, shown as a segmented control in the filter row. See [Segmented filters](#segmented-filters).
+- It shows the same list or chart with other data: this is a **filter**. Use the [Filters menu](list-page.md#filter-bar) on list pages and [segmented filters](#segmented-filters) on surfaces that use them.
 
 Tabs cost one row of height. That is accepted for views, so nobody has to choose a layout. A page with a single view has no tabs.
 
-| Page                                           | Choice                           | Control                   |
-| ---------------------------------------------- | -------------------------------- | ------------------------- |
-| Excubia project: Overview, Findings, Runtime … | Views                            | Tabs under the header     |
-| Dashboard: Overview / Health (externa-core)    | Views                            | Tabs under the header     |
-| Users: active / trash                          | Filter (same list)               | Segmented, `filtersRight` |
-| Chat: Collections / Users (externa-core)       | Filter (same chat list)          | Segmented, `filtersRight` |
-| Dashboard period: 7 / 14 / 30 days             | Filter (same cards, other range) | Segmented, `filtersRight` |
-| Exceptions: open / resolved / ignored / all    | Filter (same table)              | Segmented, `filtersRight` |
+| Page                                           | Choice                           | Control                                       |
+| ---------------------------------------------- | -------------------------------- | --------------------------------------------- |
+| Excubia project: Overview, Findings, Runtime … | Views                            | Tabs under the header                         |
+| Dashboard: Overview / Health (externa-core)    | Views                            | Tabs under the header                         |
+| Users: active / trash                          | Filter (same list)               | [Boolean in Filters](list-page.md#filter-bar) |
+| Chat: Collections / Users (externa-core)       | Filter (same chat list)          | Segmented, `filtersRight`                     |
+| Dashboard period: 7 / 14 / 30 days             | Filter (same cards, other range) | Segmented, `filtersRight`                     |
+| Exceptions: open / resolved / ignored / all    | Filter (same table)              | [Field in Filters](list-page.md#filter-bar)   |
 
 ## Views: tabs under the header
 
@@ -82,4 +83,4 @@ Source: Excubia `pages/projects/show.tsx` (`ProjectTabs`), `pages/projects/index
 
 ## Segmented filters
 
-A segmented control filters the data of one view; it does not switch views. It sits in the filter row's `filtersRight`: `ToggleGroup type="single" variant="outline"`. Segments with an icon show **the icon only**, each a `SegmentedIconItem` (registry `segmented-icon-item`): its name is the tooltip and the `aria-label`, and it passes `isActive` so the selected style survives the tooltip. Segments without a meaningful icon (a status, a period) keep their text. Examples are Users active/trash, Chat Collections/Users, a dashboard's period and the status of a list. Sources: externa-core `pages/admin/users/index.tsx`, `pages/chat/index.tsx`.
+A segmented control filters the data of one view; it does not switch views. Use it on surfaces without a list `FilterBar`, such as chat Collections/Users or a dashboard period. It sits in the filter row's `filtersRight`: `ToggleGroup type="single" variant="outline"`. Segments with an icon show **the icon only**, each a `SegmentedIconItem` (registry `segmented-icon-item`): its name is the tooltip and the `aria-label`, and it passes `isActive` so the selected style survives the tooltip. Segments without a meaningful icon keep their text. List filters, including Active/Trash, go in the [Filters menu](list-page.md#filter-bar).

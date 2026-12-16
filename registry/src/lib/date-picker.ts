@@ -151,7 +151,7 @@ export function datePickerDayValue(
 /** Placement sides Radix may choose for the calendar popover. */
 export type DatePickerPopoverSide = 'top' | 'bottom' | 'left' | 'right';
 
-const VIEWPORT_PADDING_PX = 8;
+export const DATE_PICKER_VIEWPORT_PADDING_PX = 8;
 
 export function isDatePickerPopoverSide(
     side: string | null,
@@ -172,33 +172,65 @@ export const DATE_PICKER_POPOVER_CONTENT_CLASS =
     'w-auto max-h-[min(100dvh-1rem,var(--radix-popper-available-height,100dvh))] overflow-y-auto overscroll-contain p-0';
 
 /**
+ * Horizontal pixels to shift a placed popover so its box stays inside the viewport.
+ * Positive moves right (left-edge overflow); negative moves left (right-edge overflow).
+ */
+export function datePickerHorizontalShiftPx(
+    rect: Pick<DOMRect, 'left' | 'right'>,
+    viewportWidthPx: number,
+    paddingPx: number = DATE_PICKER_VIEWPORT_PADDING_PX,
+): number {
+    if (rect.left < paddingPx) {
+        return paddingPx - rect.left;
+    }
+
+    if (rect.right > viewportWidthPx - paddingPx) {
+        return viewportWidthPx - paddingPx - rect.right;
+    }
+
+    return 0;
+}
+
+/**
  * After the side lock turns Radix collisions (and flip) off, shift the panel
- * horizontally into the viewport. Clears the margin on cleanup.
+ * horizontally into the viewport with CSS `translate` (not margin), so Floating UI’s
+ * measured layout width stays unchanged and end-align cannot cancel the shift.
+ * Re-runs after the next frames so it sees the collision-free placement.
  */
 export function clampDatePickerPopoverHorizontally(
     node: HTMLElement,
 ): () => void {
-    const clamp = (): void => {
-        node.style.marginInlineStart = '';
-        const rect = node.getBoundingClientRect();
-        let shiftPx = 0;
+    let frameHandle = 0;
 
-        if (rect.left < VIEWPORT_PADDING_PX) {
-            shiftPx = VIEWPORT_PADDING_PX - rect.left;
-        } else if (rect.right > window.innerWidth - VIEWPORT_PADDING_PX) {
-            shiftPx = window.innerWidth - VIEWPORT_PADDING_PX - rect.right;
-        }
+    const clearShift = (): void => {
+        node.style.translate = '';
+    };
+
+    const clamp = (): void => {
+        clearShift();
+        const shiftPx = datePickerHorizontalShiftPx(
+            node.getBoundingClientRect(),
+            window.innerWidth,
+        );
 
         if (shiftPx !== 0) {
-            node.style.marginInlineStart = `${String(shiftPx)}px`;
+            node.style.translate = `${String(shiftPx)}px`;
         }
     };
 
-    clamp();
-    window.addEventListener('resize', clamp);
+    const scheduleClamp = (): void => {
+        cancelAnimationFrame(frameHandle);
+        frameHandle = requestAnimationFrame(() => {
+            frameHandle = requestAnimationFrame(clamp);
+        });
+    };
+
+    scheduleClamp();
+    window.addEventListener('resize', scheduleClamp);
 
     return () => {
-        window.removeEventListener('resize', clamp);
-        node.style.marginInlineStart = '';
+        cancelAnimationFrame(frameHandle);
+        window.removeEventListener('resize', scheduleClamp);
+        clearShift();
     };
 }

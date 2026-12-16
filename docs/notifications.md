@@ -30,10 +30,11 @@ The toasts have two channels, the same split as antd's `message` and `notificati
 - **Form validation** errors go under the field (`Field` / `FieldError`), not in a toast: the user has to see them next to what they have to fix. A toast is for a submit that failed for another reason (server error, conflict).
 - **Long or blocking** content (a destructive confirmation, a choice) is a dialog. See [destructive-actions.md](destructive-actions.md).
 - **State of the page** (a disabled feature, a missing setting) is an `Alert` in the page, not a toast.
+- A routine [Settings save](settings.md#form-sections) can use the sticky bar's inline **Saved** status as its only success signal.
 
 ### Banners (page-level Alert)
 
-Page-level **Alert** is for durable conditions on this screen (misconfiguration, read-only mode, partial outage): one banner, dismissible only when the condition can be ignored for the session, never for flash success. Success stays a toast message.
+Page-level **Alert** is for durable conditions on this screen (misconfiguration, read-only mode, partial outage): one banner, dismissible only when the condition can be ignored for the session, never for flash success.
 
 ### Copy to clipboard
 
@@ -48,6 +49,8 @@ Mount the Toaster once, in `app.tsx`, with the app's resolved appearance:
 ```
 
 Import `toast` from `@/lib/toast` everywhere else, never from `sonner`. Position, offset, duration, colours and the close button come from the item; do not pass them in `app.tsx`.
+
+Mount one consumer for redirect flash messages in the app layout. Route success, error and warning through the corresponding `@qiick/toast` channel. Consume each delivery once, including across rerenders and history restoration. Use the flash delivery or operation identity so two separate operations with identical text both announce.
 
 Source: externa-core `components/ui/sonner.tsx`, `lib/toast.ts`, `lib/live-announcer.ts` (the same in Excubia), on the shadcn `sonner` component.
 
