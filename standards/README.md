@@ -182,10 +182,10 @@ To upgrade, bump `ref`, run the sync again and commit the result.
 
 ## Laravel Boost
 
-1. Copy [`standards/templates/boost.json`](templates/boost.json) to the product root and commit it. The template sets `"guidelines": false`, `"mcp": true`, and the nine shared skill names that must match `.github/skills`.
+1. Copy [`standards/templates/boost.json`](templates/boost.json) to the product root and commit it. The template sets `"guidelines": false`, `"mcp": true`, `"sail": false`, `"nightwatch": false`, and the nine shared skill names that must match `.github/skills`, in Boost writer format so MCP setup leaves the file clean.
 2. Leave **AI Guidelines** off. Commit the shared Copilot skill tree under `.github/skills` (identical across products). Put package-specific skills in agent-local directories such as `.agents/skills`, not in the fleet tree.
 3. Enable MCP with `php artisan boost:install --mcp --no-interaction` after the template is committed. Do **not** run `boost:install --skills` or an unscoped `boost:update` on a product checkout: those commands rediscover skills from installed packages and can rewrite the shared tree. Composer hooks that call Boost must pass `--ignore-skills`.
-4. Operator docs use `composer create-project --no-dev` and rollback `composer install --no-dev`. Docker builds already use `--no-dev`; also ignore `boost.json` in `.dockerignore`.
+4. Operator docs use `composer create-project --no-dev` and rollback `composer install --no-dev`. Docker builds already use `--no-dev`; also ignore `boost.json`, `.github`, and `docs/agents/laravel-boost.md` in `.dockerignore` (see `standards/templates/product/.dockerignore`).
 
 During adoption, move the contents of any existing `<laravel-boost-guidelines>` block into `docs/agents/laravel-boost.md` before removing the block from the agent files. Preserve custom rules in that page or in a topical repo-owned page. Link the page from `AGENTS.md` with a trigger for Laravel PHP, Artisan, Inertia and framework test work. Review it when the locked frameworks or Boost change. The qiick rules take precedence where they differ.
 
