@@ -13,7 +13,7 @@ Fleet rule: common UI is identical and comes from app-ui (`rule.ui.shared-app-ui
 
 ## Decision
 
-Add `@qiick/manage-passkeys`: a presentational Passkeys section (title, description, one-line empty copy, list with delete, inline name + Add). Products wire Fortify `@laravel/passkeys` register/delete around it. WebAuthn options, user verification and step-up stay product/Fortify concerns and are unchanged.
+Add `@qiick/manage-passkeys`: a presentational Passkeys section (title, description, one-line empty copy, list with delete via `ConfirmDestructiveDialog`, inline name + Add, visible unsupported message). Products wire Fortify `@laravel/passkeys` register/delete around it. WebAuthn options, user verification and step-up stay product/Fortify concerns and are unchanged.
 
 ## Alternatives rejected
 
@@ -23,4 +23,4 @@ Add `@qiick/manage-passkeys`: a presentational Passkeys section (title, descript
 
 ## Consequences
 
-Products install `@qiick/manage-passkeys`, merge `managePasskeys.*` locales, and list the item under `requiredItems`. Rename of existing passkeys is out of scope (none of the products expose it). Step-up confirmation stays on the optional step-up pattern, not this section.
+Products install `@qiick/manage-passkeys` and `@qiick/confirm-destructive-dialog`, merge `managePasskeys.*` locales, and list `manage-passkeys` under `requiredItems`. Rename of existing passkeys is out of scope (none of the products expose it). Step-up confirmation stays on the optional step-up pattern, not this section.

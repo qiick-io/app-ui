@@ -21,9 +21,9 @@ Install `@qiick/manage-passkeys` and merge the `managePasskeys.*` locale keys. T
 | ----------- | --------------------------------------------------------------------------------------------------------------- |
 | Heading     | Title `managePasskeys.title`, description `managePasskeys.description` once.                                    |
 | Empty       | One muted line: `managePasskeys.empty`. Never repeat the section description.                                   |
-| List        | Name, relative created label (`managePasskeys.created`), destructive Delete.                                    |
+| List        | Name, optional authenticator / created / last-used; Delete opens `ConfirmDestructiveDialog`.                     |
 | Register    | Always-visible name field + Add passkey on one row (stacks on small screens). No separate Register/Cancel card. |
-| Unsupported | Tooltip on Add: HTTPS vs browser (`managePasskeys.needHttps` / `unsupported`).                                  |
+| Unsupported | Visible status text for HTTPS vs browser (`managePasskeys.needHttps` / `unsupported`), not tooltip-only.       |
 
 Excubia’s `resources/js/components/manage-passkeys.tsx` (before the registry extract) is the reference product wiring. Rename of an existing passkey is not offered.
 

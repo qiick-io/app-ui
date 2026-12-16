@@ -7,6 +7,7 @@ import signaculumPreset from '../../registry/src/css/qiick-theme-signaculum.css?
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
 import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
+import ManagePasskeysDemo from './demos/manage-passkeys';
 import McpOAuthConsentDemo from './demos/mcp-oauth-consent';
 import NotificationsDemo from './demos/notifications';
 import PageLoadStateDemo from './demos/page-load-state';
@@ -49,6 +50,7 @@ const SCREENS: Record<
     | 'api-key-list-row'
     | 'date-picker'
     | 'drawer-deep-link'
+    | 'manage-passkeys'
     | 'mcp-oauth-consent'
     | 'mcp-settings'
     | 'notifications'
@@ -72,6 +74,7 @@ const SCREENS: Record<
     'api-key-list-row': ApiKeyListScreen,
     'date-picker': DatePickerScreen,
     'drawer-deep-link': DrawerDeepLinkScreen,
+    'manage-passkeys': ManagePasskeysScreen,
     'page-load-state': PageLoadStateScreen,
     'step-up-dialog': StepUpDialogDemo,
     stepper: StepperScreen,
@@ -109,6 +112,16 @@ function ApiKeyListScreen() {
         <main className="mx-auto max-w-5xl space-y-4 p-4">
             <h1 className="text-xl font-semibold">API keys</h1>
             <ApiKeyListRowDemo />
+        </main>
+    );
+}
+
+/** Full-page Passkeys security section (docs/auth.md). */
+function ManagePasskeysScreen() {
+    return (
+        <main className="mx-auto max-w-xl space-y-4 p-4">
+            <h1 className="text-xl font-semibold">Passkeys</h1>
+            <ManagePasskeysDemo />
         </main>
     );
 }
