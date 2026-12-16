@@ -7,6 +7,7 @@ import signaculumPreset from '../../registry/src/css/qiick-theme-signaculum.css?
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
 import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
+import DateRangePickerDemo from './demos/date-range-picker';
 import ManagePasskeysDemo from './demos/manage-passkeys';
 import McpOAuthConsentDemo from './demos/mcp-oauth-consent';
 import NotificationsDemo from './demos/notifications';
@@ -193,8 +194,9 @@ function HighContrastClass({ isHighContrast }: { isHighContrast: boolean }) {
 /** Full-page demo so the calendar portal inherits the selected theme. */
 function DatePickerScreen() {
     return (
-        <main className="p-6">
+        <main className="space-y-6 p-6">
             <DatePickerDemo />
+            <DateRangePickerDemo />
         </main>
     );
 }
