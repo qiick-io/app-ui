@@ -6,25 +6,25 @@ Format: [MADR-light](https://github.com/adr/madr/blob/main/docs/madr-light/templ
 
 ## Index
 
-| #    | Title                                                                              | Date       | Status   |
-| ---- | ---------------------------------------------------------------------------------- | ---------- | -------- |
-| 0001 | HSTS one year without preload                                                      | 2026-12-15 | Accepted |
-| 0002 | Standards pack is the single public source                                         | 2026-11-08 | Accepted |
-| 0003 | Auth contract: any OIDC provider, local authorization                              | 2026-11-02 | Accepted |
-| 0004 | One OIDC client package for every product                                          | 2026-11-18 | Accepted |
-| 0005 | Fleet core schema                                                                  | 2026-11-19 | Accepted |
-| 0006 | Core hardening and migrations freeze at first stable                               | 2026-11-20 | Accepted |
-| 0007 | Shared packages for cross-cutting concerns                                         | 2026-11-19 | Accepted |
-| 0008 | Fleet conventions                                                                  | 2026-11-24 | Accepted |
-| 0009 | Step-up confirmation standard                                                      | 2026-12-08 | Accepted |
-| 0010 | Security and release defaults                                                      | 2026-12-10 | Accepted |
-| 0011 | App UI interaction standards                                                       | 2026-12-08 | Accepted |
-| 0012 | Repository and supply-chain defaults                                               | 2026-11-10 | Accepted |
-| 0013 | Laravel Boost fleet agent tooling standard                                         | 2026-12-16 | Accepted |
-| 0014 | Ship Laravel Boost guidance in Composer packages                                   | 2026-12-16 | Accepted |
-| 0015 | Shared Passkeys security section                                                   | 2026-12-16 | Accepted |
-| 0016 | Modal required actions as footer buttons                                           | 2026-12-16 | Accepted |
-| 0017 | [Themed outline actions inside forms](0017-themed-outline-actions-inside-forms.md) | 2026-12-15 | Accepted |
+| #    | Title                                                                                                | Date       | Status   |
+| ---- | ---------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| 0001 | HSTS one year without preload                                                                        | 2026-12-15 | Accepted |
+| 0002 | Standards pack is the single public source                                                           | 2026-11-08 | Accepted |
+| 0003 | Auth contract: any OIDC provider, local authorization                                                | 2026-11-02 | Accepted |
+| 0004 | One OIDC client package for every product                                                            | 2026-11-18 | Accepted |
+| 0005 | Fleet core schema                                                                                    | 2026-11-19 | Accepted |
+| 0006 | Core hardening and migrations freeze at first stable                                                 | 2026-11-20 | Accepted |
+| 0007 | Shared packages for cross-cutting concerns                                                           | 2026-11-19 | Accepted |
+| 0008 | Fleet conventions                                                                                    | 2026-11-24 | Accepted |
+| 0009 | Step-up confirmation standard                                                                        | 2026-12-08 | Accepted |
+| 0010 | Security and release defaults                                                                        | 2026-12-10 | Accepted |
+| 0011 | App UI interaction standards                                                                         | 2026-12-08 | Accepted |
+| 0012 | Repository and supply-chain defaults                                                                 | 2026-11-10 | Accepted |
+| 0013 | Laravel Boost fleet agent tooling standard                                                           | 2026-12-16 | Accepted |
+| 0014 | Ship Laravel Boost guidance in Composer packages                                                     | 2026-12-16 | Accepted |
+| 0015 | Shared Passkeys security section                                                                     | 2026-12-16 | Accepted |
+| 0016 | Modal required actions as footer buttons                                                             | 2026-12-16 | Accepted |
+| 0017 | [Themed outline actions inside forms](0017-themed-outline-actions-inside-forms.md)                   | 2026-12-15 | Accepted |
 | 0018 | [Calendar fixed weeks and stable popover side](0018-calendar-fixed-weeks-and-stable-popover-side.md) | 2026-12-16 | Accepted |
 
 ## Product ADR indexes
