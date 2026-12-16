@@ -25,7 +25,10 @@ export function CardTableScroll({
     /** The enclosing card's heading distinguishes this region from adjacent tables. */
     label?: string;
     children: ReactNode;
-} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className'>) {
+} & Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'children' | 'className' | 'role' | 'tabIndex' | 'aria-label'
+>) {
     const { t } = useTranslation();
     const scrollRegionRef = useScrollRegion<HTMLDivElement>(
         label ?? t('a11y.scrollableTable'),

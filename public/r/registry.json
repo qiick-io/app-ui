@@ -893,6 +893,10 @@
                     "type": "registry:component"
                 },
                 {
+                    "path": "src/components/admin/data-table-content.tsx",
+                    "type": "registry:component"
+                },
+                {
                     "path": "src/components/admin/data-table-column-header.tsx",
                     "type": "registry:component"
                 },
