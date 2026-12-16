@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     FIELD_KEY_PATTERN,
+    fieldKeyFinalize,
     fieldKeyInput,
     SLUG_PATTERN,
     slugify,
@@ -106,6 +107,14 @@ describe('fieldKeyInput', () => {
         expect(fieldKeyInput('hero_')).toBe('hero_');
         expect(fieldKeyInput('hero-')).toBe('hero-');
         expect(fieldKeyInput('hero')).toBe('hero');
+    });
+});
+
+describe('fieldKeyFinalize', () => {
+    it('drops a trailing draft separator without rewriting underscores', () => {
+        expect(fieldKeyFinalize('hero_title-')).toBe('hero_title');
+        expect(fieldKeyFinalize('hero_title_')).toBe('hero_title');
+        expect(fieldKeyFinalize('hero_title')).toBe('hero_title');
     });
 });
 

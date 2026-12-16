@@ -95,7 +95,7 @@ Record-bearing items (`paginated-multi-select`, `user-avatar`, `files-grid`, `na
 
 ## Slug and technical keys
 
-Create forms with a name and a slug follow [Name → slug on create](#name--slug-on-create) (hard rule 23). On edit, start with the saved slug and preserve it when the name changes. Normalize editable slugs and technical keys with `@qiick/slugify`: `slugifyInput` / `fieldKeyInput` while typing (keep a trailing separator), `slugify` on blur and before submit. Keep existing underscore field keys readable when the user leaves a complete valid key alone. When a form already has a server-backed availability check, it may show a duplicate inline before submit (debounce, cancel stale results, exclude the current record on edit); a submit error takes precedence. The save endpoint still validates format and uniqueness.
+Create forms with a name and a slug follow [Name → slug on create](#name--slug-on-create) (hard rule 23). On edit, start with the saved slug and preserve it when the name changes. Normalize editable slugs and technical keys with `@qiick/slugify`: `useSlugAutofill` / `slugify` for name→slug suggestions (canonical Laravel parity); `slugifyInput` / `fieldKeyInput` while typing the slug or key (keep a trailing separator); `slugify` / `fieldKeyFinalize` on blur and before submit (`fieldKeyFinalize` keeps internal underscores). Keep existing underscore field keys readable when the user leaves a complete valid key alone. When a form already has a server-backed availability check, it may show a duplicate inline before submit (debounce, cancel stale results, exclude the current record on edit); a submit error takes precedence. The save endpoint still validates format and uniqueness.
 
 ## Submitting
 
