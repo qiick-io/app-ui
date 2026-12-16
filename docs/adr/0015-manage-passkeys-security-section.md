@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-16
 - Deciders: the maintainer
-- PR: (set after open)
+- PR: https://github.com/qiick-io/app-ui/pull/470
 
 ## Context
 
