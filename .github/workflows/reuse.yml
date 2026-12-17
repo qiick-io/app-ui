@@ -31,5 +31,5 @@ jobs:
       - name: reuse lint
         run: |
           docker run --rm --volume "$PWD:/data" --entrypoint sh \
-            fsfe/reuse:6.3.0@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6 \
+            mirror.gcr.io/fsfe/reuse:6.3.0@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6 \
             -c 'git config --global --add safe.directory /data && reuse lint'

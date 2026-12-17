@@ -44,7 +44,7 @@
         {
             "name": "PostgreSQL 17",
             "connection": "pgsql",
-            "image": "postgres:17@sha256:87c8b42f423b45d5247e6aa8fdb2e7762fec164c68a50fe3eb07e7bfcaf4dbcf",
+            "image": "mirror.gcr.io/library/postgres:17@sha256:87c8b42f423b45d5247e6aa8fdb2e7762fec164c68a50fe3eb07e7bfcaf4dbcf",
             "port": 5432,
             "environment": {
                 "POSTGRES_HOST_AUTH_METHOD": "trust",
@@ -57,7 +57,7 @@
         {
             "name": "MySQL 8.4",
             "connection": "mysql",
-            "image": "mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00",
+            "image": "mirror.gcr.io/library/mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00",
             "port": 3306,
             "environment": {
                 "MYSQL_ALLOW_EMPTY_PASSWORD": "yes",
@@ -70,7 +70,7 @@
         {
             "name": "MariaDB 11.4",
             "connection": "mariadb",
-            "image": "mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b",
+            "image": "mirror.gcr.io/library/mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b",
             "port": 3306,
             "environment": {
                 "MARIADB_ALLOW_EMPTY_ROOT_PASSWORD": "yes",

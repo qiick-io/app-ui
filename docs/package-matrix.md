@@ -22,7 +22,7 @@ minimum is higher than the shared minimum. Since the fleet moved to PHP 8.4 (202
 every package uses the full PHP axis and passes `[]`.
 Unknown versions and exclusions that remove every PHP version fail the export.
 
-The shared database targets are:
+The shared database targets use the mirror.gcr.io/library registry prefix:
 
 | Engine             | Connection | Service image (digest-pinned)          |
 | ------------------ | ---------- | -------------------------------------- |
