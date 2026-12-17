@@ -33,7 +33,7 @@ describe('ConfirmDestructiveDialog', () => {
         ).toHaveProperty('disabled', true);
     });
 
-    it('disables Cancel only while confirming blocks dismiss', () => {
+    it('disables Cancel and Confirm buttons while confirming is set', () => {
         render(
             <ConfirmDestructiveDialog
                 open
