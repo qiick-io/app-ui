@@ -143,6 +143,7 @@
         "loadingTable": "Caricamento tabella",
         "aboutTopic": "Informazioni su {{topic}}",
         "cancel": "Annulla",
+        "retry": "Riprova",
         "clearFilters": "Cancella filtri",
         "delete": "Elimina",
         "noResults": "Nessun risultato.",
