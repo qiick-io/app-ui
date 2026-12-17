@@ -137,6 +137,7 @@
         "loadingTable": "Loading table",
         "aboutTopic": "About {{topic}}",
         "cancel": "Cancel",
+        "retry": "Retry",
         "clearFilters": "Clear filters",
         "delete": "Delete",
         "noResults": "No results.",
