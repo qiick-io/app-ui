@@ -35,6 +35,7 @@ jobs:
         with:
           results_file: scorecard.sarif
           results_format: sarif
+          file_mode: git
           # Scorecard's public API accepts results from the default branch only.
           publish_results: ${{ inputs.is-default-branch }}
           fail_on_publish_error: true
