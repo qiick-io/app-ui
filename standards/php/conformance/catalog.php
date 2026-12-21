@@ -330,4 +330,11 @@ return [
         'description' => 'Products that expose POST /mcp have the MCP OAuth connect browser test',
         'decision' => 'knowledge/decisions/2026-12-21-mcp-e2e-required',
     ],
+    // C86: transactional mail logo, app-ui #486 / #491. Numbered after C85 on the open branding check.
+    [
+        'id' => 'C86',
+        'tag' => 'behaviour',
+        'description' => 'A product that sends mail renders a transactional header img with an absolute HTTPS URL rooted in APP_URL, PNG or JPEG, alt text, and never SVG or a data URI',
+        'decision' => 'https://github.com/qiick-io/app-ui/issues/486',
+    ],
 ];

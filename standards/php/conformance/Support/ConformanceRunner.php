@@ -6,8 +6,10 @@ namespace Qiick\Standards\Conformance\Support;
 
 use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Auth\Access\Authorizable;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\Access\Authorizable as AuthorizableTrait;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Routing\Route as HttpRoute;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -108,6 +110,7 @@ final class ConformanceRunner
             'C82' => $this->c82TimeZoneRulesFollowIana(),
             'C83' => $this->c83PhoneNumberRulesFollowE164(),
             'C84' => $this->c84McpOAuthConnectTestExists(),
+            'C86' => $this->c86TransactionalMailLogo(),
             default => throw new \RuntimeException("No runner for {$check['id']}."),
         };
     }
@@ -1902,5 +1905,138 @@ final class ConformanceRunner
         }
 
         return false;
+    }
+
+    /**
+     * Transactional mail headers must show a public HTTPS PNG or JPEG rooted in APP_URL.
+     * A product that sends mail fails this check; it is never marked not applicable.
+     */
+    private function c86TransactionalMailLogo(): void
+    {
+        $html = $this->transactionalMailHtml();
+
+        if ($html === null) {
+            throw new ConformanceCheckNotApplicableException('C86 applies to products that send mail.');
+        }
+
+        $this->assertTransactionalMailLogo($html);
+    }
+
+    /**
+     * Rendered HTML of one transactional mail, or null when this app does not send mail.
+     * The optional hook lets a proof supply HTML; a product that sends mail renders its own.
+     */
+    private function transactionalMailHtml(): ?string
+    {
+        if ($this->hooks->hasCallable('transactionalMailHtml')) {
+            $html = $this->hooks->requireValue('transactionalMailHtml');
+
+            if (! is_string($html) || $html === '') {
+                throw new \RuntimeException('The transactionalMailHtml hook must return the rendered HTML of a transactional mail.');
+            }
+
+            return $html;
+        }
+
+        if (! $this->hasTransactionalMail()) {
+            return null;
+        }
+
+        $rendered = (new MailMessage)->line('Transactional mail logo check')->render();
+
+        return $rendered instanceof Htmlable ? $rendered->toHtml() : (string) $rendered;
+    }
+
+    /**
+     * A Laravel product with mail configuration sends transactional mail.
+     */
+    private function hasTransactionalMail(): bool
+    {
+        return is_file($this->basePath.'/artisan') && is_file($this->basePath.'/config/mail.php');
+    }
+
+    /**
+     * Header logo rules from the mail standard: absolute HTTPS, rooted in APP_URL,
+     * PNG or JPEG, non-empty alt, never SVG or a data URI.
+     */
+    private function assertTransactionalMailLogo(string $html): void
+    {
+        if (preg_match_all('/<img\b[^>]*>/i', $html, $imageTags) === false || $imageTags[0] === []) {
+            throw new \RuntimeException('Transactional mail must include a header <img>.');
+        }
+
+        $logoTag = $imageTags[0][0];
+
+        foreach ($imageTags[0] as $imageTag) {
+            if (preg_match('/\bclass=(["\'])[^"\']*\blogo\b/i', $imageTag) === 1) {
+                $logoTag = $imageTag;
+                break;
+            }
+        }
+
+        $source = $this->htmlAttribute($logoTag, 'src');
+        $altText = $this->htmlAttribute($logoTag, 'alt');
+
+        if ($source === null || $source === '') {
+            throw new \RuntimeException('The transactional mail header <img> must have a src.');
+        }
+
+        if ($altText === null || trim($altText) === '') {
+            throw new \RuntimeException('The transactional mail header <img> must have alt text.');
+        }
+
+        $lowerSource = strtolower($source);
+
+        if (str_starts_with($lowerSource, 'data:') || str_contains($lowerSource, '.svg')) {
+            throw new \RuntimeException('The transactional mail header logo must not be SVG or a data URI.');
+        }
+
+        if (! str_starts_with($source, 'https://')) {
+            throw new \RuntimeException('The transactional mail header logo must be an absolute HTTPS URL.');
+        }
+
+        $publicOrigin = $this->publicHttpsAppUrl();
+
+        if ($source !== $publicOrigin && ! str_starts_with($source, $publicOrigin.'/')) {
+            throw new \RuntimeException("The transactional mail header logo must be rooted in APP_URL ({$publicOrigin}).");
+        }
+
+        $path = parse_url($source, PHP_URL_PATH);
+        $extension = is_string($path) ? strtolower(pathinfo($path, PATHINFO_EXTENSION)) : '';
+
+        if (in_array($extension, ['webp', 'gif', 'ico'], true)) {
+            throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
+        }
+
+        if ($extension !== '' && ! in_array($extension, ['png', 'jpg', 'jpeg'], true)) {
+            throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
+        }
+    }
+
+    /**
+     * Public HTTPS origin of APP_URL, including a path prefix when APP_URL has one.
+     */
+    private function publicHttpsAppUrl(): string
+    {
+        $appUrl = rtrim((string) config('app.url'), '/');
+
+        if (str_starts_with($appUrl, 'http://')) {
+            return 'https://'.substr($appUrl, 7);
+        }
+
+        if (! str_starts_with($appUrl, 'https://')) {
+            return 'https://'.$appUrl;
+        }
+
+        return $appUrl;
+    }
+
+    private function htmlAttribute(string $tag, string $attribute): ?string
+    {
+        if (preg_match('/\b'.$attribute.'=(["\'])(.*?)\1/i', $tag, $matches) !== 1) {
+            return null;
+        }
+
+        return html_entity_decode($matches[2], ENT_QUOTES | ENT_HTML5);
     }
 }
