@@ -5,6 +5,8 @@ import { KpiTile, kpiDeltaOf } from '@/components/charts/kpi-tile';
 import { SegmentedBar } from '@/components/charts/segmented-bar';
 import { Sparkline } from '@/components/charts/sparkline';
 import { TimeSeriesChart } from '@/components/charts/time-series-chart';
+import { InstanceHealthCard } from '@/components/instance-health-card';
+import type { InstanceHealthSnapshot } from '@/components/instance-health-card';
 import { PageLayout } from '@/components/layout/page-layout';
 import { Card } from '@/components/ui/card';
 import { DemoShell } from './demo-shell';
@@ -17,6 +19,22 @@ import {
     dailySeries,
     formatShortDate,
 } from './excubia-data';
+
+const INSTANCE_HEALTH: InstanceHealthSnapshot = {
+    status: 'ok',
+    queue: { status: 'ok', pending: 1, failed: 0 },
+    scheduler: {
+        status: 'ok',
+        lastRunAt: new Date(Date.now() - 60_000).toISOString(),
+        isLate: false,
+    },
+    database: { status: 'ok', isReachable: true },
+    cache: { status: 'ok', isReachable: true },
+    disk: { status: 'ok', freeBytes: 48 * 1024 ** 3, usedPercent: 32 },
+    version: '1.2.0',
+    buildId: '9f3c1ab',
+    excubiaUrl: 'https://excubia.example.test',
+};
 
 /** A ratio whose denominator is muted, so the eye lands on the count that changes. */
 function Ratio({ value, total }: { value: number; total: number }) {
@@ -132,6 +150,10 @@ export function DashboardScreen() {
                             </div>
                         </Card>
                     </div>
+                    <InstanceHealthCard
+                        className="xl:col-span-12"
+                        health={INSTANCE_HEALTH}
+                    />
                 </div>
             </PageLayout>
         </DemoShell>

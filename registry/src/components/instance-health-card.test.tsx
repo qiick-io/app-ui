@@ -1,0 +1,92 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import i18n from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { InstanceHealthCard } from '@/components/instance-health-card';
+import type { InstanceHealthSnapshot } from '@/components/instance-health-card';
+import en from '../../locales/en.json';
+
+const HEALTHY: InstanceHealthSnapshot = {
+    status: 'ok',
+    queue: { status: 'ok', pending: 0, failed: 0 },
+    scheduler: {
+        status: 'ok',
+        lastRunAt: new Date(Date.now() - 60_000).toISOString(),
+        isLate: false,
+    },
+    database: { status: 'ok', isReachable: true },
+    cache: { status: 'ok', isReachable: true },
+    disk: { status: 'ok', freeBytes: 20 * 1024 ** 3, usedPercent: 40 },
+    version: '1.4.0',
+    buildId: 'a1b2c3d',
+    excubiaUrl: 'https://excubia.example.test',
+};
+
+beforeAll(async () => {
+    if (!i18n.isInitialized) {
+        await i18n.use(initReactI18next).init({
+            lng: 'en',
+            resources: { en: { translation: en } },
+        });
+    }
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+describe('InstanceHealthCard', () => {
+    it('shows current checks, version and the Excubia link', () => {
+        render(
+            <I18nextProvider i18n={i18n}>
+                <InstanceHealthCard health={HEALTHY} />
+            </I18nextProvider>,
+        );
+
+        expect(screen.getByText('Instance health')).toBeTruthy();
+        expect(screen.getByText('0 pending, 0 failed')).toBeTruthy();
+        expect(screen.getByText('1.4.0 · a1b2c3d')).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: /Details in Excubia/ }),
+        ).toBeTruthy();
+        expect(screen.queryByText(/redis:\/\//)).toBeNull();
+        expect(screen.queryByText(/Exception/)).toBeNull();
+    });
+
+    it('keeps the dashboard up when a check cannot be computed', () => {
+        render(
+            <I18nextProvider i18n={i18n}>
+                <InstanceHealthCard health={null} />
+            </I18nextProvider>,
+        );
+
+        expect(
+            screen.getByText(
+                'Health could not be read. The rest of the dashboard is unchanged.',
+            ),
+        ).toBeTruthy();
+        expect(screen.getByText('Failing')).toBeTruthy();
+    });
+
+    it('shows an unavailable row instead of a hostname when a check failed', () => {
+        render(
+            <I18nextProvider i18n={i18n}>
+                <InstanceHealthCard
+                    health={{
+                        ...HEALTHY,
+                        status: 'failing',
+                        database: { status: 'failing', isReachable: null },
+                        cache: { status: 'failing', isReachable: false },
+                        excubiaUrl: null,
+                    }}
+                />
+            </I18nextProvider>,
+        );
+
+        expect(screen.getByText('Unavailable')).toBeTruthy();
+        expect(screen.getByText('Unreachable')).toBeTruthy();
+        expect(
+            screen.queryByRole('link', { name: /Details in Excubia/ }),
+        ).toBeNull();
+    });
+});

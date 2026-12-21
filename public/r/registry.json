@@ -1483,6 +1483,26 @@
             ]
         },
         {
+            "name": "instance-health-card",
+            "type": "registry:component",
+            "title": "Instance health card",
+            "description": "Admin-only current health of this instance (docs/dashboard.md): queue, scheduler, database, cache, disk, version and build, with ok / warning / failing badges. A null snapshot still renders a failing card. Optional Details in Excubia link.",
+            "dependencies": ["i18next", "lucide-react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/badge",
+                "@qiick/card",
+                "@qiick/external-link",
+                "@qiick/format",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/instance-health-card.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "kpi-tile",
             "type": "registry:component",
             "title": "KPI tile",

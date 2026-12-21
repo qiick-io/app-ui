@@ -1,10 +1,10 @@
 # Dashboard
 
-**Registry:** `card`, `kpi-tile`, `page-layout`, `tabs`, `toggle-group`, `table`, `card-table-scroll`, `info-hint`, `page-empty-state`.
+**Registry:** `card`, `kpi-tile`, `instance-health-card`, `page-layout`, `tabs`, `toggle-group`, `table`, `card-table-scroll`, `info-hint`, `page-empty-state`.
 
 **App-ui example:** the [dashboard screen](../playground/src/screens/dashboard.tsx) composes the registry cards and charts.
 
-The dashboard has no mandatory widgets. Select widgets for the product. Use `KpiTile` for key numbers and `PageEmptyState compact` for an empty dashboard panel.
+Product widgets are chosen per product. The admin instance health card is the exception: every product shows it (see below). Use `KpiTile` for key numbers and `PageEmptyState compact` for an empty dashboard panel.
 
 - Link every KPI tile with a natural list or detail page to the destination filtered to what the number counts. See [Key numbers row](charts.md#key-numbers-row).
 - `PageLayout scrollContent`. Views (Overview / Health) are line tabs under the header, each with its own URL; the period and scope filters are a segmented `ToggleGroup` in the filter row. See [page.md](page.md).
@@ -34,6 +34,18 @@ A dashboard or overview never shows a ragged gap: no card beside an empty space,
 - Check every grid at phone, tablet and desktop width, in light and dark.
 
 Source: Excubia `components/projects/overview/overview-view.tsx` (short cards beside the checks card that fills the row), `pages/fleet/index.tsx` (a full key numbers row).
+
+## Instance health
+
+Every product shows the same admin-only **`InstanceHealthCard`** as the last card on the dashboard overview, spanning the full 12 columns (`xl:col-span-12`). Product widgets stay first. The playground screen is `#/instance-health` (add `/dark`); `#/dashboard` shows the card in situ.
+
+The card is current state only: no history, charts or new tables. It lists queue (pending and failed jobs), scheduler (last run, late or not), database reachable, cache reachable, disk space, and app version with build ID. When the instance is connected to Excubia it shows a **Details in Excubia** link (`ExternalLink`). Status is a badge with icon and text: **OK**, **Warning** or **Failing**. Colour never carries the status alone.
+
+Only an instance administrator sees it. The server omits the card for everyone else; a null snapshot is for an administrator whose checks could not be read, not a substitute for authorization. Hiding the card in the UI is not enough. The payload never includes secrets, hostnames of internal services or stack traces. Counts, times, percents, version and a public Excubia URL are enough.
+
+Checks stay cheap: no heavy queries per page load; a short cache is fine. A failed check shows **Unavailable** or **Unreachable** on that row, or a failing card when the snapshot itself could not be read (`health={null}`). The dashboard still renders.
+
+At 390 px the rows wrap; labels, details and badges stay readable in light and dark.
 
 ## Key numbers
 
