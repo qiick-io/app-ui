@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Qiick\Standards\Conformance\Support\ConformanceCheckNotApplicableException;
 use Qiick\Standards\Conformance\Support\ConformanceHooks;
@@ -35,7 +36,11 @@ function mailLogoPngBytes(): string
 
 function mailLogoJpegBytes(): string
 {
-    return "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01";
+    $image = imagecreatetruecolor(1, 1);
+    ob_start();
+    imagejpeg($image);
+
+    return (string) ob_get_clean();
 }
 
 function serveMailLogo(string $uri, string $bytes, string $contentType): void
@@ -84,6 +89,14 @@ describe('C86 transactional mail logo', function (): void {
         serveMailLogo('/login', '<html>Sign in</html>', 'text/html');
         serveMailLogo('/branding/mark', '<svg xmlns="http://www.w3.org/2000/svg"></svg>', 'image/svg+xml');
         serveMailLogo('/logo.webp', 'RIFF....WEBP', 'image/webp');
+        serveMailLogo('/truncated.jpg', "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01", 'image/jpeg');
+        Route::get('/origin-logo.png', static function (Request $request) {
+            if ($request->getHost() === 'app.test' && $request->isSecure()) {
+                return response(mailLogoPngBytes(), 200, ['Content-Type' => 'image/png']);
+            }
+
+            return response('<html>Sign in</html>', 200, ['Content-Type' => 'text/html']);
+        });
     });
 
     it('passes on an absolute HTTPS PNG rooted in APP_URL', function (): void {
@@ -118,6 +131,14 @@ describe('C86 transactional mail logo', function (): void {
         expect(true)->toBeTrue();
     });
 
+    it('passes when the advertised HTTPS origin serves the PNG', function (): void {
+        runMailLogoCheck([
+            'transactionalMailHtml' => static fn (): string => mailLogoHtml('https://app.test/origin-logo.png'),
+        ]);
+
+        expect(true)->toBeTrue();
+    });
+
     it('keeps an APP_URL path prefix once', function (): void {
         config(['app.url' => 'https://app.test/app']);
 
@@ -142,6 +163,7 @@ describe('C86 transactional mail logo', function (): void {
     })->with([
         'missing image' => ['<td class="header">No logo</td>', 'header <img>'],
         'body-only image' => ['<td class="header">Brand</td><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App">', 'header <img>'],
+        'body heading image' => ['<table><tr><td class="header">Brand</td></tr><tr><td class="body"><h1 class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App"></h1></td></tr></table>', 'header <img>'],
         'missing alt' => [mailLogoHtml('https://app.test/apple-touch-icon.png', null), 'alt text'],
         'empty alt' => [mailLogoHtml('https://app.test/apple-touch-icon.png', ''), 'alt text'],
         'data-alt only' => ['<td class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" data-alt="Example App"></td>', 'alt text'],
@@ -154,6 +176,7 @@ describe('C86 transactional mail logo', function (): void {
         'login URL' => [mailLogoHtml('https://app.test/login'), 'PNG or JPEG'],
         'extensionless SVG bytes' => [mailLogoHtml('https://app.test/branding/mark'), 'PNG or JPEG'],
         'missing PNG file' => [mailLogoHtml('https://app.test/missing-logo.png'), 'resolve to a PNG or JPEG'],
+        'truncated JPEG' => [mailLogoHtml('https://app.test/truncated.jpg'), 'PNG or JPEG'],
     ]);
 
     it('is not applicable only when the app does not send mail', function (): void {
@@ -162,40 +185,40 @@ describe('C86 transactional mail logo', function (): void {
 
     it('fails rather than skipping when a product has only the framework mail config', function (): void {
         $productRoot = sys_get_temp_dir().'/c86-mail-product-'.bin2hex(random_bytes(4));
+        mkdir($productRoot, 0777, true);
+        file_put_contents($productRoot.'/artisan', "#!/usr/bin/env php\n");
+        $thrown = null;
+
+        try {
+            runMailLogoCheck([], $productRoot);
+        } catch (Throwable $failure) {
+            $thrown = $failure;
+        } finally {
+            deleteMailLogoFixture($productRoot);
+        }
+
+        expect($thrown)->toBeInstanceOf(RuntimeException::class);
+        expect($thrown)->not->toBeInstanceOf(ConformanceCheckNotApplicableException::class);
+        expect($thrown->getMessage())->toContain('transactionalMailHtml');
+    });
+
+    it('fails rather than skipping when a sender has no transactional mail hook', function (): void {
+        $productRoot = sys_get_temp_dir().'/c86-mail-product-'.bin2hex(random_bytes(4));
         mkdir($productRoot.'/resources/views/vendor/mail/html', 0777, true);
         file_put_contents($productRoot.'/artisan', "#!/usr/bin/env php\n");
         file_put_contents($productRoot.'/resources/views/vendor/mail/html/message.blade.php', '<x-mail::message></x-mail::message>');
+        $thrown = null;
 
         try {
-            try {
-                runMailLogoCheck([], $productRoot);
-                throw new RuntimeException('C86 accepted a sender whose header logo is not rooted in APP_URL.');
-            } catch (ConformanceCheckNotApplicableException $notApplicable) {
-                throw new RuntimeException('C86 skipped a sender that has no published mail config: '.$notApplicable->getMessage(), 0, $notApplicable);
-            } catch (RuntimeException $failure) {
-                expect($failure->getMessage())->toContain('rooted in APP_URL');
-            }
+            runMailLogoCheck([], $productRoot);
+        } catch (Throwable $failure) {
+            $thrown = $failure;
         } finally {
             deleteMailLogoFixture($productRoot);
         }
-    });
 
-    it('fails rather than skipping when a sender has no product mail layout', function (): void {
-        $productRoot = sys_get_temp_dir().'/c86-mail-product-'.bin2hex(random_bytes(4));
-        mkdir($productRoot, 0777, true);
-        file_put_contents($productRoot.'/artisan', "#!/usr/bin/env php\n");
-
-        try {
-            try {
-                runMailLogoCheck([], $productRoot);
-                throw new RuntimeException('C86 accepted a sender without a product mail layout.');
-            } catch (ConformanceCheckNotApplicableException $notApplicable) {
-                throw new RuntimeException('C86 skipped a sender that has no published mail config: '.$notApplicable->getMessage(), 0, $notApplicable);
-            } catch (RuntimeException $failure) {
-                expect($failure->getMessage())->toContain('product mail layout');
-            }
-        } finally {
-            deleteMailLogoFixture($productRoot);
-        }
+        expect($thrown)->toBeInstanceOf(RuntimeException::class);
+        expect($thrown)->not->toBeInstanceOf(ConformanceCheckNotApplicableException::class);
+        expect($thrown->getMessage())->toContain('transactionalMailHtml');
     });
 });

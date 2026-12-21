@@ -200,18 +200,19 @@ required is the product's choice.
 Decision: [app-ui #486](https://github.com/qiick-io/app-ui/issues/486). Every
 Laravel product sends mail: `artisan` is enough, because Laravel loads the
 framework mail config when `config/mail.php` was never published. An exception
-uses the usual divergence. C86 renders a product transactional mail: the
-optional `transactionalMailHtml` hook, or `(new MailMessage)->render()` after
-the product has published `resources/views/vendor/mail/html/message.blade.php`.
-A sender without that layout fails. The check parses the HTML, takes the `<img>`
-inside the header, requires a real `alt` attribute, and requires an absolute
-`https://` URL rooted in `APP_URL` (HTTPS even when `APP_URL` is HTTP,
-including an `APP_URL` path prefix). It then reads the public file or a
-cookie-free in-process GET of that path and requires PNG or JPEG bytes, so an
-extensionless branding route passes only when it actually serves a raster logo.
-A body-only image, a missing `alt`, `data-alt`, a login page, a missing file,
-SVG, WebP, a relative URL, HTTP, or another host fails. The check is not
-applicable only when the app is not a Laravel sender.
+uses the usual divergence. C86 renders a product transactional mail through the
+required `transactionalMailHtml` hook, which must return a real notification or
+mailable the product sends. A sender without that hook fails. The check parses
+the HTML, takes the `<img>` inside the mail layout `td.header` (not a body
+heading), requires a real `alt` attribute, and requires an absolute `https://`
+URL rooted in `APP_URL` (HTTPS even when `APP_URL` is HTTP, including an
+`APP_URL` path prefix). It then reads the public file or a cookie-free
+in-process GET of the advertised HTTPS origin and requires bytes that fully
+decode as PNG or JPEG, so an extensionless branding route passes only when it
+actually serves a raster logo. A body-only image, a missing `alt`, `data-alt`,
+a login page, HTML from another origin, a truncated JPEG, a missing file, SVG,
+WebP, a relative URL, HTTP, or another host fails. The check is not applicable
+only when the app is not a Laravel sender.
 
 ## Access-package checks (C71–C75, C77)
 

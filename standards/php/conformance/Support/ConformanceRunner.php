@@ -10,11 +10,9 @@ use DOMXPath;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\Access\Authorizable as AuthorizableTrait;
 use Illuminate\Http\Request;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Routing\Route as HttpRoute;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -1931,9 +1929,8 @@ final class ConformanceRunner
     }
 
     /**
-     * Rendered HTML of one transactional mail, or null when this app is not a Laravel sender.
-     * The optional hook lets a proof supply HTML. A sender without the hook must publish
-     * its mail layout so the check renders a product mail rather than the framework default.
+     * Rendered HTML of one real product mail, or null when this app is not a Laravel sender.
+     * A sender without the hook fails: a synthetic MailMessage would not exercise a custom mailable.
      */
     private function transactionalMailHtml(): ?string
     {
@@ -1951,13 +1948,7 @@ final class ConformanceRunner
             return null;
         }
 
-        if (! is_file($this->basePath.'/resources/views/vendor/mail/html/message.blade.php')) {
-            throw new \RuntimeException('Transactional mail must render the product mail layout (resources/views/vendor/mail/html/message.blade.php) or the transactionalMailHtml hook.');
-        }
-
-        $rendered = (new MailMessage)->line('Transactional mail logo check')->render();
-
-        return $rendered instanceof Htmlable ? $rendered->toHtml() : (string) $rendered;
+        throw new \RuntimeException('C86 needs the transactionalMailHtml hook to render a real product mail.');
     }
 
     /**
@@ -2018,7 +2009,7 @@ final class ConformanceRunner
         libxml_use_internal_errors($previous);
 
         $xpath = new DOMXPath($document);
-        $headers = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " header ")]');
+        $headers = $xpath->query('//td[contains(concat(" ", normalize-space(@class), " "), " header ") and not(ancestor::*[contains(concat(" ", normalize-space(@class), " "), " body ")])]');
 
         if ($headers === false || $headers->length === 0) {
             throw new \RuntimeException('Transactional mail must include a header <img>.');
@@ -2088,10 +2079,8 @@ final class ConformanceRunner
             return $bytes;
         }
 
-        $query = parse_url($source, PHP_URL_QUERY);
-        $requestUri = $requestPath.(is_string($query) && $query !== '' ? '?'.$query : '');
         $kernel = app(Kernel::class);
-        $request = Request::create($requestUri, 'GET');
+        $request = Request::create($this->inProcessLogoUrl($source, $publicOrigin), 'GET');
         $request->headers->remove('Cookie');
         $response = $kernel->handle($request);
         $kernel->terminate($request, $response);
@@ -2128,15 +2117,55 @@ final class ConformanceRunner
     }
 
     /**
-     * PNG and JPEG magic bytes. An extensionless path is judged by the bytes, not the URL.
+     * In-process GET of the advertised HTTPS URL. The mount prefix is stripped for routing
+     * while scheme, host and port stay the origin mail clients request.
+     */
+    private function inProcessLogoUrl(string $source, string $publicOrigin): string
+    {
+        $scheme = parse_url($source, PHP_URL_SCHEME);
+        $host = parse_url($source, PHP_URL_HOST);
+        $port = parse_url($source, PHP_URL_PORT);
+        $path = parse_url($source, PHP_URL_PATH);
+        $query = parse_url($source, PHP_URL_QUERY);
+
+        if (! is_string($scheme) || ! is_string($host) || ! is_string($path) || $path === '') {
+            throw new \RuntimeException('The transactional mail header logo must resolve to a PNG or JPEG.');
+        }
+
+        $originPath = parse_url($publicOrigin, PHP_URL_PATH);
+
+        if (is_string($originPath) && $originPath !== '' && $originPath !== '/') {
+            $prefix = rtrim($originPath, '/');
+
+            if ($path === $prefix) {
+                $path = '/';
+            } elseif (str_starts_with($path, $prefix.'/')) {
+                $path = substr($path, strlen($prefix));
+            }
+        }
+
+        $authority = $host.(is_int($port) ? ':'.$port : '');
+        $querySuffix = is_string($query) && $query !== '' ? '?'.$query : '';
+
+        return $scheme.'://'.$authority.$path.$querySuffix;
+    }
+
+    /**
+     * PNG or JPEG that fully decodes. Magic bytes alone accept a truncated file.
      */
     private function assertLogoRasterBytes(string $bytes): void
     {
-        if (str_starts_with($bytes, "\x89PNG\r\n\x1A\n") || str_starts_with($bytes, "\xFF\xD8\xFF")) {
-            return;
+        $imageInfo = @getimagesizefromstring($bytes);
+
+        if ($imageInfo === false || ! in_array($imageInfo[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)) {
+            throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
         }
 
-        throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
+        $decoded = @imagecreatefromstring($bytes);
+
+        if ($decoded === false) {
+            throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
+        }
     }
 
     /**
