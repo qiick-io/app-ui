@@ -161,3 +161,5 @@ Products may accept branding assets either as multipart uploads (`project_logo`,
 Until the fleet ships a shared writable SMTP form (encrypted storage, test email, app-ui component), products may keep the empty-state page that shows the configured mailer and from address from the environment. Do not invent a one-off SMTP editor in a single product.
 
 Transactional mail is plain, product-branded header + one primary CTA button + text fallback; sentence case; same locales as the UI; no marketing footers in security mail (reset, invite, 2FA). Prefer Laravel Markdown mail components shared per product until a registry item exists.
+
+The header logo is an `<img>` whose `src` is a public absolute `https://` PNG (JPEG is acceptable). Mail clients fetch that URL with no cookies, so the file must be reachable without signing in. Ship a default product PNG under `public/` and use it when no logo is stored, including after a settings or database reset. An uploaded logo may replace the default only when the stored file is PNG or JPEG and still present on disk. Do not use SVG, WebP, a relative path, a `data:` URI, or a host that mail clients cannot fetch.
