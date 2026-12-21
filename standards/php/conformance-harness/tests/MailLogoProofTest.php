@@ -36,9 +36,10 @@ function mailLogoPngBytes(): string
 
 function mailLogoJpegBytes(): string
 {
-    $image = imagecreatetruecolor(1, 1);
+    $image = imagecreatetruecolor(32, 32);
+    imagefilledrectangle($image, 0, 0, 31, 31, (int) imagecolorallocate($image, 20, 80, 160));
     ob_start();
-    imagejpeg($image);
+    imagejpeg($image, null, 90);
 
     return (string) ob_get_clean();
 }
@@ -54,7 +55,7 @@ function mailLogoHtml(string $source, ?string $altText = 'Example App'): string
 {
     $altAttribute = $altText === null ? '' : ' alt="'.$altText.'"';
 
-    return '<table><tr><td class="header"><img src="'.$source.'" class="logo"'.$altAttribute.'></td></tr><tr><td>Body</td></tr></table>';
+    return '<table class="wrapper"><tr><td><table class="content"><tr><td class="header"><img src="'.$source.'" class="logo"'.$altAttribute.'></td></tr><tr><td class="body">Body</td></tr></table></td></tr></table>';
 }
 
 function deleteMailLogoFixture(string $productRoot): void
@@ -90,6 +91,7 @@ describe('C86 transactional mail logo', function (): void {
         serveMailLogo('/branding/mark', '<svg xmlns="http://www.w3.org/2000/svg"></svg>', 'image/svg+xml');
         serveMailLogo('/logo.webp', 'RIFF....WEBP', 'image/webp');
         serveMailLogo('/truncated.jpg', "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01", 'image/jpeg');
+        serveMailLogo('/partial.jpg', substr(mailLogoJpegBytes(), 0, -12), 'image/jpeg');
         Route::get('/origin-logo.png', static function (Request $request) {
             if ($request->getHost() === 'app.test' && $request->isSecure()) {
                 return response(mailLogoPngBytes(), 200, ['Content-Type' => 'image/png']);
@@ -161,12 +163,13 @@ describe('C86 transactional mail logo', function (): void {
             expect($failure->getMessage())->toContain($expectedError);
         }
     })->with([
-        'missing image' => ['<td class="header">No logo</td>', 'header <img>'],
-        'body-only image' => ['<td class="header">Brand</td><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App">', 'header <img>'],
-        'body heading image' => ['<table><tr><td class="header">Brand</td></tr><tr><td class="body"><h1 class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App"></h1></td></tr></table>', 'header <img>'],
+        'missing image' => ['<table class="content"><tr><td class="header">No logo</td></tr></table>', 'header <img>'],
+        'body-only image' => ['<table class="content"><tr><td class="header">Brand</td></tr></table><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App">', 'header <img>'],
+        'body heading image' => ['<table class="content"><tr><td class="header">Brand</td></tr><tr><td class="body"><h1 class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App"></h1></td></tr></table>', 'header <img>'],
+        'body table header image' => ['<table class="content"><tr><td class="header">Brand</td></tr><tr><td><table><tr><td class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App"></td></tr></table></td></tr></table>', 'header <img>'],
         'missing alt' => [mailLogoHtml('https://app.test/apple-touch-icon.png', null), 'alt text'],
         'empty alt' => [mailLogoHtml('https://app.test/apple-touch-icon.png', ''), 'alt text'],
-        'data-alt only' => ['<td class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" data-alt="Example App"></td>', 'alt text'],
+        'data-alt only' => ['<table class="content"><tr><td class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" data-alt="Example App"></td></tr></table>', 'alt text'],
         'relative URL' => [mailLogoHtml('/apple-touch-icon.png'), 'absolute HTTPS'],
         'HTTP URL' => [mailLogoHtml('http://app.test/apple-touch-icon.png'), 'absolute HTTPS'],
         'other host' => [mailLogoHtml('https://cdn.example/apple-touch-icon.png'), 'rooted in APP_URL'],
@@ -177,6 +180,7 @@ describe('C86 transactional mail logo', function (): void {
         'extensionless SVG bytes' => [mailLogoHtml('https://app.test/branding/mark'), 'PNG or JPEG'],
         'missing PNG file' => [mailLogoHtml('https://app.test/missing-logo.png'), 'resolve to a PNG or JPEG'],
         'truncated JPEG' => [mailLogoHtml('https://app.test/truncated.jpg'), 'PNG or JPEG'],
+        'partial JPEG' => [mailLogoHtml('https://app.test/partial.jpg'), 'PNG or JPEG'],
     ]);
 
     it('is not applicable only when the app does not send mail', function (): void {

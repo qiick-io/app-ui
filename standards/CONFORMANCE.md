@@ -203,13 +203,14 @@ framework mail config when `config/mail.php` was never published. An exception
 uses the usual divergence. C86 renders a product transactional mail through the
 required `transactionalMailHtml` hook, which must return a real notification or
 mailable the product sends. A sender without that hook fails. The check parses
-the HTML, takes the `<img>` inside the mail layout `td.header` (not a body
-heading), requires a real `alt` attribute, and requires an absolute `https://`
+the HTML, takes the `<img>` inside the mail layout `table.content > tr > td.header`
+(not a body heading or a nested body table), requires a real `alt` attribute, and requires an absolute `https://`
 URL rooted in `APP_URL` (HTTPS even when `APP_URL` is HTTP, including an
 `APP_URL` path prefix). It then reads the public file or a cookie-free
 in-process GET of the advertised HTTPS origin and requires bytes that fully
-decode as PNG or JPEG, so an extensionless branding route passes only when it
-actually serves a raster logo. A body-only image, a missing `alt`, `data-alt`,
+decode as PNG or JPEG, including the JPEG end-of-image marker or the PNG IEND
+chunk, so an extensionless branding route passes only when it actually serves a
+raster logo. A body-only image, a missing `alt`, `data-alt`,
 a login page, HTML from another origin, a truncated JPEG, a missing file, SVG,
 WebP, a relative URL, HTTP, or another host fails. The check is not applicable
 only when the app is not a Laravel sender.

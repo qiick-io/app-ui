@@ -2009,7 +2009,7 @@ final class ConformanceRunner
         libxml_use_internal_errors($previous);
 
         $xpath = new DOMXPath($document);
-        $headers = $xpath->query('//td[contains(concat(" ", normalize-space(@class), " "), " header ") and not(ancestor::*[contains(concat(" ", normalize-space(@class), " "), " body ")])]');
+        $headers = $xpath->query('//table[contains(concat(" ", normalize-space(@class), " "), " content ")]/tr/td[contains(concat(" ", normalize-space(@class), " "), " header ")]');
 
         if ($headers === false || $headers->length === 0) {
             throw new \RuntimeException('Transactional mail must include a header <img>.');
@@ -2151,7 +2151,7 @@ final class ConformanceRunner
     }
 
     /**
-     * PNG or JPEG that fully decodes. Magic bytes alone accept a truncated file.
+     * PNG or JPEG that fully decodes. GD can still open a JPEG that lost its end marker.
      */
     private function assertLogoRasterBytes(string $bytes): void
     {
@@ -2161,9 +2161,17 @@ final class ConformanceRunner
             throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
         }
 
+        $hasCompleteMarker = $imageInfo[2] === IMAGETYPE_JPEG
+            ? str_ends_with($bytes, "\xFF\xD9")
+            : str_ends_with($bytes, "\x00\x00\x00\x00IEND\xAE\x42\x60\x82");
+
+        if (! $hasCompleteMarker) {
+            throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
+        }
+
         $decoded = @imagecreatefromstring($bytes);
 
-        if ($decoded === false) {
+        if ($decoded === false || imagesx($decoded) !== $imageInfo[0] || imagesy($decoded) !== $imageInfo[1]) {
             throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
         }
     }
