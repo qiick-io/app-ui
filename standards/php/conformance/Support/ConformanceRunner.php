@@ -8,6 +8,7 @@ use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\Access\Authorizable as AuthorizableTrait;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route as HttpRoute;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -108,8 +109,90 @@ final class ConformanceRunner
             'C82' => $this->c82TimeZoneRulesFollowIana(),
             'C83' => $this->c83PhoneNumberRulesFollowE164(),
             'C84' => $this->c84McpOAuthConnectTestExists(),
+            'C85' => $this->c85BrandingImagesAreRaster(),
             default => throw new \RuntimeException("No runner for {$check['id']}."),
         };
+    }
+
+    private function c85BrandingImagesAreRaster(): void
+    {
+        $validators = [];
+        $requestFields = [
+            \App\Http\Requests\Settings\UpdateAppearanceSettingsRequest::class => ['project_logo', 'project_logo_dark', 'public_favicon'],
+            \App\Http\Requests\Organisations\UpdateOrganisationBrandingRequest::class => ['logo', 'logo_dark'],
+            \App\Http\Requests\StoreProjectRequest::class => ['logo'],
+        ];
+
+        foreach ($requestFields as $requestClass => $fields) {
+            if (! class_exists($requestClass)) {
+                continue;
+            }
+
+            $rules = (new $requestClass)->rules();
+
+            foreach ($fields as $field) {
+                if (isset($rules[$field])) {
+                    $validators["{$requestClass}::{$field}"] = static fn (UploadedFile $upload): bool => Validator::make(
+                        [$field => $upload], [$field => $rules[$field]],
+                    )->passes();
+                }
+
+                if (isset($rules[$field.'_id']) && ! $this->hooks->hasCallable('brandingImageValidators')) {
+                    throw new \RuntimeException('Provide brandingImageValidators for branding selected from the file library.');
+                }
+            }
+        }
+
+        if ($this->hooks->hasCallable('brandingImageValidators')) {
+            $additionalValidators = $this->hooks->requireValue('brandingImageValidators');
+
+            if (! is_array($additionalValidators) || $additionalValidators === [] || count(array_filter($additionalValidators, 'is_callable')) !== count($additionalValidators)) {
+                throw new \RuntimeException('brandingImageValidators must provide named validation callables.');
+            }
+
+            $validators += $additionalValidators;
+        }
+
+        if ($validators === []) {
+            throw new ConformanceCheckNotApplicableException('C85 applies to products that accept branding uploads.');
+        }
+
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR5sAAAAASUVORK5CYII=', true);
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
+        $fixtures = [
+            'PNG' => ['brand.png', $png, true],
+            'SVG' => ['brand.svg', $svg, false],
+            'SVG with PNG extension' => ['brand.png', $svg, false],
+            'compressed SVG' => ['brand.svgz', gzencode($svg), false],
+            'compressed SVG with PNG extension' => ['brand.png', gzencode($svg), false],
+            'GIF' => ['brand.gif', base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true), false],
+            'PNG with SVG extension' => ['brand.svg', $png, false],
+        ];
+
+        foreach ($fixtures as $fixture => [$filename, $bytes, $shouldPass]) {
+            $temporaryFile = tmpfile();
+
+            if ($temporaryFile === false) {
+                throw new \RuntimeException('Could not create the branding image fixture.');
+            }
+
+            try {
+                fwrite($temporaryFile, $bytes);
+                $path = stream_get_meta_data($temporaryFile)['uri'];
+
+                foreach ($validators as $field => $validate) {
+                    $upload = new UploadedFile($path, $filename, 'image/png', null, true);
+
+                    if ($validate($upload) !== $shouldPass) {
+                        $expected = $shouldPass ? 'accept' : 'reject';
+
+                        throw new \RuntimeException("{$field} must {$expected} the {$fixture} fixture.");
+                    }
+                }
+            } finally {
+                fclose($temporaryFile);
+            }
+        }
     }
 
     private function c84McpOAuthConnectTestExists(): void

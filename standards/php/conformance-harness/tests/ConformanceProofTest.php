@@ -6,10 +6,12 @@ use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Qiick\ConformanceHarness\GreenSchema;
 use Qiick\Standards\Conformance\Support\ConformanceBehaviourProbe;
@@ -169,6 +171,35 @@ it('C84 requires the browser test only for products that expose POST /mcp', func
         rmdir($directory);
     }
 });
+
+it('C85 exercises real branding file contents and extensions', function (array $rules, ?string $expectedError): void {
+    $runner = new ConformanceRunner(
+        harnessBasePath(),
+        new ConformanceHooks([], [
+            'brandingImageValidators' => static fn (): array => [
+                'logo' => static fn (UploadedFile $upload): bool => Validator::make(
+                    ['logo' => $upload], ['logo' => $rules],
+                )->passes(),
+            ],
+        ]),
+        new SchemaInspector(),
+    );
+
+    if ($expectedError === null) {
+        $runner->run(catalogById()['C85']);
+        expect(true)->toBeTrue();
+
+        return;
+    }
+
+    expect(fn () => $runner->run(catalogById()['C85']))->toThrow(RuntimeException::class, $expectedError);
+})->with([
+    'raster MIME and extension' => [['file', 'mimes:png,jpg,jpeg,webp,ico', 'extensions:png,jpg,jpeg,webp,ico'], null],
+    'extension only' => [['file', 'extensions:png'], 'must reject the SVG with PNG extension fixture'],
+    'MIME only' => [['file', 'mimes:png'], 'must reject the PNG with SVG extension fixture'],
+    'accepts SVG' => [['file', 'mimes:png,svg'], 'must reject the SVG fixture'],
+    'rejects all valid images' => [['file', 'mimes:jpeg'], 'must accept the PNG fixture'],
+]);
 
 describe('RED fixtures', function (): void {
     it('C77 rejects an unproven or unsafe super-admin policy decision', function (array $callables, string $expectedError): void {

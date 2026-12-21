@@ -330,4 +330,10 @@ return [
         'description' => 'Products that expose POST /mcp have the MCP OAuth connect browser test',
         'decision' => 'knowledge/decisions/2026-12-21-mcp-e2e-required',
     ],
+    [
+        'id' => 'C85',
+        'tag' => 'behaviour',
+        'description' => 'branding image fields accept a real PNG and reject SVG, compressed SVG and mismatched extensions',
+        'decision' => 'knowledge/decisions/2026-12-06 (raster branding uploads)',
+    ],
 ];
