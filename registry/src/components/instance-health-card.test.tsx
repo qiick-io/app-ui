@@ -51,6 +51,18 @@ describe('InstanceHealthCard', () => {
         ).toBeTruthy();
         expect(screen.queryByText(/redis:\/\//)).toBeNull();
         expect(screen.queryByText(/Exception/)).toBeNull();
+
+        const healthList = document.querySelector('dl');
+
+        expect(healthList).toBeTruthy();
+
+        for (const healthGroup of healthList?.children ?? []) {
+            expect(healthGroup.tagName).toBe('DIV');
+
+            for (const healthItem of healthGroup.children) {
+                expect(['DT', 'DD']).toContain(healthItem.tagName);
+            }
+        }
     });
 
     it('keeps the dashboard up when a check cannot be computed', () => {
