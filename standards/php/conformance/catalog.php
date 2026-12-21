@@ -324,4 +324,10 @@ return [
         'description' => 'Products that store phone numbers (hasPhoneNumbers) accept only E.164 (+, country code 1-9, at most 15 digits) at the validation boundary; skipped otherwise',
         'decision' => 'knowledge/decisions/2026-12-10-security-and-release-standards-decisions',
     ],
+    [
+        'id' => 'C84',
+        'tag' => 'file',
+        'description' => 'Products that expose POST /mcp have the MCP OAuth connect browser test',
+        'decision' => 'knowledge/decisions/2026-12-21-mcp-e2e-required',
+    ],
 ];

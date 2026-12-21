@@ -8,10 +8,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Qiick\ConformanceHarness\GreenSchema;
 use Qiick\Standards\Conformance\Support\ConformanceBehaviourProbe;
+use Qiick\Standards\Conformance\Support\ConformanceCheckNotApplicableException;
 use Qiick\Standards\Conformance\Support\ConformanceHooks;
 use Qiick\Standards\Conformance\Support\ConformanceRunner;
 use Qiick\Standards\Conformance\Support\SchemaInspector;
@@ -148,6 +150,24 @@ describe('GREEN fixture', function (): void {
             expect($id)->toMatch('/^C\d+$/');
         }
     });
+});
+
+it('C84 requires the browser test only for products that expose POST /mcp', function (): void {
+    expect(fn () => runCheck('C84'))->toThrow(ConformanceCheckNotApplicableException::class);
+    Route::post('/mcp', static fn (): string => '');
+
+    $directory = harnessBasePath().'/tests/BrowserMcp';
+    $file = $directory.'/McpOAuthConnectBrowserTest.php';
+    expect(fn () => runCheck('C84'))->toThrow(RuntimeException::class, 'POST /mcp requires');
+
+    mkdir($directory);
+    touch($file);
+    try {
+        runCheck('C84');
+    } finally {
+        unlink($file);
+        rmdir($directory);
+    }
 });
 
 describe('RED fixtures', function (): void {

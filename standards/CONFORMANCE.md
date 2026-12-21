@@ -132,6 +132,8 @@ MySQL and MariaDB).
 | C82 | behaviour | The `timeZoneRules` hook's rules accept every IANA zone of the shared fixture and refuse offsets, abbreviations, wrong case and unknown names                                                                                 | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
 | C83 | behaviour | With `hasPhoneNumbers`: the `phoneNumberRules` hook's rules accept E.164 only (`+`, country code 1–9, ≤ 15 digits); skipped otherwise                                                                                         | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
 
+| C84 | file | A product that exposes `POST /mcp` has the fresh-install MCP OAuth connect test at `tests/BrowserMcp/McpOAuthConnectBrowserTest.php`. The required browser CI check runs the actual flow. | [2026-12-21 decision](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-21-mcp-e2e-required.md) |
+
 Source of the ordered list: merged OpenCode cross-review §5 and Cursor cross-review §5
 (2026-11-20), with Cursor's `permission:setup-teams` check kept as C36 and the
 divergence meta-check as C37. C71–C75 are AC13–AC17 from the laravel-access
