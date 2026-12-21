@@ -57,7 +57,8 @@ return [
     // 'timeZoneRules' => fn (): array => ['required', 'timezone:all'],
     // C83 — only with conformance.hasPhoneNumbers: the rules of the phone field:
     // 'phoneNumberRules' => fn (): array => ['required', 'regex:/^\+[1-9]\d{1,14}$/D'],
-    // C86 — optional: rendered HTML of a transactional mail. Products that send mail
-    // render one themselves when this hook is absent.
+    // C86 — optional: rendered HTML of a transactional mail. A Laravel product
+    // without this hook renders its published mail layout
+    // (resources/views/vendor/mail/html/message.blade.php).
     // 'transactionalMailHtml' => fn (): string => (new \Illuminate\Notifications\Messages\MailMessage)->line('Mail logo check')->render()->toHtml(),
 ];

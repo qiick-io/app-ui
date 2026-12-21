@@ -132,7 +132,7 @@ MySQL and MariaDB).
 | C82 | behaviour | The `timeZoneRules` hook's rules accept every IANA zone of the shared fixture and refuse offsets, abbreviations, wrong case and unknown names                                                                                 | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
 | C83 | behaviour | With `hasPhoneNumbers`: the `phoneNumberRules` hook's rules accept E.164 only (`+`, country code 1–9, ≤ 15 digits); skipped otherwise                                                                                         | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
 | C84 | file      | A product that exposes `POST /mcp` has the fresh-install MCP OAuth connect test at `tests/BrowserMcp/McpOAuthConnectBrowserTest.php`. The required browser CI check runs the actual flow.                                     | [2026-12-21 decision](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-21-mcp-e2e-required.md)                                                     |
-| C86 | behaviour | A product that sends mail renders a transactional header `<img>` with an absolute HTTPS URL rooted in `APP_URL`, PNG or JPEG, alt text, and never SVG or a data URI. The check fails rather than reporting not applicable. | [app-ui #486](https://github.com/qiick-io/app-ui/issues/486)                                                                                                           |
+| C86 | behaviour | A Laravel product renders a transactional mail and the header `<img>` is an absolute HTTPS PNG or JPEG rooted in `APP_URL`, with alt text. The check fails rather than reporting not applicable. | [app-ui #486](https://github.com/qiick-io/app-ui/issues/486)                                                                                                           |
 
 Source of the ordered list: merged OpenCode cross-review §5 and Cursor cross-review §5
 (2026-11-20), with Cursor's `permission:setup-teams` check kept as C36 and the
@@ -197,15 +197,21 @@ required is the product's choice.
 
 ## Transactional mail logo (C86)
 
-Decision: [app-ui #486](https://github.com/qiick-io/app-ui/issues/486). A product
-that ships `artisan` and `config/mail.php` sends mail. C86 renders a markdown
-mail and asserts the header `<img>`: absolute `https://` URL rooted in `APP_URL`
-(HTTPS even when `APP_URL` is HTTP, including an `APP_URL` path prefix), PNG or
-JPEG (an extensionless branding route is allowed when it is not SVG, WebP or a
-data URI), non-empty `alt`, and never SVG or a `data:` URI. Missing mail, a
-relative URL, HTTP, another host, or empty alt fails. The check is not
-applicable only when the app does not send mail. An optional
-`transactionalMailHtml` hook may supply the HTML; products do not need it.
+Decision: [app-ui #486](https://github.com/qiick-io/app-ui/issues/486). Every
+Laravel product sends mail: `artisan` is enough, because Laravel loads the
+framework mail config when `config/mail.php` was never published. An exception
+uses the usual divergence. C86 renders a product transactional mail: the
+optional `transactionalMailHtml` hook, or `(new MailMessage)->render()` after
+the product has published `resources/views/vendor/mail/html/message.blade.php`.
+A sender without that layout fails. The check parses the HTML, takes the `<img>`
+inside the header, requires a real `alt` attribute, and requires an absolute
+`https://` URL rooted in `APP_URL` (HTTPS even when `APP_URL` is HTTP,
+including an `APP_URL` path prefix). It then reads the public file or a
+cookie-free in-process GET of that path and requires PNG or JPEG bytes, so an
+extensionless branding route passes only when it actually serves a raster logo.
+A body-only image, a missing `alt`, `data-alt`, a login page, a missing file,
+SVG, WebP, a relative URL, HTTP, or another host fails. The check is not
+applicable only when the app is not a Laravel sender.
 
 ## Access-package checks (C71–C75, C77)
 

@@ -334,7 +334,7 @@ return [
     [
         'id' => 'C86',
         'tag' => 'behaviour',
-        'description' => 'A product that sends mail renders a transactional header img with an absolute HTTPS URL rooted in APP_URL, PNG or JPEG, alt text, and never SVG or a data URI',
+        'description' => 'A Laravel product renders a transactional mail whose header img is an absolute HTTPS PNG or JPEG rooted in APP_URL, with alt text',
         'decision' => 'https://github.com/qiick-io/app-ui/issues/486',
     ],
 ];

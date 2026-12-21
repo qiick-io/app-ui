@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Qiick\Standards\Conformance\Support;
 
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Auth\Access\Authorizable;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\Access\Authorizable as AuthorizableTrait;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Routing\Route as HttpRoute;
 use Illuminate\Support\Facades\Config;
@@ -18,6 +23,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Executes one fleet conformance check against the product's migrated database
@@ -1909,7 +1917,7 @@ final class ConformanceRunner
 
     /**
      * Transactional mail headers must show a public HTTPS PNG or JPEG rooted in APP_URL.
-     * A product that sends mail fails this check; it is never marked not applicable.
+     * A Laravel product sends mail even when mail.php was never published.
      */
     private function c86TransactionalMailLogo(): void
     {
@@ -1923,8 +1931,9 @@ final class ConformanceRunner
     }
 
     /**
-     * Rendered HTML of one transactional mail, or null when this app does not send mail.
-     * The optional hook lets a proof supply HTML; a product that sends mail renders its own.
+     * Rendered HTML of one transactional mail, or null when this app is not a Laravel sender.
+     * The optional hook lets a proof supply HTML. A sender without the hook must publish
+     * its mail layout so the check renders a product mail rather than the framework default.
      */
     private function transactionalMailHtml(): ?string
     {
@@ -1942,42 +1951,35 @@ final class ConformanceRunner
             return null;
         }
 
+        if (! is_file($this->basePath.'/resources/views/vendor/mail/html/message.blade.php')) {
+            throw new \RuntimeException('Transactional mail must render the product mail layout (resources/views/vendor/mail/html/message.blade.php) or the transactionalMailHtml hook.');
+        }
+
         $rendered = (new MailMessage)->line('Transactional mail logo check')->render();
 
         return $rendered instanceof Htmlable ? $rendered->toHtml() : (string) $rendered;
     }
 
     /**
-     * A Laravel product with mail configuration sends transactional mail.
+     * Laravel loads the framework mail config without a published mail.php,
+     * so the artisan file is enough to treat the app as a mail sender.
      */
     private function hasTransactionalMail(): bool
     {
-        return is_file($this->basePath.'/artisan') && is_file($this->basePath.'/config/mail.php');
+        return is_file($this->basePath.'/artisan');
     }
 
     /**
-     * Header logo rules from the mail standard: absolute HTTPS, rooted in APP_URL,
-     * PNG or JPEG, non-empty alt, never SVG or a data URI.
+     * Header logo rules from the mail standard: the image in the header, a real alt
+     * attribute, an absolute HTTPS URL rooted in APP_URL, and PNG or JPEG bytes.
      */
     private function assertTransactionalMailLogo(string $html): void
     {
-        if (preg_match_all('/<img\b[^>]*>/i', $html, $imageTags) === false || $imageTags[0] === []) {
-            throw new \RuntimeException('Transactional mail must include a header <img>.');
-        }
+        $logo = $this->headerLogoImage($html);
+        $source = $logo->getAttribute('src');
+        $altText = $logo->hasAttribute('alt') ? $logo->getAttribute('alt') : null;
 
-        $logoTag = $imageTags[0][0];
-
-        foreach ($imageTags[0] as $imageTag) {
-            if (preg_match('/\bclass=(["\'])[^"\']*\blogo\b/i', $imageTag) === 1) {
-                $logoTag = $imageTag;
-                break;
-            }
-        }
-
-        $source = $this->htmlAttribute($logoTag, 'src');
-        $altText = $this->htmlAttribute($logoTag, 'alt');
-
-        if ($source === null || $source === '') {
+        if ($source === '') {
             throw new \RuntimeException('The transactional mail header <img> must have a src.');
         }
 
@@ -2001,16 +2003,140 @@ final class ConformanceRunner
             throw new \RuntimeException("The transactional mail header logo must be rooted in APP_URL ({$publicOrigin}).");
         }
 
-        $path = parse_url($source, PHP_URL_PATH);
-        $extension = is_string($path) ? strtolower(pathinfo($path, PATHINFO_EXTENSION)) : '';
+        $this->assertLogoRasterBytes($this->resolvedLogoBytes($source, $publicOrigin));
+    }
 
-        if (in_array($extension, ['webp', 'gif', 'ico'], true)) {
-            throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
+    /**
+     * The logo is the header image, preferring one whose class list includes logo.
+     */
+    private function headerLogoImage(string $html): DOMElement
+    {
+        $previous = libxml_use_internal_errors(true);
+        $document = new DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $xpath = new DOMXPath($document);
+        $headers = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " header ")]');
+
+        if ($headers === false || $headers->length === 0) {
+            throw new \RuntimeException('Transactional mail must include a header <img>.');
         }
 
-        if ($extension !== '' && ! in_array($extension, ['png', 'jpg', 'jpeg'], true)) {
-            throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
+        $header = $headers->item(0);
+
+        if (! $header instanceof DOMElement) {
+            throw new \RuntimeException('Transactional mail must include a header <img>.');
         }
+
+        $images = $xpath->query('.//img', $header);
+
+        if ($images === false || $images->length === 0) {
+            throw new \RuntimeException('Transactional mail must include a header <img>.');
+        }
+
+        $logo = $images->item(0);
+
+        foreach ($images as $image) {
+            if ($image instanceof DOMElement && in_array('logo', preg_split('/\s+/', $image->getAttribute('class')) ?: [], true)) {
+                $logo = $image;
+                break;
+            }
+        }
+
+        if (! $logo instanceof DOMElement) {
+            throw new \RuntimeException('Transactional mail must include a header <img>.');
+        }
+
+        return $logo;
+    }
+
+    /**
+     * Logo bytes from the public file for that path, or from a cookie-free in-process GET.
+     */
+    private function resolvedLogoBytes(string $source, string $publicOrigin): string
+    {
+        $logoPath = parse_url($source, PHP_URL_PATH);
+
+        if (! is_string($logoPath) || $logoPath === '') {
+            throw new \RuntimeException('The transactional mail header logo must resolve to a PNG or JPEG.');
+        }
+
+        $originPath = parse_url($publicOrigin, PHP_URL_PATH);
+        $requestPath = $logoPath;
+
+        if (is_string($originPath) && $originPath !== '' && $originPath !== '/') {
+            $prefix = rtrim($originPath, '/');
+
+            if ($requestPath === $prefix) {
+                $requestPath = '/';
+            } elseif (str_starts_with($requestPath, $prefix.'/')) {
+                $requestPath = substr($requestPath, strlen($prefix));
+            }
+        }
+
+        $publicFile = $this->basePath.'/public'.$requestPath;
+
+        if (is_file($publicFile)) {
+            $bytes = file_get_contents($publicFile);
+
+            if (! is_string($bytes) || $bytes === '') {
+                throw new \RuntimeException('The transactional mail header logo must resolve to a PNG or JPEG.');
+            }
+
+            return $bytes;
+        }
+
+        $query = parse_url($source, PHP_URL_QUERY);
+        $requestUri = $requestPath.(is_string($query) && $query !== '' ? '?'.$query : '');
+        $kernel = app(Kernel::class);
+        $request = Request::create($requestUri, 'GET');
+        $request->headers->remove('Cookie');
+        $response = $kernel->handle($request);
+        $kernel->terminate($request, $response);
+
+        if ($response->getStatusCode() !== 200) {
+            throw new \RuntimeException('The transactional mail header logo must resolve to a PNG or JPEG.');
+        }
+
+        return $this->responseLogoBytes($response);
+    }
+
+    /**
+     * Branding routes stream the file, and a BinaryFileResponse has no in-memory body.
+     */
+    private function responseLogoBytes(SymfonyResponse $response): string
+    {
+        $bytes = $response->getContent();
+
+        if ((! is_string($bytes) || $bytes === '') && $response instanceof BinaryFileResponse) {
+            $bytes = file_get_contents($response->getFile()->getPathname());
+        }
+
+        if ((! is_string($bytes) || $bytes === '') && $response instanceof StreamedResponse) {
+            ob_start();
+            $response->sendContent();
+            $bytes = ob_get_clean();
+        }
+
+        if (! is_string($bytes) || $bytes === '') {
+            throw new \RuntimeException('The transactional mail header logo must resolve to a PNG or JPEG.');
+        }
+
+        return $bytes;
+    }
+
+    /**
+     * PNG and JPEG magic bytes. An extensionless path is judged by the bytes, not the URL.
+     */
+    private function assertLogoRasterBytes(string $bytes): void
+    {
+        if (str_starts_with($bytes, "\x89PNG\r\n\x1A\n") || str_starts_with($bytes, "\xFF\xD8\xFF")) {
+            return;
+        }
+
+        throw new \RuntimeException('The transactional mail header logo must be PNG or JPEG.');
     }
 
     /**
@@ -2029,14 +2155,5 @@ final class ConformanceRunner
         }
 
         return $appUrl;
-    }
-
-    private function htmlAttribute(string $tag, string $attribute): ?string
-    {
-        if (preg_match('/\b'.$attribute.'=(["\'])(.*?)\1/i', $tag, $matches) !== 1) {
-            return null;
-        }
-
-        return html_entity_decode($matches[2], ENT_QUOTES | ENT_HTML5);
     }
 }
