@@ -13,6 +13,7 @@ const HEALTHY: InstanceHealthSnapshot = {
         status: 'ok',
         lastRunAt: new Date(Date.now() - 60_000).toISOString(),
         isLate: false,
+        isReadable: true,
     },
     database: { status: 'ok', isReachable: true },
     cache: { status: 'ok', isReachable: true },
@@ -100,5 +101,72 @@ describe('InstanceHealthCard', () => {
         expect(
             screen.queryByRole('link', { name: /Details in Excubia/ }),
         ).toBeNull();
+    });
+
+    it('says never ran only when the scheduler check itself succeeded', () => {
+        render(
+            <I18nextProvider i18n={i18n}>
+                <InstanceHealthCard
+                    health={{
+                        ...HEALTHY,
+                        status: 'failing',
+                        scheduler: {
+                            status: 'failing',
+                            lastRunAt: null,
+                            isLate: true,
+                            isReadable: true,
+                        },
+                    }}
+                />
+            </I18nextProvider>,
+        );
+
+        expect(screen.getByText('Never ran')).toBeTruthy();
+        expect(screen.queryByText('Unavailable')).toBeNull();
+    });
+
+    it('shows unavailable when the scheduler check could not be read', () => {
+        render(
+            <I18nextProvider i18n={i18n}>
+                <InstanceHealthCard
+                    health={{
+                        ...HEALTHY,
+                        status: 'failing',
+                        scheduler: {
+                            status: 'failing',
+                            lastRunAt: null,
+                            isLate: true,
+                            isReadable: false,
+                        },
+                    }}
+                />
+            </I18nextProvider>,
+        );
+
+        expect(screen.getByText('Unavailable')).toBeTruthy();
+        expect(screen.queryByText('Never ran')).toBeNull();
+    });
+
+    it('keeps a long build id readable', () => {
+        const longBuildId = 'a'.repeat(64);
+
+        render(
+            <I18nextProvider i18n={i18n}>
+                <InstanceHealthCard
+                    health={{
+                        ...HEALTHY,
+                        buildId: longBuildId,
+                    }}
+                />
+            </I18nextProvider>,
+        );
+
+        const versionDetail = screen.getByText(`1.4.0 · ${longBuildId}`);
+
+        expect(versionDetail).toBeTruthy();
+        expect(versionDetail.getAttribute('title')).toBe(
+            `1.4.0 · ${longBuildId}`,
+        );
+        expect(versionDetail.className).toContain('wrap-anywhere');
     });
 });

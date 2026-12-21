@@ -43,9 +43,9 @@ The card is current state only: no history, charts or new tables. It lists queue
 
 Only an instance administrator sees it. The server omits the card for everyone else; a null snapshot is for an administrator whose checks could not be read, not a substitute for authorization. Hiding the card in the UI is not enough. The payload never includes secrets, hostnames of internal services or stack traces. Counts, times, percents, version and a public Excubia URL are enough.
 
-Checks stay cheap: no heavy queries per page load; a short cache is fine. A failed check shows **Unavailable** or **Unreachable** on that row, or a failing card when the snapshot itself could not be read (`health={null}`). The dashboard still renders.
+Checks stay cheap: no heavy queries per page load; a short cache is fine. A failed check shows **Unavailable** or **Unreachable** on that row, or a failing card when the snapshot itself could not be read (`health={null}`). The dashboard still renders. A scheduler that has never run shows **Never ran**; an unreadable scheduler check shows **Unavailable**.
 
-At 390 px the rows wrap; labels, details and badges stay readable in light and dark.
+At 390 px the rows wrap; labels, details and badges stay readable in light and dark. A long build ID wraps, and the full value stays available on the row.
 
 ## Key numbers
 

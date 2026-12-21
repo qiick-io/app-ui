@@ -27,6 +27,7 @@ const INSTANCE_HEALTH: InstanceHealthSnapshot = {
         status: 'ok',
         lastRunAt: new Date(Date.now() - 60_000).toISOString(),
         isLate: false,
+        isReadable: true,
     },
     database: { status: 'ok', isReachable: true },
     cache: { status: 'ok', isReachable: true },
