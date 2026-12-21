@@ -73,6 +73,70 @@ export const methodLabels = {
     recovery_code: 'stepUp.recoveryCode',
 } as const;
 
+/** Primary action copy for the recommended method ("Use passkey"). */
+export const methodActionLabels = {
+    passkey: 'stepUp.usePasskey',
+    totp: 'stepUp.useAuthenticator',
+    password: 'stepUp.usePassword',
+    password_and_totp: 'stepUp.usePasswordAndTotp',
+    identity_provider: 'stepUp.useIdentityProvider',
+    recovery_code: 'stepUp.useRecoveryCode',
+} as const;
+
+/** Secondary copy when a stronger method is already the primary action. */
+export const methodAlternativeLabels = {
+    passkey: 'stepUp.usePasskeyInstead',
+    totp: 'stepUp.useAuthenticatorInstead',
+    password: 'stepUp.usePasswordInstead',
+    password_and_totp: 'stepUp.usePasswordAndTotpInstead',
+    identity_provider: 'stepUp.useIdentityProviderInstead',
+    recovery_code: 'stepUp.useRecoveryCodeInstead',
+} as const;
+
+export const methodDescriptions = {
+    passkey: 'stepUp.passkeyDescription',
+    totp: 'stepUp.totpDescription',
+    password: 'stepUp.passwordDescription',
+    password_and_totp: 'stepUp.passwordAndTotpDescription',
+    identity_provider: 'stepUp.identityProviderDescription',
+    recovery_code: 'stepUp.recoveryCodeDescription',
+} as const;
+
+/**
+ * Presentation rank only. Eligibility stays on the server; this never adds or
+ * drops a method. Passkey is strongest, then password-plus-TOTP and a linked
+ * provider, then authenticator code, then password or a recovery code.
+ */
+export const methodStrength = {
+    passkey: 4,
+    password_and_totp: 3,
+    identity_provider: 3,
+    totp: 2,
+    password: 1,
+    recovery_code: 1,
+} as const;
+
+/**
+ * The unique strongest method in `methods`, or undefined when two or more
+ * share the top rank and the chooser should list equal rows.
+ */
+export function recommendedStepUpMethod(
+    methods: readonly StepUpMethod[],
+): StepUpMethod | undefined {
+    if (methods.length === 0) {
+        return undefined;
+    }
+
+    const strongest = Math.max(
+        ...methods.map((method) => methodStrength[method]),
+    );
+    const topMethods = methods.filter(
+        (method) => methodStrength[method] === strongest,
+    );
+
+    return topMethods.length === 1 ? topMethods[0] : undefined;
+}
+
 export const problemLabels = {
     blocked: 'stepUp.blocked',
     expired: 'stepUp.expired',
