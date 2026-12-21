@@ -334,7 +334,7 @@ return [
         'id' => 'C85',
         'tag' => 'behaviour',
         'description' => 'branding image fields accept a real PNG and reject SVG, compressed SVG and mismatched extensions',
-        'decision' => 'knowledge/decisions/2026-11-20-core-hardening',
+        'decision' => 'knowledge/decisions/2026-12-06-raster-branding-uploads',
     ],
     // C86: transactional mail logo, app-ui #486 / #491. Numbered after C85 on the open branding check.
     [
