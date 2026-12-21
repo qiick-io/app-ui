@@ -147,6 +147,28 @@ describe('InstanceHealthCard', () => {
         expect(screen.queryByText('Never ran')).toBeNull();
     });
 
+    it('shows a capped failed-jobs count as a lower bound', () => {
+        render(
+            <I18nextProvider i18n={i18n}>
+                <InstanceHealthCard
+                    health={{
+                        ...HEALTHY,
+                        status: 'warning',
+                        queue: {
+                            status: 'warning',
+                            pending: 18,
+                            failed: 999,
+                            isFailedCapped: true,
+                        },
+                    }}
+                />
+            </I18nextProvider>,
+        );
+
+        expect(screen.getByText('18 pending, 999+ failed')).toBeTruthy();
+        expect(screen.queryByText('18 pending, 999 failed')).toBeNull();
+    });
+
     it('keeps a long build id readable', () => {
         const longBuildId = 'a'.repeat(64);
 

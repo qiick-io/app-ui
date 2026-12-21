@@ -15,7 +15,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Added
 
-- Dashboard: admin-only **instance health** card (`instance-health-card`, #484). Current queue, scheduler, database, cache, disk, version and build; optional Details in Excubia link; ok / warning / failing. A scheduler that never ran is distinct from an unreadable scheduler check. Documented in [`docs/dashboard.md`](docs/dashboard.md#instance-health). Playground: `#/instance-health`. Products install `@qiick/instance-health-card` and keep authorization on the server.
+- Dashboard: admin-only **instance health** card (`instance-health-card`, #484). Current queue, scheduler, database, cache, disk, version and build; optional Details in Excubia link; ok / warning / failing. A scheduler that never ran is distinct from an unreadable scheduler check. A failed-jobs count that hits the product cap shows as `999+`. Documented in [`docs/dashboard.md`](docs/dashboard.md#instance-health). Playground: `#/instance-health`. Products install `@qiick/instance-health-card` and keep authorization on the server.
 
 - **Laravel Boost fleet standard** (Team Leader item, 2026-12-16): every product keeps `laravel/boost` `^2.10` in `require-dev` with identical `boost.json` (`guidelines: false`, `mcp: true`). Documented in [`standards/rules/stack.md`](standards/rules/stack.md) and [`docs/new-product.md`](docs/new-product.md); baseline range raised to `^2.10`.
 
