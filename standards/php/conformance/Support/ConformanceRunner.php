@@ -154,19 +154,28 @@ final class ConformanceRunner
         }
 
         if ($validators === []) {
+            if ($this->hooks->boolean('hasBrandingUploads')) {
+                throw new \RuntimeException('Provide brandingImageValidators for the declared branding upload paths.');
+            }
+
             throw new ConformanceCheckNotApplicableException('C85 applies to products that accept branding uploads.');
         }
 
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR5sAAAAASUVORK5CYII=', true);
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
+        // A one-image ICO wraps the PNG in a directory entry with its byte length and offset.
+        $ico = pack('vvvCCCCvvVV', 0, 1, 1, 1, 1, 0, 0, 1, 32, strlen($png), 22).$png;
         $fixtures = [
             'PNG' => ['brand.png', $png, true],
             'SVG' => ['brand.svg', $svg, false],
             'SVG with PNG extension' => ['brand.png', $svg, false],
+            'XML SVG with PNG extension' => ['brand.png', "\xEF\xBB\xBF".'<?xml version="1.0"?>'.$svg, false],
+            'HTML with PNG extension' => ['brand.png', '<!doctype html><title>Brand</title>', false],
             'compressed SVG' => ['brand.svgz', gzencode($svg), false],
             'compressed SVG with PNG extension' => ['brand.png', gzencode($svg), false],
             'GIF' => ['brand.gif', base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true), false],
             'PNG with SVG extension' => ['brand.svg', $png, false],
+            'ICO favicon' => ['brand.ico', $ico, true],
         ];
 
         foreach ($fixtures as $fixture => [$filename, $bytes, $shouldPass]) {
@@ -181,6 +190,10 @@ final class ConformanceRunner
                 $path = stream_get_meta_data($temporaryFile)['uri'];
 
                 foreach ($validators as $field => $validate) {
+                    if ($fixture === 'ICO favicon' && ! in_array(Str::afterLast($field, '::'), ['public_favicon', 'public_favicon_id'], true)) {
+                        continue;
+                    }
+
                     $upload = new UploadedFile($path, $filename, 'image/png', null, true);
 
                     if ($validate($upload) !== $shouldPass) {

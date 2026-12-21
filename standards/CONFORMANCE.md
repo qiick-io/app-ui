@@ -132,7 +132,7 @@ MySQL and MariaDB).
 | C82 | behaviour | The `timeZoneRules` hook's rules accept every IANA zone of the shared fixture and refuse offsets, abbreviations, wrong case and unknown names                                                                                 | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
 | C83 | behaviour | With `hasPhoneNumbers`: the `phoneNumberRules` hook's rules accept E.164 only (`+`, country code 1–9, ≤ 15 digits); skipped otherwise                                                                                         | [2026-12-10 standards](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-10-security-and-release-standards-decisions.md)                            |
 | C84 | file      | A product that exposes `POST /mcp` has the fresh-install MCP OAuth connect test at `tests/BrowserMcp/McpOAuthConnectBrowserTest.php`. The required browser CI check runs the actual flow.                                     | [2026-12-21 decision](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-21-mcp-e2e-required.md)                                                     |
-| C85 | behaviour | Branding upload validation accepts a real PNG and rejects SVG, compressed SVG and mismatched extensions.                                                                                                                      | Fleet raster branding decision, 2026-12-06                                                                                                                              |
+| C85 | behaviour | Branding upload validation accepts a real PNG and rejects SVG, compressed SVG and mismatched extensions.                                                                                                                      | [Core hardening](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-11-20-core-hardening.md)                                                            |
 
 Source of the ordered list: merged OpenCode cross-review §5 and Cursor cross-review §5
 (2026-11-20), with Cursor's `permission:setup-teams` check kept as C36 and the
@@ -232,7 +232,14 @@ Source: `knowledge/projects/qiick/packages/laravel-access-standards-review.md`
 ## Branding images (C85)
 
 C85 runs the upload rules from the standard instance, organisation and project creation form requests.
-Products selecting branding from a file library or using other entry points supply the
-`brandingImageValidators` hook. It returns an array keyed by field or entry point. Each callable takes
-an `Illuminate\Http\UploadedFile` fixture and returns whether the real branding path accepts it. For
-file selection, create or look up a file record for the fixture and exercise the selection validation.
+Products that accept branding uploads declare `conformance.hasBrandingUploads: true`. If C85 cannot find
+conventional rules, it requires the `brandingImageValidators` hook. File-library selection also requires
+that hook. Return an array keyed by field or entry point. Each callable takes an
+`Illuminate\Http\UploadedFile` fixture and returns whether the real branding path accepts it. Use
+`public_favicon` or `public_favicon_id` as the key for favicon validation so C85 also checks a valid ICO.
+
+C85 covers the upload or selection validation boundary. Product tests cover serving headers and the
+default branding fallback when an unsupported value was saved before the upgrade.
+
+The raster-only branding change first shipped in
+[Instituta's upload rules](https://github.com/qiick-io/instituta-core/commit/6762b18ad3705e724298d9b4cc2df317dedefc0f).

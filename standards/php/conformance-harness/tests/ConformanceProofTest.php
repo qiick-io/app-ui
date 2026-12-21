@@ -172,12 +172,23 @@ it('C84 requires the browser test only for products that expose POST /mcp', func
     }
 });
 
+it('C85 requires a hook for declared branding outside the conventional form requests', function (): void {
+    $runner = new ConformanceRunner(
+        harnessBasePath(),
+        new ConformanceHooks(['hasBrandingUploads' => true]),
+        new SchemaInspector(),
+    );
+
+    expect(fn () => $runner->run(catalogById()['C85']))
+        ->toThrow(RuntimeException::class, 'Provide brandingImageValidators for the declared branding upload paths.');
+});
+
 it('C85 exercises real branding file contents and extensions', function (array $rules, ?string $expectedError): void {
     $runner = new ConformanceRunner(
         harnessBasePath(),
         new ConformanceHooks([], [
             'brandingImageValidators' => static fn (): array => [
-                'logo' => static fn (UploadedFile $upload): bool => Validator::make(
+                'public_favicon' => static fn (UploadedFile $upload): bool => Validator::make(
                     ['logo' => $upload], ['logo' => $rules],
                 )->passes(),
             ],
@@ -198,6 +209,7 @@ it('C85 exercises real branding file contents and extensions', function (array $
     'extension only' => [['file', 'extensions:png'], 'must reject the SVG with PNG extension fixture'],
     'MIME only' => [['file', 'mimes:png'], 'must reject the PNG with SVG extension fixture'],
     'accepts SVG' => [['file', 'mimes:png,svg'], 'must reject the SVG fixture'],
+    'rejects ICO only' => [['file', 'mimes:png', 'extensions:png'], 'must accept the ICO favicon fixture'],
     'rejects all valid images' => [['file', 'mimes:jpeg'], 'must accept the PNG fixture'],
 ]);
 
