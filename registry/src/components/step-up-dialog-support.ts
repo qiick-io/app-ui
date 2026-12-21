@@ -67,30 +67,10 @@ export type StepUpTransport = {
 export const methodLabels = {
     passkey: 'stepUp.passkey',
     totp: 'stepUp.totp',
-    password: 'stepUp.password',
+    password: 'stepUp.methodPassword',
     password_and_totp: 'stepUp.passwordAndTotp',
     identity_provider: 'stepUp.identityProvider',
     recovery_code: 'stepUp.recoveryCode',
-} as const;
-
-/** Primary action copy for the recommended method ("Use passkey"). */
-export const methodActionLabels = {
-    passkey: 'stepUp.usePasskey',
-    totp: 'stepUp.useAuthenticator',
-    password: 'stepUp.usePassword',
-    password_and_totp: 'stepUp.usePasswordAndTotp',
-    identity_provider: 'stepUp.useIdentityProvider',
-    recovery_code: 'stepUp.useRecoveryCode',
-} as const;
-
-/** Secondary copy when a stronger method is already the primary action. */
-export const methodAlternativeLabels = {
-    passkey: 'stepUp.usePasskeyInstead',
-    totp: 'stepUp.useAuthenticatorInstead',
-    password: 'stepUp.usePasswordInstead',
-    password_and_totp: 'stepUp.usePasswordAndTotpInstead',
-    identity_provider: 'stepUp.useIdentityProviderInstead',
-    recovery_code: 'stepUp.useRecoveryCodeInstead',
 } as const;
 
 export const methodDescriptions = {
@@ -117,10 +97,10 @@ export const methodStrength = {
 } as const;
 
 /**
- * The unique strongest method in `methods`, or undefined when two or more
- * share the top rank and the chooser should list equal rows.
+ * The method to preselect: the strongest offered method, or the first of a
+ * tied top rank in the server's order. Eligibility stays on the server.
  */
-export function recommendedStepUpMethod(
+export function preferredStepUpMethod(
     methods: readonly StepUpMethod[],
 ): StepUpMethod | undefined {
     if (methods.length === 0) {
@@ -130,11 +110,18 @@ export function recommendedStepUpMethod(
     const strongest = Math.max(
         ...methods.map((method) => methodStrength[method]),
     );
-    const topMethods = methods.filter(
-        (method) => methodStrength[method] === strongest,
-    );
 
-    return topMethods.length === 1 ? topMethods[0] : undefined;
+    return methods.find((method) => methodStrength[method] === strongest);
+}
+
+/** True when Continue needs a password, code, or typed name before it can run. */
+export function stepUpMethodNeedsField(method: StepUpMethod): boolean {
+    return (
+        method === 'password' ||
+        method === 'totp' ||
+        method === 'password_and_totp' ||
+        method === 'recovery_code'
+    );
 }
 
 export const problemLabels = {

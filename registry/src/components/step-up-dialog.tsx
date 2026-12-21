@@ -9,11 +9,14 @@ import {
     StepUpCredentialFields,
     StepUpFeedback,
     StepUpFormActions,
-    StepUpMethodChooser,
+    StepUpMethodChoice,
 } from '@/components/step-up-dialog-parts';
 import {
     canUsePasskey,
     getAssertion,
+    preferredStepUpMethod,
+    problemLabels,
+    stepUpMethodNeedsField,
 } from '@/components/step-up-dialog-support';
 import type {
     StepUpConfirmation,
@@ -70,12 +73,10 @@ export function StepUpForm({
     const [code, setCode] = useState('');
     const [name, setName] = useState('');
     const [problem, setProblem] = useState<StepUpProblem>();
-    const [isChoosingMethod, setIsChoosingMethod] = useState(false);
     const [isBusy, setIsBusy] = useState(true);
     const [hasLoadedMethods, setHasLoadedMethods] = useState(false);
     const [methodLoad, setMethodLoad] = useState(0);
     const active = useRef<AbortController | null>(null);
-    const firstMethod = useRef<HTMLButtonElement>(null);
     const cancelButton = useRef<HTMLButtonElement>(null);
     const recoveryButton = useRef<HTMLAnchorElement>(null);
     const hasPassword = method === 'password' || method === 'password_and_totp';
@@ -86,6 +87,8 @@ export function StepUpForm({
     const isEnrollmentBlocked = problem === 'blocked';
     const isBlocked = isEnrollmentBlocked || problem === 'session-ended';
     const hasFieldError = problem === 'invalid';
+    const hasCredentialError =
+        hasFieldError && !!method && stepUpMethodNeedsField(method);
     const canRetryMethods = !hasLoadedMethods && !!problem && !isBlocked;
     const canOpenRecovery = isEnrollmentBlocked && !!recoveryHref;
 
@@ -100,18 +103,11 @@ export function StepUpForm({
                 }
 
                 setMethods(allowed);
+                setMethod(preferredStepUpMethod(allowed));
                 setHasLoadedMethods(true);
                 setProblem(allowed.length ? undefined : 'blocked');
                 setIsBusy(false);
                 active.current = null;
-
-                if (allowed.length === 1) {
-                    setMethod(allowed[0]);
-                    setIsChoosingMethod(false);
-                } else if (allowed.length > 1) {
-                    setMethod(undefined);
-                    setIsChoosingMethod(true);
-                }
             },
             (error: unknown) => {
                 if (!controller.signal.aborted) {
@@ -124,12 +120,6 @@ export function StepUpForm({
 
         return () => active.current?.abort();
     }, [transport, methodLoad]);
-
-    useEffect(() => {
-        if (isChoosingMethod) {
-            firstMethod.current?.focus();
-        }
-    }, [isChoosingMethod]);
 
     useEffect(() => {
         if (methodLoad === 0 || isBusy || !hasLoadedMethods) {
@@ -147,6 +137,22 @@ export function StepUpForm({
         cancelControl?.focus();
     }, [methodLoad, isBusy, hasLoadedMethods, t]);
 
+    useEffect(() => {
+        if (!method || isBusy || isBlocked) {
+            return;
+        }
+
+        const credentialField = document.getElementById(
+            method === 'password' || method === 'password_and_totp'
+                ? passwordId
+                : method === 'totp' || method === 'recovery_code'
+                  ? codeId
+                  : '',
+        );
+
+        credentialField?.focus();
+    }, [method, isBusy, isBlocked, passwordId, codeId]);
+
     function cancel() {
         active.current?.abort();
         onCancel();
@@ -160,22 +166,9 @@ export function StepUpForm({
 
     function chooseMethod(option: StepUpMethod) {
         setMethod(option);
-        setIsChoosingMethod(false);
         setPassword('');
         setCode('');
-        requestAnimationFrame(() => {
-            const credentialField = document.getElementById(
-                option === 'password' || option === 'password_and_totp'
-                    ? passwordId
-                    : option === 'totp' || option === 'recovery_code'
-                      ? codeId
-                      : typedName === undefined
-                        ? ''
-                        : nameId,
-            );
-
-            credentialField?.focus();
-        });
+        setProblem(undefined);
     }
 
     async function submit(event: FormEvent<HTMLFormElement>) {
@@ -266,16 +259,18 @@ export function StepUpForm({
                 hasLoadedMethods={hasLoadedMethods}
                 isLoading={isBusy && !hasLoadedMethods}
                 hasRecoveryAction={canOpenRecovery}
+                hasCredentialError={hasCredentialError}
             />
 
-            {!isBlocked && isChoosingMethod ? (
-                <StepUpMethodChooser
+            {methods.length > 1 && method && !isBlocked ? (
+                <StepUpMethodChoice
                     methods={methods}
-                    firstMethod={firstMethod}
+                    method={method}
+                    disabled={isBusy}
                     onChoose={chooseMethod}
                 />
             ) : null}
-            {method && !isBlocked && !isChoosingMethod ? (
+            {method && !isBlocked ? (
                 <StepUpCredentialFields
                     method={method}
                     passwordId={passwordId}
@@ -289,6 +284,11 @@ export function StepUpForm({
                     hasPassword={hasPassword}
                     hasCode={hasCode}
                     hasFieldError={hasFieldError}
+                    fieldError={
+                        hasCredentialError
+                            ? t(problemLabels.invalid)
+                            : undefined
+                    }
                     isBusy={isBusy}
                     onPasswordChange={setPassword}
                     onCodeChange={setCode}
@@ -299,9 +299,7 @@ export function StepUpForm({
                 cancelButton={cancelButton}
                 recoveryButton={recoveryButton}
                 method={method}
-                methodsCount={methods.length}
                 isBlocked={isBlocked}
-                isChoosingMethod={isChoosingMethod}
                 isBusy={isBusy}
                 canRetryMethods={canRetryMethods}
                 canOpenRecovery={canOpenRecovery}
@@ -312,7 +310,6 @@ export function StepUpForm({
                 }
                 onCancel={cancel}
                 onRetryMethods={retryMethods}
-                onChooseAnotherMethod={() => setIsChoosingMethod(true)}
             />
         </form>
     );

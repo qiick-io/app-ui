@@ -2,15 +2,12 @@
  * Presentational pieces of the step-up form: feedback, credentials, footer.
  */
 
-import { CircleAlert, Fingerprint, Shield } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormFooterActions } from '@/components/form-footer-actions';
 import { PasswordInput } from '@/components/password-input';
-import {
-    methodActionLabels,
-    problemLabels,
-} from '@/components/step-up-dialog-support';
+import { problemLabels } from '@/components/step-up-dialog-support';
 import type {
     StepUpMethod,
     StepUpProblem,
@@ -20,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
-export { StepUpMethodChooser } from '@/components/step-up-method-choice';
+export { StepUpMethodChoice } from '@/components/step-up-method-choice';
 
 export function StepUpTypedNameField({
     id,
@@ -61,6 +58,7 @@ export function StepUpFeedback({
     hasLoadedMethods,
     isLoading,
     hasRecoveryAction,
+    hasCredentialError,
 }: {
     errorId: string;
     problem?: StepUpProblem;
@@ -68,6 +66,7 @@ export function StepUpFeedback({
     hasLoadedMethods: boolean;
     isLoading: boolean;
     hasRecoveryAction: boolean;
+    hasCredentialError: boolean;
 }) {
     const { t } = useTranslation();
     const isEnrollmentBlocked = problem === 'blocked';
@@ -89,7 +88,7 @@ export function StepUpFeedback({
                     </AlertDescription>
                 </Alert>
             ) : null}
-            {problem && !isEnrollmentBlocked ? (
+            {problem && !isEnrollmentBlocked && !hasCredentialError ? (
                 <FieldError id={errorId} role="alert">
                     {t(
                         !hasLoadedMethods && problem === 'invalid'
@@ -115,6 +114,7 @@ export function StepUpCredentialFields({
     hasPassword,
     hasCode,
     hasFieldError,
+    fieldError,
     isBusy,
     onPasswordChange,
     onCodeChange,
@@ -132,6 +132,7 @@ export function StepUpCredentialFields({
     hasPassword: boolean;
     hasCode: boolean;
     hasFieldError: boolean;
+    fieldError?: string;
     isBusy: boolean;
     onPasswordChange: (value: string) => void;
     onCodeChange: (value: string) => void;
@@ -158,6 +159,11 @@ export function StepUpCredentialFields({
                         disabled={isBusy}
                         required
                     />
+                    {hasFieldError && fieldError ? (
+                        <FieldError id={errorId} role="alert">
+                            {fieldError}
+                        </FieldError>
+                    ) : null}
                 </Field>
             ) : null}
             {hasCode ? (
@@ -184,6 +190,11 @@ export function StepUpCredentialFields({
                         disabled={isBusy}
                         required
                     />
+                    {hasFieldError && fieldError && !hasPassword ? (
+                        <FieldError id={errorId} role="alert">
+                            {fieldError}
+                        </FieldError>
+                    ) : null}
                 </Field>
             ) : null}
             {typedName === undefined ? null : (
@@ -199,24 +210,11 @@ export function StepUpCredentialFields({
     );
 }
 
-function stepUpPrimaryLabel(
-    method: StepUpMethod,
-    translate: (key: string) => string,
-): string {
-    if (method === 'passkey' || method === 'identity_provider') {
-        return translate(methodActionLabels[method]);
-    }
-
-    return translate('stepUp.confirm');
-}
-
 export function StepUpFormActions({
     cancelButton,
     recoveryButton,
     method,
-    methodsCount,
     isBlocked,
-    isChoosingMethod,
     isBusy,
     canRetryMethods,
     canOpenRecovery,
@@ -225,14 +223,11 @@ export function StepUpFormActions({
     isSubmitDisabled,
     onCancel,
     onRetryMethods,
-    onChooseAnotherMethod,
 }: {
     cancelButton: RefObject<HTMLButtonElement | null>;
     recoveryButton: RefObject<HTMLAnchorElement | null>;
     method?: StepUpMethod;
-    methodsCount: number;
     isBlocked: boolean;
-    isChoosingMethod: boolean;
     isBusy: boolean;
     canRetryMethods: boolean;
     canOpenRecovery: boolean;
@@ -241,7 +236,6 @@ export function StepUpFormActions({
     isSubmitDisabled: boolean;
     onCancel: () => void;
     onRetryMethods: () => void;
-    onChooseAnotherMethod: () => void;
 }) {
     const { t } = useTranslation();
     const cancelControl = (
@@ -256,14 +250,6 @@ export function StepUpFormActions({
             {t('common.cancel')}
         </Button>
     );
-
-    if (isChoosingMethod) {
-        return (
-            <div className="flex flex-wrap justify-end gap-2">
-                {cancelControl}
-            </div>
-        );
-    }
 
     if (canOpenRecovery) {
         return (
@@ -294,27 +280,12 @@ export function StepUpFormActions({
     if (method && !isBlocked) {
         return (
             <FormFooterActions
-                primaryLabel={stepUpPrimaryLabel(method, t)}
-                primaryIcon={
-                    method === 'passkey' ? (
-                        <Fingerprint aria-hidden="true" />
-                    ) : method === 'identity_provider' ? (
-                        <Shield aria-hidden="true" />
-                    ) : undefined
-                }
+                primaryLabel={t('stepUp.continue')}
                 primaryType="submit"
                 cancelLabel={t('common.cancel')}
                 onCancel={onCancel}
                 isProcessing={isBusy}
                 isPrimaryDisabled={isSubmitDisabled}
-                auxiliaryAction={
-                    methodsCount > 1
-                        ? {
-                              label: t('stepUp.anotherMethod'),
-                              onClick: onChooseAnotherMethod,
-                          }
-                        : undefined
-                }
             />
         );
     }

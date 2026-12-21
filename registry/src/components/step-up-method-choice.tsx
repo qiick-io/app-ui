@@ -1,6 +1,6 @@
 /**
- * Method choice for the shared step-up dialog. Ranks the strongest eligible
- * method as the primary action, or lists equal methods as rows.
+ * Method rows for the shared step-up dialog. When the server offers more than
+ * one method, each eligible method is a radio card with an icon, label and hint.
  */
 
 import {
@@ -10,17 +10,14 @@ import {
     Shield,
     Smartphone,
 } from 'lucide-react';
-import type { RefObject } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-    methodActionLabels,
-    methodAlternativeLabels,
     methodDescriptions,
     methodLabels,
-    recommendedStepUpMethod,
 } from '@/components/step-up-dialog-support';
 import type { StepUpMethod } from '@/components/step-up-dialog-support';
-import { Button } from '@/components/ui/button';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 const methodIcons = {
     passkey: Fingerprint,
@@ -37,77 +34,76 @@ function MethodIcon({ method }: { method: StepUpMethod }) {
     return <Icon aria-hidden="true" />;
 }
 
+function isStepUpMethod(value: string): value is StepUpMethod {
+    return value in methodLabels;
+}
+
 /**
- * Chooser shown when the server offers more than one method. A unique
- * strongest method is the full-width primary; otherwise every method is a row.
+ * Radio cards for every method the server returned. Arrow keys move the
+ * selection; Continue in the footer runs the selected method.
  */
-export function StepUpMethodChooser({
+export function StepUpMethodChoice({
     methods,
-    firstMethod,
+    method,
+    disabled,
     onChoose,
 }: {
     methods: readonly StepUpMethod[];
-    firstMethod: RefObject<HTMLButtonElement | null>;
+    method: StepUpMethod;
+    disabled: boolean;
     onChoose: (method: StepUpMethod) => void;
 }) {
     const { t } = useTranslation();
-    const recommended = recommendedStepUpMethod(methods);
-
-    if (recommended === undefined) {
-        return (
-            <ul className="grid gap-2">
-                {methods.map((method, index) => (
-                    <li key={method}>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="h-auto min-h-control w-full items-start justify-start gap-3 px-3 py-2 text-left whitespace-normal"
-                            ref={index === 0 ? firstMethod : undefined}
-                            onClick={() => onChoose(method)}
-                        >
-                            <MethodIcon method={method} />
-                            <span className="grid min-w-0 gap-0.5">
-                                <span>{t(methodLabels[method])}</span>
-                                <span className="font-normal text-muted-foreground">
-                                    {t(methodDescriptions[method])}
-                                </span>
-                            </span>
-                        </Button>
-                    </li>
-                ))}
-            </ul>
-        );
-    }
-
-    const alternativeMethods = methods.filter(
-        (method) => method !== recommended,
-    );
+    const groupId = useId();
 
     return (
-        <div className="grid gap-3">
-            <Button
-                type="button"
-                className="w-full"
-                ref={firstMethod}
-                onClick={() => onChoose(recommended)}
+        <fieldset className="grid gap-2" disabled={disabled}>
+            <legend className="sr-only">{t('stepUp.methodChoice')}</legend>
+            <RadioGroup
+                value={method}
+                onValueChange={(value) => {
+                    if (isStepUpMethod(value)) {
+                        onChoose(value);
+                    }
+                }}
+                onKeyDown={(event) => {
+                    if (event.key !== 'Enter') {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    event.currentTarget.closest('form')?.requestSubmit();
+                }}
+                disabled={disabled}
+                className="grid gap-2"
             >
-                <MethodIcon method={recommended} />
-                {t(methodActionLabels[recommended])}
-            </Button>
-            <div className="grid gap-1">
-                {alternativeMethods.map((method) => (
-                    <Button
-                        key={method}
-                        type="button"
-                        variant="ghost"
-                        className="w-full"
-                        onClick={() => onChoose(method)}
-                    >
-                        <MethodIcon method={method} />
-                        {t(methodAlternativeLabels[method])}
-                    </Button>
-                ))}
-            </div>
-        </div>
+                {methods.map((option) => {
+                    const optionId = `${groupId}-${option}`;
+
+                    return (
+                        <label
+                            key={option}
+                            htmlFor={optionId}
+                            className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
+                        >
+                            <RadioGroupItem
+                                id={optionId}
+                                value={option}
+                                className="mt-0.5"
+                            />
+                            <MethodIcon method={option} />
+                            <span className="grid min-w-0 gap-0.5">
+                                <span className="text-sm font-medium">
+                                    {t(methodLabels[option])}
+                                </span>
+                                <span className="text-sm font-normal text-muted-foreground">
+                                    {t(methodDescriptions[option])}
+                                </span>
+                            </span>
+                        </label>
+                    );
+                })}
+            </RadioGroup>
+        </fieldset>
     );
 }

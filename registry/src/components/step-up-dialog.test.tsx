@@ -25,6 +25,11 @@ const confirmation = {
 
 const reviewLabel = 'Review';
 
+/** Radio accessible names include the hint, so query the unique description. */
+function methodRadio(description: string) {
+    return screen.getByRole('radio', { name: new RegExp(description) });
+}
+
 function setup(
     settings: Partial<Transport> = {},
     options: {
@@ -88,6 +93,16 @@ function setup(
 }
 
 beforeAll(async () => {
+    class ResizeObserverStub {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    }
+    Object.defineProperty(window, 'ResizeObserver', {
+        writable: true,
+        configurable: true,
+        value: ResizeObserverStub,
+    });
     Object.defineProperty(window, 'matchMedia', {
         writable: true,
         configurable: true,
@@ -117,20 +132,16 @@ afterEach(() => {
 it('offers only server methods and sends the exact typed name with the selected attempt', async () => {
     const { transport, confirmed } = setup();
     expect(
-        await screen.findByRole('button', {
-            name: en.stepUp.usePasswordAndTotp,
+        await screen.findByRole('radio', {
+            name: new RegExp(en.stepUp.passwordAndTotp),
         }),
     ).toBeTruthy();
-    expect(
-        screen.queryByRole('button', { name: en.stepUp.passkey }),
-    ).toBeNull();
-    fireEvent.click(
-        screen.getByRole('button', { name: en.stepUp.usePasswordInstead }),
-    );
+    expect(screen.queryByRole('radio', { name: en.stepUp.passkey })).toBeNull();
+    fireEvent.click(methodRadio(en.stepUp.passwordDescription));
     await screen.findByLabelText(en.stepUp.password);
     expect(screen.queryByLabelText(en.stepUp.code)).toBeNull();
     expect(
-        screen.getByRole('button', { name: en.stepUp.confirm }),
+        screen.getByRole('button', { name: en.stepUp.continue }),
     ).toHaveProperty('disabled', true);
     fireEvent.change(screen.getByLabelText(en.stepUp.password), {
         target: { value: 'test-password' },
@@ -138,7 +149,7 @@ it('offers only server methods and sends the exact typed name with the selected 
     fireEvent.change(screen.getByLabelText(/Example/), {
         target: { value: 'Example' },
     });
-    fireEvent.click(screen.getByRole('button', { name: en.stepUp.confirm }));
+    fireEvent.click(screen.getByRole('button', { name: en.stepUp.continue }));
 
     await waitFor(() => expect(confirmed).toHaveBeenCalledWith(confirmation));
     expect(transport.begin).toHaveBeenCalledWith(
@@ -176,7 +187,7 @@ it('blocks execution when there are no eligible methods', async () => {
     expect(await screen.findByText(en.stepUp.blocked)).toBeTruthy();
     expect(screen.getByText(en.stepUp.enrolMethod)).toBeTruthy();
     expect(
-        screen.queryByRole('button', { name: en.stepUp.confirm }),
+        screen.queryByRole('button', { name: en.stepUp.continue }),
     ).toBeNull();
     expect(transport.begin).not.toHaveBeenCalled();
     expect(confirmed).not.toHaveBeenCalled();
@@ -196,12 +207,10 @@ it('retries a failed method lookup and displays the newly available methods', as
         en.stepUp.loadFailed,
     );
     fireEvent.click(screen.getByRole('button', { name: en.pageLoad.retry }));
-    await screen.findByLabelText(en.stepUp.password);
+    const passwordField = await screen.findByLabelText(en.stepUp.password);
     expect(methods).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: en.common.cancel }),
-    );
+    expect(document.activeElement).toBe(passwordField);
 });
 
 it('offers a primary recovery link in the footer when confirmation is blocked', async () => {
@@ -273,7 +282,7 @@ it('decodes browser passkey options and encodes the assertion as base64url', asy
         })),
     });
     const button = await screen.findByRole('button', {
-        name: en.stepUp.usePasskey,
+        name: en.stepUp.continue,
     });
     fireEvent.change(screen.getByLabelText(/Example/), {
         target: { value: 'Example' },
@@ -322,7 +331,7 @@ it('redirects to the linked provider with no local credential submission', async
         begin: async () => ({ attempt: 'provider-attempt', redirect }),
     });
     const button = await screen.findByRole('button', {
-        name: en.stepUp.useIdentityProvider,
+        name: en.stepUp.continue,
     });
     fireEvent.change(screen.getByLabelText(/Example/), {
         target: { value: 'Example' },
@@ -347,7 +356,7 @@ it('requests fresh confirmation after a protected submission returns 423 and kee
     fireEvent.change(screen.getByLabelText(/Example/), {
         target: { value: 'Example' },
     });
-    fireEvent.click(screen.getByRole('button', { name: en.stepUp.confirm }));
+    fireEvent.click(screen.getByRole('button', { name: en.stepUp.continue }));
 
     expect(await screen.findByText(en.stepUp.expired)).toBeTruthy();
     expect(await screen.findByLabelText(en.stepUp.password)).toHaveProperty(
@@ -362,41 +371,97 @@ it('requests fresh confirmation after a protected submission returns 423 and kee
     expect(transport.methods).toHaveBeenCalledTimes(2);
 });
 
-it('starts on the method choice when the server offers more than one method', async () => {
+it('lists every offered method as a radio card and preselects the strongest', async () => {
     setup({
         methods: vi.fn(async () => ['passkey', 'password'] as const),
     });
-    expect(
-        await screen.findByRole('button', { name: en.stepUp.usePasskey }),
-    ).toBeTruthy();
-    expect(
-        screen.getByRole('button', { name: en.stepUp.usePasswordInstead }),
-    ).toBeTruthy();
+    const passkey = await screen.findByRole('radio', {
+        name: new RegExp(en.stepUp.passkey),
+    });
+    expect(passkey.getAttribute('aria-checked')).toBe('true');
+    expect(methodRadio(en.stepUp.passwordDescription)).toBeTruthy();
     expect(screen.queryByLabelText(en.stepUp.password)).toBeNull();
     expect(
         screen.queryByRole('button', { name: en.stepUp.anotherMethod }),
     ).toBeNull();
+    fireEvent.click(methodRadio(en.stepUp.passwordDescription));
+    const passwordField = await screen.findByLabelText(en.stepUp.password);
+    expect(passwordField).toBeTruthy();
+    expect(document.activeElement).toBe(passwordField);
+});
+
+it('submits from Enter on a radio card without opening a second dialog', async () => {
+    const { transport, confirmed } = setup({
+        methods: vi.fn(async () => ['password_and_totp', 'password'] as const),
+    });
+    const passwordAndTotp = await screen.findByRole('radio', {
+        name: new RegExp(en.stepUp.passwordAndTotp),
+    });
+    fireEvent.change(await screen.findByLabelText(en.stepUp.password), {
+        target: { value: 'test-password' },
+    });
+    fireEvent.change(screen.getByLabelText(en.stepUp.code), {
+        target: { value: '123456' },
+    });
+    fireEvent.change(screen.getByLabelText(/Example/), {
+        target: { value: 'Example' },
+    });
+    fireEvent.keyDown(passwordAndTotp, { key: 'Enter' });
+
+    await waitFor(() =>
+        expect(transport.begin).toHaveBeenCalledWith(
+            'password_and_totp',
+            'Example',
+            expect.any(AbortSignal),
+        ),
+    );
+    await waitFor(() => expect(confirmed).toHaveBeenCalled());
+    expect(
+        screen.queryByRole('button', { name: en.stepUp.anotherMethod }),
+    ).toBeNull();
+});
+
+it('shows a verification error under the credential field', async () => {
+    setup({
+        methods: vi.fn(async () => ['password'] as const),
+        verify: vi.fn(async () => {
+            throw new Error('invalid');
+        }),
+    });
+    fireEvent.change(await screen.findByLabelText(en.stepUp.password), {
+        target: { value: 'wrong-password' },
+    });
+    fireEvent.change(screen.getByLabelText(/Example/), {
+        target: { value: 'Example' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.stepUp.continue }));
+
+    const error = await screen.findByRole('alert');
+    expect(error.textContent).toBe(en.stepUp.invalid);
+    expect(
+        screen
+            .getByLabelText(en.stepUp.password)
+            .getAttribute('aria-describedby'),
+    ).toBe(error.id);
 });
 
 it('goes straight to the only eligible method', async () => {
     setup({ methods: vi.fn(async () => ['password'] as const) });
     expect(await screen.findByLabelText(en.stepUp.password)).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
     expect(
-        screen.queryByRole('button', { name: en.stepUp.usePassword }),
-    ).toBeNull();
-    expect(
-        screen.queryByRole('button', { name: en.stepUp.anotherMethod }),
-    ).toBeNull();
+        screen.getByRole('button', { name: en.stepUp.continue }),
+    ).toBeTruthy();
 });
 
-it('lists equal methods as rows with a short description', async () => {
+it('shows a short description on each method card', async () => {
     setup({
         methods: vi.fn(
             async () => ['password_and_totp', 'identity_provider'] as const,
         ),
     });
     expect(
-        await screen.findByRole('button', {
+        await screen.findByRole('radio', {
             name: new RegExp(en.stepUp.passwordAndTotp),
         }),
     ).toBeTruthy();
@@ -404,7 +469,5 @@ it('lists equal methods as rows with a short description', async () => {
     expect(
         screen.getByText(en.stepUp.identityProviderDescription),
     ).toBeTruthy();
-    expect(
-        screen.queryByRole('button', { name: en.stepUp.usePasswordAndTotp }),
-    ).toBeNull();
+    expect(await screen.findByLabelText(en.stepUp.password)).toBeTruthy();
 });
