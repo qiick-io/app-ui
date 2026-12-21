@@ -154,7 +154,7 @@ Externa may keep self-registration fields (`registration_enabled`, `email_verifi
 
 ### Instance → Appearance assets
 
-Products may accept branding assets either as multipart uploads (`project_logo`, `project_logo_dark`, `public_favicon`) or as media library file ids (`project_logo_id`, …). Externa uses the media file-id adapter because it already stores logos in its files subsystem; that adapter is an accepted exception. The required set (logo, dark logo, favicon) and theme tokens stay the same.
+Products may accept branding assets either as multipart uploads (`project_logo`, `project_logo_dark`, `public_favicon`) or as media library file ids (`project_logo_id`, …). Externa uses the media file-id adapter because it already stores logos in its files subsystem; that adapter is an accepted exception. The required set (logo, dark logo, favicon) and theme tokens stay the same. New logo uploads and new media-library selections are raster only: PNG, JPEG and WebP. A new favicon may also be ICO. Since 2026-12-06 new SVG branding is rejected for both adapters, because a regex SVG sanitiser can be bypassed. The product default logo in the UI may still be an SVG.
 
 ### Instance → Mail
 
@@ -162,4 +162,4 @@ Until the fleet ships a shared writable SMTP form (encrypted storage, test email
 
 Transactional mail is plain, product-branded header + one primary CTA button + text fallback; sentence case; same locales as the UI; no marketing footers in security mail (reset, invite, 2FA). Prefer Laravel Markdown mail components shared per product until a registry item exists.
 
-The header logo is an `<img>` whose `src` is a public absolute `https://` PNG (JPEG is acceptable). Mail clients fetch that URL with no cookies, so the file must be reachable without signing in. Ship a default product PNG under `public/` and use it when no logo is stored, including after a settings or database reset. An uploaded logo may replace the default only when the stored file is PNG or JPEG and still present on disk. Do not use SVG, WebP, a relative path, a `data:` URI, or a host that mail clients cannot fetch.
+The header logo is an `<img>` whose `src` is a public absolute `https://` PNG. Mail clients fetch that URL with no cookies, so the file must be reachable without signing in. Root the URL in the configured public HTTPS origin even when the current request or a file URL base is HTTP. Ship a default product PNG under `public/` and use it when no usable logo is stored, including after a settings or database reset, or when a media record outlives the file. An uploaded PNG, JPEG or WebP may replace the default when the file is still present and public. Deliver JPEG and WebP sources as a PNG rendition. Keep the uploaded aspect ratio within the header size limit. Set `alt` to the product or project name. The default PNG must stay readable on light and dark message backgrounds. Do not use SVG, a relative path, a `data:` URI, or an HTTP URL.
