@@ -15,6 +15,8 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Added
 
+- Dashboard: admin-only **instance health** card (`instance-health-card`, #484). Current queue, scheduler, database, cache, disk, version and build; optional Details in Excubia link; ok / warning / failing. A scheduler that never ran is distinct from an unreadable scheduler check. A failed-jobs count that hits the product cap shows as `999+`. Documented in [`docs/dashboard.md`](docs/dashboard.md#instance-health). Playground: `#/instance-health`. Products install `@qiick/instance-health-card` and keep authorization on the server.
+
 - **Laravel Boost fleet standard** (Team Leader item, 2026-12-16): every product keeps `laravel/boost` `^2.10` in `require-dev` with identical `boost.json` (`guidelines: false`, `mcp: true`). Documented in [`standards/rules/stack.md`](standards/rules/stack.md) and [`docs/new-product.md`](docs/new-product.md); baseline range raised to `^2.10`.
 
 - Fleet product dependency inventory ([`docs/fleet-dependencies.md`](docs/fleet-dependencies.md), #465): develop snapshot of excubia-app, instituta-core, signaculum-core and externa-core against `standards/dependency-baseline.json`, with keep-reasons and proposed alignments A1–A16 (no product repo changes). Capability rows for Chisel, Pulse, Lighthouse and AI conversation memory; stack major table aligned to Node 26 and i18next 27 / react-i18next 18. Warn-only baseline report unchanged.

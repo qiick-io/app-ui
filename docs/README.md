@@ -8,7 +8,7 @@ Run the [WCAG 2.2 AA browser checks](accessibility.md) on product flows and repr
 
 These are the **core** patterns: every qiick app follows them. **Optional** patterns, which an app adopts only when they fit the product, are in [`optional/`](optional/README.md).
 
-Each pattern names the registry items and links to the starter files or playground examples that compose them. The playground renders the full screens: `npm run dev`, then `#/dashboard`, `#/users`, `#/settings`, `#/assistant`, `#/chat`, `#/files` (add `/dark`).
+Each pattern names the registry items and links to the starter files or playground examples that compose them. The playground renders the full screens: `npm run dev`, then `#/dashboard`, `#/instance-health`, `#/users`, `#/settings`, `#/assistant`, `#/chat`, `#/files` (add `/dark`).
 
 | Pattern                                                          | Page                                             |
 | ---------------------------------------------------------------- | ------------------------------------------------ |

@@ -23,6 +23,7 @@ import { ChatScreen } from './screens/chat';
 import { DashboardScreen } from './screens/dashboard';
 import type { ScreenName } from './screens/demo-shell';
 import { FilesScreen } from './screens/files';
+import { InstanceHealthScreen } from './screens/instance-health';
 import { McpSettingsScreen, SettingsScreen } from './screens/settings';
 import { UsersScreen } from './screens/users';
 
@@ -50,6 +51,7 @@ const SCREENS: Record<
     | ScreenName
     | 'api-key-list-row'
     | 'date-picker'
+    | 'instance-health'
     | 'drawer-deep-link'
     | 'manage-passkeys'
     | 'mcp-oauth-consent'
@@ -64,6 +66,7 @@ const SCREENS: Record<
     ComponentType
 > = {
     dashboard: DashboardScreen,
+    'instance-health': InstanceHealthScreen,
     users: UsersScreen,
     settings: SettingsScreen,
     'mcp-oauth-consent': McpOAuthConsentScreen,

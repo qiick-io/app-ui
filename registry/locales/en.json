@@ -589,5 +589,31 @@
             "deny": "Deny",
             "approve": "Connect"
         }
+    },
+    "instanceHealth": {
+        "title": "Instance health",
+        "status": {
+            "ok": "OK",
+            "warning": "Warning",
+            "failing": "Failing"
+        },
+        "queue": "Queue",
+        "scheduler": "Scheduler",
+        "database": "Database",
+        "cache": "Cache",
+        "disk": "Disk",
+        "version": "Version",
+        "queueDetail": "{{pending}} pending, {{failed}} failed",
+        "failedCapped": "{{failed}}+",
+        "schedulerNever": "Never ran",
+        "schedulerLastRun": "Last run {{time}}",
+        "schedulerLate": "Late, last run {{time}}",
+        "reachable": "Reachable",
+        "unreachable": "Unreachable",
+        "unavailable": "Unavailable",
+        "diskDetail": "{{percent}} used, {{free}} free",
+        "versionDetail": "{{version}} · {{build}}",
+        "detailsInExcubia": "Details in Excubia",
+        "readFailed": "Health could not be read. The rest of the dashboard is unchanged."
     }
 }
