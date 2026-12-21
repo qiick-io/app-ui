@@ -144,7 +144,11 @@ describe('GREEN fixture', function (): void {
         expect($catalog)->not->toBeEmpty();
 
         foreach ($catalog as $id => $check) {
-            expect($check['decision'])->toStartWith('knowledge/decisions/');
+            if ($id === 'C86') {
+                expect($check['decision'])->toBe('https://github.com/qiick-io/app-ui/issues/486');
+            } else {
+                expect($check['decision'])->toStartWith('knowledge/decisions/');
+            }
             expect($check['tag'])->toBeIn(['schema', 'behaviour', 'config', 'file']);
             expect($check['description'])->not->toBeEmpty();
             expect($id)->toMatch('/^C\d+$/');
