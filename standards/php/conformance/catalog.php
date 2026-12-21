@@ -336,4 +336,11 @@ return [
         'description' => 'branding image fields accept a real PNG and reject SVG, compressed SVG and mismatched extensions',
         'decision' => 'knowledge/decisions/2026-11-20-core-hardening',
     ],
+    // C86: transactional mail logo, app-ui #486 / #491. Numbered after C85 on the open branding check.
+    [
+        'id' => 'C86',
+        'tag' => 'behaviour',
+        'description' => 'A Laravel product renders a transactional mail whose header img is an absolute HTTPS PNG or JPEG rooted in APP_URL, with alt text',
+        'decision' => 'https://github.com/qiick-io/app-ui/issues/486',
+    ],
 ];
