@@ -8,6 +8,7 @@ use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\Access\Authorizable as AuthorizableTrait;
+use Illuminate\Routing\Route as HttpRoute;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -106,8 +107,25 @@ final class ConformanceRunner
             'C81' => $this->c81LanguageTagsAreBcp47(),
             'C82' => $this->c82TimeZoneRulesFollowIana(),
             'C83' => $this->c83PhoneNumberRulesFollowE164(),
+            'C84' => $this->c84McpOAuthConnectTestExists(),
             default => throw new \RuntimeException("No runner for {$check['id']}."),
         };
+    }
+
+    private function c84McpOAuthConnectTestExists(): void
+    {
+        $hasMcp = collect(Route::getRoutes()->getRoutes())
+            ->contains(static fn (HttpRoute $route): bool => $route->uri() === 'mcp' && in_array('POST', $route->methods(), true));
+
+        if (! $hasMcp) {
+            throw new ConformanceCheckNotApplicableException('C84 applies to products that expose POST /mcp.');
+        }
+
+        $test = 'tests/BrowserMcp/McpOAuthConnectBrowserTest.php';
+
+        if (! is_file($this->basePath.'/'.$test)) {
+            throw new \RuntimeException("POST /mcp requires {$test} in a required CI job.");
+        }
     }
 
     private function c76ForeignKeysIndexed(): void
