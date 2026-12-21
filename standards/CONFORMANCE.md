@@ -203,8 +203,8 @@ framework mail config when `config/mail.php` was never published. An exception
 uses the usual divergence. C86 renders a product transactional mail through the
 required `transactionalMailHtml` hook, which must return a real notification or
 mailable the product sends. A sender without that hook fails. The check parses
-the HTML, takes the `<img>` inside the mail layout `table.content > tr > td.header`
-(not a body heading or a nested body table), requires a real `alt` attribute, and requires an absolute `https://`
+the HTML, takes the `<img>` inside the outermost mail layout `table.content`
+header cell (not a body heading or a nested `table.content`), requires a real `alt` attribute, and requires an absolute `https://`
 URL rooted in `APP_URL` (HTTPS even when `APP_URL` is HTTP, including an
 `APP_URL` path prefix). It then reads the public file or a cookie-free
 in-process GET of the advertised HTTPS origin and requires bytes that fully

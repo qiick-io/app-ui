@@ -167,6 +167,7 @@ describe('C86 transactional mail logo', function (): void {
         'body-only image' => ['<table class="content"><tr><td class="header">Brand</td></tr></table><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App">', 'header <img>'],
         'body heading image' => ['<table class="content"><tr><td class="header">Brand</td></tr><tr><td class="body"><h1 class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App"></h1></td></tr></table>', 'header <img>'],
         'body table header image' => ['<table class="content"><tr><td class="header">Brand</td></tr><tr><td><table><tr><td class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App"></td></tr></table></td></tr></table>', 'header <img>'],
+        'nested content table header image' => ['<table class="wrapper"><tr><td><table class="content"><tr><td>Brand</td></tr><tr><td class="body"><table class="content"><tr><td class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" alt="Example App"></td></tr></table></td></tr></table></td></tr></table>', 'header <img>'],
         'missing alt' => [mailLogoHtml('https://app.test/apple-touch-icon.png', null), 'alt text'],
         'empty alt' => [mailLogoHtml('https://app.test/apple-touch-icon.png', ''), 'alt text'],
         'data-alt only' => ['<table class="content"><tr><td class="header"><img src="https://app.test/apple-touch-icon.png" class="logo" data-alt="Example App"></td></tr></table>', 'alt text'],

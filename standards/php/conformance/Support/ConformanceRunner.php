@@ -1998,7 +1998,7 @@ final class ConformanceRunner
     }
 
     /**
-     * The logo is the header image, preferring one whose class list includes logo.
+     * The logo is the header image of the outermost layout table, preferring one whose class list includes logo.
      */
     private function headerLogoImage(string $html): DOMElement
     {
@@ -2009,7 +2009,19 @@ final class ConformanceRunner
         libxml_use_internal_errors($previous);
 
         $xpath = new DOMXPath($document);
-        $headers = $xpath->query('//table[contains(concat(" ", normalize-space(@class), " "), " content ")]/tr/td[contains(concat(" ", normalize-space(@class), " "), " header ")]');
+        $layoutTables = $xpath->query('(//table[contains(concat(" ", normalize-space(@class), " "), " content ")])[1]');
+
+        if ($layoutTables === false || $layoutTables->length === 0) {
+            throw new \RuntimeException('Transactional mail must include a header <img>.');
+        }
+
+        $layoutTable = $layoutTables->item(0);
+
+        if (! $layoutTable instanceof DOMElement) {
+            throw new \RuntimeException('Transactional mail must include a header <img>.');
+        }
+
+        $headers = $xpath->query('./tr/td[contains(concat(" ", normalize-space(@class), " "), " header ")] | ./tbody/tr/td[contains(concat(" ", normalize-space(@class), " "), " header ")]', $layoutTable);
 
         if ($headers === false || $headers->length === 0) {
             throw new \RuntimeException('Transactional mail must include a header <img>.');
