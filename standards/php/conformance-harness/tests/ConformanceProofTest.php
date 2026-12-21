@@ -1380,17 +1380,27 @@ describe('engine-dependent probes', function (): void {
         expect(fn () => runCheck('C3'))->toThrow(RuntimeException::class, 'oidc_sub');
     });
 
-    it('C3 goes green with case-sensitive issuer uniqueness and creates its fixture user', function (): void {
+    it('C3 goes green with case-sensitive issuer uniqueness and creates its fixture user', function (bool $hasIdentityPublicId): void {
         if (! in_array(Schema::getConnection()->getDriverName(), ['pgsql', 'mysql', 'mariadb'], true)) {
             $this->markTestSkipped('C3 requires PostgreSQL or MySQL.');
         }
 
         GreenSchema::migrate();
+
+        if ($hasIdentityPublicId) {
+            Schema::table('user_identities', function (Blueprint $table): void {
+                $table->uuid('public_id')->unique();
+            });
+        }
+
         // No pre-seeded user: the runner must create one (FK on user_identities.user_id).
         expect(Schema::getConnection()->table('users')->count())->toBe(0);
         runCheck('C3');
         expect(true)->toBeTrue();
-    });
+    })->with([
+        'without a public ID on identities' => false,
+        'with a required unique public ID on identities' => true,
+    ]);
 
     it('C3 creates its fixture user through the product factory, the fixtureUser hook, or fails with advice', function (): void {
         if (! in_array(Schema::getConnection()->getDriverName(), ['pgsql', 'mysql', 'mariadb'], true)) {
