@@ -1284,13 +1284,19 @@
                 "@qiick/field",
                 "@qiick/input",
                 "@qiick/password-input",
-                "@qiick/use-return-focus"
+                "@qiick/use-return-focus",
+                "@qiick/form-footer-actions",
+                "@qiick/radio-group"
             ],
             "files": [
                 {
                     "path": "src/components/step-up-dialog-support.ts",
                     "type": "registry:file",
                     "target": "resources/js/components/step-up-dialog-support.ts"
+                },
+                {
+                    "path": "src/components/step-up-method-choice.tsx",
+                    "type": "registry:component"
                 },
                 {
                     "path": "src/components/step-up-dialog-parts.tsx",

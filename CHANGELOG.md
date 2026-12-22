@@ -14,6 +14,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 - API key permissions: every `ApiKeyScopeResource` requires a `description` under the label (what the agent can do and what No access / Read / Write mean for that row, matching server authorization). FieldHelp copy explains the shared vocabulary ([api-keys.md](docs/api-keys.md); Team Leader item 2026-12-16).
 - Step-up dialog blocked state: warning-toned body copy and a primary footer recovery button (`recoveryHref` / `recoveryLabel`, default label **Set up passkey or 2FA**) instead of a body text link; UI rule 17 and [ADR 0016](docs/adr/0016-modal-required-actions-as-footer-buttons.md) record that a modal’s required action is a primary footer button, never a text link alone (Team Leader item: step-up modal).
+- Step-up dialog method choice: one dialog lists the eligible methods as radio cards (icon, label, hint) with the first server-provided method preselected; password and authenticator fields appear inline without moving focus off the radio group; Continue runs the selected method. One method is named without a picker. Cancel stays available during a pending attempt and aborts it. Eligibility is unchanged ([step-up-confirmation.md](docs/optional/step-up-confirmation.md); Team Leader item 315).
 
 ### Added
 

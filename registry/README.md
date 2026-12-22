@@ -205,4 +205,4 @@ The date-picker and filter-bar components use relative imports for their utility
 
 - `error-page` reuses Signaculum’s status mapping with the existing error page copy contract. The product supplies its own shell. `route-progress` configures Inertia’s built-in bar to match the active theme.
 
-The `step-up-dialog` item adapts the registry alert dialog and password input to the shared Access verifier. It replaces the product-specific password-only prompt with server-selected method options, typed intent and linked-provider recovery states.
+The `step-up-dialog` item adapts the registry alert dialog and password input to the shared Access verifier. It replaces the product-specific password-only prompt with server-selected method options, typed intent and linked-provider recovery states. Several methods appear as radio cards in the same dialog with the first server-provided method preselected; one method is named without a picker.
