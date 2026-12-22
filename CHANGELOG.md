@@ -42,6 +42,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Fixed
 
+- Sidebar unread badges (`SidebarUnreadBadge`) sit on the same centre line as the nav label. The shared menu badge pinned them near the top of the row, so the count looked raised and indented (#496).
 - `ConfirmDestructiveDialog`: optional `error` keeps a server or client failure announced inside the open dialog while `confirming` is pending, so products can retry without closing ([destructive-actions.md](docs/destructive-actions.md); Instituta #700, Externa #989).
 - Date picker calendar popover: always six week rows (`fixedWeeks` + outside days) and a locked placement side once open, so month navigation no longer changes height or flips the popover away from the pointer ([ADR 0020](docs/adr/0020-calendar-fixed-weeks-and-stable-popover-side.md), [date-picker.md](docs/date-picker.md); Team Leader item 2026-12-16).
 - Standards: F27, the backend rules and `docs/api.md` disagreed on the rate limit headers (`RateLimit-*` against `X-RateLimit-*`). All three now name the IETF `RateLimit-Policy` and `RateLimit` fields (draft-ietf-httpapi-ratelimit-headers-12, sent by `qiick/laravel-http-basics`' `ThrottleRequestsWithRateLimitHeadersMiddleware`) and `Retry-After` on a 429, including hand-built 429s; `X-RateLimit-*` is deprecated for one minor, as in the package (Team Leader item 246).
