@@ -513,6 +513,19 @@ const colourPairs = [
         bg: `--avatar-${index + 1}`,
         need: 4.5,
     })),
+    // The heatmap outlines its cells and rings the focused one on the card.
+    ...['--card', '--muted'].map((surface) => ({
+        name: `muted-foreground / ${surface.slice(2)} (heatmap cell outline)`,
+        fg: '--muted-foreground',
+        bg: surface,
+        need: 3.0,
+    })),
+    {
+        name: 'foreground / card (heatmap focus ring)',
+        fg: '--foreground',
+        bg: '--card',
+        need: 3.0,
+    },
     // The fixed semantic chart palette: every mark ≥3:1 on the surfaces a chart sits on.
     ...[
         'critical',

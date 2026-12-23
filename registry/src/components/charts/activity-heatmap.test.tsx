@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import {
     ActivityHeatmap,
@@ -102,25 +108,109 @@ it('names each cell and tells a day without data from a zero', () => {
     ).toMatch(/bg-chart-1(\s|$)/);
 });
 
-it('moves between cells with the arrow keys from one tab stop and states the current count', () => {
+const press = (key: string, options = {}) =>
+    fireEvent.keyDown(document.activeElement!, { key, ...options });
+const focusedName = () =>
+    document.activeElement?.getAttribute('aria-label') ??
+    document.activeElement?.textContent;
+
+it('is one tab stop whose arrow keys reach every button, link, cell and total', () => {
     renderHeatmap();
-    const cells = screen
-        .getAllByRole('gridcell')
-        .filter((cell) => cell.hasAttribute('tabindex'));
-    expect(cells.filter((cell) => cell.tabIndex === 0)).toHaveLength(1);
+    const grid = screen.getByRole('grid', { name: 'Served' });
+    const tabStops = () => [...grid.querySelectorAll('[tabindex="0"]')];
+    const focusable = () =>
+        [...grid.querySelectorAll<HTMLElement>('a, button, [tabindex]')].filter(
+            (element) => element.tabIndex === 0,
+        );
 
-    cells[0]!.focus();
-    fireEvent.keyDown(document.activeElement!, { key: 'End' });
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(focusable()).toEqual([
+        screen.getByRole('button', { name: 'Details of Billing' }),
+    ]);
+    focusable()[0]!.focus();
+    fireEvent.click(document.activeElement!);
 
-    expect(document.activeElement?.getAttribute('aria-label')).toBe(
-        'Legal, 08, 1 served',
+    press('ArrowRight');
+    expect(focusedName()).toBe('Billing, 01, Not measured');
+    press('ArrowRight');
+    expect(focusedName()).toBe('Billing, 02, 0 served');
+    expect(tabStops()).toEqual([document.activeElement]);
+    expect(focusable()).toEqual([document.activeElement]);
+
+    // Down keeps the day, and the link is reached before the first day.
+    press('ArrowDown');
+    expect(focusedName()).toBe('Refunds, 02, 0 served');
+    press('Home');
+    expect(document.activeElement).toBe(
+        screen.getByRole('link', { name: 'Refunds' }),
     );
-    expect(screen.getByText('Legal, 08, 1 served')).toBeTruthy();
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement?.getAttribute('aria-label')).toBe(
-        'Legal, 08, 1 served',
+    press('ArrowDown');
+    expect(document.activeElement).toBe(
+        screen.getByRole('rowheader', { name: 'Legal' }),
     );
+    press('ArrowUp');
+    press('End');
+    expect(document.activeElement).toBe(
+        screen.getByRole('gridcell', { name: 'Refunds, Total, 215' }),
+    );
+    press('ArrowLeft');
+    expect(focusedName()).toBe('Refunds, 08, 200 served');
+    expect(screen.getByText('Refunds, 08, 200 served')).toBeTruthy();
+
+    press('End', { ctrlKey: true });
+    expect(focusedName()).toBe('Legal, Total, 1');
+    press('ArrowDown');
+    press('ArrowRight');
+    expect(focusedName()).toBe('Legal, Total, 1');
+    press('Home', { ctrlKey: true });
+    expect(focusedName()).toBe('Details of Billing');
+});
+
+it('leaves the shortcuts of the browser alone', () => {
+    renderHeatmap();
+    screen.getByRole('button', { name: 'Details of Billing' }).focus();
+
+    // fireEvent returns false once the default is prevented.
+    expect(press('ArrowLeft', { altKey: true })).toBe(true);
+    expect(press('Tab')).toBe(true);
+    expect(press('ArrowRight')).toBe(false);
+});
+
+it('keeps focus on the same date when days become weeks and back', () => {
+    let width = 800;
+    let resize = () => {};
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(
+        () => width,
+    );
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            constructor(callback: () => void) {
+                resize = callback;
+            }
+            observe() {}
+            disconnect() {}
+        },
+    );
+    renderHeatmap();
+    screen.getByRole('gridcell', { name: 'Billing, 05, 3 served' }).focus();
+
+    width = 320;
+    act(() => resize());
+    expect(focusedName()).toBe('Billing, 02-08, 215 served');
+    width = 800;
+    act(() => resize());
+    expect(focusedName()).toMatch(/^Billing, 0[2-8], /);
+    vi.unstubAllGlobals();
+});
+
+it('outlines every cell with a token that has contrast against the card', () => {
+    renderHeatmap();
+
+    for (const cell of screen.getAllByRole('gridcell', {
+        name: /served|Not measured/,
+    })) {
+        expect(cell.className).toContain('border-muted-foreground');
+    }
 });
 
 it('opens a row to its linked children', () => {
