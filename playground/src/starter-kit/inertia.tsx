@@ -10,6 +10,7 @@ import type {
 
 export function usePage() {
     return {
+        url: window.location.hash,
         props: {
             sidebarOpen: true,
             // The strong policy's text from qiick/laravel-access guidance(), for @qiick/password-input.
