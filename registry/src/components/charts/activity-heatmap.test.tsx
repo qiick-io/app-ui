@@ -30,22 +30,25 @@ const DAYS = Array.from(
     (_, dayIndex) => `2026-12-0${dayIndex + 1}`,
 );
 
-function renderHeatmap() {
-    render(
+/** The last `dayCount` days of the same data, as after a change of period. */
+function heatmap(dayCount = DAYS.length) {
+    return (
         <ActivityHeatmap
             title="Served"
-            days={DAYS}
+            days={DAYS.slice(-dayCount)}
             rows={[
                 {
                     key: 'billing',
                     label: 'Billing',
-                    values: [null, 0, 1, 2, 3, 4, 5, 200],
+                    values: [null, 0, 1, 2, 3, 4, 5, 200].slice(-dayCount),
                     total: 215,
                     children: [
                         {
                             key: 'refunds',
                             label: 'Refunds',
-                            values: [null, 0, 1, 2, 3, 4, 5, 200],
+                            values: [null, 0, 1, 2, 3, 4, 5, 200].slice(
+                                -dayCount,
+                            ),
                             total: 215,
                             href: '/items/refunds',
                         },
@@ -54,7 +57,7 @@ function renderHeatmap() {
                 {
                     key: 'legal',
                     label: 'Legal',
-                    values: [null, 0, 0, 0, 0, 0, 0, 1],
+                    values: [null, 0, 0, 0, 0, 0, 0, 1].slice(-dayCount),
                     total: 1,
                 },
             ]}
@@ -72,9 +75,11 @@ function renderHeatmap() {
                 hint: 'Hint',
                 toggle: (rowLabel) => `Details of ${rowLabel}`,
             }}
-        />,
+        />
     );
 }
+
+const renderHeatmap = () => render(heatmap());
 
 it('gives every count one step, the highest count the last one, and a small maximum fewer steps', () => {
     expect(heatmapStepLimits(0)).toEqual([0, 0, 0, 0, 0]);
@@ -199,8 +204,58 @@ it('keeps focus on the same date when days become weeks and back', () => {
     expect(focusedName()).toBe('Billing, 02-08, 215 served');
     width = 800;
     act(() => resize());
-    expect(focusedName()).toMatch(/^Billing, 0[2-8], /);
+    expect(focusedName()).toBe('Billing, 05, 3 served');
     vi.unstubAllGlobals();
+});
+
+it('keeps exactly one tab stop, on the nearest day, when the period gets shorter', () => {
+    const { container, rerender } = renderHeatmap();
+    const tabStops = () =>
+        [...container.querySelectorAll('[tabindex="0"]')].map((element) =>
+            element.getAttribute('aria-label'),
+        );
+    const cell = screen.getByRole('gridcell', { name: 'Legal, 03, 0 served' });
+    cell.focus();
+    cell.blur();
+
+    rerender(heatmap(3));
+    expect(tabStops()).toEqual(['Legal, 06, 0 served']);
+    expect(document.activeElement).toBe(document.body);
+    rerender(heatmap());
+    expect(tabStops()).toEqual(['Legal, 03, 0 served']);
+});
+
+it('moves focus with the tab stop when the focused day leaves the period', () => {
+    const { rerender } = renderHeatmap();
+    screen.getByRole('gridcell', { name: 'Billing, 03, 1 served' }).focus();
+
+    rerender(heatmap(3));
+    expect(focusedName()).toBe('Billing, 06, 4 served');
+    press('ArrowRight');
+    expect(focusedName()).toBe('Billing, 07, 5 served');
+});
+
+it('falls back to a stop the row still has when its children or itself disappear', () => {
+    const { container, rerender } = renderHeatmap();
+    const props = heatmap().props;
+    const [billing, legal] = props.rows;
+    const tabStops = () => container.querySelectorAll('[tabindex="0"]');
+    screen.getByRole('button', { name: 'Details of Billing' }).focus();
+
+    rerender(
+        <ActivityHeatmap
+            {...props}
+            rows={[{ ...billing, children: undefined }, legal]}
+        />,
+    );
+    expect([...tabStops()]).toEqual([
+        screen.getByRole('rowheader', { name: 'Billing' }),
+    ]);
+    expect(document.activeElement).toBe(tabStops()[0]);
+    rerender(<ActivityHeatmap {...props} rows={[legal]} />);
+    expect([...tabStops()]).toEqual([
+        screen.getByRole('rowheader', { name: 'Legal' }),
+    ]);
 });
 
 it('outlines every cell with a token that has contrast against the card', () => {
