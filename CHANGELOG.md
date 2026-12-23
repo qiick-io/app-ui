@@ -46,6 +46,8 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Fixed
 
+- `app-shell`: below `sm` the breadcrumb was squeezed to a few letters or to bare separators next to the header actions. It is now a single link back to the nearest ancestor on another URL, with a chevron and the accessible name “Back to <ancestor>”, and the header keeps room for it while the actions scroll. Apps that re-pull `app-shell` merge the `a11y.backTo` locale key (en / it / de) ([shell.md](docs/shell.md), #143).
+
 - Sidebar unread badges (`SidebarUnreadBadge`) sit on the same centre line as the nav label. The shared menu badge pinned them near the top of the row, so the count looked raised and indented. In the icon-only sidebar the badge sits on the top-right corner of the icon instead of covering it (#496).
 - `ConfirmDestructiveDialog`: optional `error` keeps a server or client failure announced inside the open dialog while `confirming` is pending, so products can retry without closing ([destructive-actions.md](docs/destructive-actions.md); Instituta #700, Externa #989).
 - Date picker calendar popover: always six week rows (`fixedWeeks` + outside days) and a locked placement side once open, so month navigation no longer changes height or flips the popover away from the pointer ([ADR 0020](docs/adr/0020-calendar-fixed-weeks-and-stable-popover-side.md), [date-picker.md](docs/date-picker.md); Team Leader item 2026-12-16).

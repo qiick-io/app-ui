@@ -52,6 +52,7 @@
         "system": "Sistema"
     },
     "a11y": {
+        "backTo": "Torna a",
         "breadcrumb": "Percorso di navigazione",
         "close": "Chiudi",
         "collapseSidebar": "Comprimi barra laterale",

@@ -52,6 +52,7 @@
         "system": "System"
     },
     "a11y": {
+        "backTo": "Back to",
         "breadcrumb": "Breadcrumb",
         "close": "Close",
         "collapseSidebar": "Collapse sidebar",

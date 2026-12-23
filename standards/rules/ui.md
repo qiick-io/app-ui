@@ -18,7 +18,7 @@ Patterns come in two tiers. **Core** patterns bind every qiick app. **Optional**
 
 ## Authenticated shell
 
-Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-organisation products can adopt the sidebar organisation switcher. Use `NavUser` to show the release and linked commit under the user. Put **Report a Bug** in the shared user menu.
+Name the main navigation entry **Dashboard**. The Assistant is optional. Multi-organisation products can adopt the sidebar organisation switcher. Use `NavUser` to show the release and linked commit under the user. Put **Report a Bug** in the shared user menu. Below `sm` the shared `Breadcrumbs` shows a single link back to the nearest ancestor on another URL ([shell.md](https://github.com/qiick-io/app-ui/blob/develop/docs/shell.md)).
 
 ## Hard rules
 
