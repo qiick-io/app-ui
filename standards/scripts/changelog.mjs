@@ -40,9 +40,11 @@ const normalizeLineEndings = (text) => text.replace(/\r\n/g, '\n');
  * release never drops an entry silently.
  * @param {string} text
  * @param {string} label - Named in the error messages
+ * @param {{ canUseOtherNames?: boolean }} [options] - Accept headings outside
+ *     `SECTION_NAMES`: older `[Unreleased]` sections have their own
  * @returns {Map<string, string>}
  */
-function parseSections(text, label) {
+function parseSections(text, label, { canUseOtherNames = false } = {}) {
     /** @type {{ sectionName: string, lines: string[] }[]} */
     const blocks = [];
 
@@ -50,7 +52,7 @@ function parseSections(text, label) {
         const sectionName = line.match(/^### (.+?)\s*$/)?.[1];
 
         if (sectionName !== undefined) {
-            if (!SECTION_NAMES.includes(sectionName)) {
+            if (!canUseOtherNames && !SECTION_NAMES.includes(sectionName)) {
                 throw new Error(
                     `${label}: unknown section "${sectionName}". Use ${SECTION_NAMES.join(', ')}.`,
                 );
@@ -176,14 +178,22 @@ export function foldChangelog(changelogText, fragmentSections, version, date) {
         );
     }
 
-    const sources = [
-        parseSections(
-            changelog.slice(unreleased.start, unreleased.end),
-            `${CHANGELOG_FILE} [Unreleased]`,
-        ),
-        ...fragmentSections,
+    const unreleasedSections = parseSections(
+        changelog.slice(unreleased.start, unreleased.end),
+        `${CHANGELOG_FILE} [Unreleased]`,
+        { canUseOtherNames: true },
+    );
+    const sources = [unreleasedSections, ...fragmentSections];
+    const otherNames = [...unreleasedSections.keys()].filter(
+        (sectionName) => !SECTION_NAMES.includes(sectionName),
+    );
+    // Upgrade notes stay last.
+    const orderedNames = [
+        ...SECTION_NAMES.slice(0, -1),
+        ...otherNames,
+        ...SECTION_NAMES.slice(-1),
     ];
-    const sections = SECTION_NAMES.flatMap((sectionName) => {
+    const sections = orderedNames.flatMap((sectionName) => {
         const entries = sources.flatMap(
             (source) => source.get(sectionName) ?? [],
         );
@@ -219,8 +229,9 @@ export function foldChangelog(changelogText, fragmentSections, version, date) {
 }
 
 /**
- * Entries a pull request adds under `[Unreleased]`. Removing entries (a
- * release) and correcting a released version stay possible.
+ * Lines a pull request adds under `[Unreleased]`, repeated lines included.
+ * Empty when it adds no more lines than it removes, so that a release and a
+ * correction of an existing entry pass.
  * @param {string} baseChangelog
  * @param {string} headChangelog
  * @returns {string[]}
@@ -240,7 +251,20 @@ export function findAddedUnreleasedLines(baseChangelog, headChangelog) {
         },
     );
 
-    return headLines.filter((line) => !baseLines.includes(line));
+    const removedLines = [...baseLines];
+    const addedLines = headLines.filter((line) => {
+        const position = removedLines.indexOf(line);
+
+        if (position === -1) {
+            return true;
+        }
+
+        removedLines.splice(position, 1);
+
+        return false;
+    });
+
+    return addedLines.length > removedLines.length ? addedLines : [];
 }
 
 /**

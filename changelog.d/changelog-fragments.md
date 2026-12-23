@@ -4,5 +4,6 @@
 
 ### Upgrade notes
 
+- **Every repo:** bump the `drift-check.yml` pin together with the standards `ref`. With the old pin, the check for new lines under `[Unreleased]` never runs.
 - **Every repo:** after the re-sync, PRs add a fragment instead of an entry under `[Unreleased]`. Existing entries stay there until the next release. Open PRs that already have one move it to a fragment. Update the pull request template and `CONTRIBUTING.md` where they mention `CHANGELOG.md`.
 - **Composer packages:** add `/changelog.d export-ignore` to `.gitattributes`.

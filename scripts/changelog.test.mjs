@@ -129,6 +129,27 @@ test('a dry run returns the section and changes nothing', (context) => {
     assert.equal(fs.readdirSync(path.join(root, 'changelog.d')).length, 3);
 });
 
+test('older [Unreleased] headings survive, before the Upgrade notes', (context) => {
+    const root = createRepository(
+        context,
+        FRAGMENTS,
+        CHANGELOG.replace(
+            '### Fixed\n\n- Old fix.',
+            '### Behaviour changes\n\n- Old behaviour.\n\n### Fixed\n\n- Old fix.',
+        ),
+    );
+    const section = releaseChangelog(root, '1.1.0');
+
+    assert.deepEqual(section.match(/^### .+$/gm), [
+        '### Added',
+        '### Fixed',
+        '### Security',
+        '### Behaviour changes',
+        '### Upgrade notes',
+    ]);
+    assert.match(section, /### Behaviour changes\n\n- Old behaviour\.\n/);
+});
+
 test('a first release links to its tag', (context) => {
     const root = createRepository(
         context,
@@ -189,13 +210,22 @@ test('the check refuses new [Unreleased] entries and accepts a release', (contex
 
     assert.deepEqual(checkChangelog(root, 'HEAD'), []);
 
+    // A new line, and a copy of an existing one.
+    for (const addedLine of ['- Sneaked in.', '- Old fix.']) {
+        fs.writeFileSync(
+            path.join(root, 'CHANGELOG.md'),
+            CHANGELOG.replace('- Old fix.', `- Old fix.\n${addedLine}`),
+        );
+        const errors = checkChangelog(root, 'HEAD');
+        assert.equal(errors.length, 1);
+        assert.ok(errors[0].endsWith(`\n${addedLine}`));
+    }
+
     fs.writeFileSync(
         path.join(root, 'CHANGELOG.md'),
-        CHANGELOG.replace('- Old fix.', '- Old fix.\n- Sneaked in.'),
+        CHANGELOG.replace('- Old fix.', '- Corrected fix.'),
     );
-    const errors = checkChangelog(root, 'HEAD');
-    assert.equal(errors.length, 1);
-    assert.match(errors[0], /\n- Sneaked in\.$/);
+    assert.deepEqual(checkChangelog(root, 'HEAD'), []);
 
     fs.writeFileSync(path.join(root, 'CHANGELOG.md'), CHANGELOG);
     releaseChangelog(root, '1.1.0');

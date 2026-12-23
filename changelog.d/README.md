@@ -19,7 +19,9 @@ Each pull request with a change worth telling users or maintainers adds one file
 - Run `php artisan projects:recount` once after the upgrade.
 ```
 
-Check your fragment with `node scripts/changelog.mjs --check`.
+Check your fragment with `node scripts/changelog.mjs --check`. Without a base ref this skips one comparison that CI runs with `HEAD^1`: no new lines under `[Unreleased]`. To run it locally, add the base branch: `node scripts/changelog.mjs --check origin/develop`.
+
+You can still correct an entry that already stands under `[Unreleased]`, as long as the section does not gain lines.
 
 ## At release time
 
@@ -28,4 +30,4 @@ node scripts/changelog.mjs 1.2.0 --dry-run # print the new section, change nothi
 node scripts/changelog.mjs 1.2.0           # write it to CHANGELOG.md and delete the fragments
 ```
 
-The script also moves whatever still stands under `[Unreleased]`, and adds the compare link.
+The script also moves whatever still stands under `[Unreleased]`, older headings of its own included, and adds the compare link.

@@ -35,7 +35,7 @@ How a release goes, for reference: release PR → the maintainer merges it with 
 
 **Packages** add `/changelog.d export-ignore` to `.gitattributes`.
 
-**Checked by.** On every PR, `app-ui-drift / standards` runs `node scripts/changelog.mjs --check`: it fails on a fragment with a wrong name, an unknown section or no entry, and on a PR that adds lines under `[Unreleased]`. It does not ask for a missing fragment: that is for the reviewer.
+**Checked by.** On every PR, `app-ui-drift / standards` runs `node scripts/changelog.mjs --check`: it fails on a fragment with a wrong name, an unknown section or no entry, and on a PR that adds more lines under `[Unreleased]` than it removes, so correcting an existing entry passes. It does not ask for a missing fragment: that is for the reviewer.
 
 **Why.** Every PR added its entry to the same lines of `CHANGELOG.md`, so each merge put the other open PRs in conflict. `merge=union` does not help, because GitHub ignores it.
 
