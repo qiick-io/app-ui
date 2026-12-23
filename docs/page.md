@@ -43,6 +43,7 @@ Use a **link** for navigation (including `Button asChild` + `Link` styling); use
 ## Header actions
 
 - The last breadcrumb is the page title. Link each navigable ancestor, including the parent list on nested pages.
+- Give each level of the hierarchy its own breadcrumb, from the section to the current page: **Clients > Acme > Products**. Put one name in each breadcrumb and never join a parent with the page (“Products — Acme”). A record's breadcrumb links to its page, or to its child list when it has no page of its own. The browser tab title can name both.
 - Keep the page's scope switcher in the header where the page uses one. Use `AppLayout`'s `headerActions` for one **right-aligned primary action**, such as "New user", with the default button variant and a lucide icon before the label.
 - Put navigation in the breadcrumb, sidebar, tabs or list rows. Leave navigation shortcuts and “Back to …” buttons out of the header. A page without a primary action leaves that slot empty.
 - Secondary icon-only header actions use `HeaderIconButton` with `variant="ghost"`, a tooltip, an accessible name and visible focus. Filter-row icon buttons use `outline`.
