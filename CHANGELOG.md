@@ -10,7 +10,7 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Changed
 
-- Fleet docs rule: a README that states a version keeps only versions that carry meaning. Current versions use a dynamic badge; install commands use a major constraint and `@rc` while the line is a pre-release; `SECURITY.md` supported-versions tables stay as policy without naming the current RC ([repository.md](standards/rules/repository.md#f45-reviews-and-docs)).
+- Fleet docs rule: a README that states a version keeps only versions that carry meaning. Current versions use a dynamic badge; install commands use a major constraint and `@rc` while the line is a pre-release; `SECURITY.md` supported-versions tables stay as policy without naming the current RC ([repository.md](standards/rules/repository.md#f45-reviews-and-docs)). The standards pack copies that rule into the managed files.
 
 - Transactional mail headers use a public absolute HTTPS PNG or JPEG logo. Products ship a default PNG in `public/` and fall back to it when no PNG or JPEG logo is stored ([settings.md](docs/settings.md#instance--mail)).
 
