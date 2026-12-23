@@ -21,6 +21,7 @@ If an Instituta MCP server is configured, start every task with `instituta_conte
 
 - Use English for code, comments, docs, commits, issues and PRs. Use Conventional Commits for commits and PR titles.
 - One issue, one branch, one PR into `develop`. Branch from `develop` as `<type>/<issue>-<kebab-slug>`. Never commit to `develop` or `main` directly. Explain what changed and why, add `Closes #<issue>`, and set the assignee, labels, milestone and project at creation.
+- For a user-visible change, add a fragment `changelog.d/<pr-or-branch-slug>.md` (see `changelog.d/README.md`). Never add entries to `CHANGELOG.md`.
 - Agents never merge PRs. Keep PRs current and wait for green required checks. Never bypass branch protection, use `--admin` or `--no-verify`, or force-push shared branches.
 - Verify the maintainer's GitHub login with `gh auth status` and use that account exclusively. Omit tool and AI attribution and `Co-authored-by` trailers.
 - Keep personal names, absolute local paths and personal editor or agent config out of tracked files. Use “the maintainer” in code and docs. Use Conventional Comments in reviews.

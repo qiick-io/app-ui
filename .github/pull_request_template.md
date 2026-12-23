@@ -13,7 +13,7 @@ Closes #
 - [ ] `npm run build` run and `public/r` committed (`npm run registry:check`)
 - [ ] Code copied from externa-core is unchanged, or each change is explained below
 - [ ] Playground checked in light and dark mode; screenshots attached for UI changes
-- [ ] `CHANGELOG.md` updated under `## [Unreleased]`
+- [ ] User-visible change: fragment added in `changelog.d/` (never edit `CHANGELOG.md`)
 
 ## Test plan
 
