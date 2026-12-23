@@ -1,20 +1,21 @@
 # Charts and key numbers
 
-**Registry:** `kpi-tile`, `sparkline`, `segmented-bar`, `time-series-chart`, `entity-bar-chart`, `chart-data-table` (on `chart`, shadcn's Recharts wrapper). Tokens: the `--chart-*` semantic palette in `@qiick/theme`.
+**Registry:** `kpi-tile`, `sparkline`, `segmented-bar`, `time-series-chart`, `entity-bar-chart`, `activity-heatmap`, `chart-data-table` (on `chart`, shadcn's Recharts wrapper). Tokens: the `--chart-*` semantic palette in `@qiick/theme`.
 
-**Playground:** `#/dashboard` (add `/dark`) rebuilds the Excubia project overview with every piece below.
+**Playground:** `#/dashboard` (add `/dark`) rebuilds the Excubia project overview. `#/activity-heatmap` shows the heatmap.
 
 A dashboard is read at a glance. A chart earns its place only when it reads faster than the number it draws; never add one for decoration.
 
 ## Which form
 
-| The question                                    | Form                                                                | Item               |
-| ----------------------------------------------- | ------------------------------------------------------------------- | ------------------ |
-| How much, and is it getting better?             | Key number with the change vs the previous period and a 30-day area | `KpiTile`          |
-| What is it made of? (severity, check outcomes)  | One horizontal bar split into segments, counts in the legend        | `SegmentedBar`     |
-| How did it move over time, and who drove it?    | Stacked area over time, one metric at a time                        | `TimeSeriesChart`  |
-| Which entity has the most? (projects, services) | Vertical bars, one colour, the value on every bar                   | `EntityBarChart`   |
-| Anything else, or fewer than three values       | A number or a table, no chart                                       | `KpiTile`, `Table` |
+| The question                                    | Form                                                                   | Item               |
+| ----------------------------------------------- | ---------------------------------------------------------------------- | ------------------ |
+| How much, and is it getting better?             | Key number with the change vs the previous period and a 30-day area    | `KpiTile`          |
+| What is it made of? (severity, check outcomes)  | One horizontal bar split into segments, counts in the legend           | `SegmentedBar`     |
+| How did it move over time, and who drove it?    | Stacked area over time, one metric at a time                           | `TimeSeriesChart`  |
+| Which entity has the most? (projects, services) | Vertical bars, one colour, the value on every bar                      | `EntityBarChart`   |
+| Which of many things are used, and when?        | Table of coloured cells, one row per thing, one column per day or week | `ActivityHeatmap`  |
+| Anything else, or fewer than three values       | A number or a table, no chart                                          | `KpiTile`, `Table` |
 
 ### When not to chart
 
@@ -57,6 +58,19 @@ One card (`TimeSeriesChart`), on its own row or `xl:col-span-8` next to an entit
 ## Comparing entities
 
 `EntityBarChart` compares projects (or services, queues) on **one** measure: vertical bars in `--chart-1`, largest first, the value printed on every bar. Not for time (that is a `TimeSeriesChart`) and not for shares of a whole (a `SegmentedBar`). Names are shortened under the bar so every bar keeps one down to a 320px screen; the tooltip and the table keep them whole. More than about eight entities: a table sorted by the measure.
+
+## Activity heatmap
+
+`ActivityHeatmap` shows which of many things were used and when: areas of a knowledge base, endpoints, projects. For one to five series use a `TimeSeriesChart`, and for a single measure without time an `EntityBarChart`. It is an HTML table with theme tokens, because Recharts has no heatmap and a table brings headers and reading order.
+
+- One measure at a time, chosen by a switch above the table. Never add measures into a score.
+- **Colour:** five steps of `--chart-1` on a logarithmic scale, so one busy row does not hide the rest. The legend prints the range of each step. Zero is an outlined empty cell. A day without data is `null`, drawn dashed and read as "Not measured", never as zero.
+- **Scale:** the highest count among the rows passed in. Filter by what the viewer may see on the server first, so the scale never reveals a busier hidden row.
+- **Rows** open to their children. A parent's values already include them. The row total is always visible, and `note` puts the change since the previous period under it, with a sign or an arrow.
+- **Columns:** pass every day. Days become weeks when the table is too narrow for 24 px a day, so nothing scrolls sideways.
+- **Keyboard:** the grid is one Tab stop with a roving `tabindex`. Left and right reach every button, link, cell and total of a row, up and down keep the column, Home and End go to the ends of the row, and Ctrl+Home and Ctrl+End to the ends of the grid. Focus stays on the same date when days become weeks and back, and moves to the nearest day when a shorter period drops it. Each cell is named "Billing, 14 Dec, 23 served", and the line under the table shows the same text for the cell under the pointer or focus.
+- **Contrast:** every cell has a `--muted-foreground` outline, at least 3:1 against the card and the fills of empty and unmeasured cells. The focus ring is `--foreground` with a gap of card colour, so it stays visible on the darkest step.
+- No data at all is a `PageEmptyState compact`, not a grid of zeros.
 
 ## Palette
 
