@@ -17,6 +17,7 @@
 #   the repo's qiick-standards.json: agent files, the Pest architecture test
 #   and kebab-case frontend names must match the pack. Products also check
 #   third-party browser origins in source, CSP and builds present on disk.
+#   On a pull request it also checks the changelog fragments (changelog.d/).
 name: app-ui drift
 
 on:
@@ -78,6 +79,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # The merge commit and its parents: HEAD^1 is the base branch.
+          fetch-depth: 2
 
       - name: Read the pinned standards ref
         id: pin
@@ -106,3 +110,12 @@ jobs:
       - name: Compare the repo with the standards pack
         working-directory: ${{ inputs.working-directory }}
         run: node "$GITHUB_WORKSPACE/.app-ui/scripts/sync-standards.mjs" --check
+
+      # The repo's own synced copy, so a repo pinned to an older pack skips it.
+      - name: Check the changelog fragments
+        if: github.event_name == 'pull_request' && !cancelled()
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          if [ -f scripts/changelog.mjs ]; then
+            node scripts/changelog.mjs --check HEAD^1
+          fi

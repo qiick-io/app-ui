@@ -635,6 +635,20 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         content: readSource('scripts/qiick-ratchet.mjs'),
     });
 
+    // Changelog fragments: the release script and the page that explains them.
+    outputs.push(
+        {
+            path: 'scripts/changelog.mjs',
+            kind: 'file',
+            content: readSource('scripts/changelog.mjs'),
+        },
+        {
+            path: 'changelog.d/README.md',
+            kind: 'file',
+            content: readSource('templates/changelog-fragments.md'),
+        },
+    );
+
     // Repos with a frontend: the legacy web platform ratchet over Chrome's
     // `legacy-scan`, with the repo's own measured baseline (rules/checks.md).
     if ((config.frontendRoots ?? []).length > 0) {
