@@ -20,6 +20,8 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Added
 
+- Charts: **activity heatmap** (`activity-heatmap`). A keyboard-navigable table that shows how often each thing was used over time, in five logarithmic steps of `--chart-1`, with rows that open to their children. Days become weeks on a narrow screen. Documented in [`docs/charts.md`](docs/charts.md#activity-heatmap).
+
 - Dashboard: admin-only **instance health** card (`instance-health-card`, #484). Current queue, scheduler, database, cache, disk, version and build; optional Details in Excubia link; ok / warning / failing. A scheduler that never ran is distinct from an unreadable scheduler check. A failed-jobs count that hits the product cap shows as `999+`. Documented in [`docs/dashboard.md`](docs/dashboard.md#instance-health). Playground: `#/instance-health`. Products install `@qiick/instance-health-card` and keep authorization on the server.
 
 - Conformance **C86** renders a product transactional mail through the `transactionalMailHtml` hook and asserts the mail-layout header logo is an absolute HTTPS PNG or JPEG rooted in `APP_URL`, with alt text ([#486](https://github.com/qiick-io/app-ui/issues/486), [#491](https://github.com/qiick-io/app-ui/issues/491)). A Laravel product fails the check; it is not marked not applicable when `config/mail.php` is unpublished. The header image is taken from the outermost mail layout `table.content` header cell, and the bytes must fully decode, including the JPEG end-of-image marker or the PNG IEND chunk.

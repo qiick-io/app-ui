@@ -1610,6 +1610,24 @@
             ]
         },
         {
+            "name": "activity-heatmap",
+            "type": "registry:component",
+            "title": "Activity heatmap",
+            "description": "How often each thing was used over time: a keyboard-navigable table with five colour steps on a logarithmic scale, rows that open to their children, and days that become weeks on a narrow screen.",
+            "dependencies": ["@inertiajs/react", "lucide-react"],
+            "registryDependencies": [
+                "@qiick/format",
+                "@qiick/theme",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/charts/activity-heatmap.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "context-menu",
             "type": "registry:ui",
             "title": "Context menu",

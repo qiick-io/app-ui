@@ -5,6 +5,7 @@ import beechPreset from '../../registry/src/css/qiick-theme-beech.css?inline';
 import bluePreset from '../../registry/src/css/qiick-theme-blue.css?inline';
 import signaculumPreset from '../../registry/src/css/qiick-theme-signaculum.css?inline';
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
+import ActivityHeatmapDemo from './demos/activity-heatmap';
 import ApiKeyListRowDemo from './demos/api-key-list-row';
 import DatePickerDemo from './demos/date-picker';
 import DateRangePickerDemo from './demos/date-range-picker';
@@ -58,6 +59,7 @@ const SCREENS: Record<
     | 'mcp-settings'
     | 'notifications'
     | 'page-load-state'
+    | 'activity-heatmap'
     | 'step-up-dialog'
     | 'stepper'
     | 'text-preferences'
@@ -81,6 +83,7 @@ const SCREENS: Record<
     'manage-passkeys': ManagePasskeysScreen,
     'page-load-state': PageLoadStateScreen,
     'step-up-dialog': StepUpDialogDemo,
+    'activity-heatmap': ActivityHeatmapScreen,
     stepper: StepperScreen,
     'upload-queue': UploadQueueScreen,
     'text-preferences': TextPreferencesScreen,
@@ -239,6 +242,15 @@ function NotificationsScreen() {
     return (
         <main className="p-6">
             <NotificationsDemo />
+        </main>
+    );
+}
+
+/** Full-page view for checking the heatmap at every width, theme and contrast. */
+function ActivityHeatmapScreen() {
+    return (
+        <main className="mx-auto max-w-5xl p-4">
+            <ActivityHeatmapDemo />
         </main>
     );
 }
