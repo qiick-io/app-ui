@@ -10,7 +10,8 @@
 #         registry: false   # only for repos without the @qiick UI registry
 #
 # - registry: runs scripts/check-drift.mjs from the registry tag pinned in the
-#   app's components.json, against that same tag: the installed items' files
+#   app's components.json, against public/r of that same tag, read from the
+#   checkout without downloads: the installed items' files
 #   (app-ui.overrides.json) and the required items (qiick-standards.json
 #   requiredItems / divergences).
 # - standards: runs scripts/sync-standards.mjs --check from the app-ui ref in
@@ -62,16 +63,27 @@ jobs:
         with:
           repository: qiick-io/app-ui
           ref: ${{ steps.pin.outputs.tag }}
-          path: .app-ui
-          sparse-checkout: scripts
+          # The path of the registry URL, see below.
+          path: .app-ui/qiick-io/app-ui/${{ steps.pin.outputs.tag }}
+          sparse-checkout: |
+            scripts
+            public/r
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '26'
 
+      # The script would download every item from the URL in components.json, and GitHub answers 429
+      # when several runs do that at once. The checkout has the same files under the same path, so
+      # this points the URL at it. The script of every tag reads a path, and still names the version.
       - name: Compare the app with the registry
         working-directory: ${{ inputs.working-directory }}
-        run: node "$GITHUB_WORKSPACE/.app-ui/scripts/check-drift.mjs"
+        env:
+          APP_UI: ${{ github.workspace }}/.app-ui
+          TAG: ${{ steps.pin.outputs.tag }}
+        run: |
+          sed -i.bak "s#https://raw.githubusercontent.com/#$APP_UI/#" components.json
+          node "$APP_UI/qiick-io/app-ui/$TAG/scripts/check-drift.mjs"
 
   standards:
     if: inputs.standards
