@@ -58,7 +58,7 @@ Use the [list page](list-page.md) with `FilterBar` and `DataTable` when users ma
 
 The [playground](../playground/src/screens/settings.tsx) shows the MCP server switch at `#/mcp-settings` as content that belongs on **Instance → Integrations**.
 
-Use a settings form with the shared `Switch` labelled **Enable MCP server** and the standard [form actions](#form-sections). Explain that enabling it lets authenticated external clients use the server. Save an instance setting through a policy-protected request requiring `can-manage-mcp`. The loader and endpoint use the same effective boolean, with a default of off. The switch reflects the saved state on reload, and Integrations remains reachable by authorized administrators when the endpoint is off.
+Use a settings form with the shared `Switch` labelled **Enable MCP server** and the standard [form actions](#form-sections). Explain that enabling it lets authenticated external clients use the server. Save an instance setting through a policy-protected request requiring `can-manage-mcp`. The loader and endpoint use the same effective boolean, with a default of on. The switch reflects the saved state on reload, and Integrations remains reachable by authorized administrators when the endpoint is off.
 
 Display the endpoint and a link to **Account → API keys** when MCP is enabled. Keep the scope picker and credential issuance on the key page. Follow the [Connected apps navigation](#navigation) for the client registry and the [server and tool authorization rules](ai-backend.md#tools) for access.
 

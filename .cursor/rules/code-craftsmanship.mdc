@@ -816,6 +816,8 @@ After `npm run build`, run `node scripts/check-browser-origins.mjs --require-bui
 - Authorization responses: servers **should** include RFC 9207 `iss` on success and error redirects and **must** advertise support when they send it.
 - Scope challenges: 403 `insufficient_scope` with `scope` and `resource_metadata`.
 - Bearer access tokens on protected resource requests use the `Authorization` request header.
+- MCP and its OAuth server are **on by default** with secure defaults, and an administrator can turn them off in the UI (decision 2026-12-07). No environment variable turns them on.
+- Open client registration answers 404 until the first administrator account exists.
 - **Client ID Metadata Documents** are **on by default** in `laravel-mcp-oauth` 1.0 (decision 2026-12-10); fetches go through the outbound SSRF guard.
 - Dynamic Client Registration (RFC 7591) may stay for compatibility but is deprecated in that MCP revision; document the deprecation where DCR is still exposed.
 
