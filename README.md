@@ -55,7 +55,7 @@ jobs:
         uses: qiick-io/app-ui/.github/workflows/drift-check.yml@vX.Y.Z
 ```
 
-The workflow reads the tag from `components.json` and runs [`scripts/check-drift.mjs`](scripts/check-drift.mjs) from that tag. An item counts as installed when any of its files is in the app; every file of an installed item must match the registry, or be listed with a reason in `app-ui.overrides.json` at the app root:
+The workflow reads the tag from `components.json` and runs [`scripts/check-drift.mjs`](scripts/check-drift.mjs) from that tag, with the registry files of the same checkout. An item counts as installed when any of its files is in the app; every file of an installed item must match the registry, or be listed with a reason in `app-ui.overrides.json` at the app root:
 
 ```json
 {

@@ -995,3 +995,62 @@ test('settings drift uses settingsUi.apiKeys[0] as the Account route page', (tes
         /settingsUi\.apiKeys\[0\] must be the Account settings API key route/,
     );
 });
+
+test('the workflow compares with the checked-out registry, without a download', (testContext) => {
+    const { app, write } = makeApp();
+    testContext.after(() => fs.rmSync(app, { recursive: true, force: true }));
+    const workflow = fs.readFileSync(
+        path.join(root, '.github/workflows/drift-check.yml'),
+        'utf8',
+    );
+    const command = workflow
+        .match(
+            /name: Compare the app with the registry[\s\S]*?run: \|\n((?: {10}.*\n)+)/,
+        )[1]
+        .replace(/^ {10}/gm, '');
+    const tag = 'v0.0.0-test';
+
+    write(
+        'components.json',
+        JSON.stringify({
+            registries: {
+                '@qiick': `https://raw.githubusercontent.com/qiick-io/app-ui/${tag}/public/r/{name}.json`,
+            },
+        }),
+    );
+    // Only what the workflow checks out, so a file it forgets fails here.
+    const checkout = path.join(app, '.app-ui/qiick-io/app-ui', tag);
+
+    for (const directory of workflow
+        .match(/sparse-checkout: \|\n((?: {12}.*\n)+)/)[1]
+        .trim()
+        .split(/\s+/)) {
+        fs.cpSync(path.join(root, directory), path.join(checkout, directory), {
+            recursive: true,
+        });
+    }
+
+    const runWorkflowStep = () =>
+        spawnSync('bash', ['-e', '-c', command], {
+            cwd: app,
+            encoding: 'utf8',
+            env: {
+                ...process.env,
+                APP_UI: path.join(app, '.app-ui'),
+                TAG: tag,
+                NODE_OPTIONS:
+                    '--import=data:text/javascript,globalThis.fetch=()=>{throw(Error(`download`))}',
+            },
+        });
+    const matching = runWorkflowStep();
+
+    assert.equal(matching.status, 0, matching.stderr);
+    assert.match(matching.stdout, /2 files match/);
+
+    write('resources/js/components/ui/button.tsx', 'changed');
+    const changed = runWorkflowStep();
+
+    assert.equal(changed.status, 1);
+    assert.match(changed.stderr, /button\.tsx \(button\) differs/);
+    assert.ok(changed.stdout.includes(`@qiick registry ${tag}`));
+});
