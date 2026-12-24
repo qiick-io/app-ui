@@ -164,3 +164,22 @@ describe('PaginatedMultiSelect record ids', () => {
         );
     });
 });
+
+describe('PaginatedMultiSelect accessibility', () => {
+    it('names the popover and keeps the separator out of the listbox', async () => {
+        const { container } = render(
+            <PickerHarness recordIds={[1, 2]} initialValue={[1]} />,
+        );
+        fireEvent.click(screen.getByRole('combobox', { name: 'People' }));
+
+        expect(
+            await screen.findByRole('dialog', { name: 'People' }),
+        ).toBeTruthy();
+        expect(
+            container.ownerDocument.querySelector(
+                '[data-slot="command-separator"]',
+            ),
+        ).not.toBeNull();
+        expect(screen.queryByRole('separator')).toBeNull();
+    });
+});
