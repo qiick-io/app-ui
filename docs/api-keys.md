@@ -22,7 +22,7 @@ One `api_keys` table with these columns, named exactly like this:
 | `created_by`               | FK, nullable                 | who issued it, kept apart from the owner on purpose                                                     |
 | `scopes`                   | json                         | `<resource>:<action>` strings, see below                                                                |
 | `ip_allowlist`             | json, nullable               | addresses and CIDR ranges; null/empty allows every address; malformed entries deny                      |
-| `rate_limit_per_minute`    | unsigned int, nullable       | null falls back to `config('api-keys.default_rate_limit_per_minute')` (60; `0` = off)                   |
+| `rate_limit_per_minute`    | unsigned int, nullable       | null falls back to `config('api-keys.default_rate_limit_per_minute')` (60; `0` = off); form validation max **10000** |
 | `expires_at`               | datetime, nullable           | required for new keys, nullable for legacy keys. Store a UTC datetime (`DATETIME` in MySQL).            |
 | `last_used_at`             | timestamp, nullable          | written quietly by the authenticator                                                                    |
 | `last_used_ip`             | string, nullable             | last client IP recorded with usage                                                                      |
