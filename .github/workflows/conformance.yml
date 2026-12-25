@@ -87,6 +87,9 @@ jobs:
       DB_PASSWORD: secret
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # C33 and C34 ask whether the product has a stable release tag.
+          fetch-depth: 0
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
