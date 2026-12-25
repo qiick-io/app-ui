@@ -2,13 +2,17 @@
 
 ## Supported versions
 
-| Version                   | Security fixes                                       | Supported until |
-| ------------------------- | ---------------------------------------------------- | --------------- |
-| `X.x` (latest major)      | Yes, as a patch release                              | YYYY-MM-DD      |
-| Latest pre-release        | Fixed in the next pre-release (not a supported line) | none            |
-| Older versions, `develop` | No: upgrade to the latest stable release             | ended           |
+| Version                   | Security fixes                                       | Supported until                             |
+| ------------------------- | ---------------------------------------------------- | ------------------------------------------- |
+| `X.x` (latest major)      | Yes, as a patch release                              | 6 months after the next major version ships |
+| Latest pre-release        | Fixed in the next pre-release (not a supported line) | none                                        |
+| Older versions, `develop` | No: upgrade to the latest stable release             | ended                                       |
 
-The end date of a major line is set when it ships and never shortened (Cyber Resilience Act Art. 13(8)).
+<!-- When a new major ships, add a row for the previous one: "Yes, security fixes only" and its end date (YYYY-MM-DD). -->
+
+One major line supports several Laravel versions for as long as that is easy: today Laravel 12 and 13. Laravel 14 is added in a minor release when it ships. When keeping the oldest Laravel version becomes a burden, a new major version requires a newer one. There are never two full lines.
+
+The current major version gets every fix. When the next one ships, the previous major version gets security fixes only, for 6 months and never past the end of [security support](https://laravel.com/docs/releases#support-policy) of the Laravel version it requires. The table then gives that end as a calendar date, which is never moved to an earlier day.
 
 ## Reporting a vulnerability
 
