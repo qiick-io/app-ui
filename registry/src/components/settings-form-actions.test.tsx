@@ -65,7 +65,8 @@ it('disables Save for a clean tracked form and keeps legacy forms saveable', () 
 });
 
 it('sends the revision the form was opened with until a save succeeds', () => {
-    const actions = (
+    // A new element each time: React skips a rerender of the same one.
+    const actions = () => (
         <SettingsFormActions processing={false} recentlySuccessful={false} />
     );
     const sentRevision = () =>
@@ -73,24 +74,24 @@ it('sends the revision the form was opened with until a save succeeds', () => {
             'input[name="settings_revision"]',
         )?.value;
     inertia.props = { settingsRevision: 1, errors: {} };
-    const { rerender } = render(actions);
+    const { rerender } = render(actions());
     expect(sentRevision()).toBe('1');
 
     // An invalid save returns the page with the revision of someone else's change.
     inertia.props = { settingsRevision: 2, errors: { app_name: 'Required.' } };
-    rerender(actions);
+    rerender(actions());
     expect(sentRevision()).toBe('1');
 
     inertia.props = {
         settingsRevision: 2,
         errors: { settings_revision: 'Reload the page.' },
     };
-    rerender(actions);
+    rerender(actions());
     expect(sentRevision()).toBe('1');
     expect(screen.getByRole('alert').textContent).toBe('Reload the page.');
 
     inertia.props = { settingsRevision: 3, errors: {} };
-    rerender(actions);
+    rerender(actions());
     expect(sentRevision()).toBe('3');
     expect(screen.queryByRole('alert')).toBeNull();
 });
