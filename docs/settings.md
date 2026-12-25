@@ -1,6 +1,6 @@
 # Settings page
 
-**Registry:** `settings-navigation`, `settings-form-actions`, `field`, `input`, `textarea`, `switch`, `select`, `sidebar`, `separator`, `unsaved-changes-guard`.
+**Registry:** `settings-navigation`, `settings-form-actions`, `use-settings-revision`, `field`, `input`, `textarea`, `switch`, `select`, `sidebar`, `separator`, `unsaved-changes-guard`.
 
 **Starter:** the [settings layout](../standards/templates/product/resources/js/layouts/settings/product-layout.tsx), [navigation manifest](../standards/templates/product/resources/js/layouts/settings/settings-navigation.json) and [playground](../playground/src/screens/settings.tsx) show the shared navigation wired into the responsive layout.
 
@@ -47,6 +47,16 @@ Every new API key requires an expiry. The shared form starts at 90 days and caps
 Use `Heading variant="small"` for a title and description, followed by a `FieldGroup className="gap-6"` of `Field`s with their labels, controls, descriptions and errors. Use the shared `Switch` at its default size for booleans. Place `SettingsFormActions` at the end of the form (sticky bar wrapping [`FormFooterActions`](forms.md#footer-actions)): one primary **Save changes**, without Cancel on Save-only bars. The inline **Saved** status to its left is sufficient for a routine save. Wrap multi-section settings editors with the [unsaved-changes guard](forms.md#unsaved-changes).
 
 Pass the form's `isDirty` to `SettingsFormActions` when it tracks changes. Save is disabled while the form is clean, including after a successful save updates the form defaults.
+
+### Concurrent edits
+
+A form that saves several values must not overwrite a change another administrator saved after the form was opened:
+
+- **Page:** pass `settingsRevision` from `SettingsContract::revision()`, read before the values. Leave it out on pages with only single switches.
+- **Form:** `SettingsFormActions` sends it as `settings_revision` and shows the error. A form that does not submit its inputs through Inertia's `<Form>` adds `revision` from `useSettingsRevision()` to its payload.
+- **Server:** pass the value as `expectedRevision` to `set()` and turn `StaleSettingException` into a validation error on `settings_revision` that asks the user to reload the page.
+
+After a refused or invalid save the form keeps its old revision, so a second click cannot overwrite a change the user has not seen. After a successful save it continues with the new one.
 
 ### Cards and record lists
 

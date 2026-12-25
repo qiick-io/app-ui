@@ -1258,11 +1258,13 @@
             "name": "settings-form-actions",
             "type": "registry:component",
             "title": "Settings form actions",
-            "description": "Sticky Save bar for settings forms.",
+            "description": "Sticky Save bar for settings forms. Sends the settings revision and shows a refused stale save.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
-                "@qiick/form-footer-actions"
+                "@qiick/field",
+                "@qiick/form-footer-actions",
+                "@qiick/use-settings-revision"
             ],
             "files": [
                 {
@@ -1354,6 +1356,19 @@
                 {
                     "path": "src/components/stepper.tsx",
                     "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "use-settings-revision",
+            "type": "registry:hook",
+            "title": "Settings revision",
+            "description": "The settings revision a form was opened with, so the server can refuse a stale save.",
+            "dependencies": ["@inertiajs/react"],
+            "files": [
+                {
+                    "path": "src/hooks/use-settings-revision.ts",
+                    "type": "registry:hook"
                 }
             ]
         },
