@@ -521,6 +521,7 @@ test('F63 allows one outlined AI control in bulkAiAction and finds hand-built ba
 
     for (const refused of [
         '<><AskAiButton /><AskAiButton /></>',
+        '[<AskAiButton key="a" />, <DeleteButton key="b" />]',
         '<AskAiButton /> || <Button variant="outline"><Sparkles />Ask</Button>',
         '<Button variant="default"><Sparkles />Ask</Button>',
         '<Button><Sparkles />Ask</Button>',

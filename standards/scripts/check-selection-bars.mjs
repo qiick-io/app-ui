@@ -85,12 +85,14 @@ function aiActionProblem(value) {
     const tags = [...value.matchAll(OPENING_TAG)].map((match) => ({
         name: match.groups?.name ?? '',
         // Up to the next tag: enough to find the variant of a button.
-        text: value.slice(match.index, value.indexOf('<', match.index + 1)),
+        text: /^<[^<]*/.exec(value.slice(match.index))?.[0] ?? '',
     }));
     // One control may hold one icon, which has no children.
     const isOneControl =
         !/<>/.test(value) &&
         tags.length <= 2 &&
+        // A first element that closes itself holds no icon: the second is another control.
+        (tags.length < 2 || !tags[0].text.includes('/>')) &&
         tags.slice(1).every(({ text }) => text.includes('/>'));
     const hasOtherStyle =
         tags.some(
