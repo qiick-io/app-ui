@@ -9,6 +9,7 @@ import {
     findConventionViolations,
     findCraClassificationViolations,
     findErrorCodeRegistryErrors,
+    findErrorCodeViolations,
     findExpandContractViolations,
     generatedIndexNames,
     parseRobotsGroups,
@@ -1077,6 +1078,34 @@ test('the fleet error code registry has one entry per code', () => {
         }).length,
         3,
     );
+});
+
+test('a repo passes F11 once it stops listing its replaced error code', () => {
+    const registry = {
+        sharedOwners: ['shared'],
+        codes: [
+            { code: 'http_error', owner: 'shared', description: 'One.' },
+            {
+                code: 'bad_request',
+                owner: 'laravel-demo',
+                description: 'Two.',
+                replacedBy: 'http_error',
+            },
+        ],
+    };
+    const errorsFor = (code) =>
+        findErrorCodeViolations(
+            {
+                root: makeRepo({
+                    'docs/error-codes.md': `| \`${code}\` | x |\n`,
+                }),
+                repoName: 'laravel-demo',
+            },
+            registry,
+        );
+
+    assert.deepEqual(errorsFor('http_error'), []);
+    assert.match(errorsFor('bad_request').join('\n'), /emit `http_error`/);
 });
 
 /** Clear-first upgrade command body that satisfies the F35 wiring check. */
