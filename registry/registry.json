@@ -2863,8 +2863,13 @@
             "name": "api-key-effective-access",
             "type": "registry:component",
             "title": "API key effective access",
-            "description": "Server-computed can and cannot summaries for saved API keys and a live, cancellable preview for the create drawer.",
+            "description": "Server-computed can and cannot summaries for saved API keys, and a live preview in a box of constant height that keeps the previous text under a spinner while the next one loads.",
             "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/spinner",
+                "@qiick/use-scroll-region",
+                "@qiick/utils"
+            ],
             "files": [
                 {
                     "path": "src/components/api-keys/api-key-effective-access.tsx",
