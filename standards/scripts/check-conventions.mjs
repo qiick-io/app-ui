@@ -2665,8 +2665,9 @@ export function findGdprViolations(repo) {
 
 /**
  * F38, once the CHANGELOG has a stable release: every supported row of
- * `SECURITY.md`'s **Supported versions** table has a real end date, and a
- * **Security updates** section says how fixes ship.
+ * `SECURITY.md`'s **Supported versions** table has a real end date or, for the
+ * current major, the period after the next one; a **Security updates** section
+ * says how fixes ship.
  * @param {RepoSnapshot} repo
  */
 export function findCyberResilienceViolations(repo) {
@@ -2700,10 +2701,19 @@ export function findCyberResilienceViolations(repo) {
               ]
             : []),
         ...supportedRows
-            .filter((cells) => !cells.some(isCalendarDate))
+            .filter(
+                (cells) =>
+                    !cells.some(
+                        (cell) =>
+                            isCalendarDate(cell) ||
+                            /^6 months after the next major version ships\.?$/i.test(
+                                cell,
+                            ),
+                    ),
+            )
             .map(
                 (cells) =>
-                    `SECURITY.md: supported line "${cells[0]}" has no valid end date (YYYY-MM-DD).`,
+                    `SECURITY.md: supported line "${cells[0]}" has no valid end date (YYYY-MM-DD, or "6 months after the next major version ships" for the current major).`,
             ),
         ...(/^#+ Security updates$/im.test(policy)
             ? []

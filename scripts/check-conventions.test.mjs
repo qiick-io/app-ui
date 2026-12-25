@@ -2048,7 +2048,7 @@ test('the alignment report lists the legal rules before the first stable release
     assert.match(errors, /F40 /);
 });
 
-test('F38 needs a real calendar date on every supported row', () => {
+test('F38 needs a calendar date or the period after the next major on every supported row', () => {
     const policy = (rows) =>
         `# Security policy\n\n## Supported versions\n\n| Version | Security fixes | Supported until |\n| --- | --- | --- |\n${rows}\n## Security updates\n\nWith a CVE.\n`;
     const errorsFor = (rows) =>
@@ -2060,6 +2060,16 @@ test('F38 needs a real calendar date on every supported row', () => {
     assert.equal(
         errorsFor('| 2.x | Yes | 2031-11-24 |\n| 1.x | No | ended |\n'),
         '',
+    );
+    assert.equal(
+        errorsFor(
+            '| 2.x | Yes | 6 months after the next major version ships |\n| 1.x | Yes, security fixes only | 2031-11-24 |\n',
+        ),
+        '',
+    );
+    assert.match(
+        errorsFor('| 2.x | Yes | after the next major version ships |\n'),
+        /F38 .*"2\.x" has no valid end date/,
     );
     assert.match(
         errorsFor('| 2.x | Yes | 2031-02-30 |\n'),
@@ -2143,13 +2153,11 @@ test('F24 does not take an SBOM-only attestation for image provenance', () => {
     );
 });
 
-test('the SECURITY.md template passes F38 and F41 once its date is filled in', () => {
-    const template = fs
-        .readFileSync(
-            new URL('../standards/templates/SECURITY.md', import.meta.url),
-            'utf8',
-        )
-        .replace('YYYY-MM-DD', '2031-11-24');
+test('the SECURITY.md template passes F38 and F41', () => {
+    const template = fs.readFileSync(
+        new URL('../standards/templates/SECURITY.md', import.meta.url),
+        'utf8',
+    );
 
     assert.doesNotMatch(
         laterConventionErrors(
