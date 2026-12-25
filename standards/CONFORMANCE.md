@@ -49,6 +49,9 @@ via the reusable [`.github/workflows/conformance.yml`](../.github/workflows/conf
 An expired `review_by`, an unknown check id, or a divergence whose check now
 passes all fail the suite (C37).
 
+Add `"engines": ["mysql"]` or `["pgsql"]` to a divergence that only one engine needs.
+`mysql` covers MariaDB. The check runs as usual on the other engine.
+
 The [F34 ASVS register](rules/security.md#f34-asvs-50-l2) is validated by
 standards drift. UI conformance targets [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/)
 and uses [the shared browser workflow](../docs/accessibility.md) for the
