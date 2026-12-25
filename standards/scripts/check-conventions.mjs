@@ -32,7 +32,10 @@ import {
 } from './check-fleet-security.mjs';
 import { findNativeSelectViolations } from './check-native-select.mjs';
 import { findNewPasswordInputViolations } from './check-new-password-inputs.mjs';
-import { findSelectionBarViolations } from './check-selection-bars.mjs';
+import {
+    findSelectionBarOverrideViolations,
+    findSelectionBarViolations,
+} from './check-selection-bars.mjs';
 
 const standardsRoot = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -1031,7 +1034,12 @@ export const CONVENTION_CHECKS = [
         id: 'F63',
         title: 'bulk actions in the shared selection bar',
         appliesTo: ['app'],
-        run: (repo) => findProductUiViolations(repo.root, 'selection-bar'),
+        run: (repo) => [
+            ...findProductUiViolations(repo.root, 'selection-bar'),
+            ...findSelectionBarOverrideViolations(
+                readText(repo.root, 'app-ui.overrides.json'),
+            ),
+        ],
     },
     {
         id: 'F55',

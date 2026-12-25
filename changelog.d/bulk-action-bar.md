@@ -5,7 +5,7 @@
 
 ### Changed
 
-- **`filter-bar`.** `bulkActions` takes a list of `{ id, label, icon, onSelect, isDestructive, isDisabled }` instead of markup. The bar renders every button with an icon, in `outline` or `destructive-outline`. The product's Ask AI control goes in the new `bulkAiAction`.
+- **`filter-bar`.** `bulkActions` takes a list of `{ id, label, icon, onSelect, isDestructive, isDisabled }` instead of markup. The bar renders every button with an icon, in `outline` or `destructive-outline`. The product's Ask AI control goes in the new `bulkAiAction`. Screen readers hear the number of selected rows when it changes.
 - **`actions-overflow`.** Destructive actions use `destructive-outline`, because the filled style is reserved for the confirmation.
 
 ### Removed

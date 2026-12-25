@@ -678,6 +678,13 @@ describe('FilterBar', () => {
             />,
         );
 
+        expect(screen.getByRole('status').textContent).toBe('2 selected');
+        expect(
+            screen.getByRole('button', {
+                name: '2 selected, Clear selection',
+            }).textContent,
+        ).toBe('2 selected');
+
         const approve = screen.getByRole('button', { name: 'Approve' });
         const remove = screen.getByRole<HTMLButtonElement>('button', {
             name: 'Delete',

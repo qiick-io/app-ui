@@ -138,7 +138,7 @@ Both replace only the table (and its pagination); the page header and the bar st
 When rows are selected the same row becomes the selection bar:
 
 - **Left:** select-all checkbox (where the list has one), count ("3 selected") with a clear (X) button.
-- **Then the bulk actions**, a list of `{ id, label, icon, onSelect, isDestructive, isDisabled }` that the bar renders: an icon and a label, `outline`, the most used first. An action that deletes or cannot be undone is `isDestructive` (`destructive-outline`) and comes last. Approve, reject, resolve and restore are all `outline`: the filled primary button belongs to the page header. The product's Ask AI control goes in `bulkAiAction`. A dense file bar uses icon buttons with tooltips.
+- **Then the bulk actions**, a list of `{ id, label, icon, onSelect, isDestructive, isDisabled }` that the bar renders: an icon and a label, `outline`, the most used first. An action that deletes or cannot be undone is `isDestructive` (`destructive-outline`) and comes last. Approve, reject, resolve and restore are all `outline`: the filled primary button belongs to the page header. The product's Ask AI control goes in `bulkAiAction`, written inline: one outlined control and nothing else. The bar announces the count in its live region. The dense file bar is the one exception to this bar: icon buttons with tooltips.
 
 ```tsx
 bulkActions={[
@@ -149,7 +149,7 @@ bulkActions={[
 
 - Sources: `FilterBar` with `selectedCount`, `onClearSelection`, `bulkActions`; `components/admin/files/files-selection-toolbar.tsx` (the bulk actions there are an `ActionsOverflow` with `iconOnly`, `className="justify-end"`, in a `flex-1` slot so it measures the free width). The playground `#/files` screen has it.
 
-Three checks keep the bars the same: the type of `bulkActions` (`tsc`), registry drift on `filter-bar`, and standards drift check **F63** (`standards/scripts/check-selection-bars.mjs`) for bulk actions built from markup and hand-built bars. F63 warns until a product lists it in `conventions.adopted` and is enforced from 2027-03-01.
+Three checks keep the bars the same: the type of `bulkActions` (`tsc`), registry drift on `filter-bar`, and standards drift check **F63** (`standards/scripts/check-selection-bars.mjs`) for bulk actions built from markup, anything but one AI control in `bulkAiAction`, hand-built bars and an `app-ui.overrides.json` entry for the bar. F63 warns until a product lists it in `conventions.adopted` and is enforced from 2027-03-01.
 
 The table header checkbox from `dataTableSelectColumn` selects the current page and shows its indeterminate state when only some of that page's rows are selected. Clear selection when the list scope changes, such as Active to Trash or switching collections. Pagination alone may preserve selected record IDs.
 
