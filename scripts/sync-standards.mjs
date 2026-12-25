@@ -222,26 +222,6 @@ function describeAdoptedPatterns(adoptedPatterns, catalogue) {
 }
 
 /**
- * Pushes every Markdown heading one level down, outside code fences, so a rule
- * page (`# Testing`) nests under the pack title.
- * @param {string} markdown
- */
-function demoteHeadings(markdown) {
-    let isInsideFence = false;
-
-    return markdown
-        .split('\n')
-        .map((line) => {
-            if (line.startsWith('```')) {
-                isInsideFence = !isInsideFence;
-            }
-
-            return !isInsideFence && /^#+ /.test(line) ? `#${line}` : line;
-        })
-        .join('\n');
-}
-
-/**
  * @param {{ uiPreset?: string, app?: boolean, php?: boolean, package?: boolean, patterns?: string[] }} config
  * @param {PatternCatalogue} catalogue
  * @returns {Record<string, string>} Rule page name => Markdown
@@ -267,6 +247,10 @@ function renderRulePages(config, catalogue) {
         git: readSource('rules/git.md'),
         repository: readSource('rules/repository.md'),
         operations: readSource('rules/operations.md'),
+        security: readSource('rules/security.md'),
+        'supply-chain': readSource('rules/supply-chain.md'),
+        compliance: readSource('rules/compliance.md'),
+        identity: readSource('rules/identity.md'),
         release: readSource('rules/release.md'),
         checks: readSource('rules/checks.md'),
     };
@@ -421,27 +405,10 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
             path: '.cursor/rules/code-craftsmanship.mdc',
             kind: 'file',
             content: cursorRule(
-                'qiick code standard: names, suffixes, architecture, docs, contracts, CI checks, git',
+                'qiick code standard: names, suffixes, architecture, docs, contracts',
                 'alwaysApply: true',
-                [
-                    pages.stack,
-                    pages.code,
-                    pages.graphify,
-                    pages.backend,
-                    pages.conventions,
-                    pages.dependencies,
-                    pages.checks,
-                    pages.git,
-                    pages.repository,
-                    pages.operations,
-                    pages.distribution,
-                ]
-                    .filter(Boolean)
-                    .map(fullPage)
-                    .map((page, index) =>
-                        index === 0 ? page.trim() : demoteHeadings(page.trim()),
-                    )
-                    .join('\n\n'),
+                // Cursor adds this file to every request. The other topics load on demand through AGENTS.md.
+                `${fullPage(pages.code).trim()}\n\nFor every other topic, read the \`docs/agents/\` page that \`AGENTS.md\` names for the task.`,
             ),
         },
         {

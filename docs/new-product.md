@@ -45,7 +45,7 @@ By default, the Composer package is `qiick/<name>` and Artisan uses the name wit
 
 For apps, new-product pins the registry in `components.json` and the reusable workflows in `.github/workflows/qiick.yml`. It sets the Composer package name, writes the recommended items to a new `qiick-standards.json`, stages the [first-party app templates](../standards/templates/product/README.md), and runs the standards sync. An existing standards manifest and its pin are preserved. Review the recommended items against the spec and document any [registry divergences](../standards/rules/checks.md).
 
-The scaffold creates an empty `standards/third-party-origins.json`. Document each required external browser origin under [F47](../standards/rules/operations.md#f47-third-party-browser-origins).
+The scaffold creates an empty `standards/third-party-origins.json`. Document each required external browser origin under [F47](../standards/rules/security.md#f47-third-party-browser-origins).
 
 ## 3. Agent files
 

@@ -10,7 +10,7 @@ Products disagreed on where `Strict-Transport-Security` came from. The standards
 
 Luca, 2026-12-15: every qiick product sends `Strict-Transport-Security: max-age=31536000` in production over HTTPS, without `includeSubDomains` and without `preload`. Prefer the app header by default (works on any host). A host-level header is acceptable when the app header is off. Never send both with different values. Adding `preload` remains a maintainer-only decision.
 
-Fleet rule: **F56** in [`standards/rules/operations.md`](../../standards/rules/operations.md#f56-http-strict-transport-security). Product guidance: [`docs/security-headers.md`](../security-headers.md).
+Fleet rule: **F56** in [`standards/rules/operations.md`](../../standards/rules/security.md#f56-http-strict-transport-security). Product guidance: [`docs/security-headers.md`](../security-headers.md).
 
 ## Alternatives rejected
 
