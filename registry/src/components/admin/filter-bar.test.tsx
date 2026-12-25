@@ -6,6 +6,7 @@ import {
     screen,
 } from '@testing-library/react';
 import i18n from 'i18next';
+import { Check, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { initReactI18next } from 'react-i18next';
 import {
@@ -18,7 +19,7 @@ import {
     vi,
 } from 'vitest';
 import { FilterBar, FilterBarNoResults } from '@/components/admin/filter-bar';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
     filterBarOverflowCount,
     filterValuesToParams,
@@ -646,5 +647,67 @@ describe('FilterBar', () => {
                 screen.getByRole('button', { name: /^Filters/ }),
             );
         });
+    });
+
+    it('gives every bulk action an icon and an outline button, destructive ones in the destructive outline', () => {
+        const onApprove = vi.fn();
+        render(
+            <FilterBar
+                search=""
+                onSearchChange={() => undefined}
+                searchPlaceholder="Search"
+                selectedCount={2}
+                onClearSelection={() => undefined}
+                bulkAiAction={<Button type="button" aria-label="Ask AI" />}
+                bulkActions={[
+                    {
+                        id: 'approve',
+                        label: 'Approve',
+                        icon: Check,
+                        onSelect: onApprove,
+                    },
+                    {
+                        id: 'delete',
+                        label: 'Delete',
+                        icon: Trash2,
+                        onSelect: () => undefined,
+                        isDestructive: true,
+                        isDisabled: true,
+                    },
+                ]}
+            />,
+        );
+
+        expect(screen.getByRole('status').textContent).toBe('2 selected');
+        expect(
+            screen.getByRole('button', {
+                name: '2 selected, Clear selection',
+            }).textContent,
+        ).toBe('2 selected');
+
+        const approve = screen.getByRole('button', { name: 'Approve' });
+        const remove = screen.getByRole<HTMLButtonElement>('button', {
+            name: 'Delete',
+        });
+
+        fireEvent.click(approve);
+        expect(onApprove).toHaveBeenCalledOnce();
+        expect(approve.dataset.test).toBe('bulk-approve');
+        expect(approve.className).toBe(buttonVariants({ variant: 'outline' }));
+        expect(remove.className).toBe(
+            buttonVariants({ variant: 'destructive-outline' }),
+        );
+        expect(remove.disabled).toBe(true);
+
+        for (const button of [approve, remove]) {
+            expect(button.querySelector('svg')).not.toBeNull();
+        }
+
+        expect(
+            screen
+                .getAllByRole('button')
+                .map((button) => button.textContent)
+                .slice(1),
+        ).toEqual(['', 'Approve', 'Delete']);
     });
 });

@@ -446,6 +446,107 @@ test('F52 warns about new-password fields that bypass the shared PasswordInput u
     );
 });
 
+test('F63 warns about bulk actions built from markup and hand-built selection bars until adopted', () => {
+    const root = makeRepo({
+        'resources/js/pages/users.tsx': `<FilterBar
+                bulkActions={
+                    <>{canDelete ? <Button>{t('common.delete')}</Button> : null}</>
+                }
+            />`,
+        'resources/js/pages/exceptions.tsx': `const bulkActions = (
+                <BulkButtons ids={ids} />
+            );`,
+        'resources/js/pages/files.tsx':
+            "<span>{t('dataTable.selectedRows', { count })}</span>",
+        'resources/js/pages/groups.tsx': `const labels = new Map<string, Array<Group>>();
+            // bulkActions={<Button />}
+            <FilterBar
+                bulkActions={[
+                    { id: 'delete', label: t('common.delete'), icon: Trash2, onSelect: () => setPending('delete') },
+                ]}
+                emptyState={<EmptyState />}
+            />`,
+        'resources/js/components/admin/filter-bar.tsx':
+            "<Button>{t('dataTable.selectedRows', { count })}</Button>",
+        'resources/js/pages/users.test.tsx':
+            '<FilterBar bulkActions={<b />} />',
+        'resources/js/pages/urls.tsx':
+            'const url = "a//b"; const bar = <FilterBar bulkActions={<Button />} />;',
+        'app-ui.overrides.json': JSON.stringify({
+            'resources/js/components/admin/filter-bar.tsx': 'Our own bar',
+        }),
+    });
+    /** @type {string[]} */
+    const warnings = [];
+    const violations = (config) =>
+        findConventionViolations(root, config, {
+            today: '2026-12-25',
+            warnings,
+        }).filter((error) => /\bF63\b/.test(error));
+
+    assert.deepEqual(violations({ app: true }), []);
+    assert.deepEqual(
+        warnings
+            .filter((warning) => warning.includes('F63'))
+            .map((warning) => /(?:resources|app-ui)\S+/.exec(warning)?.[0])
+            .sort(),
+        [
+            'app-ui.overrides.json',
+            'resources/js/pages/exceptions.tsx:1',
+            'resources/js/pages/files.tsx:1',
+            'resources/js/pages/urls.tsx:1',
+            'resources/js/pages/users.tsx:2',
+        ],
+    );
+    assert.equal(
+        violations({ app: true, conventions: { adopted: ['F63'] } }).length,
+        5,
+    );
+});
+
+test('F63 allows one outlined AI control in bulkAiAction and finds hand-built bars under other labels', async () => {
+    const { findSelectionBarViolations } =
+        await import('../standards/scripts/check-selection-bars.mjs');
+    const count = (source, file = 'resources/js/pages/list.tsx') =>
+        findSelectionBarViolations(file, source).length;
+    const slot = (value) => count(`<FilterBar bulkAiAction={${value}} />`);
+
+    for (const allowed of [
+        '<AskAiButton mode="toolbar" prompt={seed(rows.map((row) => ({ id: row.id })))} />',
+        'canAsk ? <AskAiButton mode="toolbar" /> : null',
+        '<Button type="button" variant="outline" onClick={() => copy()}><Sparkles className="size-4" />{t("copy")}</Button>',
+    ]) {
+        assert.equal(slot(allowed), 0, allowed);
+    }
+
+    for (const refused of [
+        '<><AskAiButton /><AskAiButton /></>',
+        '[<AskAiButton key="a" />, <DeleteButton key="b" />]',
+        '<AskAiButton /> || <Button variant="outline"><Sparkles />Ask</Button>',
+        '<Button variant="default"><Sparkles />Ask</Button>',
+        '<Button><Sparkles />Ask</Button>',
+        '<Button variant={style}><Sparkles />Ask</Button>',
+        '<Button variant="outline"><Trash2 />Delete</Button>',
+        'aiAction',
+    ]) {
+        assert.equal(slot(refused), 1, refused);
+    }
+
+    const bar =
+        "<b>{t('files.toolbar.selectedCount', { count })}</b><X onClick={onClear} />";
+    assert.equal(count(bar), 1);
+    assert.equal(count('<b>{t(`dataTable.selectedRows`)}</b>'), 1);
+    assert.equal(
+        count(
+            bar,
+            'resources/js/components/admin/files/files-selection-toolbar.tsx',
+        ),
+        0,
+    );
+    // A picker that only shows its count is no selection bar.
+    assert.equal(count("<b>{t('chat.selectedCount', { count })}</b>"), 0);
+});
+
 test('F50 ignores string examples, comments and custom elements that only look like select', async () => {
     const { findNativeSelectViolations } =
         await import('../standards/scripts/check-native-select.mjs');
