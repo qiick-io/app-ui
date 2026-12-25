@@ -2028,8 +2028,10 @@ export function findErrorCodeRegistryErrors(registry) {
  */
 export function findErrorCodeViolations(repo, registry) {
     const catalogPath = path.join(repo.root, 'docs/error-codes.md');
+    // A duplicate (`replacedBy`) must not be listed, so it is not expected here.
     const ownedCodes = registry.codes.filter(
-        (entry) => entry.owner === repo.repoName,
+        (entry) =>
+            entry.owner === repo.repoName && entry.replacedBy === undefined,
     );
 
     if (!fs.existsSync(catalogPath)) {
