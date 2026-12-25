@@ -2,19 +2,21 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "settings-form-actions",
   "title": "Settings form actions",
-  "description": "Sticky Save bar for settings forms.",
+  "description": "Sticky Save bar for settings forms. Sends the settings revision and shows a refused stale save.",
   "dependencies": [
     "lucide-react",
     "react-i18next"
   ],
   "registryDependencies": [
     "@qiick/button",
-    "@qiick/form-footer-actions"
+    "@qiick/field",
+    "@qiick/form-footer-actions",
+    "@qiick/use-settings-revision"
   ],
   "files": [
     {
       "path": "src/components/settings-form-actions.tsx",
-      "content": "import { Save } from 'lucide-react';\nimport { useTranslation } from 'react-i18next';\nimport { FormFooterActions } from '@/components/form-footer-actions';\n\ntype SettingsFormActionsProps = {\n    processing: boolean;\n    recentlySuccessful: boolean;\n    /** When supplied, disable Save while the form is clean. */\n    isDirty?: boolean;\n    'data-test'?: string;\n};\n\n/**\n * Sticky Save bar for settings forms — pinned to the bottom of the\n * settings content scroll pane while the form scrolls underneath. Uses the\n * shared {@link FormFooterActions} button rule (`docs/forms.md`).\n */\nexport function SettingsFormActions({\n    processing,\n    recentlySuccessful,\n    isDirty,\n    'data-test': dataTest,\n}: SettingsFormActionsProps) {\n    const { t } = useTranslation();\n\n    return (\n        <div className=\"sticky bottom-0 z-10 -mx-1 border-t border-border/80 bg-background/90 px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md supports-backdrop-filter:bg-background/75\">\n            <FormFooterActions\n                primaryLabel={t('common.save')}\n                primaryIcon={<Save className=\"size-4\" aria-hidden=\"true\" />}\n                primaryType=\"submit\"\n                isProcessing={processing}\n                isPrimaryDisabled={isDirty === false}\n                primaryDataTest={dataTest}\n                status={\n                    recentlySuccessful ? (\n                        <p className=\"text-sm text-muted-foreground\">\n                            {t('common.saved')}\n                        </p>\n                    ) : processing ? (\n                        <span className=\"sr-only\">{t('a11y.saving')}</span>\n                    ) : null\n                }\n            />\n        </div>\n    );\n}\n",
+      "content": "import { Save } from 'lucide-react';\nimport { useTranslation } from 'react-i18next';\nimport { FormFooterActions } from '@/components/form-footer-actions';\nimport { FieldError } from '@/components/ui/field';\nimport { useSettingsRevision } from '@/hooks/use-settings-revision';\n\ntype SettingsFormActionsProps = {\n    processing: boolean;\n    recentlySuccessful: boolean;\n    /** When supplied, disable Save while the form is clean. */\n    isDirty?: boolean;\n    'data-test'?: string;\n};\n\n/**\n * Sticky Save bar for settings forms — pinned to the bottom of the\n * settings content scroll pane while the form scrolls underneath. Uses the\n * shared {@link FormFooterActions} button rule (`docs/forms.md`). Also sends the settings revision\n * the form was opened with and shows the error when the settings changed since.\n */\nexport function SettingsFormActions({\n    processing,\n    recentlySuccessful,\n    isDirty,\n    'data-test': dataTest,\n}: SettingsFormActionsProps) {\n    const { t } = useTranslation();\n    const { revision, error } = useSettingsRevision();\n\n    return (\n        <div className=\"sticky bottom-0 z-10 -mx-1 border-t border-border/80 bg-background/90 px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md supports-backdrop-filter:bg-background/75\">\n            {revision !== undefined && (\n                <input\n                    type=\"hidden\"\n                    name=\"settings_revision\"\n                    value={revision}\n                />\n            )}\n            <FieldError role=\"alert\" className=\"pb-3\">\n                {error}\n            </FieldError>\n            <FormFooterActions\n                primaryLabel={t('common.save')}\n                primaryIcon={<Save className=\"size-4\" aria-hidden=\"true\" />}\n                primaryType=\"submit\"\n                isProcessing={processing}\n                isPrimaryDisabled={isDirty === false}\n                primaryDataTest={dataTest}\n                status={\n                    recentlySuccessful ? (\n                        <p className=\"text-sm text-muted-foreground\">\n                            {t('common.saved')}\n                        </p>\n                    ) : processing ? (\n                        <span className=\"sr-only\">{t('a11y.saving')}</span>\n                    ) : null\n                }\n            />\n        </div>\n    );\n}\n",
       "type": "registry:component"
     }
   ],

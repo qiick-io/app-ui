@@ -12,6 +12,7 @@ export function usePage() {
     return {
         url: window.location.hash,
         props: {
+            errors: {} as Record<string, string>,
             sidebarOpen: true,
             // The strong policy's text from qiick/laravel-access guidance(), for @qiick/password-input.
             passwordGuidance:
@@ -19,6 +20,11 @@ export function usePage() {
             passwordMinLength: 15,
         },
     };
+}
+
+/** The preview form shares no state, as for a component outside an Inertia form. */
+export function useFormContext() {
+    return undefined;
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- Inertia-only props are dropped, not passed to the DOM. */
