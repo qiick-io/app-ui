@@ -10,7 +10,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-it('announces the server result and discards stale permissions when selections change', async () => {
+it('keeps the previous result while a new selection loads and discards stale answers', async () => {
     const readSummary = {
         can: 'This key can read reports.',
         cannot: 'It cannot resolve exceptions.',
@@ -30,7 +30,7 @@ it('announces the server result and discards stale permissions when selections c
     const i18n = createInstance();
     await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
 
-    const preview = (url: string) => (
+    const preview = (url: string | null) => (
         <I18nextProvider i18n={i18n}>
             <ApiKeyEffectiveAccessPreview url={url} />
         </I18nextProvider>
@@ -41,13 +41,25 @@ it('announces the server result and discards stale permissions when selections c
     expect(within(status).getByText(readSummary.cannot)).toBeTruthy();
 
     view.rerender(preview('/preview?scopes[]=projects:read'));
-    expect(within(status).queryByText(readSummary.can)).toBeNull();
+    expect(within(status).getByText(readSummary.can)).toBeTruthy();
+    expect(status.getAttribute('aria-busy')).toBe('true');
+    await vi.waitFor(() => expect(fetchPreview).toHaveBeenCalledTimes(2));
     view.rerender(preview('/preview?scopes[]=exceptions:write'));
     expect(fetchPreview.mock.calls[1][1]?.signal?.aborted).toBe(true);
+
+    expect(within(status).getByText(readSummary.can)).toBeTruthy();
+    await vi.waitFor(() => expect(fetchPreview).toHaveBeenCalledTimes(3));
 
     delayedWrite.resolve(Response.json(writeSummary));
     expect(await within(status).findByText(writeSummary.can)).toBeTruthy();
     await act(async () => delayedRead.resolve(Response.json(readSummary)));
     expect(within(status).queryByText(readSummary.can)).toBeNull();
     expect(within(status).getByText(writeSummary.cannot)).toBeTruthy();
+    expect(status.getAttribute('aria-busy')).toBe('false');
+
+    view.rerender(preview(null));
+    expect(screen.getByRole('status')).toBe(status);
+    expect(within(status).getByText('No access')).toBeTruthy();
+    expect(within(status).queryByText(writeSummary.can)).toBeNull();
+    expect(status.getAttribute('aria-busy')).toBe('false');
 });
