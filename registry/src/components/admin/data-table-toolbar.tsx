@@ -1,4 +1,4 @@
-import { ListFilter, Search, X } from 'lucide-react';
+import { ListFilter, Search } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,9 +17,6 @@ export type DataTableToolbarProps = {
     onSearchChange: (value: string) => void;
     searchPlaceholder?: string;
     searchMaxLength?: number;
-    selectedCount?: number;
-    onClearSelection?: () => void;
-    bulkActions?: ReactNode;
     /** Filters that always stay in the row, after the search (a status segmented control). */
     trailing?: ReactNode;
     /**
@@ -88,7 +85,7 @@ export function nextToolbarLayout({
  * grouped on the right, in one row. When the row does not fit, the `collapsibleFilters`
  * move into a "Filters" popover with the count of active ones; when even that does not fit
  * (phones, narrow cards), the search takes its own row above the filters. The toolbar never
- * wraps at random. While rows are selected the same row becomes the selection bar.
+ * wraps at random. A list with bulk actions uses `FilterBar`, which has the only selection bar.
  *
  * The fit is measured with a `ResizeObserver` on the toolbar and its filter group, never
  * by counting items, so it follows the real labels in every language.
@@ -100,16 +97,12 @@ export function DataTableToolbar({
     onSearchChange,
     searchPlaceholder = 'Search…',
     searchMaxLength = 255,
-    selectedCount = 0,
-    onClearSelection,
-    bulkActions,
     trailing,
     collapsibleFilters,
     collapsibleFilterCount = 0,
     className,
 }: DataTableToolbarProps) {
     const { t } = useTranslation();
-    const hasSelection = selectedCount > 0;
     const toolbarRef = useRef<HTMLDivElement>(null);
     const filterGroupRef = useRef<HTMLDivElement>(null);
     const neededWidths = useRef<
@@ -127,7 +120,7 @@ export function DataTableToolbar({
     useLayoutEffect(() => {
         const toolbar = toolbarRef.current;
 
-        if (!toolbar || hasSelection) {
+        if (!toolbar) {
             return;
         }
 
@@ -163,7 +156,7 @@ export function DataTableToolbar({
         }
 
         return () => observer.disconnect();
-    }, [hasSelection, layout]);
+    }, [layout]);
 
     const hasFilterGroup = Boolean(trailing) || hasCollapsibleFilters;
 
@@ -177,42 +170,23 @@ export function DataTableToolbar({
                 className,
             )}
         >
-            {hasSelection ? (
-                <>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        className="shrink-0"
-                        onClick={onClearSelection}
-                    >
-                        <X className="size-4" aria-hidden="true" />
-                        {t('dataTable.selectedRows', { count: selectedCount })}
-                    </Button>
-                    {bulkActions ? (
-                        <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto">
-                            {bulkActions}
-                        </div>
-                    ) : null}
-                </>
-            ) : (
-                <div
-                    className={cn(
-                        'relative min-w-[8rem] flex-1',
-                        isStacked ? 'basis-full' : 'max-w-xs',
-                    )}
-                >
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        value={search}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        placeholder={searchPlaceholder}
-                        aria-label={searchPlaceholder}
-                        maxLength={searchMaxLength}
-                        className="pl-8"
-                    />
-                </div>
-            )}
-            {!hasSelection && hasFilterGroup ? (
+            <div
+                className={cn(
+                    'relative min-w-[8rem] flex-1',
+                    isStacked ? 'basis-full' : 'max-w-xs',
+                )}
+            >
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                    value={search}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder={searchPlaceholder}
+                    aria-label={searchPlaceholder}
+                    maxLength={searchMaxLength}
+                    className="pl-8"
+                />
+            </div>
+            {hasFilterGroup ? (
                 <div
                     ref={filterGroupRef}
                     className="flex shrink-0 flex-nowrap items-center gap-2"

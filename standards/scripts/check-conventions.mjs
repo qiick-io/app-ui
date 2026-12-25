@@ -32,6 +32,7 @@ import {
 } from './check-fleet-security.mjs';
 import { findNativeSelectViolations } from './check-native-select.mjs';
 import { findNewPasswordInputViolations } from './check-new-password-inputs.mjs';
+import { findSelectionBarViolations } from './check-selection-bars.mjs';
 
 const standardsRoot = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -42,13 +43,20 @@ const standardsRoot = path.join(
 export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
-).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55', 'F57'); // F47 uses the browser origin allowlist; F53–F54 and F56, F58–F62 are documented elsewhere.
+).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55', 'F57', 'F63'); // F47 uses the browser origin allowlist; F53–F54 and F56, F58–F62 are documented elsewhere.
 
-const PRODUCT_UI_CONVENTION_IDS = new Set(['F48', 'F49', 'F50', 'F51', 'F52']);
+const PRODUCT_UI_CONVENTION_IDS = new Set([
+    'F48',
+    'F49',
+    'F50',
+    'F51',
+    'F52',
+    'F63',
+]);
 
 /**
  * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12, F55 on
- * 2026-12-13, F57 on 2026-12-15) that a repo adopts one by one: until it lists
+ * 2026-12-13, F57 on 2026-12-15, F63 on 2026-12-25) that a repo adopts one by one: until it lists
  * an id in `conventions.adopted`, or until the date below, their findings are
  * warnings, so a standards pin bump never fails on a convention the bump did
  * not set out to adopt.
@@ -68,6 +76,7 @@ const STAGED_CONVENTION_IDS = new Set([
     'F52',
     'F55',
     'F57',
+    'F63',
 ]);
 const STAGED_CONVENTIONS_ENFORCED_FROM = '2027-03-01';
 
@@ -1019,6 +1028,12 @@ export const CONVENTION_CHECKS = [
         run: (repo) => findProductUiViolations(repo.root, 'new-password'),
     },
     {
+        id: 'F63',
+        title: 'bulk actions in the shared selection bar',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'selection-bar'),
+    },
+    {
         id: 'F55',
         title: 'AI-readable docs (llms.txt and crawler policy)',
         appliesTo: ['package', 'app'],
@@ -1054,7 +1069,7 @@ function literalUiAttributes(attributes) {
     );
 }
 
-/** F48–F52 check literal markup in shipping JavaScript and Blade; line numbers refer to source. */
+/** F48–F52 and F63 check literal markup in shipping JavaScript and Blade; line numbers refer to source. */
 function findProductUiViolations(root, rule) {
     const files = [
         ...listFiles(
@@ -1096,6 +1111,10 @@ function findProductUiViolations(root, rule) {
 
         if (rule === 'new-password') {
             return findNewPasswordInputViolations(relativePath, sourceText);
+        }
+
+        if (rule === 'selection-bar') {
+            return findSelectionBarViolations(relativePath, sourceText);
         }
 
         const source = sourceText.replace(

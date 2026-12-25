@@ -2,7 +2,6 @@ import { UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { DataTableFacetedFilter } from '@/components/admin/data-table-faceted-filter';
 import { DataTableToolbar } from '@/components/admin/data-table-toolbar';
-import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
@@ -86,15 +85,6 @@ export default function DataTableToolbarDemo() {
         <div className="flex flex-col gap-4">
             {toolbar}
             <div className="max-w-md rounded-md border p-3">{toolbar}</div>
-            <DataTableToolbar
-                search=""
-                onSearchChange={() => undefined}
-                selectedCount={3}
-                onClearSelection={() => undefined}
-                bulkActions={
-                    <Button variant="destructive-outline">Delete</Button>
-                }
-            />
         </div>
     );
 }

@@ -235,11 +235,15 @@ export function UsersScreen() {
                         }
                         selectedCount={selectedCount}
                         onClearSelection={() => setRowSelection({})}
-                        bulkActions={
-                            <Button type="button" variant="destructive-outline">
-                                Delete
-                            </Button>
-                        }
+                        bulkActions={[
+                            {
+                                id: 'delete',
+                                label: 'Delete',
+                                icon: Trash2,
+                                onSelect: () => undefined,
+                                isDestructive: true,
+                            },
+                        ]}
                     />
                 }
             >

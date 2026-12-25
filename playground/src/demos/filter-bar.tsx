@@ -1,4 +1,4 @@
-import { Bug, Columns3, UserX } from 'lucide-react';
+import { Bug, CheckCheck, Columns3, Trash2, UserX } from 'lucide-react';
 import { useState } from 'react';
 import type { DateRangeValue } from '@/components/admin/date-range-picker';
 import { FilterBar, FilterBarNoResults } from '@/components/admin/filter-bar';
@@ -194,6 +194,28 @@ export default function FilterBarDemo() {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 }
+            />
+            <FilterBar
+                search=""
+                onSearchChange={() => undefined}
+                searchPlaceholder="Search exceptions…"
+                selectedCount={3}
+                onClearSelection={() => undefined}
+                bulkActions={[
+                    {
+                        id: 'resolved',
+                        label: 'Resolve',
+                        icon: CheckCheck,
+                        onSelect: () => undefined,
+                    },
+                    {
+                        id: 'delete',
+                        label: 'Delete',
+                        icon: Trash2,
+                        onSelect: () => undefined,
+                        isDestructive: true,
+                    },
+                ]}
             />
             {listState === 'noResults' ? (
                 <FilterBarNoResults

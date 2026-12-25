@@ -138,10 +138,30 @@ Both replace only the table (and its pagination); the page header and the bar st
 When rows are selected the same row becomes the selection bar:
 
 - **Left:** select-all checkbox (where the list has one), count ("3 selected") with a clear (X) button.
-- **Right:** the bulk actions (icon buttons with tooltips in dense bars). `filtersRight` is hidden.
+- **Then the bulk actions**, a list of `{ id, label, icon, onSelect, isDestructive, isDisabled }` that the bar renders: an icon and a label, `outline`, the most used first. An action that deletes or cannot be undone is `isDestructive` (`destructive-outline`) and comes last. Approve, reject, resolve and restore are all `outline`: the filled primary button belongs to the page header. The product's Ask AI control goes in `bulkAiAction`. A dense file bar uses icon buttons with tooltips.
+
+```tsx
+bulkActions={[
+    { id: 'approve', label: t('review.approve'), icon: Check, onSelect: approve },
+    { id: 'reject', label: t('review.reject'), icon: X, onSelect: reject },
+]}
+```
+
 - Sources: `FilterBar` with `selectedCount`, `onClearSelection`, `bulkActions`; `components/admin/files/files-selection-toolbar.tsx` (the bulk actions there are an `ActionsOverflow` with `iconOnly`, `className="justify-end"`, in a `flex-1` slot so it measures the free width). The playground `#/files` screen has it.
 
+Three checks keep the bars the same: the type of `bulkActions` (`tsc`), registry drift on `filter-bar`, and standards drift check **F63** (`standards/scripts/check-selection-bars.mjs`) for bulk actions built from markup and hand-built bars. F63 warns until a product lists it in `conventions.adopted` and is enforced from 2027-03-01.
+
 The table header checkbox from `dataTableSelectColumn` selects the current page and shows its indeterminate state when only some of that page's rows are selected. Clear selection when the list scope changes, such as Active to Trash or switching collections. Pagination alone may preserve selected record IDs.
+
+### Items left out of a bulk action
+
+One item that cannot be processed never stops the others. Process the rest, then show a warning `Alert` on the page that opens next, with one entry for each item left out:
+
+- **Which item:** its title. When the title is hidden, its type, place and date ("Lesson for Acme from 24 Dec, text hidden").
+- **Why,** in words that need no knowledge of the product's internals: "The record it came from was deleted", never "cannot be shown completely".
+- **What to do next,** with a link to the page where the person can do it.
+
+Say how many items were left out and that they are unchanged. When nothing could be processed, stay on the list, keep the selection and show the same entries.
 
 ## Overflow
 

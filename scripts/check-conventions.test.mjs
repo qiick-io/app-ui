@@ -446,6 +446,57 @@ test('F52 warns about new-password fields that bypass the shared PasswordInput u
     );
 });
 
+test('F63 warns about bulk actions built from markup and hand-built selection bars until adopted', () => {
+    const root = makeRepo({
+        'resources/js/pages/users.tsx': `<FilterBar
+                bulkActions={
+                    <>{canDelete ? <Button>{t('common.delete')}</Button> : null}</>
+                }
+            />`,
+        'resources/js/pages/exceptions.tsx': `const bulkActions = (
+                <BulkButtons ids={ids} />
+            );`,
+        'resources/js/pages/files.tsx':
+            "<span>{t('dataTable.selectedRows', { count })}</span>",
+        'resources/js/pages/groups.tsx': `const labels = new Map<string, Array<Group>>();
+            // bulkActions={<Button />}
+            <FilterBar
+                bulkActions={[
+                    { id: 'delete', label: t('common.delete'), icon: Trash2, onSelect: () => setPending('delete') },
+                ]}
+                emptyState={<EmptyState />}
+            />`,
+        'resources/js/components/admin/filter-bar.tsx':
+            "<Button>{t('dataTable.selectedRows', { count })}</Button>",
+        'resources/js/pages/users.test.tsx':
+            '<FilterBar bulkActions={<b />} />',
+    });
+    /** @type {string[]} */
+    const warnings = [];
+    const violations = (config) =>
+        findConventionViolations(root, config, {
+            today: '2026-12-25',
+            warnings,
+        }).filter((error) => /\bF63\b/.test(error));
+
+    assert.deepEqual(violations({ app: true }), []);
+    assert.deepEqual(
+        warnings
+            .filter((warning) => warning.includes('F63'))
+            .map((warning) => /resources\S+/.exec(warning)?.[0])
+            .sort(),
+        [
+            'resources/js/pages/exceptions.tsx:1',
+            'resources/js/pages/files.tsx:1',
+            'resources/js/pages/users.tsx:2',
+        ],
+    );
+    assert.equal(
+        violations({ app: true, conventions: { adopted: ['F63'] } }).length,
+        3,
+    );
+});
+
 test('F50 ignores string examples, comments and custom elements that only look like select', async () => {
     const { findNativeSelectViolations } =
         await import('../standards/scripts/check-native-select.mjs');
