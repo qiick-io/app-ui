@@ -37,4 +37,4 @@ Product and package release candidates inherit these defaults. F57 is a staged c
 
 - Related: [0009 Step-up confirmation](0009-step-up-confirmation-standard.md)
 - Externa webhooks: [externa-core 0004](https://github.com/qiick-io/externa-core/blob/develop/docs/adr/0004-outbound-webhooks-standard-webhooks.md)
-- Fleet rules: [F57–F62 in operations](https://github.com/qiick-io/app-ui/blob/develop/standards/rules/operations.md#f57-cra-classification-and-art-14-reporting)
+- Fleet rules: [F57–F62 in operations](https://github.com/qiick-io/app-ui/blob/develop/standards/rules/compliance.md#f57-cra-classification-and-art-14-reporting)

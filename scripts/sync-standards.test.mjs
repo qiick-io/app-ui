@@ -1099,9 +1099,16 @@ test('the agent files point to complete rule pages without inlining task-specifi
     assert.match(codeDetails, /^## Role suffixes$/m);
     assert.match(codeDetails, /^## Architecture: five layers$/m);
     assert.doesNotMatch(codeDetails, /qiick-standards:detail/);
-    assert.doesNotMatch(
-        read(repo, '.cursor/rules/code-craftsmanship.mdc'),
-        /qiick-standards:detail/,
+    const cursorCode = read(repo, '.cursor/rules/code-craftsmanship.mdc');
+
+    assert.doesNotMatch(cursorCode, /qiick-standards:detail/);
+    // Cursor sends this file with every request, so the on-demand topics stay out of it.
+    assert.match(cursorCode, /^## Role suffixes$/m);
+    assert.doesNotMatch(cursorCode, /^#+ F\d+ /m);
+    assert.match(cursorCode, /`docs\/agents\/` page that `AGENTS\.md` names/);
+    assert.match(
+        agents,
+        /docs\/agents\/supply-chain\.md\) before changing a release tag/,
     );
     assert.deepEqual(syncStandards(repo, { isCheck: true }), []);
 });

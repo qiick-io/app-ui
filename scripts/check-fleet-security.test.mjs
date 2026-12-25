@@ -163,11 +163,10 @@ test('every attestation check of release-sbom.yml and F36 names the reusable sig
     );
     const operatorExamples = fs
         .readFileSync(
-            new URL('../standards/rules/operations.md', import.meta.url),
+            new URL('../standards/rules/supply-chain.md', import.meta.url),
             'utf8',
         )
-        .split('## F36 ')[1]
-        .split('## F37 ')[0];
+        .split('## F36 ')[1];
     // A downstream caller's certificate names app-ui's workflow; `--repo` alone rejects it.
     const verifyCommands = (text) =>
         text.replace(/\\\n\s*/g, ' ').match(/gh attestation verify [^\n]*/g) ??
