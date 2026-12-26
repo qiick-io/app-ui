@@ -13,6 +13,8 @@ export default function ApiKeyScopePickerDemo() {
                         label: 'Posts',
                         description:
                             'No access hides posts. Read lists collection items. Write creates and edits them.',
+                        helpLabel: 'About posts',
+                        help: 'Write includes publishing. A key without Write cannot change a post another person owns.',
                     },
                     {
                         resource: 'files',
