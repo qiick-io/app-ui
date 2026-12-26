@@ -23,6 +23,8 @@ Install `@qiick/page-load-state` for lists and grids that fetch data in the page
 
 During refresh, keep the last successful data for the same query in the panel. Mark its named results region busy and show a small progress indicator. If the refresh fails, show the error above those results and leave them usable. During pagination, keep existing results and show the error at the pagination boundary. Retry that page or cursor without clearing selection or starting over. A new search or folder has its own pending state. Ignore late responses belonging to the previous query.
 
+A preview that reloads while the user edits, such as the effective access of an API key, follows the same rule: keep the previous content under a spinner, at the same height, and announce the new result politely. Show a placeholder only before the first result.
+
 Leave focus in place on failure. If a focused Retry disappears after success, move focus to the results heading or panel with `tabIndex={-1}`. With Inertia v3 deferred props, use the [rescue slot](https://inertiajs.com/docs/v3/data-props/deferred-props#rescuing-deferred-props) and reload the affected prop. Keep full-page errors for failed navigation, sign-in or denied access. Import the `pageLoad.*` locale keys; pass a user-facing error description without server exception text. Add `page-load-state` to `requiredItems` for these screens.
 
 ## Optimistic updates
