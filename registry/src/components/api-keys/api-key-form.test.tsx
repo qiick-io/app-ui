@@ -305,3 +305,15 @@ it('blocks an empty name and explains the error after submit', async () => {
     fireEvent.click(submit);
     expect(onSubmit).toHaveBeenCalledOnce();
 });
+
+it('forwards a Set all to preset through onScopesChange', async () => {
+    const onScopesChange = vi.fn();
+    await renderForm('en', { onScopesChange });
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Set all to' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Write' }));
+
+    expect(onScopesChange).toHaveBeenCalledWith(['reports:write'], {
+        preset: 'write',
+    });
+});

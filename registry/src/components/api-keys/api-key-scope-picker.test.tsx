@@ -178,7 +178,9 @@ it('caps Set all to Maximum available at each resource ceiling', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'Set all to' }));
     fireEvent.click(screen.getByRole('option', { name: 'Maximum available' }));
 
-    expect(onChange).toHaveBeenCalledWith(['mcp:write', 'files:read']);
+    expect(onChange).toHaveBeenCalledWith(['mcp:write', 'files:read'], {
+        preset: 'maximum',
+    });
 });
 
 it('applies Set all to again after a row was changed by hand', () => {
@@ -212,7 +214,9 @@ it('applies Set all to again after a row was changed by hand', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Maximum available' }));
 
     expect(onChange).toHaveBeenCalledTimes(2);
-    expect(onChange).toHaveBeenLastCalledWith(['files:write']);
+    expect(onChange).toHaveBeenLastCalledWith(['files:write'], {
+        preset: 'maximum',
+    });
 });
 
 it('caps Set all to Write when a resource cannot grant write', () => {
@@ -236,7 +240,7 @@ it('caps Set all to Write when a resource cannot grant write', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'Set all to' }));
     fireEvent.click(screen.getByRole('option', { name: 'Write' }));
 
-    expect(onChange).toHaveBeenCalledWith(['files:read']);
+    expect(onChange).toHaveBeenCalledWith(['files:read'], { preset: 'write' });
 });
 
 it('shows a stale permission until the user clears it', () => {
@@ -269,4 +273,74 @@ it('shows a stale permission until the user clears it', () => {
     ).not.toBeNull();
     fireEvent.click(screen.getByRole('option', { name: 'No access' }));
     expect(onChange).toHaveBeenCalledWith([]);
+});
+
+it('reports a Set all to preset and omits it when one row changes', () => {
+    const onChange = vi.fn();
+
+    render(
+        <ApiKeyScopePicker
+            resources={[
+                {
+                    resource: 'files',
+                    label: 'Files',
+                    description: 'File list, download and upload.',
+                    availableActions: ['read', 'write'],
+                },
+            ]}
+            value={[]}
+            onChange={onChange}
+        />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Set all to' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Maximum available' }));
+    expect(onChange).toHaveBeenLastCalledWith(['files:write'], {
+        preset: 'maximum',
+    });
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Files' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Read' }));
+    expect(onChange).toHaveBeenLastCalledWith(['files:read']);
+    expect(onChange.mock.calls.at(-1)).toHaveLength(1);
+});
+
+it('shows optional row help only when both the copy and its label are set', () => {
+    const { rerender } = render(
+        <ApiKeyScopePicker
+            resources={[
+                {
+                    resource: 'files',
+                    label: 'Files',
+                    description: 'File list and download.',
+                    helpLabel: 'About files',
+                    help: 'Write also deletes a file another person uploaded.',
+                },
+            ]}
+            value={[]}
+            onChange={vi.fn()}
+        />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'About files' }));
+    expect(
+        screen.getByText('Write also deletes a file another person uploaded.'),
+    ).toBeTruthy();
+
+    rerender(
+        <ApiKeyScopePicker
+            resources={[
+                {
+                    resource: 'files',
+                    label: 'Files',
+                    description: 'File list and download.',
+                    help: 'Write also deletes a file another person uploaded.',
+                },
+            ]}
+            value={[]}
+            onChange={vi.fn()}
+        />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'About files' })).toBeNull();
 });
