@@ -181,17 +181,30 @@ final class DemoEraser
                 $profiles()->update(['note' => DB::raw('email')]);
             }
 
+            if (self::$defect === 'copy_username_to_note' && ! $isDeleting) {
+                $profiles()->update(['note' => DB::raw('username')]);
+            }
+
+            // The trap the fleet erasure contract forbids: another person's row matched by a shared username or an unverified email.
+            if (self::$defect === 'match_colleague_by_username') {
+                DB::table('demo_profiles')->whereIn('username', $profiles()->pluck('username'))->update(['username' => null]);
+            }
+
+            if (self::$defect === 'match_colleague_by_email') {
+                DB::table('demo_profiles')->whereIn('email', $profiles()->pluck('email'))->update(['email' => null]);
+            }
+
             if (self::$defect === 'erase_everyone' || (self::$defect === 'erase_everyone_on_anonymise' && ! $isDeleting)) {
                 DB::table('demo_profiles')->delete();
             } elseif ($profileCount > 0 && self::$defect === 'org_scrub_keep_national_id' && $organisationId !== null) {
-                $profiles()->update(['user_id' => 'erased', 'email' => null, 'ip_address' => null]);
+                $profiles()->update(['user_id' => 'erased', 'email' => null, 'username' => null, 'ip_address' => null]);
             } elseif ($profileCount > 0 && $isDeleting && self::$defect === 'tombstone_on_delete') {
                 // Compliant: audit evidence kept as a constant tombstone, nothing of the person left.
-                $profiles()->update(['user_id' => 'erased', 'email' => null, 'ip_address' => null, 'national_id' => null]);
+                $profiles()->update(['user_id' => 'erased', 'email' => null, 'username' => null, 'ip_address' => null, 'national_id' => null]);
             } elseif ($profileCount > 0 && $isDeleting) {
                 $profiles()->delete();
             } elseif ($profileCount > 0) {
-                $scrubbedColumns = ['user_id' => 'erased', 'email' => null, 'ip_address' => null, 'national_id' => null, 'anonymised_at' => now()];
+                $scrubbedColumns = ['user_id' => 'erased', 'email' => null, 'username' => null, 'ip_address' => null, 'national_id' => null, 'anonymised_at' => now()];
                 $keptColumns = match (self::$defect) {
                     'keep_email', 'keep_email_kept', 'keep_email_cleartext' => ['email' => true],
                     'keep_national_id' => ['national_id' => true],
