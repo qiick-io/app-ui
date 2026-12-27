@@ -54,7 +54,9 @@ Add `"engines": ["mysql"]` or `["pgsql"]` to a divergence that only one engine n
 either a non-empty JSON list or left out (every engine); `null`, a string or an
 object such as `{"0": "mysql"}` fails the suite. Every
 engine still fails an expired or unknown divergence scoped to another engine, and an
-object keyed like a check id but malformed (`C-999`, `" C11"`) fails instead of being ignored.
+object key that is neither another check's lowercase kebab-case name
+(`fortify-registration`) nor exactly `C<digits>` fails instead of being ignored
+(`C-999`, `" C11"`, look-alikes such as `Cſ11`).
 
 The [F34 ASVS register](rules/security.md#f34-asvs-50-l2) is validated by
 standards drift. UI conformance targets [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/)

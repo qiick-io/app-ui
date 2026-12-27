@@ -17,8 +17,9 @@ namespace Qiick\Standards\Conformance\Support;
  * every engine, so each CI leg catches them.
  *
  * Registry-item divergences stay string reasons, and other checks read objects such as
- * `fortify-registration`. Only `C` ids belong to this suite; the rest is ignored here.
- * An object keyed like a check id but malformed (`C-999`, `c12`, ` C11`) is refused, not ignored,
+ * `fortify-registration` (lowercase ASCII kebab-case), which are ignored here.
+ * Any other object key must be exactly `C<digits>` (ASCII, no whitespace): `C-999`, `c12`, ` C11`
+ * and look-alikes such as `Cſ11` are refused, not ignored,
  * and `engines` must be a JSON list (`{"0": "mysql"}` is refused).
  */
 final class DivergenceGate
@@ -52,11 +53,12 @@ final class DivergenceGate
             $rawDivergences = json_decode($json, false, 512, JSON_THROW_ON_ERROR)->divergences ?? null;
 
             foreach ($decoded['divergences'] ?? [] as $key => $value) {
-                if (! is_array($value) || preg_match('/^\s*c(?![a-z])/iu', (string) $key) !== 1) {
+                // Other checks key their objects in ASCII kebab-case (`fortify-registration`); anything else must be a check id.
+                if (! is_array($value) || preg_match('/^(?!c(?![a-z]))[a-z][a-z0-9-]*\z/', (string) $key) === 1) {
                     continue;
                 }
 
-                if (preg_match('/^C\d+$/', (string) $key) !== 1) {
+                if (preg_match('/^C\d+\z/', (string) $key) !== 1) {
                     throw new \RuntimeException("Divergence \"{$key}\" is not a valid conformance check id (C followed by digits).");
                 }
 
