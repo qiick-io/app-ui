@@ -1,6 +1,6 @@
 # Personal data erasure
 
-GDPR erasure across qiick packages and products: one eraser of the same shape in every package that holds personal data, and one resumable orchestrator in each product. There is no shared interface package. A formal interface may be added later, but only additively. Binding decision: `knowledge/decisions/2026-11-24-fleet-erasure-and-cimd` (the maintainer, 2026-11-24).
+GDPR erasure across qiick packages and products: one eraser of the same shape in every package that holds personal data, and one resumable orchestrator in each product. There is no shared interface package. A formal interface may be added later, but only additively. Binding decisions: `knowledge/decisions/2026-11-24-fleet-erasure-and-cimd` (the maintainer, 2026-11-24), amended by the [fleet erasure contract](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-26-fleet-erasure-contract.md) (`knowledge/decisions/2026-12-26-fleet-erasure-contract`, the maintainer, 2026-12-26).
 
 - **Packages:** `final class Qiick\<Package>\Erasure\<Package>Eraser` with `erase(string $userId, string $userPublicId, string $mode, array $publicIds = [], array $identifiers = [], ?string $organisationId = null, bool $dryRun = false): ErasureReport`. It must be idempotent, use one transaction per package (or resumable batches, under the conditions of rule 2), never delete the user row, and put no personal data in reports, events, logs or exception messages. The suite in `tests/Erasure/`, synced once the package sets `"erasure": true`, proves E1–E14.
 - **Products:** user deletion goes only through the erasure orchestrator, which writes a resumable `erasure_requests` row first and runs the erasers in the standard order. The fleet conformance check C17 proves it. Nothing else calls an eraser or `PrincipalDirectory::eraseUser()`.
@@ -23,7 +23,7 @@ final class <Package>Eraser
         string $userPublicId,
         string $mode,                // self::DELETE or self::ANONYMISE
         array $publicIds = [],       // list<string>: the person's principal ids and API key public ids
-        array $identifiers = [],     // list<string>: email, username, display name; only to scrub free text
+        array $identifiers = [],     // list<string>: verified email addresses and recorded IP addresses only; see "Selecting rows"
         ?string $organisationId = null,
         bool $dryRun = false,
     ): ErasureReport;
@@ -34,10 +34,36 @@ final class <Package>Eraser
 - **Invalid input** throws `InvalidArgumentException` whose message contains no argument value. These cases are invalid:
     - an unknown mode;
     - a `$userPublicId` or a `$publicIds` entry that is not a UUID;
-    - an `$identifiers` entry that is not a non-empty string.
+    - an `$identifiers` entry that is not a non-empty string. An entry that is not a verified email or a plain IP address is never used as a search key (see [Selecting rows](#selecting-rows-and-search-keys)).
 - `$publicIds` is a trust boundary of the product: the eraser matches its own columns against the whole list, because UUIDs do not collide.
 - **`delete`** removes rows that exist only for the person. **`anonymise`** keeps the rows and scrubs or unlinks their personal columns. Rows the package must keep are anonymised in both modes and reported as `kept`.
 - **`$organisationId`** removes the person from one organisation. Only stores the package declares organisation-scoped are touched. A store that cannot filter by organisation throws `Qiick\<Package>\Erasure\OrganisationScopeUnsupportedException` (a `LogicException`) before writing. It never falls back to the person's data in every organisation.
+
+## Selecting rows and search keys
+
+Binding since the [fleet erasure contract](https://github.com/LucaGiardi20/knowledge/blob/main/decisions/2026-12-26-fleet-erasure-contract.md) of 2026-12-26. Name-based matching erased other people's data, because names and words are shared, and still missed rows that were linked to the person but did not contain the searched text.
+
+- **Rows are selected by structure, never by searching content.** A row belongs to the erasure only through a stored link to the person: causer, subject, `created_by`, `revoked_by` or owner ids.
+- **Only three kinds of value are search keys:**
+    1. a verified email address of the account;
+    2. an IP address the system recorded for the person, validated as one plain IPv4 or IPv6 address;
+    3. the person's public UUIDs (`$userPublicId` and `$publicIds`).
+- **Never a search key:** names, usernames, unverified email addresses or any other free text. The orchestrator passes only verified emails and recorded IPs in `$identifiers`; an eraser ignores any other entry.
+- **Inside a selected row**, free text is redacted only where it matches a search key as a whole token, case-insensitively. A name or username is erased only where it stands under a key the package declares personal (for example `audit.personal_keys`).
+- **Other people's evidence stays:** rows about colleagues or caused by them, and anonymous failed sign-ins that do not match a verified key. A link to the person on another person's row (such as `created_by` on a colleague's key) is cleared; the row stays.
+- A name written in free text can remain after an erasure. The product's privacy page says so.
+
+Packages that implement it: `qiick/laravel-api-keys` [`v1.0.0-rc.10`](https://github.com/qiick-io/laravel-api-keys/releases/tag/v1.0.0-rc.10) and `qiick/laravel-audit` [`v1.0.0-rc.13`](https://github.com/qiick-io/laravel-audit/releases/tag/v1.0.0-rc.13). Their `UPGRADING.md` says what a product changes in its orchestrator and in any adapter copied from the earlier references.
+
+**Product review checklist:**
+
+- [ ] The orchestrator puts only verified email addresses and validated recorded IP addresses in `$identifiers`, never the name, username or an unverified email.
+- [ ] Every product-owned query of the erasure selects rows by a stored link (causer, subject, owner, `created_by`, `revoked_by`) or a public UUID, never by `LIKE` or a text search on names or content.
+- [ ] Activity rows caused by or about other people are left alone. **Never null or redact `email`, `username` or name properties in other people's activity rows by matching the erased person's values**: those rows are the colleague's evidence, and a shared or reused value erases the wrong person's data.
+- [ ] On rows that are kept, only links to the person are cleared and only whole-token matches of the three keys are redacted.
+- [ ] Anonymous failed sign-ins stay unless they match a verified key.
+- [ ] The privacy page says that a name written in free text can remain.
+- [ ] The product requires at least the package versions named above.
 
 ## The report
 
