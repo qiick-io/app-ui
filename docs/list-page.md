@@ -151,7 +151,7 @@ bulkActions={[
 
 Three checks keep the bars the same: the type of `bulkActions` (`tsc`), registry drift on `filter-bar`, and standards drift check **F63** (`standards/scripts/check-selection-bars.mjs`) for bulk actions built from markup, anything but one AI control in `bulkAiAction`, hand-built bars and an `app-ui.overrides.json` entry for the bar. F63 warns until a product lists it in `conventions.adopted` and is enforced from 2027-03-01.
 
-The table header checkbox from `dataTableSelectColumn` selects the current page and shows its indeterminate state when only some of that page's rows are selected. Clear selection when the list scope changes, such as Active to Trash or switching collections. Pagination alone may preserve selected record IDs.
+The table header checkbox from `dataTableSelectColumn` selects the current page and shows its indeterminate state when only some of that page's eligible rows are selected. Pass `canSelectRow` to disable selection for individual rows and leave them out of Select all. Clear selection when the list scope changes, such as Active to Trash or switching collections. Pagination alone may preserve selected record IDs.
 
 ### Items left out of a bulk action
 
@@ -189,7 +189,7 @@ Actions spill into a ⋯ menu **only when space runs out**, measured with `Resiz
 
 A table wider than its card keeps its identity and its actions in view, like the fixed columns of antd or Element:
 
-- `DataTable` pins `name` on the left and `actions` on the right by default when those columns exist. Use `columnPinning={{ left: ['select', '<primary column>'], right: ['actions'] }}` when the record has a different primary column id or a selection checkbox needs to stay alongside it. Pin only columns that are present.
+- `DataTable` pins `select` and `name` on the left and `actions` on the right by default when those columns exist. Use `columnPinning={{ left: ['select', '<primary column>'], right: ['actions'] }}` when the record has a different primary column id. Pin only columns that are present.
 - Native CSS only: the pinned cells are `position: sticky` with the offset TanStack computes from the column `size`. `DataTable` paints every left-pinned column but the last at exactly its `size` (width / min / max), so the next column's sticky `left` matches the painted width — never leave an 8px gap where scrolled text shows through (`dataTableSelectColumn` is 40px; `dataTableExpandColumn` is 32px). Right-pinned columns that are not the outermost edge do the same. No scroll listeners: the theme reads the scroll cue attributes `useScrollRegion` already sets.
 - The theme gives pinned cells the panel background with the row's hover and selected tint on top (the row's tint switches without a transition, so pinned and scrolling cells highlight in the same frame), and a border with a soft shadow on the inner edge **only while columns are hidden under it** (left after scrolling, right while more columns wait). The pinned side drops the scroll-cue fade; the shadow is the cue there.
 - Cells keep their DOM order, so reading order, row and cell semantics and the tab order do not change. Works in light, dark and high contrast.

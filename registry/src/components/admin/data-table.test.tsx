@@ -1,9 +1,13 @@
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, RowSelectionState } from '@tanstack/react-table';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from 'i18next';
+import { useState } from 'react';
 import { initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { DataTable } from '@/components/admin/data-table';
+import {
+    DataTable,
+    dataTableSelectColumn,
+} from '@/components/admin/data-table';
 import en from '../../../locales/en.json';
 
 const record = { id: 'incident', name: 'Failed backup' };
@@ -313,4 +317,55 @@ it('keeps table headers and renders skeletons instead of the empty result during
     );
     expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('false');
     expect(screen.getByText(en.common.noResults)).toBeTruthy();
+});
+
+type RecordRow = { name: string; isSelectable: boolean };
+
+it('pins the selection column before Name and selects only eligible rows on the page', () => {
+    function SelectableTable() {
+        const [selection, setSelection] = useState<RowSelectionState>({});
+
+        return (
+            <DataTable
+                isEmbedded
+                data={[
+                    { name: 'Editable', isSelectable: true },
+                    { name: 'Read only', isSelectable: false },
+                ]}
+                columns={[
+                    dataTableSelectColumn<RecordRow>({
+                        selectAllLabel: 'Select all',
+                        getRowLabel: (row) => row.name,
+                    }),
+                    { header: 'Name', accessorKey: 'name' },
+                ]}
+                getRowId={(row) => row.name}
+                canSelectRow={(row) => row.isSelectable}
+                rowSelection={selection}
+                onRowSelectionChange={setSelection}
+            />
+        );
+    }
+
+    render(<SelectableTable />);
+    const selectAll = screen.getByRole('checkbox', { name: 'Select all' });
+    const blocked = screen.getByRole('checkbox', { name: 'Read only' });
+    expect(selectAll.closest('th')?.cellIndex).toBe(0);
+    expect(blocked.hasAttribute('disabled')).toBe(true);
+
+    fireEvent.click(selectAll);
+    expect(
+        screen.getByRole('checkbox', { name: 'Select all', checked: true }),
+    ).toBeTruthy();
+    expect(
+        screen.getByRole('checkbox', { name: 'Editable', checked: true }),
+    ).toBeTruthy();
+    expect(
+        screen.getByRole('checkbox', { name: 'Read only', checked: false }),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Editable' }));
+    expect(
+        screen.getByRole('checkbox', { name: 'Select all', checked: false }),
+    ).toBeTruthy();
 });
