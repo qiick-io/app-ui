@@ -243,17 +243,18 @@ it('offers a primary recovery link in the footer when confirmation is blocked', 
 it('explains a blocked action and offers secondary help while keeping enrollment primary', async () => {
     const blockedMessage =
         'Add a stronger sign-in method to approve this change.';
+    const blockedHelpLabel = 'Account recovery';
     setup(
         { methods: async () => [] },
         {
             recoveryHref: '/settings/security',
             blockedMessage,
-            blockedHelp: <a href="/account-recovery">Account recovery</a>,
+            blockedHelp: <a href="/account-recovery">{blockedHelpLabel}</a>,
         },
     );
 
     const warning = await screen.findByText(blockedMessage);
-    const help = screen.getByRole('link', { name: 'Account recovery' });
+    const help = screen.getByRole('link', { name: blockedHelpLabel });
     const primary = screen.getByRole('link', { name: en.stepUp.setUpMethod });
     expect(warning.closest('[role="status"]')?.contains(help)).toBe(true);
     expect(screen.queryByText(en.stepUp.blocked)).toBeNull();
