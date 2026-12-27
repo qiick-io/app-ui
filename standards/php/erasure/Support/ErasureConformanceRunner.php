@@ -1099,8 +1099,8 @@ final class ErasureConformanceRunner
                             continue;
                         }
 
-                        // Free text may keep a name, and a longer mailbox is not the person's: only whole search markers count.
-                        if ($this->containsSearchMarker([(string) $value], $person) || $this->containsWholeValue([(string) $value], $otherSeededValues)) {
+                        // Free text may keep a name, and a longer mailbox is not the person's: a whole seeded value or a whole search marker counts.
+                        if ($this->holdsStructuredValueOrSearchMarker((string) $value, $person) || $this->containsWholeValue([(string) $value], $otherSeededValues)) {
                             $columnsHoldingPerson[] = $qualifiedColumn;
                         }
                     }
