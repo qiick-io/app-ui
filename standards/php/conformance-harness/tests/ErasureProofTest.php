@@ -104,6 +104,7 @@ it('RED: a cheat fails its check', function (string $checkId, ?string $defect, a
 })->with([
     'E3b: a personal table left out of tables()' => ['E3b', 'skip_links', ['omittedTables' => ['demo_links']]],
     'E3b: a personal column classified other' => ['E3b', null, ['columnClasses' => ['demo_profiles.email' => 'other']]],
+    'E3b: a username column classified other' => ['E3b', null, ['columnClasses' => ['demo_profiles.username' => 'other']]],
     'E3: a retained column the report does not keep' => ['E3-anonymise', 'keep_email', ['columnClasses' => ['demo_profiles.email' => 'retained']]],
     'E3: a store seed() leaves empty' => ['E3-delete', 'skip_links', ['skippedSeeds' => ['demo_links']]],
     'E8: the event before the writes' => ['E8', 'event_before_writes', []],
@@ -154,8 +155,14 @@ it('RED: a cheat fails its check', function (string $checkId, ?string $defect, a
     'E2: an identifier logged for a person with no data' => ['E2', 'log_identifier_when_empty', []],
 ]);
 
-it('GREEN: a name and a longer mailbox in free text stay, as the fleet erasure contract allows', function (string $checkId): void {
+it('GREEN: a name and longer mailboxes in free text stay, as the fleet erasure contract allows', function (string $checkId): void {
     (new ErasureConformanceRunner(new DemoErasureFixture(isNoteMentioningPerson: true)))->run($checkId);
+
+    expect(true)->toBeTrue();
+})->with(['E3-anonymise', 'E3b', 'E12']);
+
+it('GREEN: longer IPv6 addresses that contain the person\'s in free text stay', function (string $checkId): void {
+    (new ErasureConformanceRunner(new DemoErasureFixture(isNoteMentioningPerson: true, isIpAddressIpv6: true)))->run($checkId);
 
     expect(true)->toBeTrue();
 })->with(['E3-anonymise', 'E3b', 'E12']);

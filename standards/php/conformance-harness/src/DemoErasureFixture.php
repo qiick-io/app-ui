@@ -40,7 +40,8 @@ final class DemoErasureFixture implements ErasureFixture
      * @param  ?list<string>  $organisationScopedTables  overrides the honest `['demo_profiles']`
      * @param  ?string  $userId  a fixed user key instead of a fresh six-digit one
      * @param  bool  $isArchiveScoped  the `demo_archive` connection's table is organisation-scoped too
-     * @param  bool  $isNoteMentioningPerson  the free-text note names the person and an unrelated mailbox that contains their email, which the contract lets stay
+     * @param  bool  $isNoteMentioningPerson  the free-text note names the person and holds longer mailboxes and IP addresses that contain theirs, which the contract lets stay
+     * @param  bool  $isIpAddressIpv6  the person's recorded IP address is an IPv6 address
      */
     public function __construct(
         private readonly string $eraserClass = DemoEraser::class,
@@ -56,6 +57,7 @@ final class DemoErasureFixture implements ErasureFixture
         private readonly bool $isSecondCacheStoreSeeded = false,
         private readonly bool $isArchiveScoped = false,
         private readonly bool $isNoteMentioningPerson = false,
+        private readonly bool $isIpAddressIpv6 = false,
     ) {}
 
     /** Fresh, distinct user keys: two random keys in one check could collide and look like one person. */
@@ -144,7 +146,15 @@ final class DemoErasureFixture implements ErasureFixture
 
     public function makePerson(): ErasurePerson
     {
-        return ErasurePerson::fresh($this->userId ?? (string) (100000 + ++self::$issuedUserKeyCount));
+        $person = ErasurePerson::fresh($this->userId ?? (string) (100000 + ++self::$issuedUserKeyCount));
+
+        if (! $this->isIpAddressIpv6) {
+            return $person;
+        }
+
+        $ipv6Address = '2001:db8::'.dechex(random_int(0x1000, 0xFFFF));
+
+        return new ErasurePerson($person->userId, $person->userPublicId, $person->publicIds, $person->identifiers, [$ipv6Address, $person->otherPersonalValues[1]]);
     }
 
     public function seed(ErasurePerson $person, ?string $organisationId): void
@@ -159,7 +169,8 @@ final class DemoErasureFixture implements ErasureFixture
                 // Not one of the person's search markers: E3 must still see it erased.
                 'national_id' => in_array('national_id', $this->skippedSeeds, true) ? null : 'NID'.random_int(10000000, 99999999),
                 'note' => $this->isNoteMentioningPerson
-                    ? "Seeded for {$person->identifiers[1]} ({$person->identifiers[2]}), cc office.{$person->identifiers[0]}"
+                    ? "Seeded for {$person->identifiers[1]} ({$person->identifiers[2]}), cc office.{$person->identifiers[0]} and o'{$person->identifiers[0]}"
+                        .($this->isIpAddressIpv6 ? ", relayed by {$person->otherPersonalValues[0]}:9 and 1{$person->otherPersonalValues[0]}" : '')
                     : 'seeded profile',
             ]);
         }

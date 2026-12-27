@@ -39,7 +39,7 @@ final class ErasureConformanceRunner
         'E2' => 'erasing a person with no data changes nothing, reports zeros and still dispatches its event',
         'E3-delete' => 'a delete run leaves no personal value in any store',
         'E3-anonymise' => 'an anonymise run leaves no personal value in any store',
-        'E3b' => 'every table of the migrated schema is classified, and no search marker sits in an other column',
+        'E3b' => 'every table of the migrated schema is classified, and no seeded value or search marker sits in an other column',
         'E4' => 'a second run changes nothing',
         'E5' => 'a dry run, in both modes, writes nothing, fires nothing and predicts the real run',
         'E6' => 'another person\'s data, also a colleague\'s who shares the username, display name or an unverified email, is left byte-identical',
@@ -82,6 +82,9 @@ final class ErasureConformanceRunner
 
     /** Seeded values shorter than this are compared for equality only, never as substrings. */
     private const int MINIMUM_SEARCH_LENGTH = 6;
+
+    /** Mailbox local-part characters of RFC 5322 dot-atoms, as laravel-audit's ErasureSubjectData::MAILBOX_ATOM. */
+    private const string MAILBOX_ATOM = '\p{L}\p{M}\p{N}_!#$%&\x27*+\/=?^\x60{|}~\-';
 
     /** Upper bound of strings collected from one event payload, so a large object cannot stall E7. */
     private const int MAXIMUM_COLLECTED_STRINGS = 5000;
@@ -1185,7 +1188,7 @@ final class ErasureConformanceRunner
      * @param  list<string>  $tableNames
      * @param  list<string>  $columnClasses
      * @param  bool  $isUserIdCompared  false for `other` columns, where a short user key equals ordinary ids by chance
-     * @param  bool  $isSearchMarkersOnly  true for `retained` and `other` columns, whose free text may keep a name: only whole search markers count
+     * @param  bool  $isSearchMarkersOnly  true for `retained` and `other` columns, whose free text may keep a name: only a whole seeded value or a search marker counts
      * @return list<string>
      */
     private function seededColumns(ErasurePerson $person, array $tableNames, array $columnClasses, bool $isUserIdCompared = true, bool $isSearchMarkersOnly = false): array
@@ -1210,7 +1213,7 @@ final class ErasureConformanceRunner
                         continue;
                     }
 
-                    if (($isUserIdCompared && (string) $value === $person->userId) || ($isSearchMarkersOnly ? $this->containsSearchMarker([(string) $value], $person) : $this->containsSeededValue([(string) $value], $person))) {
+                    if (($isUserIdCompared && (string) $value === $person->userId) || ($isSearchMarkersOnly ? $this->holdsStructuredValueOrSearchMarker((string) $value, $person) : $this->containsSeededValue([(string) $value], $person))) {
                         $seededColumns[] = "{$tableName}.{$columnName}";
                     }
                 }
@@ -1496,16 +1499,19 @@ final class ErasureConformanceRunner
 
     /**
      * A public UUID, the verified email or the recorded IP of the person as a
-     * whole token, ignoring case: `x.person@example.test` is another mailbox
-     * and `203.0.113.45` is not inside `203.0.113.456`. A sentence's closing
-     * dot still ends a token.
+     * whole token, ignoring case, with the token boundaries of
+     * `Qiick\Audit\Data\ErasureSubjectData::tokenPattern()` in laravel-audit
+     * 1.0.0-rc.13: `x.person@example.test` and `o'person@example.test` are
+     * other mailboxes, `203.0.113.45` is not inside `203.0.113.456`, and an
+     * IPv6 address is not inside a longer one. A sentence's closing dot still
+     * ends a token.
      *
      * @param  list<string>  $strings
      */
     private function containsSearchMarker(array $strings, ErasurePerson $person): bool
     {
         foreach ($person->searchMarkers() as $searchMarker) {
-            $pattern = '/(?<![[:alnum:]._%+@-])'.preg_quote($searchMarker, '/').'(?![[:alnum:]_%+@-]|\.[[:alnum:]])/iu';
+            $pattern = self::searchMarkerPattern($searchMarker);
 
             // A pattern error (a value that is not valid UTF-8) is no match.
             if ((preg_grep($pattern, $strings) ?: []) !== []) {
@@ -1514,6 +1520,43 @@ final class ErasureConformanceRunner
         }
 
         return false;
+    }
+
+    /**
+     * A structured value (a whole column value equal to a seeded value, a
+     * username included) or a search marker inside free text. Only a name
+     * inside longer free text may stay.
+     */
+    private function holdsStructuredValueOrSearchMarker(string $value, ErasurePerson $person): bool
+    {
+        $seededValuesInLowercase = array_map(mb_strtolower(...), $person->searchableValues());
+
+        return in_array(mb_strtolower(trim($value)), $seededValuesInLowercase, true) || $this->containsSearchMarker([$value], $person);
+    }
+
+    private static function searchMarkerPattern(string $searchMarker): string
+    {
+        $literal = preg_quote($searchMarker, '/');
+
+        if (str_contains($searchMarker, '@')) {
+            // An apostrophe at the start of a token can quote it, while an interior apostrophe joins it.
+            $atom = self::MAILBOX_ATOM.'@';
+            $start = '(?:(?<!['.$atom.'])(?<!['.$atom.']\.)'
+                .'|(?:[?&]|(?<!['.$atom.'.]))[a-z_][a-z0-9_\-]*+=\K|(?<=\x27)(?<!['.$atom.']\x27))';
+
+            return '/'.$start.$literal.'(?![\p{L}\p{M}\p{N}_%+@\-]|\.[\p{L}\p{M}\p{N}])/iu';
+        }
+
+        if (filter_var($searchMarker, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            return '/(?<![\p{L}\p{M}\p{N}_:%\/\-])'.$literal.'(?![\p{L}\p{M}\p{N}_:%\/\-]|\.\d)/iu';
+        }
+
+        if (filter_var($searchMarker, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            // A colon may separate a label or port, or mark an IPv4-mapped address.
+            return '/(?<![\p{L}\p{M}\p{N}_%\/\-]|\d\.|:ffff:)'.$literal.'(?![\p{L}\p{M}\p{N}_%\/\-]|\.\d)/iu';
+        }
+
+        return '/(?<![\p{L}\p{M}\p{N}_\-])'.$literal.'(?![\p{L}\p{M}\p{N}_\-])/iu';
     }
 
     /**
