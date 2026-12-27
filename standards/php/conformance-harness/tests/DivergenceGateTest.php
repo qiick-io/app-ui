@@ -108,3 +108,30 @@ it('applies an exception only on the engines it names', function (?string $drive
 it('refuses an unknown engine', function (): void {
     divergenceGateFor(['C11' => ['reason' => 'r', 'decision' => 'd', 'review_by' => '2027-03-01', 'engines' => ['oracle']]]);
 })->throws(RuntimeException::class, 'engines must list');
+
+it('refuses a malformed check id instead of ignoring it', function (string $malformedCheckId): void {
+    divergenceGateFor([$malformedCheckId => ['reason' => 'r', 'decision' => 'd', 'review_by' => '2027-03-01']]);
+})->with(['C-999', 'c11', 'C11a', 'C'])->throws(RuntimeException::class, 'is not a valid conformance check id');
+
+it('refuses an explicit null engine scope', function (?string $driver): void {
+    divergenceGateFor(['C11' => ['reason' => 'r', 'decision' => 'd', 'review_by' => '2027-03-01', 'engines' => null]], $driver);
+})->with(['mysql', 'pgsql'])->throws(RuntimeException::class, 'engines must list');
+
+it('validates a declaration scoped to another engine on every engine', function (array $divergence, string $message): void {
+    expect(fn () => divergenceGateFor($divergence, 'pgsql')->assertDeclarationsAreValid())
+        ->toThrow(RuntimeException::class, $message);
+})->with([
+    'expired' => [['C11' => ['reason' => 'r', 'decision' => 'd', 'review_by' => '2026-01-01', 'engines' => ['mysql']]], 'expired'],
+    'unknown' => [['C999' => ['reason' => 'r', 'decision' => 'd', 'review_by' => '2027-03-01', 'engines' => ['mysql']]], 'Unknown conformance check id'],
+]);
+
+it('does not call a declaration for another engine stale', function (): void {
+    $gate = divergenceGateFor(['C11' => [
+        'reason' => 'r', 'decision' => 'd', 'review_by' => '2027-03-01', 'engines' => ['mysql'],
+    ]], 'pgsql');
+
+    $gate->assertNoStaleDeclarations(['C11']);
+
+    expect($gate->declaredCheckIds())->toBe([])
+        ->and($gate->for('C11'))->toBeNull();
+});
