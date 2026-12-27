@@ -63,6 +63,7 @@ it('RED: each eraser defect fails its check', function (string $checkId, string 
     'E4 reports a change on every run' => ['E4', 'report_phantom_change'],
     'E5 dry run writes' => ['E5', 'dry_run_writes'],
     'E6 erases everyone' => ['E6', 'erase_everyone'],
+    'E6 matches a colleague by a shared username' => ['E6', 'match_colleague_by_username'],
     'E7 logs an identifier' => ['E7', 'log_identifier'],
     'E8 dispatches inside the transaction' => ['E8', 'event_inside_transaction'],
     'E9 writes without a transaction' => ['E9', 'no_transaction'],

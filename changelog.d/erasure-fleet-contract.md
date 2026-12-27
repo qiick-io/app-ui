@@ -1,3 +1,8 @@
 ### Changed
 
-- **Erasure standard.** Rows are selected by stored links (causer, subject, owner, `created_by`, `revoked_by`), never by searching content. Only a verified email, a validated recorded IP and public UUIDs are search keys; `$identifiers` no longer carries usernames or display names. Adds a product review checklist and names `qiick/laravel-api-keys` `v1.0.0-rc.10` and `qiick/laravel-audit` `v1.0.0-rc.13` ([erasure.md](standards/rules/erasure.md#selecting-rows-and-search-keys)).
+- **Erasure standard.** Rows are selected by stored links (causer, subject, owner, `created_by`, `revoked_by`), never by searching content; structured scrubbing and whole-token matching apply only inside the selected rows. Only a verified email, a validated recorded IP and public UUIDs are search keys; `$identifiers` no longer carries usernames or display names. Adds a product review checklist and names `qiick/laravel-api-keys` `v1.0.0-rc.10` and `qiick/laravel-audit` `v1.0.0-rc.13` ([erasure.md](standards/rules/erasure.md#selecting-rows-and-search-keys)).
+- **Erasure suite.** The eraser now receives only `ErasurePerson::searchKeys()` (verified email and recorded IP) as `identifiers`. E6 also proves that a colleague who shares the person's username and display name, or holds an unverified address of the person, is left unchanged. E3 and E12 look for names inside free text only in personal columns.
+
+### Upgrade notes
+
+- Re-sync the standards: `docs/agents/erasure.md` and `tests/Erasure/` change. A package fixture keeps working as it is; an eraser that matched rows by username or display name now fails E6.

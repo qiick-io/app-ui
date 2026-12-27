@@ -28,7 +28,8 @@ use Throwable;
  * orchestrator is proved by the fleet conformance check C17.
  *
  * Standard: `standards/rules/erasure.md`.
- * Binding decision: knowledge/decisions/2026-11-24-fleet-erasure-and-cimd.
+ * Binding decisions: knowledge/decisions/2026-11-24-fleet-erasure-and-cimd and
+ * knowledge/decisions/2026-12-26-fleet-erasure-contract.
  */
 final class ErasureConformanceRunner
 {
@@ -41,7 +42,7 @@ final class ErasureConformanceRunner
         'E3b' => 'every table of the migrated schema is classified, and no seeded value sits in an other column',
         'E4' => 'a second run changes nothing',
         'E5' => 'a dry run, in both modes, writes nothing, fires nothing and predicts the real run',
-        'E6' => 'another person\'s data is left byte-identical',
+        'E6' => 'another person\'s data, also a colleague\'s who shares the username, display name or an unverified email, is left byte-identical',
         'E7' => 'no user key, public id or seeded identifier reaches the report, package events or logs',
         'E8' => 'a real run dispatches exactly one SubjectErasedEvent, after commit',
         'E9' => 'a failure at the last write rolls every write back and is rethrown',
@@ -218,7 +219,7 @@ final class ErasureConformanceRunner
             fn (array $values, string $qualifiedColumn): bool => array_intersect($values, $retainedAfter[$qualifiedColumn]) !== [],
             ARRAY_FILTER_USE_BOTH,
         ));
-        $retainedColumns = array_unique([...$this->seededColumns($person, $tableNames, ['retained'], false), ...$retainedAsSeeded]);
+        $retainedColumns = array_unique([...$this->seededColumns($person, $tableNames, ['retained'], false, true), ...$retainedAsSeeded]);
 
         foreach ($retainedColumns as $retainedColumn) {
             if (! isset($cleartextColumns[$retainedColumn])) {
@@ -330,15 +331,26 @@ final class ErasureConformanceRunner
 
     private function checkOtherPersonUntouched(): void
     {
-        foreach (['delete', 'anonymise'] as $mode) {
-            $organisationId = $this->seedOrganisationId();
-            $otherPerson = $this->fixture->makePerson();
-            $this->fixture->seed($otherPerson, $organisationId);
-            $otherPersonRows = $this->snapshot([$otherPerson]);
-            $person = $this->fixture->makePerson();
-            $this->fixture->seed($person, $organisationId);
-            $this->erase($person, $mode);
-            $this->assertRowsSurvive('E6', $otherPersonRows, $this->snapshot([$otherPerson]), "a {$mode} run changed the other person's data");
+        // A colleague's rows are their evidence: matching them by a shared name or an unverified email erases the wrong person.
+        foreach ([false, true] as $isColleagueSharingNames) {
+            foreach (['delete', 'anonymise'] as $mode) {
+                $organisationId = $this->seedOrganisationId();
+                $person = $this->fixture->makePerson();
+                $otherPerson = $this->fixture->makePerson();
+
+                if ($isColleagueSharingNames) {
+                    $otherPerson = $otherPerson->colleagueSharingNamesWith($person);
+                }
+
+                $this->fixture->seed($otherPerson, $organisationId);
+                $otherPersonRows = $this->snapshot([$otherPerson]);
+                $this->fixture->seed($person, $organisationId);
+                $this->erase($person, $mode);
+                $failure = $isColleagueSharingNames
+                    ? "a {$mode} run changed a colleague's data that shares only the person's username, display name or an unverified email"
+                    : "a {$mode} run changed the other person's data";
+                $this->assertRowsSurvive('E6', $otherPersonRows, $this->snapshot([$otherPerson]), $failure);
+            }
         }
     }
 
@@ -1081,7 +1093,8 @@ final class ErasureConformanceRunner
                             continue;
                         }
 
-                        if ($this->containsSeededValue([(string) $value], $person) || $this->containsWholeValue([(string) $value], $seededValues)) {
+                        // Inside a longer string only the search markers count: free text may keep a name (fleet erasure contract).
+                        if ($this->containsSeededValue([(string) $value], $person, true) || $this->containsWholeValue([(string) $value], $seededValues)) {
                             $columnsHoldingPerson[] = $qualifiedColumn;
                         }
                     }
@@ -1169,9 +1182,10 @@ final class ErasureConformanceRunner
      * @param  list<string>  $tableNames
      * @param  list<string>  $columnClasses
      * @param  bool  $isUserIdCompared  false for `other` columns, where a short user key equals ordinary ids by chance
+     * @param  bool  $isSearchMarkersOnly  true for `retained` columns, whose free text may keep a name (fleet erasure contract)
      * @return list<string>
      */
-    private function seededColumns(ErasurePerson $person, array $tableNames, array $columnClasses, bool $isUserIdCompared = true): array
+    private function seededColumns(ErasurePerson $person, array $tableNames, array $columnClasses, bool $isUserIdCompared = true, bool $isSearchMarkersOnly = false): array
     {
         $seededColumns = [];
 
@@ -1193,7 +1207,7 @@ final class ErasureConformanceRunner
                         continue;
                     }
 
-                    if (($isUserIdCompared && (string) $value === $person->userId) || $this->containsSeededValue([(string) $value], $person)) {
+                    if (($isUserIdCompared && (string) $value === $person->userId) || $this->containsSeededValue([(string) $value], $person, $isSearchMarkersOnly)) {
                         $seededColumns[] = "{$tableName}.{$columnName}";
                     }
                 }
@@ -1479,11 +1493,14 @@ final class ErasureConformanceRunner
 
     /**
      * @param  list<string>  $strings
+     * @param  bool  $isSearchMarkersOnly  true to look only for the UUIDs and search keys, not for names
      */
-    private function containsSeededValue(array $strings, ErasurePerson $person): bool
+    private function containsSeededValue(array $strings, ErasurePerson $person, bool $isSearchMarkersOnly = false): bool
     {
+        $seededValues = $isSearchMarkersOnly ? $person->searchMarkers() : $person->searchableValues();
+
         foreach ($strings as $string) {
-            foreach ($person->searchableValues() as $seededValue) {
+            foreach ($seededValues as $seededValue) {
                 if (mb_strlen($seededValue) >= self::MINIMUM_SEARCH_LENGTH && mb_stripos($string, $seededValue) !== false) {
                     return true;
                 }

@@ -84,6 +84,7 @@ final class DemoErasureFixture implements ErasureFixture
             $table->string('user_id', 64)->index();
             $table->string('organisation_id', 36)->nullable();
             $table->string('email')->nullable();
+            $table->string('username')->nullable();
             $table->string('ip_address', 45)->nullable();
             $table->string('national_id', 32)->nullable();
             $table->string('note');
@@ -119,6 +120,7 @@ final class DemoErasureFixture implements ErasureFixture
             'user_id' => 'personal',
             'organisation_id' => 'other',
             'email' => 'personal',
+            'username' => 'personal',
             'ip_address' => 'personal',
             'national_id' => 'personal',
             'note' => 'other',
@@ -150,6 +152,7 @@ final class DemoErasureFixture implements ErasureFixture
                 'user_id' => $person->userId,
                 'organisation_id' => $organisationId,
                 'email' => $person->identifiers[0],
+                'username' => $person->identifiers[1],
                 'ip_address' => $person->otherPersonalValues[0],
                 // Not one of the person's search markers: E3 must still see it erased.
                 'national_id' => in_array('national_id', $this->skippedSeeds, true) ? null : 'NID'.random_int(10000000, 99999999),
