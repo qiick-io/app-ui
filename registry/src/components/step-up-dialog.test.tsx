@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import i18n from 'i18next';
 import { useState } from 'react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import en from '../../locales/en.json';
@@ -35,6 +35,8 @@ function setup(
     options: {
         recoveryHref?: string;
         recoveryLabel?: string;
+        blockedMessage?: string;
+        blockedHelp?: ReactNode;
         submitAction?: () => number;
     } = {},
 ) {
@@ -64,6 +66,8 @@ function setup(
                     expired={isExpired}
                     recoveryHref={options.recoveryHref}
                     recoveryLabel={options.recoveryLabel}
+                    blockedMessage={options.blockedMessage}
+                    blockedHelp={options.blockedHelp}
                     transport={transport}
                     typedName="Example"
                     description="Change source trust"
@@ -234,6 +238,30 @@ it('offers a primary recovery link in the footer when confirmation is blocked', 
     expect(recoveryLink.classList.contains('bg-primary')).toBe(true);
     expect(warning.classList.contains('text-warning')).toBe(true);
     expect(warning.textContent).toBe(en.stepUp.blocked);
+});
+
+it('explains a blocked action and offers secondary help while keeping enrollment primary', async () => {
+    const blockedMessage =
+        'Add a stronger sign-in method to approve this change.';
+    const blockedHelpLabel = 'Account recovery';
+    setup(
+        { methods: async () => [] },
+        {
+            recoveryHref: '/settings/security',
+            blockedMessage,
+            blockedHelp: <a href="/account-recovery">{blockedHelpLabel}</a>,
+        },
+    );
+
+    const warning = await screen.findByText(blockedMessage);
+    const help = screen.getByRole('link', { name: blockedHelpLabel });
+    const primary = screen.getByRole('link', { name: en.stepUp.setUpMethod });
+    expect(warning.closest('[role="status"]')?.contains(help)).toBe(true);
+    expect(screen.queryByText(en.stepUp.blocked)).toBeNull();
+    expect(primary.getAttribute('href')).toBe('/settings/security');
+    expect(primary.parentElement).toBe(
+        screen.getByRole('button', { name: en.common.cancel }).parentElement,
+    );
 });
 
 it('hides enrollment guidance and retry when the session ended', async () => {
