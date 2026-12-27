@@ -18,7 +18,8 @@ namespace Qiick\Standards\Conformance\Support;
  *
  * Registry-item divergences stay string reasons, and other checks read objects such as
  * `fortify-registration`. Only `C` ids belong to this suite; the rest is ignored here.
- * An object keyed like a check id but malformed (`C-999`, `c12`) is refused, not ignored.
+ * An object keyed like a check id but malformed (`C-999`, `c12`, ` C11`) is refused, not ignored,
+ * and `engines` must be a JSON list (`{"0": "mysql"}` is refused).
  */
 final class DivergenceGate
 {
@@ -44,11 +45,14 @@ final class DivergenceGate
         $otherEngineCheckIds = [];
 
         if (is_file($path)) {
+            $json = (string) file_get_contents($path);
             /** @var array{divergences?: array<string, mixed>} $decoded */
-            $decoded = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+            $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            // Objects stay objects here, so a JSON object such as {"0": "mysql"} cannot pass for a list.
+            $rawDivergences = json_decode($json, false, 512, JSON_THROW_ON_ERROR)->divergences ?? null;
 
             foreach ($decoded['divergences'] ?? [] as $key => $value) {
-                if (! is_array($value) || preg_match('/^c(?![a-z])/i', (string) $key) !== 1) {
+                if (! is_array($value) || preg_match('/^\s*c(?![a-z])/iu', (string) $key) !== 1) {
                     continue;
                 }
 
@@ -75,7 +79,10 @@ final class DivergenceGate
                 $hasEngines = array_key_exists('engines', $value);
                 $engines = $value['engines'] ?? null;
 
-                if ($hasEngines && (! is_array($engines) || $engines === [] || array_diff($engines, ['mysql', 'pgsql']) !== [])) {
+                $isEngineListValid = is_array($rawDivergences->{$key}->engines ?? null) && is_array($engines) && $engines !== []
+                    && array_filter($engines, fn (mixed $engine): bool => ! in_array($engine, ['mysql', 'pgsql'], true)) === [];
+
+                if ($hasEngines && ! $isEngineListValid) {
                     throw new \RuntimeException("Divergence \"{$key}\" engines must list mysql, pgsql or both.");
                 }
 
