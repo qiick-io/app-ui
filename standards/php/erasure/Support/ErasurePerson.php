@@ -25,6 +25,7 @@ final readonly class ErasurePerson
      * @param  list<string>  $publicIds  principal ids and API key public ids
      * @param  list<string>  $identifiers  seeded identity values: verified email, username and display name; only the email is a search key (see searchKeys())
      * @param  list<string>  $otherPersonalValues  further seeded personal values: recorded IP address, user agent
+     * @param  ?string  $verifiedEmail  the verified email when it differs from the seeded one (see withUnverifiedEmailSeeded())
      */
     public function __construct(
         public string $userId,
@@ -32,6 +33,7 @@ final readonly class ErasurePerson
         public array $publicIds,
         public array $identifiers,
         public array $otherPersonalValues,
+        public ?string $verifiedEmail = null,
     ) {}
 
     /**
@@ -57,17 +59,27 @@ final readonly class ErasurePerson
     }
 
     /**
-     * A colleague who shares this person's username and display name, and
-     * whose email is an unverified address of this person: values the
-     * contract never uses as search keys, so the colleague's rows must
-     * survive this person's erasure unchanged.
+     * The same person, whose rows hold an unverified address (a pending email
+     * change) instead of the verified one. The verified address stays the
+     * search key, and is seeded nowhere.
+     */
+    public function withUnverifiedEmailSeeded(): self
+    {
+        [$verifiedEmail, $username, $displayName] = $this->identifiers;
+        $unverifiedEmail = Str::replaceFirst('@', '.unverified@', $verifiedEmail);
+
+        return new self($this->userId, $this->userPublicId, $this->publicIds, [$unverifiedEmail, $username, $displayName], $this->otherPersonalValues, $verifiedEmail);
+    }
+
+    /**
+     * A colleague whose rows hold the given person's seeded email, username
+     * and display name: values the contract never uses as search keys when
+     * that email is unverified, so the colleague's rows must survive the
+     * person's erasure unchanged.
      */
     public function colleagueSharingNamesWith(self $person): self
     {
-        [$verifiedEmail, $username, $displayName] = $person->identifiers;
-        $unverifiedEmail = Str::replaceFirst('@', '.unverified@', $verifiedEmail);
-
-        return new self($this->userId, $this->userPublicId, $this->publicIds, [$unverifiedEmail, $username, $displayName], $this->otherPersonalValues);
+        return new self($this->userId, $this->userPublicId, $this->publicIds, $person->identifiers, $this->otherPersonalValues);
     }
 
     /**
@@ -78,13 +90,13 @@ final readonly class ErasurePerson
      */
     public function searchKeys(): array
     {
-        return [$this->identifiers[0], $this->otherPersonalValues[0]];
+        return [$this->verifiedEmail ?? $this->identifiers[0], $this->otherPersonalValues[0]];
     }
 
     /**
      * The values an eraser may search for: the public UUIDs and the search
-     * keys. Free text outside the person's personal columns may keep a name,
-     * so only these count when the suite searches inside longer strings there.
+     * keys. Outside the person's personal columns, free text may keep a name,
+     * so only these count there, matched as whole tokens.
      *
      * @return list<string>
      */

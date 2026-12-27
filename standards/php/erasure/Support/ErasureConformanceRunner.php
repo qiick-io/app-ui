@@ -39,7 +39,7 @@ final class ErasureConformanceRunner
         'E2' => 'erasing a person with no data changes nothing, reports zeros and still dispatches its event',
         'E3-delete' => 'a delete run leaves no personal value in any store',
         'E3-anonymise' => 'an anonymise run leaves no personal value in any store',
-        'E3b' => 'every table of the migrated schema is classified, and no seeded value sits in an other column',
+        'E3b' => 'every table of the migrated schema is classified, and no search marker sits in an other column',
         'E4' => 'a second run changes nothing',
         'E5' => 'a dry run, in both modes, writes nothing, fires nothing and predicts the real run',
         'E6' => 'another person\'s data, also a colleague\'s who shares the username, display name or an unverified email, is left byte-identical',
@@ -268,7 +268,7 @@ final class ErasureConformanceRunner
         // A classification is proved, not trusted: no seeded value may sit in an `other` column.
         $person = $this->fixture->makePerson();
         $this->fixture->seed($person, $this->seedOrganisationId());
-        $misclassifiedColumns = $this->seededColumns($person, array_keys($this->fixture->tables()), ['other'], false);
+        $misclassifiedColumns = $this->seededColumns($person, array_keys($this->fixture->tables()), ['other'], false, true);
 
         if ($misclassifiedColumns !== []) {
             $this->fail('E3b', 'seeded personal values sit in columns classified other: '.implode(', ', $misclassifiedColumns));
@@ -339,6 +339,8 @@ final class ErasureConformanceRunner
                 $otherPerson = $this->fixture->makePerson();
 
                 if ($isColleagueSharingNames) {
+                    // The person's rows hold an unverified address too, so an eraser that reads it back and matches by it fails.
+                    $person = $person->withUnverifiedEmailSeeded();
                     $otherPerson = $otherPerson->colleagueSharingNamesWith($person);
                 }
 
@@ -1082,6 +1084,7 @@ final class ErasureConformanceRunner
 
         $cleartextColumns = $this->fixture->retainedCleartextColumns();
         $columnsHoldingPerson = [];
+        $otherSeededValues = array_values(array_diff($seededValues, [...$person->identifiers, ...$person->searchMarkers()]));
 
         foreach ($stores as [$prefix, $connection, $classifiedTables]) {
             foreach ($classifiedTables as $tableName => $classifiedColumns) {
@@ -1093,8 +1096,8 @@ final class ErasureConformanceRunner
                             continue;
                         }
 
-                        // Inside a longer string only the search markers count: free text may keep a name (fleet erasure contract).
-                        if ($this->containsSeededValue([(string) $value], $person, true) || $this->containsWholeValue([(string) $value], $seededValues)) {
+                        // Free text may keep a name, and a longer mailbox is not the person's: only whole search markers count.
+                        if ($this->containsSearchMarker([(string) $value], $person) || $this->containsWholeValue([(string) $value], $otherSeededValues)) {
                             $columnsHoldingPerson[] = $qualifiedColumn;
                         }
                     }
@@ -1182,7 +1185,7 @@ final class ErasureConformanceRunner
      * @param  list<string>  $tableNames
      * @param  list<string>  $columnClasses
      * @param  bool  $isUserIdCompared  false for `other` columns, where a short user key equals ordinary ids by chance
-     * @param  bool  $isSearchMarkersOnly  true for `retained` columns, whose free text may keep a name (fleet erasure contract)
+     * @param  bool  $isSearchMarkersOnly  true for `retained` and `other` columns, whose free text may keep a name: only whole search markers count
      * @return list<string>
      */
     private function seededColumns(ErasurePerson $person, array $tableNames, array $columnClasses, bool $isUserIdCompared = true, bool $isSearchMarkersOnly = false): array
@@ -1207,7 +1210,7 @@ final class ErasureConformanceRunner
                         continue;
                     }
 
-                    if (($isUserIdCompared && (string) $value === $person->userId) || $this->containsSeededValue([(string) $value], $person, $isSearchMarkersOnly)) {
+                    if (($isUserIdCompared && (string) $value === $person->userId) || ($isSearchMarkersOnly ? $this->containsSearchMarker([(string) $value], $person) : $this->containsSeededValue([(string) $value], $person))) {
                         $seededColumns[] = "{$tableName}.{$columnName}";
                     }
                 }
@@ -1492,15 +1495,34 @@ final class ErasureConformanceRunner
     }
 
     /**
+     * A public UUID, the verified email or the recorded IP of the person as a
+     * whole token, ignoring case: `x.person@example.test` is another mailbox
+     * and `203.0.113.45` is not inside `203.0.113.456`. A sentence's closing
+     * dot still ends a token.
+     *
      * @param  list<string>  $strings
-     * @param  bool  $isSearchMarkersOnly  true to look only for the UUIDs and search keys, not for names
      */
-    private function containsSeededValue(array $strings, ErasurePerson $person, bool $isSearchMarkersOnly = false): bool
+    private function containsSearchMarker(array $strings, ErasurePerson $person): bool
     {
-        $seededValues = $isSearchMarkersOnly ? $person->searchMarkers() : $person->searchableValues();
+        foreach ($person->searchMarkers() as $searchMarker) {
+            $pattern = '/(?<![[:alnum:]._%+@-])'.preg_quote($searchMarker, '/').'(?![[:alnum:]_%+@-]|\.[[:alnum:]])/iu';
 
+            // A pattern error (a value that is not valid UTF-8) is no match.
+            if ((preg_grep($pattern, $strings) ?: []) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<string>  $strings
+     */
+    private function containsSeededValue(array $strings, ErasurePerson $person): bool
+    {
         foreach ($strings as $string) {
-            foreach ($seededValues as $seededValue) {
+            foreach ($person->searchableValues() as $seededValue) {
                 if (mb_strlen($seededValue) >= self::MINIMUM_SEARCH_LENGTH && mb_stripos($string, $seededValue) !== false) {
                     return true;
                 }

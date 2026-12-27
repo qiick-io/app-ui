@@ -181,9 +181,13 @@ final class DemoEraser
                 $profiles()->update(['note' => DB::raw('email')]);
             }
 
+            // The trap the fleet erasure contract forbids: another person's row matched by a shared username or an unverified email.
             if (self::$defect === 'match_colleague_by_username') {
-                // The trap the fleet erasure contract forbids: another person's row matched by a shared username.
                 DB::table('demo_profiles')->whereIn('username', $profiles()->pluck('username'))->update(['username' => null]);
+            }
+
+            if (self::$defect === 'match_colleague_by_email') {
+                DB::table('demo_profiles')->whereIn('email', $profiles()->pluck('email'))->update(['email' => null]);
             }
 
             if (self::$defect === 'erase_everyone' || (self::$defect === 'erase_everyone_on_anonymise' && ! $isDeleting)) {

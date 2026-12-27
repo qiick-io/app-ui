@@ -40,6 +40,7 @@ final class DemoErasureFixture implements ErasureFixture
      * @param  ?list<string>  $organisationScopedTables  overrides the honest `['demo_profiles']`
      * @param  ?string  $userId  a fixed user key instead of a fresh six-digit one
      * @param  bool  $isArchiveScoped  the `demo_archive` connection's table is organisation-scoped too
+     * @param  bool  $isNoteMentioningPerson  the free-text note names the person and an unrelated mailbox that contains their email, which the contract lets stay
      */
     public function __construct(
         private readonly string $eraserClass = DemoEraser::class,
@@ -54,6 +55,7 @@ final class DemoErasureFixture implements ErasureFixture
         private readonly array $retainedCleartextColumns = [],
         private readonly bool $isSecondCacheStoreSeeded = false,
         private readonly bool $isArchiveScoped = false,
+        private readonly bool $isNoteMentioningPerson = false,
     ) {}
 
     /** Fresh, distinct user keys: two random keys in one check could collide and look like one person. */
@@ -156,7 +158,9 @@ final class DemoErasureFixture implements ErasureFixture
                 'ip_address' => $person->otherPersonalValues[0],
                 // Not one of the person's search markers: E3 must still see it erased.
                 'national_id' => in_array('national_id', $this->skippedSeeds, true) ? null : 'NID'.random_int(10000000, 99999999),
-                'note' => 'seeded profile',
+                'note' => $this->isNoteMentioningPerson
+                    ? "Seeded for {$person->identifiers[1]} ({$person->identifiers[2]}), cc office.{$person->identifiers[0]}"
+                    : 'seeded profile',
             ]);
         }
 

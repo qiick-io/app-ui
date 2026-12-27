@@ -64,6 +64,7 @@ it('RED: each eraser defect fails its check', function (string $checkId, string 
     'E5 dry run writes' => ['E5', 'dry_run_writes'],
     'E6 erases everyone' => ['E6', 'erase_everyone'],
     'E6 matches a colleague by a shared username' => ['E6', 'match_colleague_by_username'],
+    'E6 matches a colleague by an unverified email' => ['E6', 'match_colleague_by_email'],
     'E7 logs an identifier' => ['E7', 'log_identifier'],
     'E8 dispatches inside the transaction' => ['E8', 'event_inside_transaction'],
     'E9 writes without a transaction' => ['E9', 'no_transaction'],
@@ -152,6 +153,12 @@ it('RED: a cheat fails its check', function (string $checkId, ?string $defect, a
     'E11: an identifier logged before invalid input is rejected' => ['E11', 'log_identifier_on_invalid_input', []],
     'E2: an identifier logged for a person with no data' => ['E2', 'log_identifier_when_empty', []],
 ]);
+
+it('GREEN: a name and a longer mailbox in free text stay, as the fleet erasure contract allows', function (string $checkId): void {
+    (new ErasureConformanceRunner(new DemoErasureFixture(isNoteMentioningPerson: true)))->run($checkId);
+
+    expect(true)->toBeTrue();
+})->with(['E3-anonymise', 'E3b', 'E12']);
 
 it('GREEN: a retained column declared cleartext, with its reason and its report entry, passes E3', function (): void {
     DemoEraser::$defect = 'keep_email_cleartext';

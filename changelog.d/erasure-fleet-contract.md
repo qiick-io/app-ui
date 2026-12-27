@@ -1,7 +1,7 @@
 ### Changed
 
 - **Erasure standard.** Rows are selected by stored links (causer, subject, owner, `created_by`, `revoked_by`), never by searching content; structured scrubbing and whole-token matching apply only inside the selected rows. Only a verified email, a validated recorded IP and public UUIDs are search keys; `$identifiers` no longer carries usernames or display names. Adds a product review checklist and names `qiick/laravel-api-keys` `v1.0.0-rc.10` and `qiick/laravel-audit` `v1.0.0-rc.13` ([erasure.md](standards/rules/erasure.md#selecting-rows-and-search-keys)).
-- **Erasure suite.** The eraser now receives only `ErasurePerson::searchKeys()` (verified email and recorded IP) as `identifiers`. E6 also proves that a colleague who shares the person's username and display name, or holds an unverified address of the person, is left unchanged. E3 and E12 look for names inside free text only in personal columns.
+- **Erasure suite.** The eraser now receives only `ErasurePerson::searchKeys()` (verified email and recorded IP) as `identifiers`. E6 also proves that a colleague whose rows hold the person's username, display name and an unverified address (seeded in the person's rows too) is left unchanged. Outside personal columns, E3, E3b and E12 look only for the search keys and UUIDs, as whole tokens, so a name or a longer mailbox in free text no longer fails them.
 
 ### Upgrade notes
 
