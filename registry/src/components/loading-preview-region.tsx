@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
@@ -28,14 +29,21 @@ export function LoadingPreviewRegion({
 }: LoadingPreviewRegionProps) {
     const { t } = useTranslation();
     const announcement = loadingAnnouncement ?? t('a11y.loading');
+    const [liveMessage, setLiveMessage] = useState('');
+
+    useEffect(() => {
+        if (isLoading) {
+            setLiveMessage(announcement);
+        } else {
+            setLiveMessage('');
+        }
+    }, [announcement, isLoading]);
 
     return (
         <>
-            {isLoading ? (
-                <span className="sr-only" aria-live="polite" aria-atomic="true">
-                    {announcement}
-                </span>
-            ) : null}
+            <span className="sr-only" aria-live="polite" aria-atomic="true">
+                {liveMessage}
+            </span>
             <div
                 className={cn('relative', className)}
                 aria-busy={isLoading || undefined}

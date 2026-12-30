@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { usePaginatedListSelection } from '@/hooks/use-paginated-list-selection';
+import { recordIdToSelectionKey } from '@/lib/paginated-list-selection';
 
 describe('usePaginatedListSelection', () => {
     it('clears cross-page selection as soon as the list scope changes', () => {
@@ -9,6 +10,7 @@ describe('usePaginatedListSelection', () => {
                 usePaginatedListSelection({
                     listScopeKey,
                     rowIdsOnPage: ['row-a'],
+                    recordIdsOnPage: ['row-a'],
                 }),
             { initialProps: { listScopeKey: 'filters=open' } },
         );
@@ -25,18 +27,43 @@ describe('usePaginatedListSelection', () => {
         expect(result.current.selectedIds.size).toBe(0);
     });
 
-    it('keeps digit-only row ids as strings in selectedRecordIds', () => {
+    it('preserves numeric record ids as numbers', () => {
+        const recordIdsOnPage = [7, 99];
+        const rowIdsOnPage = recordIdsOnPage.map(recordIdToSelectionKey);
+
         const { result } = renderHook(() =>
             usePaginatedListSelection({
                 listScopeKey: 'scope',
-                rowIdsOnPage: ['42', '007'],
+                rowIdsOnPage,
+                recordIdsOnPage,
             }),
         );
 
         act(() => {
-            result.current.onRowSelectionChange({ '42': true, '007': true });
+            result.current.onRowSelectionChange({ '7': true });
         });
 
-        expect(result.current.selectedRecordIds).toEqual(['42', '007']);
+        expect(result.current.selectedRecordIds).toEqual([7]);
+    });
+
+    it('preserves digit-only string record ids as strings', () => {
+        const recordIdsOnPage = ['007', '42'];
+        const rowIdsOnPage = recordIdsOnPage.map(recordIdToSelectionKey);
+
+        const { result } = renderHook(() =>
+            usePaginatedListSelection({
+                listScopeKey: 'scope',
+                rowIdsOnPage,
+                recordIdsOnPage,
+            }),
+        );
+
+        act(() => {
+            result.current.onRowSelectionChange({ '007': true, '42': true });
+        });
+
+        expect(new Set(result.current.selectedRecordIds)).toEqual(
+            new Set(['007', '42']),
+        );
     });
 });

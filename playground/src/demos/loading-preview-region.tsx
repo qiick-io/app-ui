@@ -9,7 +9,7 @@ export default function LoadingPreviewRegionDemo() {
     const [isLoading, setIsLoading] = useState(false);
 
     return (
-        <div className="space-y-4 max-w-md">
+        <div className="max-w-md space-y-4">
             <Button
                 type="button"
                 onClick={() => {
@@ -19,9 +19,13 @@ export default function LoadingPreviewRegionDemo() {
             >
                 Simulate partial reload
             </Button>
-            <LoadingPreviewRegion isLoading={isLoading} className="rounded-lg border p-6">
+            <LoadingPreviewRegion
+                isLoading={isLoading}
+                className="rounded-lg border p-6"
+            >
                 <p className="text-muted-foreground">
-                    This block stays visible while loading; only the overlay indicates progress.
+                    This block stays visible while loading; only the overlay
+                    indicates progress.
                 </p>
             </LoadingPreviewRegion>
         </div>

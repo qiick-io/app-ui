@@ -39,9 +39,10 @@ final class CsvExportWriter
             $encodedCells[] = $this->formatField($this->cellToString($cell));
         }
 
-        $written = fwrite($this->stream, implode(',', $encodedCells)."\r\n");
+        $line = implode(',', $encodedCells)."\r\n";
+        $written = fwrite($this->stream, $line);
 
-        if ($written === false) {
+        if ($written === false || $written !== strlen($line)) {
             throw new \RuntimeException('CSV export failed: could not write to the output stream.');
         }
     }

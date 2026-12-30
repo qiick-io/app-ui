@@ -14,7 +14,8 @@ export default function CsvExportDemo() {
                 <code>{formatCsvField('=SUM(A1)')}</code>
             </p>
             <p>
-                formatCsvRecord → <code className="whitespace-pre-wrap">{row}</code>
+                formatCsvRecord →{' '}
+                <code className="whitespace-pre-wrap">{row}</code>
             </p>
         </div>
     );

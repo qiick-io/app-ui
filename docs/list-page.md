@@ -174,18 +174,21 @@ Fleet rule **paginated-list-selection**:
 
 **Registry:** `paginated-list-selection` (`usePaginatedListSelection`, `lib/paginated-list-selection.ts`).
 
-Build a stable `listScopeKey` from every query param that defines the list except pagination. Pass current-page row ids from `getRowId`:
+Build a stable `listScopeKey` from every query param that defines the list except pagination. Pass current-page record ids and the matching TanStack row keys (`recordIdToSelectionKey`):
 
 ```tsx
+import { recordIdToSelectionKey } from '@/lib/paginated-list-selection';
+
 const listScopeKey = JSON.stringify({ search, filters, sort, listView });
-const rowIdsOnPage = users.data.map((user) => String(user.id));
+const recordIdsOnPage = users.data.map((user) => user.id);
+const rowIdsOnPage = recordIdsOnPage.map(recordIdToSelectionKey);
 const {
     selectedCount,
     rowSelection,
     onRowSelectionChange,
     clearSelection,
     selectedRecordIds,
-} = usePaginatedListSelection({ listScopeKey, rowIdsOnPage });
+} = usePaginatedListSelection({ listScopeKey, rowIdsOnPage, recordIdsOnPage });
 ```
 
 Wire `selectedCount`, `onClearSelection={clearSelection}`, `rowSelection` and `onRowSelectionChange` into the toolbar and `DataTable`. Bulk actions receive `selectedRecordIds` for the API payload.

@@ -7,16 +7,23 @@ import { usePaginatedListSelection } from '@/hooks/use-paginated-list-selection'
  */
 export default function PaginatedListSelectionDemo() {
     const [listScopeKey, setListScopeKey] = useState('filters=a');
-    const rowIdsOnPage = ['row-1', 'row-2', 'row-3'];
+    const recordIdsOnPage = ['row-1', 'row-2', 'row-3'];
+    const rowIdsOnPage = [...recordIdsOnPage];
 
-    const { selectedIds, selectedCount, rowSelection, onRowSelectionChange, clearSelection } =
-        usePaginatedListSelection({
-            listScopeKey,
-            rowIdsOnPage,
-        });
+    const {
+        selectedIds,
+        selectedCount,
+        rowSelection,
+        onRowSelectionChange,
+        clearSelection,
+    } = usePaginatedListSelection({
+        listScopeKey,
+        rowIdsOnPage,
+        recordIdsOnPage,
+    });
 
     return (
-        <div className="space-y-4 max-w-md">
+        <div className="max-w-md space-y-4">
             <p>
                 Selected across pages: <strong>{selectedCount}</strong> (
                 {[...selectedIds].join(', ') || 'none'})
@@ -45,7 +52,12 @@ export default function PaginatedListSelectionDemo() {
                 ))}
             </div>
             <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={clearSelection}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearSelection}
+                >
                     Clear selection
                 </Button>
                 <Button
@@ -54,7 +66,9 @@ export default function PaginatedListSelectionDemo() {
                     size="sm"
                     onClick={() =>
                         setListScopeKey((previous) =>
-                            previous === 'filters=a' ? 'filters=b' : 'filters=a',
+                            previous === 'filters=a'
+                                ? 'filters=b'
+                                : 'filters=a',
                         )
                     }
                 >

@@ -39,12 +39,58 @@ it('prefixes formula injection characters inside quoted fields', function (strin
 ]);
 
 it('throws when the output stream cannot be written', function (): void {
-    $buffer = fopen('php://memory', 'w+b');
-    expect($buffer)->not->toBeFalse();
-    fclose($buffer);
+    stream_wrapper_register('csvshortwrite', CsvShortWriteStreamWrapper::class);
 
-    $writer = new CsvExportWriter($buffer);
+    try {
+        $stream = fopen('csvshortwrite://3', 'w');
+        expect($stream)->toBeResource();
 
-    expect(fn (): mixed => $writer->writeRecord(['hello']))
-        ->toThrow(RuntimeException::class, 'could not write to the output stream');
+        $writer = new CsvExportWriter($stream);
+
+        expect(fn (): mixed => $writer->writeRecord(['hello']))
+            ->toThrow(RuntimeException::class, 'could not write to the output stream');
+    } finally {
+        stream_wrapper_unregister('csvshortwrite');
+    }
 });
+
+/**
+ * Writes at most the byte budget from the stream path, so fwrite can return
+ * fewer bytes than requested without reporting failure at the PHP level.
+ */
+final class CsvShortWriteStreamWrapper
+{
+    public $context;
+
+    private int $byteBudget = 0;
+
+    public function stream_open(string $path, string $mode, int $options, ?string &$opened_path): bool
+    {
+        $this->byteBudget = max(0, (int) basename($path));
+
+        return true;
+    }
+
+    public function stream_write(string $data): int
+    {
+        if ($this->byteBudget <= 0) {
+            return 0;
+        }
+
+        $writeLength = min(strlen($data), $this->byteBudget);
+        $this->byteBudget -= $writeLength;
+
+        return $writeLength;
+    }
+
+    public function stream_eof(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, mixed> */
+    public function stream_stat(): array
+    {
+        return [];
+    }
+}

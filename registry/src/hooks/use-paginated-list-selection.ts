@@ -15,10 +15,15 @@ type UsePaginatedListSelectionOptions = {
     listScopeKey: string;
     /** Stable ids of rows on the current page (`getRowId`). */
     rowIdsOnPage: readonly string[];
+    /**
+     * Original record ids for the current page, same order as `rowIdsOnPage`
+     * (`recordIdToSelectionKey(id)` must match the parallel row key).
+     */
+    recordIdsOnPage: readonly RecordId[];
 };
 
 type UsePaginatedListSelectionResult = {
-    /** Selected record ids across pages within the current list scope. */
+    /** Selected row keys (TanStack / {@link recordIdToSelectionKey}) across pages. */
     selectedIds: ReadonlySet<string>;
     selectedCount: number;
     /** TanStack state for the current page only; pass to {@link DataTable}. */
@@ -37,17 +42,33 @@ type UsePaginatedListSelectionResult = {
 export function usePaginatedListSelection({
     listScopeKey,
     rowIdsOnPage,
+    recordIdsOnPage,
 }: UsePaginatedListSelectionOptions): UsePaginatedListSelectionResult {
     const [trackedListScopeKey, setTrackedListScopeKey] =
         useState(listScopeKey);
-    const [selectedIds, setSelectedIds] = useState<Set<string>>(
-        () => new Set(),
-    );
+    const [selectedRecordIdsByRowKey, setSelectedRecordIdsByRowKey] = useState<
+        Map<string, RecordId>
+    >(() => new Map());
 
     if (trackedListScopeKey !== listScopeKey) {
         setTrackedListScopeKey(listScopeKey);
-        setSelectedIds(new Set());
+        setSelectedRecordIdsByRowKey(new Map());
     }
+
+    const selectedIds = useMemo(
+        () => new Set(selectedRecordIdsByRowKey.keys()),
+        [selectedRecordIdsByRowKey],
+    );
+
+    const recordIdByRowKeyOnPage = useMemo(() => {
+        const recordIdByRowKey = new Map<string, RecordId>();
+
+        rowIdsOnPage.forEach((rowKey, rowIndex) => {
+            recordIdByRowKey.set(rowKey, recordIdsOnPage[rowIndex]);
+        });
+
+        return recordIdByRowKey;
+    }, [rowIdsOnPage, recordIdsOnPage]);
 
     const rowSelection = useMemo(
         () => rowSelectionStateFromSelectedIds(rowIdsOnPage, selectedIds),
@@ -56,34 +77,49 @@ export function usePaginatedListSelection({
 
     const onRowSelectionChange: OnChangeFn<RowSelectionState> = useCallback(
         (updater) => {
-            setSelectedIds((previous) => {
+            setSelectedRecordIdsByRowKey((previousSelected) => {
+                const previousRowKeys = new Set(previousSelected.keys());
                 const pageRowSelection =
                     typeof updater === 'function'
                         ? updater(
                               rowSelectionStateFromSelectedIds(
                                   rowIdsOnPage,
-                                  previous,
+                                  previousRowKeys,
                               ),
                           )
                         : updater;
 
-                return mergePageRowSelection(
-                    previous,
+                const nextRowKeys = mergePageRowSelection(
+                    previousRowKeys,
                     rowIdsOnPage,
                     pageRowSelection,
                 );
+
+                const nextSelected = new Map<string, RecordId>();
+
+                for (const rowKey of nextRowKeys) {
+                    const recordIdFromPage = recordIdByRowKeyOnPage.get(rowKey);
+
+                    if (recordIdFromPage !== undefined) {
+                        nextSelected.set(rowKey, recordIdFromPage);
+                    } else if (previousSelected.has(rowKey)) {
+                        nextSelected.set(rowKey, previousSelected.get(rowKey)!);
+                    }
+                }
+
+                return nextSelected;
             });
         },
-        [rowIdsOnPage],
+        [recordIdByRowKeyOnPage, rowIdsOnPage],
     );
 
     const clearSelection = useCallback(() => {
-        setSelectedIds(new Set());
+        setSelectedRecordIdsByRowKey(new Map());
     }, []);
 
     const selectedRecordIds = useMemo(
-        () => [...selectedIds],
-        [selectedIds],
+        () => [...selectedRecordIdsByRowKey.values()],
+        [selectedRecordIdsByRowKey],
     );
 
     return {
