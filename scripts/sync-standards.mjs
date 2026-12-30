@@ -35,7 +35,8 @@
  *   copy must match byte for byte (line endings aside);
  *   `docs/agents/<page>.md` holds every rule page in full;
  * - blocks inside `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md`
- *   between the `qiick-standards:begin` / `:end` markers: only the block is
+ *   between the visible `qiick-standards:begin` / `:end` blockquote lines (legacy
+ *   HTML comment delimiters are migrated on sync): only the block is
  *   managed; everything outside it is the repo's own.
  *
  * `--check` fails on a missing or different managed file or block, on a
@@ -62,13 +63,23 @@ import {
 } from '../standards/scripts/check-package-matrix.mjs';
 
 const CONFIG_FILE = 'qiick-standards.json';
-const BLOCK_PREFIX = '<!-- qiick-standards:begin';
-const BLOCK_BEGIN =
+/** Matches every historical HTML comment opening line for the managed block. */
+const LEGACY_BLOCK_BEGIN_PREFIX = '<!-- qiick-standards:begin';
+/** @deprecated Product repos may still carry this exact line until the next sync. */
+const LEGACY_BLOCK_BEGIN =
     '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
-const BLOCK_END = '<!-- qiick-standards:end -->';
+const LEGACY_BLOCK_END = '<!-- qiick-standards:end -->';
+const BLOCK_BEGIN =
+    '> **qiick-standards:begin.** Generated from qiick-io/app-ui standards. Do not edit inside this block; run the sync (see `qiick-standards.json`).';
+const BLOCK_END = '> **qiick-standards:end.**';
+const CURSOR_RULE_NOTICE =
+    '> **Managed file.** Generated from qiick-io/app-ui standards. Do not edit; run the sync. Repo-only rules go in `AGENTS.md` or another `.mdc` file.';
 /** The task trigger for the complete, on-demand rule page. */
 const DETAIL_MARKER = /^<!-- qiick-standards:detail when: (.+?) -->\n+/m;
 const DETAIL_DIRECTORY = 'docs/agents';
+/** Visible notice on synced Markdown pages Instituta and other tools index as plain text. */
+const SYNC_MANAGED_MARKDOWN_NOTICE =
+    '> **Managed file.** Generated from qiick-io/app-ui standards. Do not edit in product repos; change `standards/` in app-ui and run the sync from your pinned app-ui ref.';
 const AGENT_INSTRUCTIONS_TARGET_BYTES = 10_000;
 const AGENT_INSTRUCTIONS_MAX_BYTES = 16_000;
 const AGENT_TOPIC_LINK = /\]\((docs\/agents\/[^\s)#]+\.md)(?:#[^\s)]*)?\)/g;
@@ -351,6 +362,12 @@ function agentTopicLink(name, page) {
 const fullPage = (page) => page.replace(DETAIL_MARKER, '');
 
 /**
+ * @param {string} body - Markdown without a leading managed notice
+ */
+const managedMarkdownPage = (body) =>
+    `${SYNC_MANAGED_MARKDOWN_NOTICE}\n\n${body.trim()}\n`;
+
+/**
  * @param {string} body
  */
 const block = (body) => `${BLOCK_BEGIN}\n\n${body.trim()}\n\n${BLOCK_END}`;
@@ -361,7 +378,7 @@ const block = (body) => `${BLOCK_BEGIN}\n\n${body.trim()}\n\n${BLOCK_END}`;
  * @param {string} body
  */
 const cursorRule = (description, frontmatter, body) =>
-    `---\ndescription: ${description}\n${frontmatter}\n---\n\n<!-- Generated from qiick-io/app-ui standards: do not edit, run the sync. Repo-only rules go in AGENTS.md or another .mdc file. -->\n\n${body.trim()}\n`;
+    `---\ndescription: ${description}\n${frontmatter}\n---\n\n${CURSOR_RULE_NOTICE}\n\n${body.trim()}\n`;
 
 /**
  * Everything the pack writes into a repo with this config.
@@ -495,7 +512,7 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         outputs.push({
             path: `${DETAIL_DIRECTORY}/${name}.md`,
             kind: 'file',
-            content: `<!-- Generated from qiick-io/app-ui standards: do not edit, run the sync. -->\n\n${fullPage(page).trim()}\n`,
+            content: managedMarkdownPage(fullPage(page)),
         });
     }
 
@@ -673,39 +690,179 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
 }
 
 /**
+ * Every managed-block opening delimiter in a file, for migration and duplicate checks.
+ * @param {string} text
+ * @returns {{ start: number, kind: 'legacy' | 'visible' }[]}
+ */
+function findBlockBegins(text) {
+    /** @type {{ start: number, kind: 'legacy' | 'visible' }[]} */
+    const begins = [];
+
+    let searchFrom = 0;
+
+    while (searchFrom < text.length) {
+        const start = text.indexOf(LEGACY_BLOCK_BEGIN_PREFIX, searchFrom);
+
+        if (start === -1) {
+            break;
+        }
+
+        begins.push({ start, kind: 'legacy' });
+        searchFrom = start + LEGACY_BLOCK_BEGIN_PREFIX.length;
+    }
+
+    searchFrom = 0;
+
+    while (searchFrom < text.length) {
+        const start = text.indexOf(BLOCK_BEGIN, searchFrom);
+
+        if (start === -1) {
+            break;
+        }
+
+        begins.push({ start, kind: 'visible' });
+        searchFrom = start + BLOCK_BEGIN.length;
+    }
+
+    return begins.sort((left, right) => left.start - right.start);
+}
+
+/**
  * @param {string} text
  * @returns {{ start: number, end: number } | null} Offsets of the managed block
  */
 function findBlock(text) {
-    const start = text.indexOf(BLOCK_PREFIX);
-    const endMarker = text.indexOf(BLOCK_END, start);
+    const begins = findBlockBegins(text);
 
-    if (start === -1 || endMarker === -1) {
+    if (begins.length === 0) {
         return null;
     }
 
-    return { start, end: endMarker + BLOCK_END.length };
+    const { start, kind } = begins[0];
+    const endMarker = kind === 'legacy' ? LEGACY_BLOCK_END : BLOCK_END;
+    const endMarkerIndex = text.indexOf(endMarker, start);
+
+    if (endMarkerIndex === -1) {
+        return null;
+    }
+
+    return { start, end: endMarkerIndex + endMarker.length };
 }
 
 /**
- * Inserts or replaces the managed block; a new block goes at the top.
+ * @param {string} text
+ */
+function hasMultipleManagedBlocks(text) {
+    return findBlockBegins(text).length > 1;
+}
+
+/**
+ * A closing delimiter that does not end the single managed block (false green on --check).
+ * @param {string} text
+ * @param {{ start: number, end: number }} range
+ */
+function hasStrayClosingDelimiter(text, range) {
+    for (const marker of [BLOCK_END, LEGACY_BLOCK_END]) {
+        let searchFrom = 0;
+
+        while (searchFrom < text.length) {
+            const index = text.indexOf(marker, searchFrom);
+
+            if (index === -1) {
+                break;
+            }
+
+            if (index !== range.end - marker.length) {
+                return true;
+            }
+
+            searchFrom = index + marker.length;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * @param {string} text
+ * @returns {boolean}
+ */
+function hasInvalidManagedBlockDelimiters(text) {
+    const begins = findBlockBegins(text);
+
+    if (begins.length > 1) {
+        return true;
+    }
+
+    const range = findBlock(text);
+
+    if (!range) {
+        return false;
+    }
+
+    return hasStrayClosingDelimiter(text, range);
+}
+
+/**
+ * Repository-owned Markdown must sit behind a blank line so GitHub does not
+ * treat the next line as continuing the managed blockquote.
+ * @param {string} text
+ * @param {{ start: number, end: number }} range
+ */
+function hasMissingRepositoryOwnedBlockSeparators(text, range) {
+    const prefix = text.slice(0, range.start);
+    const suffix = text.slice(range.end);
+
+    if (
+        prefix.length > 0 &&
+        !/^\s*$/.test(prefix) &&
+        !prefix.endsWith('\n\n')
+    ) {
+        return true;
+    }
+
+    if (suffix.length === 0 || /^\s*$/.test(suffix)) {
+        return false;
+    }
+
+    return !suffix.startsWith('\n\n');
+}
+
+/**
+ * @param {string} managedBlock
+ * @param {string} repositoryOwned Outside the managed block; never trimmed.
+ */
+function joinManagedBlock(managedBlock, repositoryOwned) {
+    if (repositoryOwned.length === 0 || /^\s*$/.test(repositoryOwned)) {
+        return `${managedBlock}\n`;
+    }
+
+    if (repositoryOwned.startsWith('\n\n')) {
+        return `${managedBlock}${repositoryOwned}`;
+    }
+
+    if (repositoryOwned.startsWith('\n')) {
+        return `${managedBlock}\n${repositoryOwned}`;
+    }
+
+    return `${managedBlock}\n\n${repositoryOwned}`;
+}
+
+/**
+ * Inserts or replaces the managed block; strips every legacy or visible block first.
  * @param {string} existing
  * @param {string} managedBlock
  */
 function withBlock(existing, managedBlock) {
-    const range = findBlock(existing);
+    let remainder = existing;
+    let range;
 
-    if (range) {
-        return (
-            existing.slice(0, range.start) +
-            managedBlock +
-            existing.slice(range.end)
-        );
+    while ((range = findBlock(remainder)) !== null) {
+        remainder =
+            remainder.slice(0, range.start) + remainder.slice(range.end);
     }
 
-    return existing.trim() === ''
-        ? `${managedBlock}\n`
-        : `${managedBlock}\n\n${existing}`;
+    return joinManagedBlock(managedBlock, remainder);
 }
 
 /**
@@ -1242,6 +1399,15 @@ function findAgentInstructionViolations(targetRoot, agents, warnings) {
  * @returns {string[]} Errors (check mode) or written paths (sync mode)
  * @throws {Error} In sync mode, when `patterns` names an unknown pattern or variant
  */
+export {
+    findBlock,
+    findBlockBegins,
+    hasInvalidManagedBlockDelimiters,
+    hasMissingRepositoryOwnedBlockSeparators,
+    hasMultipleManagedBlocks,
+    hasStrayClosingDelimiter,
+};
+
 export function syncStandards(
     targetRoot,
     { isCheck, catalogue = readPatternCatalogue(), warnings = [] },
@@ -1345,17 +1511,15 @@ export function syncStandards(
                     messages.push(
                         `${output.path} has no qiick-standards block.`,
                     );
-                } else if (
-                    existing.includes(
-                        BLOCK_PREFIX,
-                        range.start + BLOCK_PREFIX.length,
-                    ) ||
-                    existing.indexOf(BLOCK_END) !==
-                        range.end - BLOCK_END.length ||
-                    existing.includes(BLOCK_END, range.end)
-                ) {
+                } else if (hasInvalidManagedBlockDelimiters(existing)) {
                     messages.push(
                         `${output.path} must contain exactly one qiick-standards block.`,
+                    );
+                } else if (
+                    hasMissingRepositoryOwnedBlockSeparators(existing, range)
+                ) {
+                    messages.push(
+                        `${output.path}: repository-owned Markdown must be separated from the qiick-standards block by a blank line.`,
                     );
                 } else if (
                     existing.slice(range.start, range.end) !== output.content
