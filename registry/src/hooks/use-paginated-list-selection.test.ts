@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { usePaginatedListSelection } from '@/hooks/use-paginated-list-selection';
 import { recordIdToSelectionKey } from '@/lib/paginated-list-selection';
+import type { RecordId } from '@/lib/record-id';
 
 describe('usePaginatedListSelection', () => {
     it('clears cross-page selection as soon as the list scope changes', () => {
@@ -58,7 +59,7 @@ describe('usePaginatedListSelection', () => {
                 recordIdsOnPage,
             }: {
                 rowIdsOnPage: readonly string[];
-                recordIdsOnPage: readonly (number | string)[];
+                recordIdsOnPage: readonly RecordId[];
             }) =>
                 usePaginatedListSelection({
                     listScopeKey: 'scope',
@@ -68,7 +69,7 @@ describe('usePaginatedListSelection', () => {
             {
                 initialProps: {
                     rowIdsOnPage: [numericSevenKey],
-                    recordIdsOnPage: [7],
+                    recordIdsOnPage: [7] as readonly RecordId[],
                 },
             },
         );
@@ -81,7 +82,7 @@ describe('usePaginatedListSelection', () => {
 
         rerender({
             rowIdsOnPage: [stringSevenKey],
-            recordIdsOnPage: ['7'],
+            recordIdsOnPage: ['7'] as readonly RecordId[],
         });
 
         expect(result.current.selectedRecordIds).toEqual([7]);
