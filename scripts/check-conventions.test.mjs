@@ -2278,7 +2278,10 @@ test('supplyChainFixturePaths must be existing repo-relative directories', () =>
         'tests/**',
     ]);
 
-    assert.match(invalid.errors.join('\n'), /without \.\. segments or wildcards/);
+    assert.match(
+        invalid.errors.join('\n'),
+        /without \.\. segments or wildcards/,
+    );
     assert.deepEqual(invalid.validPaths, []);
 
     const validRoot = makeRepo({ 'tests/Fixtures/vulnerable/.gitkeep': '' });
@@ -2385,6 +2388,40 @@ updates:
     );
 });
 
+test('parseDependabotUpdateEntries reads YAML with an inline updates comment and four-space list', () => {
+    const entries = parseDependabotUpdateEntries(`version: 2
+updates:  # fleet fixture locks
+    - package-ecosystem: composer
+      directory: /
+      exclude-paths:
+        - tests/Fixtures/vulnerable/**
+`);
+
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].ecosystem, 'composer');
+    assert.deepEqual(entries[0].excludePaths, ['tests/Fixtures/vulnerable/**']);
+});
+
+test('F24 fails when four-space Dependabot list omits fixture exclude-paths', () => {
+    const config = {
+        package: true,
+        conventions: { adopted: stagedIds },
+        supplyChainFixturePaths: [fixturePath],
+    };
+
+    assert.match(
+        findConventionViolations(
+            repoWithFixture(`version: 2
+updates:
+    - package-ecosystem: composer
+      directory: /
+`),
+            config,
+        ).join('\n'),
+        /exclude-paths.*tests\/Fixtures\/vulnerable/,
+    );
+});
+
 test('parseDependabotUpdateEntries reads directory-first blocks and directories lists', () => {
     const entries = parseDependabotUpdateEntries(`version: 2
 updates:
@@ -2428,10 +2465,7 @@ updates:
 });
 
 test('dependabotDirectoryContainsFixture matches parent and nested scopes only', () => {
-    assert.equal(
-        dependabotDirectoryContainsFixture('/', fixturePath),
-        true,
-    );
+    assert.equal(dependabotDirectoryContainsFixture('/', fixturePath), true);
     assert.equal(
         dependabotDirectoryContainsFixture('/packages/sdk', fixturePath),
         false,

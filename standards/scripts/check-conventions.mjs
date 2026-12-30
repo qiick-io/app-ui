@@ -24,6 +24,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse as parseYaml } from 'yaml';
 import { findDateInputViolations } from './check-date-inputs.mjs';
 import { findDisclosureToggleViolations } from './check-disclosure-toggles.mjs';
 import {
@@ -2318,23 +2319,6 @@ function findMissingSections(root, relativePath, sections, template) {
 }
 
 /**
- * @param {string} yamlLine `key: value` or `package-ecosystem: composer`
- * @returns {string}
- */
-function dependabotYamlScalar(yamlLine) {
-    const separator = yamlLine.indexOf(':');
-
-    if (separator === -1) {
-        return '';
-    }
-
-    return yamlLine
-        .slice(separator + 1)
-        .trim()
-        .replace(/^["']|["']$/g, '');
-}
-
-/**
  * @param {string} directory
  * @returns {string}
  */
@@ -2352,130 +2336,40 @@ function dependabotNormalizeDirectory(directory) {
 }
 
 /**
- * Splits the `updates:` sequence into raw YAML blocks (key order ignored).
- * @param {string} dependabotText
+ * @param {unknown} value
  * @returns {string[]}
  */
-function splitDependabotUpdateBlocks(dependabotText) {
-    const lines = dependabotText.split('\n');
-    /** @type {string[][]} */
-    const blocks = [];
-    /** @type {string[] | null} */
-    let current = null;
-    let isInUpdates = false;
-
-    for (const line of lines) {
-        if (/^updates:\s*$/.test(line)) {
-            isInUpdates = true;
-
-            continue;
-        }
-
-        if (!isInUpdates) {
-            continue;
-        }
-
-        if (line.trim() !== '' && !/^\s/.test(line)) {
-            break;
-        }
-
-        if (/^ {2}- /.test(line)) {
-            if (current !== null) {
-                blocks.push(current);
-            }
-
-            current = [line];
-
-            continue;
-        }
-
-        if (current !== null && /^\s{4,}\S/.test(line)) {
-            current.push(line);
-        }
+function dependabotStringList(value) {
+    if (!Array.isArray(value)) {
+        return [];
     }
 
-    if (current !== null) {
-        blocks.push(current);
-    }
-
-    return blocks.map((blockLines) => blockLines.join('\n'));
+    return value.map((entry) => String(entry));
 }
 
 /**
- * @param {string} blockText
+ * @param {Record<string, unknown>} update
  * @returns {{ ecosystem: string, directories: string[], excludePaths: string[] }}
  */
-function parseDependabotUpdateBlock(blockText) {
+function dependabotUpdateFromObject(update) {
     /** @type {{ ecosystem: string, directories: string[], excludePaths: string[] }} */
     const parsed = {
-        ecosystem: '',
+        ecosystem:
+            typeof update['package-ecosystem'] === 'string'
+                ? update['package-ecosystem']
+                : '',
         directories: [],
-        excludePaths: [],
+        excludePaths: dependabotStringList(update['exclude-paths']),
     };
-    let isInExcludePaths = false;
-    let isInDirectories = false;
 
-    for (const line of blockText.split('\n')) {
-        const trimmed = line.trim();
+    if (update.directory !== undefined && update.directory !== null) {
+        parsed.directories.push(
+            dependabotNormalizeDirectory(String(update.directory)),
+        );
+    }
 
-        if (trimmed.startsWith('#')) {
-            continue;
-        }
-
-        const itemPayload = trimmed.replace(/^-\s+/, '');
-
-        if (itemPayload.startsWith('package-ecosystem:')) {
-            parsed.ecosystem = dependabotYamlScalar(itemPayload);
-            isInExcludePaths = false;
-            isInDirectories = false;
-
-            continue;
-        }
-
-        if (itemPayload.startsWith('directory:')) {
-            parsed.directories.push(
-                dependabotNormalizeDirectory(dependabotYamlScalar(itemPayload)),
-            );
-            isInExcludePaths = false;
-            isInDirectories = false;
-
-            continue;
-        }
-
-        if (trimmed === 'directories:') {
-            isInDirectories = true;
-            isInExcludePaths = false;
-
-            continue;
-        }
-
-        if (trimmed === 'exclude-paths:') {
-            isInExcludePaths = true;
-            isInDirectories = false;
-
-            continue;
-        }
-
-        if (isInDirectories && trimmed.startsWith('- ')) {
-            parsed.directories.push(
-                dependabotNormalizeDirectory(trimmed.slice(2)),
-            );
-
-            continue;
-        }
-
-        if (isInExcludePaths && trimmed.startsWith('- ')) {
-            parsed.excludePaths.push(
-                trimmed.slice(2).replace(/^["']|["']$/g, ''),
-            );
-
-            continue;
-        }
-
-        if (trimmed !== '') {
-            isInExcludePaths = false;
-            isInDirectories = false;
-        }
+    for (const directory of dependabotStringList(update.directories)) {
+        parsed.directories.push(dependabotNormalizeDirectory(directory));
     }
 
     return parsed;
@@ -2490,9 +2384,33 @@ function parseDependabotUpdateBlock(blockText) {
 export function parseDependabotUpdateEntries(dependabotText) {
     /** @type {{ ecosystem: string, directory: string, excludePaths: string[] }[]} */
     const entries = [];
+    /** @type {unknown} */
+    let document;
 
-    for (const blockText of splitDependabotUpdateBlocks(dependabotText)) {
-        const block = parseDependabotUpdateBlock(blockText);
+    try {
+        document = parseYaml(dependabotText);
+    } catch {
+        return entries;
+    }
+
+    if (document === null || typeof document !== 'object') {
+        return entries;
+    }
+
+    const updates = /** @type {{ updates?: unknown }} */ (document).updates;
+
+    if (!Array.isArray(updates)) {
+        return entries;
+    }
+
+    for (const update of updates) {
+        if (update === null || typeof update !== 'object') {
+            continue;
+        }
+
+        const block = dependabotUpdateFromObject(
+            /** @type {Record<string, unknown>} */ (update),
+        );
 
         if (block.ecosystem === '') {
             continue;
@@ -2518,9 +2436,7 @@ export function parseDependabotUpdateEntries(dependabotText) {
  * @returns {string} repo-relative scope without a leading slash; empty means `/`
  */
 function dependabotUpdateScope(updateDirectory) {
-    const normalized = updateDirectory
-        .replace(/^\//, '')
-        .replace(/\/$/, '');
+    const normalized = updateDirectory.replace(/^\//, '').replace(/\/$/, '');
 
     return normalized;
 }
@@ -2551,10 +2467,7 @@ export function dependabotDirectoryContainsFixture(
  * @param {string} fixturePath
  * @returns {string | null}
  */
-export function dependabotRequiredFixtureExclude(
-    updateDirectory,
-    fixturePath,
-) {
+export function dependabotRequiredFixtureExclude(updateDirectory, fixturePath) {
     if (!dependabotDirectoryContainsFixture(updateDirectory, fixturePath)) {
         return null;
     }
