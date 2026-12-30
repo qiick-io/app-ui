@@ -27,7 +27,7 @@
  *         },
  *         "conformance": { "userModel": "App\\Models\\User", "apiPrefix": "api/v1" },
  *         "conventions": { "divergences": {} }, // fleet conventions (check-conventions.mjs)
- *         "supplyChainFixturePaths": ["tests/Fixtures/**"] // optional; F24 Dependabot/OSV exclusions
+ *         "supplyChainFixturePaths": ["tests/Fixtures/vulnerable"] // optional; F24 Dependabot exclusions
  *     }
  *
  * Managed files are of two kinds:

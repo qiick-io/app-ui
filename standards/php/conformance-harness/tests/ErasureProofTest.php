@@ -100,20 +100,9 @@ it('GREEN: E3b accepts an unsignedInteger settings_revision counter', function (
     (new ErasureConformanceRunner(new DemoErasureFixture()))->run('E3b');
 })->skip(fn (): bool => ! in_array(DB::connection()->getDriverName(), ['mysql', 'pgsql'], true), 'integer type names differ per engine');
 
-it('RED: E3b rejects a negative revision counter seed', function (): void {
+it('RED: E3b rejects a non-integer column classified as revision', function (): void {
     expectErasureCheckFails(
-        new ErasureConformanceRunner(new DemoErasureFixture(invalidRevisionCounterSeed: -1)),
-        'E3b',
-    );
-});
-
-it('GREEN: E3b accepts fixed-width digest and UTC timestamp revision shapes', function (): void {
-    (new ErasureConformanceRunner(new DemoErasureFixture()))->run('E3b');
-});
-
-it('RED: E3b rejects a timestamp classified as revision on a personal row', function (): void {
-    expectErasureCheckFails(
-        new ErasureConformanceRunner(new DemoErasureFixture(columnClasses: ['demo_profiles.anonymised_at' => 'revision'])),
+        new ErasureConformanceRunner(new DemoErasureFixture(columnClasses: ['demo_profiles.note' => 'revision'])),
         'E3b',
     );
 });

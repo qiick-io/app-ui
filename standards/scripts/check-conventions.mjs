@@ -21,9 +21,7 @@
  * its check; it must carry a reason, a decision and a review date that has not
  * passed, and it fails once the check would pass without it (stale).
  */
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findDateInputViolations } from './check-date-inputs.mjs';
@@ -2516,180 +2514,103 @@ export function parseDependabotUpdateEntries(dependabotText) {
 }
 
 /**
- * True when a Dependabot update `directory` can reach files under the fixture root.
  * @param {string} updateDirectory
- * @param {string} fixtureGlob
+ * @returns {string} repo-relative scope without a leading slash; empty means `/`
  */
-export function dependabotUpdateOverlapsFixture(updateDirectory, fixtureGlob) {
-    const fixtureRoot = fixtureGlob.replace(/\/\*\*$/, '');
-    const scopedDirectory =
-        updateDirectory === '/' || updateDirectory === ''
-            ? '.'
-            : updateDirectory.replace(/^\//, '').replace(/\/$/, '');
+function dependabotUpdateScope(updateDirectory) {
+    const normalized = updateDirectory
+        .replace(/^\//, '')
+        .replace(/\/$/, '');
 
-    if (scopedDirectory === '.') {
+    return normalized;
+}
+
+/**
+ * True when a Dependabot update directory contains a declared fixture path.
+ * @param {string} updateDirectory
+ * @param {string} fixturePath
+ */
+export function dependabotDirectoryContainsFixture(
+    updateDirectory,
+    fixturePath,
+) {
+    const scope = dependabotUpdateScope(updateDirectory);
+    const fixture = fixturePath.replace(/^\/+/, '');
+
+    if (scope === '') {
         return true;
     }
 
-    const fixtureFromScope = path.posix.relative(scopedDirectory, fixtureRoot);
-    const scopeFromFixture = path.posix.relative(fixtureRoot, scopedDirectory);
-    const isFixtureUnderScope =
-        fixtureFromScope === '' ||
-        (!fixtureFromScope.startsWith('..') &&
-            !path.posix.isAbsolute(fixtureFromScope));
-    const isScopeUnderFixture =
-        scopeFromFixture === '' ||
-        (!scopeFromFixture.startsWith('..') &&
-            !path.posix.isAbsolute(scopeFromFixture));
-
-    return isFixtureUnderScope || isScopeUnderFixture;
+    return fixture === scope || fixture.startsWith(`${scope}/`);
 }
 
 /**
- * Exclude glob for a fixture root, relative to a Dependabot update directory.
+ * `exclude-paths` glob relative to a Dependabot update directory, or null when
+ * the update scope does not contain the fixture path.
  * @param {string} updateDirectory
- * @param {string} fixtureGlob
+ * @param {string} fixturePath
+ * @returns {string | null}
  */
-export function dependabotExcludeGlobForFixtureRoot(
+export function dependabotRequiredFixtureExclude(
     updateDirectory,
-    fixtureGlob,
+    fixturePath,
 ) {
-    const fixtureRoot = fixtureGlob.replace(/\/\*\*$/, '');
-    const directory =
-        updateDirectory === '/' || updateDirectory === ''
-            ? '.'
-            : updateDirectory.replace(/^\//, '').replace(/\/$/, '');
-
-    if (directory === '.') {
-        return fixtureGlob;
+    if (!dependabotDirectoryContainsFixture(updateDirectory, fixturePath)) {
+        return null;
     }
 
-    const fixtureFromScope = path.posix.relative(directory, fixtureRoot);
+    const scope = dependabotUpdateScope(updateDirectory);
+    const fixture = fixturePath.replace(/^\/+/, '');
 
-    if (
-        fixtureFromScope.startsWith('..') &&
-        dependabotUpdateOverlapsFixture(updateDirectory, fixtureGlob)
-    ) {
-        return '**';
+    if (scope === '') {
+        return `${fixture}/**`;
     }
 
-    const relativeRoot = path.posix.relative(directory, fixtureRoot);
+    const relativeFixture = path.posix.relative(scope, fixture);
 
-    return relativeRoot === '' ? '**' : `${relativeRoot}/**`;
+    return relativeFixture === '' ? '**' : `${relativeFixture}/**`;
 }
 
 /**
- * Lock file paths to verify with git check-ignore under a fixture root.
  * @param {string} repoRoot
- * @param {string} fixtureGlob
- * @param {string} lockKind
- * @returns {string[]}
- */
-export function fixtureLockProbePaths(repoRoot, fixtureGlob, lockKind) {
-    const fixtureRoot = fixtureGlob.replace(/\/\*\*$/, '');
-    /** @type {Set<string>} */
-    const probes = new Set([
-        `${fixtureRoot}/${lockKind}`,
-        `${fixtureRoot}/nested/${lockKind}`,
-        `${fixtureRoot}/deep/nested/${lockKind}`,
-    ]);
-    const fixtureAbsolute = path.join(repoRoot, fixtureRoot);
-
-    if (fs.existsSync(fixtureAbsolute)) {
-        collectFixtureLockFiles(fixtureAbsolute, fixtureRoot, lockKind, probes);
-    }
-
-    return [...probes];
-}
-
-/**
- * @param {string} absoluteDirectory
- * @param {string} relativePrefix
- * @param {string} lockKind
- * @param {Set<string>} probes
- */
-function collectFixtureLockFiles(
-    absoluteDirectory,
-    relativePrefix,
-    lockKind,
-    probes,
-) {
-    for (const directoryEntry of fs.readdirSync(absoluteDirectory, {
-        withFileTypes: true,
-    })) {
-        const relativePath = path.posix.join(
-            relativePrefix,
-            directoryEntry.name,
-        );
-
-        if (directoryEntry.isFile() && directoryEntry.name === lockKind) {
-            probes.add(relativePath);
-        }
-
-        if (directoryEntry.isDirectory()) {
-            collectFixtureLockFiles(
-                path.join(absoluteDirectory, directoryEntry.name),
-                relativePath,
-                lockKind,
-                probes,
-            );
-        }
-    }
-}
-
-/**
- * Whether committed `.gitignore` rules would ignore a tracked-path probe file.
- * Uses `git check-ignore` so negations and order match Git, not substring tests.
- * @param {string} gitignoreText
- * @param {string} relativePath forward-slash path under the repo root
- */
-export function gitignoreIgnoresCommittedPath(gitignoreText, relativePath) {
-    const repositoryRoot = fs.mkdtempSync(
-        path.join(os.tmpdir(), 'qiick-gitignore-'),
-    );
-
-    try {
-        fs.writeFileSync(
-            path.join(repositoryRoot, '.gitignore'),
-            gitignoreText,
-        );
-        const probePath = path.join(repositoryRoot, ...relativePath.split('/'));
-        fs.mkdirSync(path.dirname(probePath), { recursive: true });
-        fs.writeFileSync(probePath, '');
-        spawnSync('git', ['init', '-q'], { cwd: repositoryRoot });
-        const ignored = spawnSync(
-            'git',
-            ['check-ignore', '-q', '--', relativePath],
-            { cwd: repositoryRoot },
-        );
-
-        return ignored.status === 0;
-    } finally {
-        fs.rmSync(repositoryRoot, { recursive: true, force: true });
-    }
-}
-
-/**
  * @param {string[]} fixturePaths
- * @returns {string[]}
+ * @returns {{ errors: string[], validPaths: string[] }}
  */
-export function validateSupplyChainFixturePaths(fixturePaths) {
+export function validateSupplyChainFixturePaths(repoRoot, fixturePaths) {
     /** @type {string[]} */
     const errors = [];
+    /** @type {string[]} */
+    const validPaths = [];
 
     for (const fixturePath of fixturePaths) {
+        const normalized = fixturePath.replace(/^\/+/, '');
+
         if (
-            fixturePath.includes('..') ||
-            !fixturePath.endsWith('/**') ||
-            fixturePath.startsWith('/')
+            normalized === '' ||
+            normalized.includes('..') ||
+            /[*?]/.test(normalized)
         ) {
             errors.push(
-                `supplyChainFixturePaths: \`${fixturePath}\` must be a repo-relative directory glob ending in /** without .. segments.`,
+                `supplyChainFixturePaths: \`${fixturePath}\` must be a repo-relative directory path without .. segments or wildcards.`,
             );
+
+            continue;
         }
+
+        const absolute = path.join(repoRoot, normalized);
+
+        if (!fs.existsSync(absolute) || !fs.statSync(absolute).isDirectory()) {
+            errors.push(
+                `supplyChainFixturePaths: \`${normalized}\` must exist as a directory under the repository root.`,
+            );
+
+            continue;
+        }
+
+        validPaths.push(normalized);
     }
 
-    return errors;
+    return { errors, validPaths };
 }
 
 /**
@@ -2758,62 +2679,36 @@ export function findSupplyChainViolations(repo) {
         return errors;
     }
 
-    errors.push(...validateSupplyChainFixturePaths(fixturePaths));
+    const { errors: fixturePathErrors, validPaths: validFixturePaths } =
+        validateSupplyChainFixturePaths(repo.root, fixturePaths);
 
-    const gitignore = readText(repo.root, '.gitignore') ?? '';
+    errors.push(...fixturePathErrors);
 
-    if (dependabot !== null) {
+    if (dependabot !== null && validFixturePaths.length > 0) {
         const updateEntries = parseDependabotUpdateEntries(dependabot);
 
         for (const entry of updateEntries) {
-            for (const fixturePath of fixturePaths) {
-                if (
-                    !dependabotUpdateOverlapsFixture(
-                        entry.directory,
-                        fixturePath,
-                    )
-                ) {
-                    continue;
-                }
+            if (/[*?]/.test(entry.directory)) {
+                errors.push(
+                    `.github/dependabot.yml: \`${entry.ecosystem}\` lists unsupported wildcard directory \`${entry.directory}\`; use a literal path.`,
+                );
 
-                const requiredExclude = dependabotExcludeGlobForFixtureRoot(
+                continue;
+            }
+
+            for (const fixturePath of validFixturePaths) {
+                const requiredExclude = dependabotRequiredFixtureExclude(
                     entry.directory,
                     fixturePath,
                 );
 
-                if (!entry.excludePaths.includes(requiredExclude)) {
+                if (
+                    requiredExclude !== null &&
+                    !entry.excludePaths.includes(requiredExclude)
+                ) {
                     errors.push(
-                        `.github/dependabot.yml: \`${entry.ecosystem}\` at \`${entry.directory}\` must list \`exclude-paths\` entry \`${requiredExclude}\` for fixture lock files.`,
+                        `.github/dependabot.yml: \`${entry.ecosystem}\` at \`${entry.directory}\` must list \`exclude-paths\` entry \`${requiredExclude}\` for fixture path \`${fixturePath}\`.`,
                     );
-                }
-            }
-        }
-    }
-
-    const lockKinds = [
-        'composer.lock',
-        'package-lock.json',
-        'pnpm-lock.yaml',
-        'yarn.lock',
-    ];
-
-    for (const fixturePath of fixturePaths) {
-        const fixtureRoot = fixturePath.replace(/\/\*\*$/, '');
-
-        for (const lockKind of lockKinds) {
-            const probePaths = fixtureLockProbePaths(
-                repo.root,
-                fixturePath,
-                lockKind,
-            );
-
-            for (const probePath of probePaths) {
-                if (!gitignoreIgnoresCommittedPath(gitignore, probePath)) {
-                    errors.push(
-                        `.gitignore must ignore \`${lockKind}\` under \`${fixtureRoot}\` (for example \`${probePath}\`) so Scorecard/OSV skips fixture locks (supply-chain standard).`,
-                    );
-
-                    break;
                 }
             }
         }

@@ -42,7 +42,6 @@ final class DemoErasureFixture implements ErasureFixture
      * @param  bool  $isArchiveScoped  the `demo_archive` connection's table is organisation-scoped too
      * @param  bool  $isNoteMentioningPerson  the free-text note names the person and holds longer mailboxes and IP addresses that contain theirs, which the contract lets stay
      * @param  bool  $isIpAddressIpv6  the person's recorded IP address is an IPv6 address
-     * @param  ?int  $invalidRevisionCounterSeed  when set, seeds a signed integer revision column with an invalid counter
      */
     public function __construct(
         private readonly string $eraserClass = DemoEraser::class,
@@ -59,7 +58,6 @@ final class DemoErasureFixture implements ErasureFixture
         private readonly bool $isArchiveScoped = false,
         private readonly bool $isNoteMentioningPerson = false,
         private readonly bool $isIpAddressIpv6 = false,
-        private readonly ?int $invalidRevisionCounterSeed = null,
     ) {}
 
     /** Fresh, distinct user keys: two random keys in one check could collide and look like one person. */
@@ -104,12 +102,6 @@ final class DemoErasureFixture implements ErasureFixture
             $table->string('label');
         });
 
-        Schema::create('demo_metadata', function (Blueprint $table): void {
-            $table->id();
-            $table->integer('revision_shape_proof')->nullable();
-            $table->char('payload_digest_hash', 64)->nullable();
-            $table->timestamp('schema_revision_at')->nullable();
-        });
     }
 
     public function packageName(): string
@@ -142,17 +134,9 @@ final class DemoErasureFixture implements ErasureFixture
             'anonymised_at' => 'other',
         ];
 
-        $metadataColumns = [
-            'id' => 'other',
-            'revision_shape_proof' => $this->invalidRevisionCounterSeed === null ? 'other' : 'revision',
-            'payload_digest_hash' => 'revision',
-            'schema_revision_at' => 'revision',
-        ];
-
         $tables = [
             'demo_profiles' => array_diff_key($profileColumns, array_flip($this->unclassifiedColumns)),
             'demo_links' => ['id' => 'other', 'owner_public_id' => 'personal', 'label' => 'other'],
-            'demo_metadata' => $metadataColumns,
         ];
 
         foreach ($this->columnClasses as $qualifiedColumn => $columnClass) {
@@ -194,12 +178,6 @@ final class DemoErasureFixture implements ErasureFixture
                 'settings_revision' => 1,
             ]);
         }
-
-        DB::table('demo_metadata')->insert([
-            'revision_shape_proof' => $this->invalidRevisionCounterSeed,
-            'payload_digest_hash' => str_repeat('a', 64),
-            'schema_revision_at' => '2020-01-01 00:00:00',
-        ]);
 
         if (! in_array('disk', $this->skippedSeeds, true)) {
             Storage::disk('demo')->put("avatars/{$person->userPublicId}.txt", $person->identifiers[0]);

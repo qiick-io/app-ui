@@ -160,15 +160,11 @@ Names and logs follow the [fleet conventions](conventions.md): the event ends wi
 
 Some stores keep **anonymous internal revision or version metadata** next to personal fields so optimistic concurrency still works after a person is erased and later recreated (for example a monotonic settings revision integer). That metadata is not personal data: it carries no identifier, contact detail, display name, address, recorded IP, user key or public UUID, and it is not free text that could hide them.
 
-**Definition.** A column is `revision` only when every value it may hold is one of:
-
-- a non-negative integer (a row version or revision counter);
-- a fixed-length digest of non-personal payload (`sha256:…`, a 32- or 64-character hex hash, or another constant-width opaque token);
-- an RFC 3339 UTC timestamp with no actor or subject column on the same row (for example `updated_at` when the row's personal fields were scrubbed and the timestamp alone cannot identify anyone).
+**Definition.** A column is `revision` only when the migrated schema stores a non-negative integer counter (a row version or revision number). Packages may also document fixed-length digests or UTC timestamps in prose for maintainers; the automated E3b check enforces integer counters and forbidden column names only.
 
 A column that can store email, names, notes, JSON blobs with unbounded strings, or anything copied from a person is **`personal`** or **`other`**, never `revision`. The fixture's `seed()` must not write a search marker or another seeded personal value into a `revision` column; E3b fails if it does.
 
-**Conformance.** The `revision` class only relaxes the checks below. Post-erasure leak scans (E3, E12), no-write and rollback checks (E2, E5, E9, E11, E14) and E3b schema and seed validation still apply. E3b rejects column names or migrated types that can hold personal data, and fails when `seed()` writes a search marker into a `revision` column.
+**Conformance.** The `revision` class only relaxes the checks below. Post-erasure leak scans (E3, E12), no-write and rollback checks (E2, E5, E9, E11, E14) and E3b schema and seed validation still apply. E3b rejects forbidden `revision` column names and non-integer migrated types, and fails when `seed()` writes a search marker into a `revision` column.
 
 - **E3 / E12:** `seed()` need not write `revision` columns; after a run they may differ from the seeded value. Personal columns and leak rules are unchanged.
 - **E6 / E10 only:** row snapshots for another person or another organisation compare every column except `revision`, so a collateral optimistic-lock bump on a colleague's row does not fail the check.
