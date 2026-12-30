@@ -35,7 +35,8 @@
  *   copy must match byte for byte (line endings aside);
  *   `docs/agents/<page>.md` holds every rule page in full;
  * - blocks inside `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md`
- *   between the `qiick-standards:begin` / `:end` markers: only the block is
+ *   between the visible `qiick-standards:begin` / `:end` blockquote lines (legacy
+ *   HTML comment delimiters are migrated on sync): only the block is
  *   managed; everything outside it is the repo's own.
  *
  * `--check` fails on a missing or different managed file or block, on a
@@ -62,10 +63,15 @@ import {
 } from '../standards/scripts/check-package-matrix.mjs';
 
 const CONFIG_FILE = 'qiick-standards.json';
-const BLOCK_PREFIX = '<!-- qiick-standards:begin';
-const BLOCK_BEGIN =
+/** @deprecated Product repos may still have these until the next sync; read-only for migration. */
+const LEGACY_BLOCK_BEGIN =
     '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
-const BLOCK_END = '<!-- qiick-standards:end -->';
+const LEGACY_BLOCK_END = '<!-- qiick-standards:end -->';
+const BLOCK_BEGIN =
+    '> **qiick-standards:begin.** Generated from qiick-io/app-ui standards. Do not edit inside this block; run the sync (see `qiick-standards.json`).';
+const BLOCK_END = '> **qiick-standards:end.**';
+const CURSOR_RULE_NOTICE =
+    '> **Managed file.** Generated from qiick-io/app-ui standards. Do not edit; run the sync. Repo-only rules go in `AGENTS.md` or another `.mdc` file.';
 /** The task trigger for the complete, on-demand rule page. */
 const DETAIL_MARKER = /^<!-- qiick-standards:detail when: (.+?) -->\n+/m;
 const DETAIL_DIRECTORY = 'docs/agents';
@@ -370,7 +376,7 @@ const block = (body) => `${BLOCK_BEGIN}\n\n${body.trim()}\n\n${BLOCK_END}`;
  * @param {string} body
  */
 const cursorRule = (description, frontmatter, body) =>
-    `---\ndescription: ${description}\n${frontmatter}\n---\n\n<!-- Generated from qiick-io/app-ui standards: do not edit, run the sync. Repo-only rules go in AGENTS.md or another .mdc file. -->\n\n${body.trim()}\n`;
+    `---\ndescription: ${description}\n${frontmatter}\n---\n\n${CURSOR_RULE_NOTICE}\n\n${body.trim()}\n`;
 
 /**
  * Everything the pack writes into a repo with this config.
@@ -682,18 +688,62 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
 }
 
 /**
+ * Every managed-block opening delimiter in a file, for migration and duplicate checks.
+ * @param {string} text
+ * @returns {{ start: number, kind: 'legacy' | 'visible' }[]}
+ */
+function findBlockBegins(text) {
+    /** @type {{ start: number, kind: 'legacy' | 'visible' }[]} */
+    const begins = [];
+
+    for (const [marker, kind] of [
+        [BLOCK_BEGIN, 'visible'],
+        [LEGACY_BLOCK_BEGIN, 'legacy'],
+    ]) {
+        let searchFrom = 0;
+
+        while (searchFrom < text.length) {
+            const start = text.indexOf(marker, searchFrom);
+
+            if (start === -1) {
+                break;
+            }
+
+            begins.push({ start, kind });
+            searchFrom = start + marker.length;
+        }
+    }
+
+    return begins.sort((left, right) => left.start - right.start);
+}
+
+/**
  * @param {string} text
  * @returns {{ start: number, end: number } | null} Offsets of the managed block
  */
 function findBlock(text) {
-    const start = text.indexOf(BLOCK_PREFIX);
-    const endMarker = text.indexOf(BLOCK_END, start);
+    const begins = findBlockBegins(text);
 
-    if (start === -1 || endMarker === -1) {
+    if (begins.length === 0) {
         return null;
     }
 
-    return { start, end: endMarker + BLOCK_END.length };
+    const { start, kind } = begins[0];
+    const endMarker = kind === 'legacy' ? LEGACY_BLOCK_END : BLOCK_END;
+    const endMarkerIndex = text.indexOf(endMarker, start);
+
+    if (endMarkerIndex === -1) {
+        return null;
+    }
+
+    return { start, end: endMarkerIndex + endMarker.length };
+}
+
+/**
+ * @param {string} text
+ */
+function hasMultipleManagedBlocks(text) {
+    return findBlockBegins(text).length > 1;
 }
 
 /**
@@ -1251,6 +1301,8 @@ function findAgentInstructionViolations(targetRoot, agents, warnings) {
  * @returns {string[]} Errors (check mode) or written paths (sync mode)
  * @throws {Error} In sync mode, when `patterns` names an unknown pattern or variant
  */
+export { findBlock, findBlockBegins, hasMultipleManagedBlocks };
+
 export function syncStandards(
     targetRoot,
     { isCheck, catalogue = readPatternCatalogue(), warnings = [] },
@@ -1354,15 +1406,7 @@ export function syncStandards(
                     messages.push(
                         `${output.path} has no qiick-standards block.`,
                     );
-                } else if (
-                    existing.includes(
-                        BLOCK_PREFIX,
-                        range.start + BLOCK_PREFIX.length,
-                    ) ||
-                    existing.indexOf(BLOCK_END) !==
-                        range.end - BLOCK_END.length ||
-                    existing.includes(BLOCK_END, range.end)
-                ) {
+                } else if (hasMultipleManagedBlocks(existing)) {
                     messages.push(
                         `${output.path} must contain exactly one qiick-standards block.`,
                     );

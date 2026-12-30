@@ -8,7 +8,14 @@ import {
     qiickRatchetedRuleIds,
     qiickRatchetedRules,
 } from '../standards/eslint/qiick-standards.eslint.js';
-import { syncStandards } from './sync-standards.mjs';
+import {
+    findBlockBegins,
+    syncStandards,
+} from './sync-standards.mjs';
+
+const LEGACY_BLOCK_BEGIN =
+    '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
+const LEGACY_BLOCK_END = '<!-- qiick-standards:end -->';
 
 /**
  * A throwaway repo with a qiick-standards.json and the given files.
@@ -149,7 +156,7 @@ test('repo text outside the block survives the sync', () => {
 
     const agents = read(root, 'AGENTS.md');
 
-    assert.ok(agents.startsWith('<!-- qiick-standards:begin'));
+    assert.ok(agents.startsWith('> **qiick-standards:begin.**'));
     assert.match(agents, /Keep it small\./);
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 
@@ -319,6 +326,40 @@ test('a second managed block fails even when the first block matches', () => {
 
     syncStandards(root, { isCheck: false });
     fs.appendFileSync(path.join(root, 'AGENTS.md'), read(root, 'AGENTS.md'));
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md must contain exactly one qiick-standards block.',
+    ]);
+});
+
+test('migrates legacy HTML comment block delimiters to visible markers', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md': `## Repository rules\n\nKeep it small.\n\n${LEGACY_BLOCK_BEGIN}\n\n# qiick standards\n\nStale inline rule.\n\n${LEGACY_BLOCK_END}\n`,
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+
+    assert.match(agents, /^## Repository rules/m);
+    assert.match(agents, /Keep it small\./);
+    assert.doesNotMatch(agents, /<!-- qiick-standards:(begin|end)/);
+    assert.match(agents, /> \*\*qiick-standards:begin\.\*\*/);
+    assert.match(agents, /> \*\*qiick-standards:end\.\*\*/);
+    assert.equal(findBlockBegins(agents).length, 1);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('detects duplicate blocks when legacy and visible delimiters both appear', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+    fs.appendFileSync(
+        path.join(root, 'AGENTS.md'),
+        `\n${LEGACY_BLOCK_BEGIN}\n\n${LEGACY_BLOCK_END}\n`,
+    );
 
     assert.deepEqual(syncStandards(root, { isCheck: true }), [
         'AGENTS.md must contain exactly one qiick-standards block.',

@@ -1,4 +1,4 @@
-<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->
+> **qiick-standards:begin.** Generated from qiick-io/app-ui standards. Do not edit inside this block; run the sync (see `qiick-standards.json`).
 
 # qiick standards
 
@@ -62,7 +62,7 @@ If an Instituta MCP server is configured, start every task with `instituta_conte
 - Read [docs/agents/checks.md](docs/agents/checks.md) before fixing a failing check, adding or changing a GitHub Actions workflow, or touching a baseline, `knip.json`, a ratchet, the conformance suite or the strict-model setup.
 - Read [docs/agents/ui.md](docs/agents/ui.md) before changing UI layouts, controls, themes, icons or registry components, or editing Blade, Livewire, React or CSS.
 
-<!-- qiick-standards:end -->
+> **qiick-standards:end.**
 
 ## App UI
 
