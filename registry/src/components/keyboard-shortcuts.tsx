@@ -12,12 +12,14 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Dialog,
+    DialogBody,
     DialogContent,
     DialogDescription,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import {
     RESERVED_SHORTCUTS,
     isSingleKeyShortcut,
@@ -27,8 +29,8 @@ import {
 } from '@/lib/shortcut-keys';
 
 /**
- * Keyboard shortcuts for the qiick apps (optional pattern
- * `keyboard-shortcuts`, docs/optional/keyboard-shortcuts.md).
+ * Keyboard shortcuts for the qiick apps (core pattern
+ * `keyboard-shortcuts`, docs/keyboard-shortcuts.md).
  *
  * One document listener dispatches every shortcut a mounted component
  * registers with `useShortcut`, so shortcuts are scoped by what is on screen:
@@ -281,6 +283,7 @@ function ShortcutsHelpDialog({
 }: ShortcutsHelpDialogProps) {
     const { t } = useTranslation();
     const { registrations, isApplePlatform } = useShortcutsContext();
+    const returnFocus = useReturnFocus();
     const registrationsByGroup = useMemo(() => {
         const groups = new Map<string, ShortcutRegistration[]>();
         const seenKeys = new Set<string>();
@@ -310,7 +313,11 @@ function ShortcutsHelpDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent
+                className="sm:max-w-md"
+                onOpenAutoFocus={returnFocus.onOpenAutoFocus}
+                onCloseAutoFocus={returnFocus.onCloseAutoFocus}
+            >
                 <DialogHeader>
                     <DialogTitle>{t('shortcuts.title')}</DialogTitle>
                     <DialogDescription>
@@ -319,7 +326,7 @@ function ShortcutsHelpDialog({
                             : t('shortcuts.singleKeyOff')}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-4">
+                <DialogBody className="grid gap-4">
                     {registrationsByGroup.map(([group, groupRegistrations]) => (
                         <section key={group} className="grid gap-2">
                             <h3 className="text-xs font-medium text-muted-foreground">
@@ -351,7 +358,7 @@ function ShortcutsHelpDialog({
                             </dl>
                         </section>
                     ))}
-                </div>
+                </DialogBody>
             </DialogContent>
         </Dialog>
     );

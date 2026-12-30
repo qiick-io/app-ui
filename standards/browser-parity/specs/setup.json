@@ -1,0 +1,133 @@
+{
+    "closed": {
+        "pageTitle": "Already set up",
+        "titles": ["Already set up"],
+        "overlay": null,
+        "fields": [],
+        "helperText": [],
+        "paragraphs": [],
+        "footerActions": [],
+        "tables": [],
+        "details": [],
+        "emptyStates": [],
+        "errors": [],
+        "statusMessages": [],
+        "navigation": null
+    },
+    "invalid-token": {
+        "pageTitle": "Set up Externa",
+        "titles": [],
+        "overlay": null,
+        "fields": [],
+        "helperText": [],
+        "paragraphs": [
+            "This setup link is invalid or has expired.",
+            "On the server, run php artisan externa:setup-link and open the link it prints. The link works once and expires after one hour."
+        ],
+        "footerActions": [],
+        "tables": [],
+        "details": [],
+        "emptyStates": [],
+        "errors": [],
+        "statusMessages": [
+            "This setup link is invalid or has expired. On the server, run php artisan externa:setup-link and open the link it prints. The link works once and expires after one hour."
+        ],
+        "navigation": null
+    },
+    "open": {
+        "pageTitle": "Set up Externa",
+        "titles": ["Set up Externa"],
+        "overlay": null,
+        "fields": [
+            {
+                "label": "Organisation name (optional)",
+                "kind": "text",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "Parity Studio",
+                "placeholder": null,
+                "descriptions": [
+                    {
+                        "text": "You can change this later in Settings.",
+                        "key": null
+                    }
+                ]
+            },
+            {
+                "label": "First name",
+                "kind": "text",
+                "hasRequiredMarker": true,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Last name",
+                "kind": "text",
+                "hasRequiredMarker": false,
+                "isRequired": false,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Email address",
+                "kind": "email",
+                "hasRequiredMarker": true,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Password",
+                "kind": "password",
+                "hasRequiredMarker": true,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            },
+            {
+                "label": "Confirm password",
+                "kind": "password",
+                "hasRequiredMarker": true,
+                "isRequired": true,
+                "isReadOnly": false,
+                "value": "",
+                "placeholder": null,
+                "descriptions": []
+            }
+        ],
+        "helperText": [
+            {
+                "text": "You can change this later in Settings.",
+                "key": null
+            }
+        ],
+        "paragraphs": [
+            "Create the first organisation and its owner.",
+            "Fields marked with * are required.",
+            "You can change this later in Settings."
+        ],
+        "footerActions": [
+            {
+                "label": "Create organisation and owner",
+                "type": "submit",
+                "isDisabled": false
+            }
+        ],
+        "tables": [],
+        "details": [],
+        "emptyStates": [],
+        "errors": [],
+        "statusMessages": [],
+        "navigation": null
+    }
+}

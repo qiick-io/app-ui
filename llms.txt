@@ -1,0 +1,18 @@
+# qiick app UI
+
+> Shared admin UI, theme and standards pack for the open-source, installable qiick apps.
+
+Base URL: https://github.com/qiick-io/app-ui/blob/develop/
+
+## Start here
+
+- [README](README.md): what the registry is, how apps pin a release
+- [New product](docs/new-product.md): empty repo to first green CI
+- [AI-readable docs (F55)](docs/ai-readable-docs.md): llms.txt, Markdown alternates, crawler policy
+- [Standards pack](standards/README.md): rules every qiick repo follows
+- [UI patterns](docs/README.md): one page per core pattern
+
+## Agents
+
+- [AGENTS.md](AGENTS.md): hard rules for agents and contributors
+- [RELEASING.md](RELEASING.md): how releases are cut (maintainer only)

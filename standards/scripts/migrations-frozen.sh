@@ -1,25 +1,11 @@
 #!/usr/bin/env bash
 #
-# Migrations frozen (qiick standards, from excubia-app #193; refined by decision
-# 2026-11-20): migrations freeze at the first *stable* release. A stable tag is
-# `v<major>.<minor>.<patch>` with no pre-release suffix (`v1.0.0` yes;
-# `v1.0.0-beta.3`, `-rc.1` no).
-#
-# No stable tag yet: migrations stay editable (create_ migrations may change;
-# fold add/alter into create_ before 1.0). The check prints that and exits 0,
-# ignoring origin/main, pre-release tags and any `database/migrations/.frozen`.
-#
-# With a stable tag, every migration added since it follows expand / contract
-# (F21, check-expand-contract.mjs), and a migration that exists on `main`, on the latest *stable*
-# `v*` tag or in the optional freeze baseline `database/migrations/.frozen` must
-# stay byte for byte as it is there: never edited, renamed or deleted. A schema
-# change is a new migration.
-#
-# The baseline lists `<git blob id>  <file>` per migration, frozen before the
-# first stable tag (an app that already has one or a `main` needs none). It only
-# grows: compared with the base branch, a PR may add lines but never change or
-# drop one. Run by the reusable migrations-frozen.yml.
-#
+# Packages freeze their published migrations at the first RC or stable tag,
+# whichever comes first. Products freeze at their first stable tag. Beta
+# tags never freeze migrations. Once stable, the main branch and optional
+# database/migrations/.frozen baseline are protected too, and new migrations
+# follow expand / contract (F21).
+
 # Usage: scripts/migrations-frozen.sh [base-ref]   (from the repository root, with the tags and
 #        origin/main fetched; base-ref is the PR's base branch, e.g. origin/develop)
 
@@ -44,11 +30,13 @@ current_blob() {
 
 # Every migration of `$1` must be unchanged in the checked-out tree.
 compare_with_ref() {
-    local ref="$1" mode blob path
+    local ref="$1" metadata mode blob path
 
     printf '==> Migrations of %s\n' "$ref"
 
-    while read -r mode _ blob path; do
+    while IFS=$'\t' read -r -d '' metadata path; do
+        mode="${metadata%% *}"
+        blob="${metadata##* }"
         [ "$mode" = "100644" ] || [ "$mode" = "100755" ] || continue
         case "$path" in *.php) ;; *) continue ;; esac
 
@@ -60,59 +48,77 @@ compare_with_ref() {
         elif [ "$now" != "$blob" ]; then
             fail "$path exists on $ref and was modified: add a new migration instead"
         fi
-    done < <(git ls-tree "$ref" -- "$DIR/")
+    done < <(git ls-tree -rz "$ref" -- "$DIR/")
 }
 
-# Latest stable tag only: vX.Y.Z, never a pre-release (-beta, -rc, …).
-STABLE_TAG="$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
+STABLE_TAG="$(git tag --list 'v*' --sort=-v:refname | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | sed -n '1p')"
+FIRST_RC_TAG=''
+LATEST_RC_TAG=''
 
-if [ -z "$STABLE_TAG" ]; then
+if [ -f qiick-standards.json ] && node -e 'process.exit(require("./qiick-standards.json").package === true ? 0 : 1)'; then
+    PACKAGE_RC_TAGS="$(git tag --list 'v*' --sort=v:refname | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+-rc(\.[0-9]+)?$/p')"
+    FIRST_RC_TAG="$(printf '%s\n' "$PACKAGE_RC_TAGS" | sed -n '1p')"
+    LATEST_RC_TAG="$(printf '%s\n' "$PACKAGE_RC_TAGS" | sed -n '$p')"
+fi
+
+if [ -z "$STABLE_TAG" ] && [ -z "$FIRST_RC_TAG" ]; then
     printf 'No stable release yet: migrations are editable (decision 2026-11-20)\n'
     exit 0
 fi
 
-if git rev-parse --verify --quiet origin/main >/dev/null; then
-    compare_with_ref origin/main
+if [ -n "$FIRST_RC_TAG" ]; then
+    compare_with_ref "$FIRST_RC_TAG"
+
+    if [ "$LATEST_RC_TAG" != "$FIRST_RC_TAG" ]; then
+        compare_with_ref "$LATEST_RC_TAG"
+    fi
 fi
 
-compare_with_ref "$STABLE_TAG"
+if [ -n "$STABLE_TAG" ]; then
+    if git rev-parse --verify --quiet origin/main >/dev/null; then
+        compare_with_ref origin/main
+    fi
 
-# Expand / contract (F21): a migration added since the stable tag never breaks
-# the previous release's code without saying which release stopped using it.
-printf '==> Expand / contract since %s\n' "$STABLE_TAG"
-new_migrations=()
-
-for path in "$DIR"/*.php; do
-    [ -f "$path" ] || continue
-    git cat-file -e "$STABLE_TAG:$path" 2>/dev/null || new_migrations+=("$path")
-done
-
-if [ "${#new_migrations[@]}" -gt 0 ]; then
-    node "$(dirname "${BASH_SOURCE[0]}")/check-expand-contract.mjs" "$STABLE_TAG" "${new_migrations[@]}" || errors=$((errors + 1))
+    compare_with_ref "$STABLE_TAG"
 fi
 
-printf '==> Freeze baseline %s\n' "$BASELINE"
+if [ -n "$STABLE_TAG" ]; then
+    # Expand / contract (F21): a migration added since the stable tag never breaks
+    # the previous release's code without saying which release stopped using it.
+    printf '==> Expand / contract since %s\n' "$STABLE_TAG"
+    new_migrations=()
 
-[ -f "$BASELINE" ] || printf 'No %s: only main and the latest stable tag are compared.\n' "$BASELINE"
+    while IFS= read -r -d '' path; do
+        git cat-file -e "$STABLE_TAG:$path" 2>/dev/null || new_migrations+=("$path")
+    done < <([ ! -d "$DIR" ] || find "$DIR" -type f -name '*.php' -print0)
 
-if [ -f "$BASELINE" ]; then
-    while read -r blob path; do
-        case "$blob" in '' | '#'*) continue ;; esac
+    if [ "${#new_migrations[@]}" -gt 0 ]; then
+        node "$(dirname "${BASH_SOURCE[0]}")/check-expand-contract.mjs" "$STABLE_TAG" "${new_migrations[@]}" || errors=$((errors + 1))
+    fi
 
-        now="$(current_blob "$path")"
+    printf '==> Freeze baseline %s\n' "$BASELINE"
 
-        if [ -z "$now" ]; then
-            fail "$path is frozen ($BASELINE) and was deleted or renamed: add a new migration instead"
-        elif [ "$now" != "$blob" ]; then
-            fail "$path is frozen ($BASELINE) and was modified: add a new migration instead"
+    [ -f "$BASELINE" ] || printf 'No %s: only main and the latest stable tag are compared.\n' "$BASELINE"
+
+    if [ -f "$BASELINE" ]; then
+        while read -r blob path; do
+            case "$blob" in '' | '#'*) continue ;; esac
+
+            now="$(current_blob "$path")"
+
+            if [ -z "$now" ]; then
+                fail "$path is frozen ($BASELINE) and was deleted or renamed: add a new migration instead"
+            elif [ "$now" != "$blob" ]; then
+                fail "$path is frozen ($BASELINE) and was modified: add a new migration instead"
+            fi
+        done < "$BASELINE"
+
+        # The baseline only grows: every line of the base branch's copy is still there.
+        if [ -n "$BASE_REF" ] && git cat-file -e "$BASE_REF:$BASELINE" 2>/dev/null; then
+            while IFS= read -r line; do
+                grep -qxF -- "$line" "$BASELINE" || fail "$BASELINE dropped or changed the line: $line"
+            done < <(git show "$BASE_REF:$BASELINE" | grep -v '^#' | grep -v '^$')
         fi
-    done < "$BASELINE"
-
-    # The baseline only grows: every line of the base branch's copy is still there.
-    if [ -n "$BASE_REF" ] && git cat-file -e "$BASE_REF:$BASELINE" 2>/dev/null; then
-        while IFS= read -r line; do
-            grep -qxF -- "$line" "$BASELINE" || fail "$BASELINE dropped or changed the line: $line"
-        done < <(git show "$BASE_REF:$BASELINE" | grep -v '^#' | grep -v '^$')
     fi
 fi
 

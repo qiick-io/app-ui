@@ -8,6 +8,8 @@
 
 # qiick app UI
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/qiick-io/app-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/qiick-io/app-ui)
+
 Shared admin UI for the open-source, installable [qiick](https://qiick.io) apps: [Externa](https://github.com/qiick-io/externa-core), [Excubia](https://github.com/qiick-io/excubia-app), and the apps that follow.
 
 > **Status:** in use by externa-core and excubia-app. Releases are tagged `vX.Y.Z` (see [`RELEASING.md`](RELEASING.md)); apps pin a tag, never `develop`.
@@ -53,7 +55,7 @@ jobs:
         uses: qiick-io/app-ui/.github/workflows/drift-check.yml@vX.Y.Z
 ```
 
-The workflow reads the tag from `components.json` and runs [`scripts/check-drift.mjs`](scripts/check-drift.mjs) from that tag. An item counts as installed when any of its files is in the app; every file of an installed item must match the registry, or be listed with a reason in `app-ui.overrides.json` at the app root:
+The workflow reads the tag from `components.json` and runs [`scripts/check-drift.mjs`](scripts/check-drift.mjs) from that tag, with the registry files of the same checkout. An item counts as installed when any of its files is in the app; every file of an installed item must match the registry, or be listed with a reason in `app-ui.overrides.json` at the app root:
 
 ```json
 {
@@ -77,7 +79,7 @@ curl -fsSL https://raw.githubusercontent.com/qiick-io/app-ui/vX.Y.Z/scripts/chec
 
 ## Development
 
-Node 24 (`.nvmrc`).
+Node 26 (`.nvmrc`).
 
 ```bash
 npm install

@@ -61,6 +61,13 @@ const filenameCaseRule = {
     },
 };
 
+/** Member access and destructuring of the browser locale helpers banned below. */
+const nativeLocaleMethodSelector =
+    'MemberExpression[property.name=/^toLocale(String|DateString|TimeString)$/][computed=false], MemberExpression[property.value=/^toLocale(String|DateString|TimeString)$/][computed=true], VariableDeclarator > ObjectPattern > Property[key.name=/^toLocale(String|DateString|TimeString)$/], AssignmentExpression > ObjectPattern > Property[key.name=/^toLocale(String|DateString|TimeString)$/]';
+
+const nativeLocaleMethodMessage =
+    'Use @qiick/format or an explicit Intl formatter (F53 / docs/theme.md).';
+
 /**
  * @param {string[]} files - Globs of the frontend files to check
  * @returns {import('eslint').Linter.Config}
@@ -73,6 +80,14 @@ export default function qiickStandards(files) {
         },
         rules: {
             'qiick/filename-case': 'error',
+            // Always on (not ratcheted): products inherit this with the pack.
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector: nativeLocaleMethodSelector,
+                    message: nativeLocaleMethodMessage,
+                },
+            ],
         },
     };
 }

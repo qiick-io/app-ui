@@ -1,5 +1,5 @@
 # Reusable signed release tag check (qiick standards, F23 in
-# standards/rules/operations.md): a release tag is an annotated tag the
+# standards/rules/supply-chain.md): a release tag is an annotated tag the
 # maintainer signed locally (`git tag -s`), and GitHub shows it as Verified.
 # A lightweight tag, an unsigned annotated tag or a signature GitHub cannot
 # verify fails, so no job that `needs:` this one publishes the release.

@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import {
     apiKeyAccessLevel,
     apiKeyStatus,
+    cappedApiKeyAccessLevel,
+    highestGrantableApiKeyAccessLevel,
     isApiKeyScope,
     withApiKeyAccessLevel,
 } from '../registry/src/lib/api-key-scopes.ts';
@@ -95,4 +97,17 @@ test('revoked wins over expired, and expiry is reached at the instant itself', (
         apiKeyStatus({ revoked_at: null, expires_at: null }, now),
         'active',
     );
+});
+
+test('highest grantable level prefers write, then read, then none', () => {
+    assert.equal(highestGrantableApiKeyAccessLevel(['read', 'write']), 'write');
+    assert.equal(highestGrantableApiKeyAccessLevel(['read']), 'read');
+    assert.equal(highestGrantableApiKeyAccessLevel([]), 'none');
+});
+
+test('capped levels never exceed what the user may grant', () => {
+    assert.equal(cappedApiKeyAccessLevel('write', ['read']), 'read');
+    assert.equal(cappedApiKeyAccessLevel('write', ['read', 'write']), 'write');
+    assert.equal(cappedApiKeyAccessLevel('read', []), 'none');
+    assert.equal(cappedApiKeyAccessLevel('none', ['write']), 'none');
 });

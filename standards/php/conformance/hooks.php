@@ -17,7 +17,7 @@ declare(strict_types=1);
  * Omit a key until the product is ready; the check fails until you implement
  * it or declare a divergence in `qiick-standards.json`.
  *
- * @return array<string, callable(\Qiick\Standards\Conformance\Support\ConformanceBehaviourProbe|null): void>
+ * @return array<string, callable>
  */
 return [
     // C3 needs one users row. It uses the factory of conformance.userModel; without
@@ -47,4 +47,17 @@ return [
     // 'assertExpiredMembershipGrantsNothing' => function ($probe): void { ... },
     // C74:
     // 'assertAccessActivityUuidOnly' => function ($probe): void { ... },
+    // C77 — return the actual policy decisions for the same user, ability and subject:
+    // 'policySuperAdminDecisions' => function (): array { ... return ['web' => $isWebAllowed, 'api' => $isApiAllowed]; },
+    // C80 — decoded JSON of real API responses that carry *_at fields:
+    // 'apiTimestampPayloads' => fn (): array => [test()->getJson('/api/v1/...')->json()],
+    // C81 — the language tags the product offers in locale settings and emits in Content-Language:
+    // 'publicLanguageTags' => fn (): array => ['en', 'it', 'de'],
+    // C82 — the validation rules of the product's time zone field (the same rules its requests use):
+    // 'timeZoneRules' => fn (): array => ['required', 'timezone:all'],
+    // C83 — only with conformance.hasPhoneNumbers: the rules of the phone field:
+    // 'phoneNumberRules' => fn (): array => ['required', 'regex:/^\+[1-9]\d{1,14}$/D'],
+    // C86 — required for a Laravel product: rendered HTML of a real transactional
+    // mail (a notification or mailable the product actually sends).
+    // 'transactionalMailHtml' => fn (): string => ...,
 ];

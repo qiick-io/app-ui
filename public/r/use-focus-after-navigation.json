@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-focus-after-navigation",
+  "title": "Focus after navigation",
+  "description": "Moves lost keyboard focus to the main landmark after Inertia navigation.",
+  "dependencies": [
+    "@inertiajs/react"
+  ],
+  "files": [
+    {
+      "path": "src/hooks/use-focus-after-navigation.ts",
+      "content": "import { router } from '@inertiajs/react';\nimport { useEffect } from 'react';\n\n/**\n * Restores lost focus after an Inertia navigation. A focused control survives\n * same-page updates, and preventScroll preserves Inertia's history position.\n *\n * @see https://github.com/qiick-io/excubia-app/blob/develop/resources/js/hooks/use-focus-after-navigation.ts\n */\nexport function useFocusAfterNavigation(): void {\n    useEffect(\n        () =>\n            router.on('navigate', () => {\n                window.requestAnimationFrame(() => {\n                    const activeElement = document.activeElement;\n\n                    if (\n                        activeElement === null ||\n                        activeElement === document.body ||\n                        activeElement === document.documentElement\n                    ) {\n                        document\n                            .getElementById('main-content')\n                            ?.focus({ preventScroll: true });\n                    }\n                });\n            }),\n        [],\n    );\n}\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:hook"
+}

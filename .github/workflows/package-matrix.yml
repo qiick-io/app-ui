@@ -4,11 +4,11 @@
 # Two variants (input `variant`, default `auto`):
 # - `full` on push, schedule and manual runs: the whole matrix, the server
 #   databases, mutation on every class;
-# - `pr` on pull requests, from the files the PR changes: the highest
-#   PHP / Laravel cell always, the lowest only when composer.json or src/
-#   changes, the databases only for database code, mutation only on the
-#   changed classes; a docs-only PR runs nothing. Every job keeps its name and
-#   reports, so required checks never wait: skip the steps, not the job.
+# - `pr` on pull requests: both PHP / Laravel endpoint cells report. The
+#   lowest runs its steps when composer.json or src/ changes. Server databases
+#   run for every non-docs pull request, and
+#   mutation runs on changed classes. A docs-only PR runs nothing. Jobs skip
+#   their steps so their required checks still report.
 #
 # In a package:
 #
@@ -17,7 +17,6 @@
 #       uses: qiick-io/app-ui/.github/workflows/package-matrix.yml@<sha> # vX.Y.Z
 #       with:
 #         app-ui-ref: <same commit SHA as the uses ref>
-#         exclude-php-versions: '["8.3"]' # laravel-audit only
 #     tests:
 #       name: PHP ${{ matrix.php }} Laravel ${{ matrix.laravel }} ${{ matrix.dependency-version }}
 #       needs: package-matrix
@@ -67,7 +66,7 @@ on:
         description: "'true' when a pull request changes only docs: lint, PHPStan and the other non-matrix jobs skip their steps"
         value: ${{ jobs.export.outputs.docs-only }}
       run-databases:
-        description: "'true' when the database jobs run their steps (always on full)"
+        description: "'true' on every non-docs pull request and on full runs"
         value: ${{ jobs.export.outputs.run-databases }}
       mutate-scope:
         description: all (full) or changed (pr)
@@ -112,7 +111,7 @@ jobs:
           variant="$REQUESTED_VARIANT"
 
           if [ "$variant" = auto ]; then
-            if [ "$EVENT_NAME" = pull_request ]; then variant=pr; else variant=full; fi
+            if [ "$EVENT_NAME" = pull_request ]; then variant='pr'; else variant='full'; fi
           fi
 
           case "$variant" in

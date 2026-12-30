@@ -52,11 +52,13 @@ Before `1.0.0`, a minor may also carry what would be a major; the Upgrade notes 
 
 ## CHANGELOG
 
+PRs add a fragment in [`changelog.d/`](changelog.d/README.md); the release PR folds them into `CHANGELOG.md`.
+
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), one section per release. Each release has an **Upgrade notes** subsection: which apps are affected and what an app must do (re-sync, re-run `shadcn add` for which items, override entries to review, renamed tokens, new required checks).
 
 ## Release checklist (for the release PR)
 
-1. `CHANGELOG.md`: move `[Unreleased]` into `[X.Y.Z] - YYYY-MM-DD`, with the Upgrade notes; add the compare link.
+1. `node scripts/changelog.mjs X.Y.Z --dry-run`, then without `--dry-run`: it writes the `[X.Y.Z] - YYYY-MM-DD` section and the compare link, and deletes the fragments. Edit the section where needed and complete the Upgrade notes.
 2. Bump `version` in `registry/package.json`.
 3. `npm run build`, commit `public/r`; CI green.
 4. Open the `develop` → `main` PR titled `chore(release): vX.Y.Z` and stop. The maintainer merges it, then:

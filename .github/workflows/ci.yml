@@ -37,6 +37,8 @@ jobs:
       - run: npm ci
       - name: ESLint
         run: npm run lint
+      - name: ESLint for standards scripts
+        run: npm exec -- eslint --no-ignore --max-warnings=0 standards/scripts standards/browser-parity
       - name: Prettier
         run: npm run format:check
       - name: Dead code (knip)
@@ -67,6 +69,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # The merge commit and its parents: HEAD^1 is the base branch.
+          fetch-depth: 2
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .nvmrc
@@ -79,6 +84,9 @@ jobs:
       # This repo follows its own standards pack: its synced copy must match standards/.
       - name: Standards pack is synced
         run: npm run standards:check
+      - name: Changelog fragments
+        if: github.event_name == 'pull_request'
+        run: node scripts/changelog.mjs --check HEAD^1
 
   build:
     runs-on: ubuntu-latest
@@ -87,7 +95,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version-file: .nvmrc
+          node-version: '26'
           cache: npm
       - run: npm ci
       - name: Build theme, registry and playground
@@ -98,6 +106,14 @@ jobs:
           npm run registry:check
           git status --porcelain -- public/r
           test -z "$(git status --porcelain -- public/r)"
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+      - name: Build a fresh product from app-ui
+        run: node scripts/smoke-new-product.mjs --docker
 
   # RED/GREEN proofs for every fleet conformance check (standards/php/conformance-harness).
   # Engine-dependent proofs also run on the engines and versions the products'
@@ -111,7 +127,7 @@ jobs:
         database: [sqlite, pgsql, mysql, mariadb]
     services:
       postgres:
-        image: postgres:17@sha256:87c8b42f423b45d5247e6aa8fdb2e7762fec164c68a50fe3eb07e7bfcaf4dbcf
+        image: mirror.gcr.io/library/postgres:17@sha256:87c8b42f423b45d5247e6aa8fdb2e7762fec164c68a50fe3eb07e7bfcaf4dbcf
         env:
           POSTGRES_DB: conformance
           POSTGRES_USER: conformance
@@ -124,7 +140,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       mysql:
-        image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+        image: mirror.gcr.io/library/mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
         env:
           MYSQL_DATABASE: conformance
           MYSQL_USER: conformance
@@ -138,7 +154,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       mariadb:
-        image: mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
+        image: mirror.gcr.io/library/mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
         env:
           MARIADB_DATABASE: conformance
           MARIADB_USER: conformance

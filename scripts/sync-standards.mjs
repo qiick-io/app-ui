@@ -26,47 +26,63 @@
  *             "C12": { "reason": "…", "decision": "knowledge/decisions/…", "review_by": "YYYY-MM-DD" }
  *         },
  *         "conformance": { "userModel": "App\\Models\\User", "apiPrefix": "api/v1" },
- *         "conventions": { "divergences": {} } // fleet conventions F1-F30 (check-conventions.mjs)
+ *         "conventions": { "divergences": {} } // fleet conventions (check-conventions.mjs)
  *     }
  *
  * Managed files are of two kinds:
  *
  * - whole files (`.cursor/rules/*.mdc`, the architecture test, …): the repo's
  *   copy must match byte for byte (line endings aside);
- *   `.qiick/standards/<page>.md` holds every rule page in full;
+ *   `docs/agents/<page>.md` holds every rule page in full;
  * - blocks inside `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md`
- *   between the `qiick-standards:begin` / `:end` markers: only the block is
- *   managed; everything outside it (repo rules, Laravel Boost guidelines) is the
- *   repo's own.
+ *   between the visible `qiick-standards:begin` / `:end` blockquote lines (legacy
+ *   HTML comment delimiters are migrated on sync): only the block is
+ *   managed; everything outside it is the repo's own.
  *
  * `--check` fails on a missing or different managed file or block, on a
- * frontend file or directory name that is not kebab-case, on graphify git
+ * missing AGENTS.md topic, on inline Boost guidelines, on an AGENTS.md larger
+ * than 16 KB, on a frontend name that is not kebab-case, on graphify git
  * hygiene (`.gitignore` must ignore `graphify-out/`, no tracked `graphify-out/`
  * path, and `.gitattributes` must not contain `merge=graphify`), and — when
  * `"package": true` — on a CI matrix that does not consume package-matrix.yml
  * (see docs/package-matrix.md), and — with a `conventions` object — on a fleet
- * convention its source breaks (standards/rules/conventions.md).
+ * convention its source breaks (standards/rules/conventions.md). Products also
+ * check browser origins (F47).
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findBrowserOriginViolations } from '../standards/scripts/check-browser-origins.mjs';
 import { findConventionViolations } from '../standards/scripts/check-conventions.mjs';
+import { reportDependencyBaseline } from '../standards/scripts/check-dependency-baseline.mjs';
+import { findFleetSecurityViolations } from '../standards/scripts/check-fleet-security.mjs';
 import {
     findPackageMatrixViolations,
     listWorkflowFiles,
 } from '../standards/scripts/check-package-matrix.mjs';
 
 const CONFIG_FILE = 'qiick-standards.json';
-const SOURCE_URL = 'https://github.com/qiick-io/app-ui/tree/develop/standards';
-const NEW_PRODUCT_URL =
-    'https://github.com/qiick-io/app-ui/blob/develop/docs/new-product.md';
-const BLOCK_BEGIN =
+/** Matches every historical HTML comment opening line for the managed block. */
+const LEGACY_BLOCK_BEGIN_PREFIX = '<!-- qiick-standards:begin';
+/** @deprecated Product repos may still carry this exact line until the next sync. */
+const LEGACY_BLOCK_BEGIN =
     '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
-const BLOCK_END = '<!-- qiick-standards:end -->';
-/** Splits a rule page: above it, the always-loaded core; below it, details read on demand. */
+const LEGACY_BLOCK_END = '<!-- qiick-standards:end -->';
+const BLOCK_BEGIN =
+    '> **qiick-standards:begin.** Generated from qiick-io/app-ui standards. Do not edit inside this block; run the sync (see `qiick-standards.json`).';
+const BLOCK_END = '> **qiick-standards:end.**';
+const CURSOR_RULE_NOTICE =
+    '> **Managed file.** Generated from qiick-io/app-ui standards. Do not edit; run the sync. Repo-only rules go in `AGENTS.md` or another `.mdc` file.';
+/** The task trigger for the complete, on-demand rule page. */
 const DETAIL_MARKER = /^<!-- qiick-standards:detail when: (.+?) -->\n+/m;
-const DETAIL_DIRECTORY = '.qiick/standards';
+const DETAIL_DIRECTORY = 'docs/agents';
+/** Visible notice on synced Markdown pages Instituta and other tools index as plain text. */
+const SYNC_MANAGED_MARKDOWN_NOTICE =
+    '> **Managed file.** Generated from qiick-io/app-ui standards. Do not edit in product repos; change `standards/` in app-ui and run the sync from your pinned app-ui ref.';
+const AGENT_INSTRUCTIONS_TARGET_BYTES = 10_000;
+const AGENT_INSTRUCTIONS_MAX_BYTES = 16_000;
+const AGENT_TOPIC_LINK = /\]\((docs\/agents\/[^\s)#]+\.md)(?:#[^\s)]*)?\)/g;
 const DOCS_URL = 'https://github.com/qiick-io/app-ui/blob/develop';
 const KEBAB_CASE_NAME =
     /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
@@ -111,7 +127,7 @@ function listFilesRecursive(directory) {
 }
 
 /**
- * @typedef {{ title: string, page: string, variants?: string[] }} OptionalPattern
+ * @typedef {{ title: string, page: string, variants?: string[], isCore?: boolean, requiredItems?: string[] }} OptionalPattern
  * @typedef {Record<string, OptionalPattern>} PatternCatalogue
  */
 
@@ -127,7 +143,7 @@ function readPatternCatalogue() {
  * Checks the `patterns` an app declares against the catalogue: every name must
  * exist, and a pattern with variants needs exactly one of them (`name:variant`),
  * so the agent files can tell which accepted variant this app follows.
- * @param {{ patterns?: unknown }} config
+ * @param {{ patterns?: unknown, requiredItems?: unknown }} config
  * @param {PatternCatalogue} catalogue
  * @returns {string[]} Errors, empty when the declaration is valid
  */
@@ -163,6 +179,18 @@ export function validatePatterns(config, catalogue) {
         }
 
         seenNames.add(name);
+
+        for (const item of pattern.requiredItems ?? []) {
+            if (
+                !Array.isArray(config.requiredItems) ||
+                !config.requiredItems.includes(item)
+            ) {
+                errors.push(
+                    `${CONFIG_FILE}: pattern "${name}" needs "${item}" in "requiredItems".`,
+                );
+            }
+        }
+
         const variants = pattern.variants ?? [];
 
         if (variants.length > 0 && !variants.includes(variant)) {
@@ -185,11 +213,16 @@ export function validatePatterns(config, catalogue) {
  * @param {PatternCatalogue} catalogue
  */
 function describeAdoptedPatterns(adoptedPatterns, catalogue) {
-    if (adoptedPatterns.length === 0) {
+    // Keep old declarations valid when a previously optional pattern goes fleet-wide.
+    const optionalPatterns = adoptedPatterns.filter(
+        (entry) => !catalogue[entry.split(':')[0]]?.isCore,
+    );
+
+    if (optionalPatterns.length === 0) {
         return 'none';
     }
 
-    return adoptedPatterns
+    return optionalPatterns
         .map((entry) => {
             const [name, variant] = entry.split(':');
             const label = variant ? `${name} (${variant})` : name;
@@ -197,26 +230,6 @@ function describeAdoptedPatterns(adoptedPatterns, catalogue) {
             return `[${label}](${DOCS_URL}/${catalogue[name].page})`;
         })
         .join(', ');
-}
-
-/**
- * Pushes every Markdown heading one level down, outside code fences, so a rule
- * page (`# Testing`) nests under the pack title.
- * @param {string} markdown
- */
-function demoteHeadings(markdown) {
-    let isInsideFence = false;
-
-    return markdown
-        .split('\n')
-        .map((line) => {
-            if (line.startsWith('```')) {
-                isInsideFence = !isInsideFence;
-            }
-
-            return !isInsideFence && /^#+ /.test(line) ? `#${line}` : line;
-        })
-        .join('\n');
 }
 
 /**
@@ -235,6 +248,7 @@ function renderRulePages(config, catalogue) {
                   backend: readSource('rules/backend.md'),
                   conventions: readSource('rules/conventions.md'),
                   erasure: readSource('rules/erasure.md'),
+                  users: readSource('rules/users.md'),
               }
             : {}),
         ...(config.package
@@ -244,6 +258,10 @@ function renderRulePages(config, catalogue) {
         git: readSource('rules/git.md'),
         repository: readSource('rules/repository.md'),
         operations: readSource('rules/operations.md'),
+        security: readSource('rules/security.md'),
+        'supply-chain': readSource('rules/supply-chain.md'),
+        compliance: readSource('rules/compliance.md'),
+        identity: readSource('rules/identity.md'),
         release: readSource('rules/release.md'),
         checks: readSource('rules/checks.md'),
     };
@@ -270,7 +288,9 @@ function renderRulePages(config, catalogue) {
  * @param {PatternCatalogue} catalogue
  */
 function renderCatalogueTable(catalogue) {
-    const entries = Object.entries(catalogue);
+    const entries = Object.entries(catalogue).filter(
+        ([, pattern]) => !pattern.isCore,
+    );
 
     if (entries.length === 0) {
         return 'No optional pattern is published yet.';
@@ -317,30 +337,35 @@ function markdownTable(header, rows) {
 }
 
 /**
- * A rule page as the agent files show it: the core, then one pointer to the
- * page's details in `.qiick/standards/`, naming when to read them (the agent
- * files are loaded on every turn, the details only when a task needs them).
- * A page without the detail marker is shown whole.
+ * A required reading trigger for a topic whose full rules are synced below.
  * @param {string} name - Rule page name (`code`, `ui`, …)
  * @param {string} page - Markdown with an optional detail marker
  */
-function corePage(name, page) {
-    const marker = page.match(DETAIL_MARKER);
+function agentTopicLink(name, page) {
+    const trigger = page.match(DETAIL_MARKER)?.[1];
 
-    if (!marker) {
-        return page;
+    if (!trigger) {
+        throw new Error(
+            `standards/rules/${name}.md needs an agent reading trigger.`,
+        );
     }
 
-    const core = page.slice(0, marker.index).trimEnd();
+    const topicPath = `${DETAIL_DIRECTORY}/${name}.md`;
 
-    return `${core}\n\n**Details:** \`${DETAIL_DIRECTORY}/${name}.md\`. Read it before ${marker[1]}.`;
+    return `- Read [${topicPath}](${topicPath}) before ${trigger}.`;
 }
 
 /**
- * A rule page in full, for `.qiick/standards/` and the Cursor rules.
+ * A rule page in full, for `docs/agents/` and the Cursor rules.
  * @param {string} page - Markdown with an optional detail marker
  */
 const fullPage = (page) => page.replace(DETAIL_MARKER, '');
+
+/**
+ * @param {string} body - Markdown without a leading managed notice
+ */
+const managedMarkdownPage = (body) =>
+    `${SYNC_MANAGED_MARKDOWN_NOTICE}\n\n${body.trim()}\n`;
 
 /**
  * @param {string} body
@@ -353,7 +378,7 @@ const block = (body) => `${BLOCK_BEGIN}\n\n${body.trim()}\n\n${BLOCK_END}`;
  * @param {string} body
  */
 const cursorRule = (description, frontmatter, body) =>
-    `---\ndescription: ${description}\n${frontmatter}\n---\n\n<!-- Generated from qiick-io/app-ui standards: do not edit, run the sync. Repo-only rules go in AGENTS.md or another .mdc file. -->\n\n${body.trim()}\n`;
+    `---\ndescription: ${description}\n${frontmatter}\n---\n\n${CURSOR_RULE_NOTICE}\n\n${body.trim()}\n`;
 
 /**
  * Everything the pack writes into a repo with this config.
@@ -364,11 +389,16 @@ const cursorRule = (description, frontmatter, body) =>
 export function renderOutputs(config, catalogue = readPatternCatalogue()) {
     const pages = renderRulePages(config, catalogue);
     const agentsBody = [
-        '# qiick standards',
-        `These rules bind every agent and contributor in this repo from the first task. They are the same in every qiick repo (source: ${SOURCE_URL}), and CI fails when this block differs from the source. Rules for this repo only live outside this block; where they are more specific, they win. Starting a new qiick product: ${NEW_PRODUCT_URL}.`,
-        ...Object.entries(pages).map(([name, page]) =>
-            demoteHeadings(corePage(name, page).trim()),
-        ),
+        readSource('agents.md').trim(),
+        ...(config.app
+            ? [
+                  '## Stack\n\nProducts use the official Laravel React starter kit (Laravel, Inertia, React, TypeScript, Tailwind and shadcn), Vite+, npm, SQLite by default, and Pest.',
+              ]
+            : []),
+        '## Read before working',
+        Object.entries(pages)
+            .map(([name, page]) => agentTopicLink(name, page))
+            .join('\n'),
     ].join('\n\n');
 
     /** @type {{ path: string, kind: 'file' | 'block' | 'template', content: string }[]} */
@@ -385,34 +415,17 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
             path: '.github/copilot-instructions.md',
             kind: 'block',
             content: block(
-                `${agentsBody}\n\n---\n\nThis repo's own rules are in \`AGENTS.md\`: read them too.`,
+                `${agentsBody.replaceAll('](docs/agents/', '](../docs/agents/')}\n\nRead the repository-specific rules in [AGENTS.md](../AGENTS.md).`,
             ),
         },
         {
             path: '.cursor/rules/code-craftsmanship.mdc',
             kind: 'file',
             content: cursorRule(
-                'qiick code standard: names, suffixes, architecture, docs, contracts, CI checks, git',
+                'qiick code standard: names, suffixes, architecture, docs, contracts',
                 'alwaysApply: true',
-                [
-                    pages.stack,
-                    pages.code,
-                    pages.graphify,
-                    pages.backend,
-                    pages.conventions,
-                    pages.dependencies,
-                    pages.checks,
-                    pages.git,
-                    pages.repository,
-                    pages.operations,
-                    pages.distribution,
-                ]
-                    .filter(Boolean)
-                    .map(fullPage)
-                    .map((page, index) =>
-                        index === 0 ? page.trim() : demoteHeadings(page.trim()),
-                    )
-                    .join('\n\n'),
+                // Cursor adds this file to every request. The other topics load on demand through AGENTS.md.
+                `${fullPage(pages.code).trim()}\n\nFor every other topic, read the \`docs/agents/\` page that \`AGENTS.md\` names for the task.`,
             ),
         },
         {
@@ -440,6 +453,14 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         },
     ];
 
+    if (config.app === true) {
+        outputs.push({
+            path: 'scripts/check-browser-origins.mjs',
+            kind: 'file',
+            content: readSource('scripts/check-browser-origins.mjs'),
+        });
+    }
+
     // F8 / C76: packages prove foreign key indexes in their own suite (the conformance suite is app-scoped).
     if (config.package && config.php) {
         outputs.push({
@@ -457,7 +478,7 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         });
     }
 
-    // Fleet convention F12 / F18 / F20 / F22 / F29 / F30 starting points, written once when a repo adopts the conventions.
+    // Convention starting points, written once so product evidence stays repo-owned.
     if (config.conventions) {
         const conventionTemplates = config.package
             ? {
@@ -472,6 +493,7 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
                     'docs/runbooks/deploy.md': 'runbook-deploy.md',
                     'docs/runbooks/incident.md': 'runbook-incident.md',
                     'docs/privacy.md': 'privacy.md',
+                    'docs/asvs.md': 'asvs.md',
                 }
               : {};
 
@@ -490,7 +512,7 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         outputs.push({
             path: `${DETAIL_DIRECTORY}/${name}.md`,
             kind: 'file',
-            content: `<!-- Generated from qiick-io/app-ui standards: do not edit, run the sync. The agent files hold the core of this page and point here. -->\n\n${fullPage(page).trim()}\n`,
+            content: managedMarkdownPage(fullPage(page)),
         });
     }
 
@@ -545,6 +567,15 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         }
     }
 
+    // Users standard: every product's User model stores email in the canonical form (C78).
+    if (config.app && config.php) {
+        outputs.push({
+            path: 'app/Traits/NormalisesUserEmailTrait.php',
+            kind: 'file',
+            content: readSource('php/users/NormalisesUserEmailTrait.php'),
+        });
+    }
+
     // Package erasure suite (E1–E14): opt-in, so a re-sync never turns a package
     // red before it has an eraser; each package sets `"erasure": true` in the PR
     // that adds its eraser. fixture.php is the package's own.
@@ -587,6 +618,20 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         kind: 'file',
         content: readSource('scripts/qiick-ratchet.mjs'),
     });
+
+    // Changelog fragments: the release script and the page that explains them.
+    outputs.push(
+        {
+            path: 'scripts/changelog.mjs',
+            kind: 'file',
+            content: readSource('scripts/changelog.mjs'),
+        },
+        {
+            path: 'changelog.d/README.md',
+            kind: 'file',
+            content: readSource('templates/changelog-fragments.md'),
+        },
+    );
 
     // Repos with a frontend: the legacy web platform ratchet over Chrome's
     // `legacy-scan`, with the repo's own measured baseline (rules/checks.md).
@@ -632,6 +677,12 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
                 kind: 'file',
                 content: readSource('oxlint/oxlintrc.i18n.json'),
             },
+            // Counted strings carry every CLDR plural form (run from `lint:i18n`).
+            {
+                path: 'scripts/check-i18n-plurals.mjs',
+                kind: 'file',
+                content: readSource('scripts/check-i18n-plurals.mjs'),
+            },
         );
     }
 
@@ -639,39 +690,179 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
 }
 
 /**
+ * Every managed-block opening delimiter in a file, for migration and duplicate checks.
+ * @param {string} text
+ * @returns {{ start: number, kind: 'legacy' | 'visible' }[]}
+ */
+function findBlockBegins(text) {
+    /** @type {{ start: number, kind: 'legacy' | 'visible' }[]} */
+    const begins = [];
+
+    let searchFrom = 0;
+
+    while (searchFrom < text.length) {
+        const start = text.indexOf(LEGACY_BLOCK_BEGIN_PREFIX, searchFrom);
+
+        if (start === -1) {
+            break;
+        }
+
+        begins.push({ start, kind: 'legacy' });
+        searchFrom = start + LEGACY_BLOCK_BEGIN_PREFIX.length;
+    }
+
+    searchFrom = 0;
+
+    while (searchFrom < text.length) {
+        const start = text.indexOf(BLOCK_BEGIN, searchFrom);
+
+        if (start === -1) {
+            break;
+        }
+
+        begins.push({ start, kind: 'visible' });
+        searchFrom = start + BLOCK_BEGIN.length;
+    }
+
+    return begins.sort((left, right) => left.start - right.start);
+}
+
+/**
  * @param {string} text
  * @returns {{ start: number, end: number } | null} Offsets of the managed block
  */
 function findBlock(text) {
-    const start = text.indexOf('<!-- qiick-standards:begin');
-    const endMarker = text.indexOf(BLOCK_END, start);
+    const begins = findBlockBegins(text);
 
-    if (start === -1 || endMarker === -1) {
+    if (begins.length === 0) {
         return null;
     }
 
-    return { start, end: endMarker + BLOCK_END.length };
+    const { start, kind } = begins[0];
+    const endMarker = kind === 'legacy' ? LEGACY_BLOCK_END : BLOCK_END;
+    const endMarkerIndex = text.indexOf(endMarker, start);
+
+    if (endMarkerIndex === -1) {
+        return null;
+    }
+
+    return { start, end: endMarkerIndex + endMarker.length };
 }
 
 /**
- * Inserts or replaces the managed block; a new block goes at the top.
+ * @param {string} text
+ */
+function hasMultipleManagedBlocks(text) {
+    return findBlockBegins(text).length > 1;
+}
+
+/**
+ * A closing delimiter that does not end the single managed block (false green on --check).
+ * @param {string} text
+ * @param {{ start: number, end: number }} range
+ */
+function hasStrayClosingDelimiter(text, range) {
+    for (const marker of [BLOCK_END, LEGACY_BLOCK_END]) {
+        let searchFrom = 0;
+
+        while (searchFrom < text.length) {
+            const index = text.indexOf(marker, searchFrom);
+
+            if (index === -1) {
+                break;
+            }
+
+            if (index !== range.end - marker.length) {
+                return true;
+            }
+
+            searchFrom = index + marker.length;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * @param {string} text
+ * @returns {boolean}
+ */
+function hasInvalidManagedBlockDelimiters(text) {
+    const begins = findBlockBegins(text);
+
+    if (begins.length > 1) {
+        return true;
+    }
+
+    const range = findBlock(text);
+
+    if (!range) {
+        return false;
+    }
+
+    return hasStrayClosingDelimiter(text, range);
+}
+
+/**
+ * Repository-owned Markdown must sit behind a blank line so GitHub does not
+ * treat the next line as continuing the managed blockquote.
+ * @param {string} text
+ * @param {{ start: number, end: number }} range
+ */
+function hasMissingRepositoryOwnedBlockSeparators(text, range) {
+    const prefix = text.slice(0, range.start);
+    const suffix = text.slice(range.end);
+
+    if (
+        prefix.length > 0 &&
+        !/^\s*$/.test(prefix) &&
+        !prefix.endsWith('\n\n')
+    ) {
+        return true;
+    }
+
+    if (suffix.length === 0 || /^\s*$/.test(suffix)) {
+        return false;
+    }
+
+    return !suffix.startsWith('\n\n');
+}
+
+/**
+ * @param {string} managedBlock
+ * @param {string} repositoryOwned Outside the managed block; never trimmed.
+ */
+function joinManagedBlock(managedBlock, repositoryOwned) {
+    if (repositoryOwned.length === 0 || /^\s*$/.test(repositoryOwned)) {
+        return `${managedBlock}\n`;
+    }
+
+    if (repositoryOwned.startsWith('\n\n')) {
+        return `${managedBlock}${repositoryOwned}`;
+    }
+
+    if (repositoryOwned.startsWith('\n')) {
+        return `${managedBlock}\n${repositoryOwned}`;
+    }
+
+    return `${managedBlock}\n\n${repositoryOwned}`;
+}
+
+/**
+ * Inserts or replaces the managed block; strips every legacy or visible block first.
  * @param {string} existing
  * @param {string} managedBlock
  */
 function withBlock(existing, managedBlock) {
-    const range = findBlock(existing);
+    let remainder = existing;
+    let range;
 
-    if (range) {
-        return (
-            existing.slice(0, range.start) +
-            managedBlock +
-            existing.slice(range.end)
-        );
+    while ((range = findBlock(remainder)) !== null) {
+        remainder =
+            remainder.slice(0, range.start) + remainder.slice(range.end);
     }
 
-    return existing.trim() === ''
-        ? `${managedBlock}\n`
-        : `${managedBlock}\n\n${existing}`;
+    return joinManagedBlock(managedBlock, remainder);
 }
 
 /**
@@ -1155,11 +1346,68 @@ function hasStableMajorRelease(targetRoot) {
 }
 
 /**
+ * Check the complete AGENTS.md that agents load. The sync preserves repo-owned
+ * text so a budget failure cannot discard instructions during adoption.
+ * @param {string} targetRoot
+ * @param {string} agents
+ * @param {string[]} warnings
+ * @returns {string[]}
+ */
+function findAgentInstructionViolations(targetRoot, agents, warnings) {
+    const messages = [];
+    const size = fs.statSync(path.join(targetRoot, 'AGENTS.md')).size;
+
+    if (size > AGENT_INSTRUCTIONS_MAX_BYTES) {
+        messages.push(
+            `AGENTS.md: ${size} bytes exceeds the ${AGENT_INSTRUCTIONS_MAX_BYTES}-byte limit. Move task-specific rules to docs/agents/.`,
+        );
+    } else if (size >= AGENT_INSTRUCTIONS_TARGET_BYTES) {
+        warnings.push(
+            `AGENTS.md: ${size} bytes is at or above the ${AGENT_INSTRUCTIONS_TARGET_BYTES}-byte target. Move task-specific rules to docs/agents/.`,
+        );
+    }
+
+    const blockRange = findBlock(agents);
+    // Managed topics are already covered by the per-file drift check.
+    const localInstructions = blockRange
+        ? agents.slice(0, blockRange.start) + agents.slice(blockRange.end)
+        : agents;
+    const linkedTopics = new Set(
+        Array.from(
+            localInstructions.matchAll(AGENT_TOPIC_LINK),
+            ([, topic]) => topic,
+        ),
+    );
+
+    for (const topic of linkedTopics) {
+        const topicPath = path.join(targetRoot, topic);
+        const topicFile = fs.statSync(topicPath, { throwIfNoEntry: false });
+
+        if (!topicFile?.isFile()) {
+            messages.push(`AGENTS.md: linked topic ${topic} is missing.`);
+        } else if (fs.readFileSync(topicPath, 'utf8').trim() === '') {
+            messages.push(`AGENTS.md: linked topic ${topic} is empty.`);
+        }
+    }
+
+    return messages;
+}
+
+/**
  * @param {string} targetRoot
  * @param {{ isCheck: boolean, catalogue?: PatternCatalogue, warnings?: string[] }} options - `warnings` collects non-blocking findings in check mode
  * @returns {string[]} Errors (check mode) or written paths (sync mode)
  * @throws {Error} In sync mode, when `patterns` names an unknown pattern or variant
  */
+export {
+    findBlock,
+    findBlockBegins,
+    hasInvalidManagedBlockDelimiters,
+    hasMissingRepositoryOwnedBlockSeparators,
+    hasMultipleManagedBlocks,
+    hasStrayClosingDelimiter,
+};
+
 export function syncStandards(
     targetRoot,
     { isCheck, catalogue = readPatternCatalogue(), warnings = [] },
@@ -1182,9 +1430,9 @@ export function syncStandards(
         !isCheck || config.package !== true
             ? null
             : typeof config.erasure !== 'boolean'
-              ? `erasure: this package has not opted in yet. Set "erasure": true in ${CONFIG_FILE} in the PR that adds its eraser, or "erasure": false with an "erasureExemptReason" if it holds no personal data (.qiick/standards/erasure.md).`
+              ? `erasure: this package has not opted in yet. Set "erasure": true in ${CONFIG_FILE} in the PR that adds its eraser, or "erasure": false with an "erasureExemptReason" if it holds no personal data (docs/agents/erasure.md).`
               : config.erasure === false && !hasErasureExemptReason
-                ? `erasure: "erasure": false needs an "erasureExemptReason" in ${CONFIG_FILE} that says why the package holds no personal data (.qiick/standards/erasure.md).`
+                ? `erasure: "erasure": false needs an "erasureExemptReason" in ${CONFIG_FILE} that says why the package holds no personal data (docs/agents/erasure.md).`
                 : null;
     const isErasureDecisionRequired =
         erasureDecisionMessage !== null && hasStableMajorRelease(targetRoot);
@@ -1253,9 +1501,25 @@ export function syncStandards(
             if (output.kind === 'block') {
                 const range = findBlock(existing);
 
+                if (existing.includes('<laravel-boost-guidelines>')) {
+                    messages.push(
+                        `${output.path}: move the Laravel Boost guidelines to docs/agents/laravel-boost.md and link to it from AGENTS.md before Laravel work.`,
+                    );
+                }
+
                 if (!range) {
                     messages.push(
                         `${output.path} has no qiick-standards block.`,
+                    );
+                } else if (hasInvalidManagedBlockDelimiters(existing)) {
+                    messages.push(
+                        `${output.path} must contain exactly one qiick-standards block.`,
+                    );
+                } else if (
+                    hasMissingRepositoryOwnedBlockSeparators(existing, range)
+                ) {
+                    messages.push(
+                        `${output.path}: repository-owned Markdown must be separated from the qiick-standards block by a blank line.`,
                     );
                 } else if (
                     existing.slice(range.start, range.end) !== output.content
@@ -1264,6 +1528,16 @@ export function syncStandards(
                         `${output.path}: the qiick-standards block differs from the standards (edit outside the block only).`,
                     );
                 }
+            }
+
+            if (output.path === 'AGENTS.md') {
+                messages.push(
+                    ...findAgentInstructionViolations(
+                        targetRoot,
+                        existing,
+                        warnings,
+                    ),
+                );
             }
 
             continue;
@@ -1313,6 +1587,19 @@ export function syncStandards(
     }
 
     if (isCheck) {
+        const boostPath = path.join(targetRoot, 'boost.json');
+
+        // Boost 2.10.4 keeps the stored guideline selection on a skills-only
+        // install with explicit flags. The updater reads that stored value.
+        if (
+            fs.existsSync(boostPath) &&
+            JSON.parse(fs.readFileSync(boostPath, 'utf8'))?.guidelines !== false
+        ) {
+            messages.push(
+                'boost.json: set "guidelines": false before running boost:install or boost:update.',
+            );
+        }
+
         if (config.package) {
             messages.push(...findDependencyRegisterViolations(targetRoot));
         }
@@ -1332,7 +1619,31 @@ export function syncStandards(
             messages.push(...findPackageMatrixViolations(targetRoot));
         }
 
-        messages.push(...findConventionViolations(targetRoot, config));
+        if (config.app === true) {
+            messages.push(
+                ...findBrowserOriginViolations(targetRoot, {
+                    frontendRoots: config.frontendRoots,
+                }).map((error) => `F47 browser origins: ${error}`),
+            );
+        }
+
+        // Conventions a repo has not adopted yet (F36–F45) warn instead of failing.
+        messages.push(
+            ...findConventionViolations(targetRoot, config, { warnings }),
+        );
+        warnings.push(...reportDependencyBaseline(targetRoot, config));
+
+        if (config.fleetSecurity) {
+            const { errors, warnings } = findFleetSecurityViolations(
+                targetRoot,
+                config.fleetSecurity,
+            );
+            messages.push(...errors);
+
+            for (const warning of warnings) {
+                console.warn(`::warning::${warning}`);
+            }
+        }
 
         if (isErasureSuiteInstalled(config)) {
             messages.push(...findErasureCiViolations(targetRoot, config));

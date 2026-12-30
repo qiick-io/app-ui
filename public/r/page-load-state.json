@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "page-load-state",
+  "title": "Page load state",
+  "description": "Initial list and grid skeletons and a recoverable error with retry.",
+  "dependencies": [
+    "lucide-react",
+    "react-i18next"
+  ],
+  "registryDependencies": [
+    "@qiick/alert",
+    "@qiick/button",
+    "@qiick/skeleton"
+  ],
+  "files": [
+    {
+      "path": "src/components/admin/page-load-state.tsx",
+      "content": "import { CircleAlert } from 'lucide-react';\nimport { useTranslation } from 'react-i18next';\nimport { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';\nimport { Button } from '@/components/ui/button';\nimport { Skeleton } from '@/components/ui/skeleton';\n\ntype PageLoadStateProps =\n    | { state: 'loading'; layout: 'list' | 'grid' }\n    | {\n          state: 'error' | 'retrying';\n          onRetry: () => void;\n          description?: string;\n      };\n\n/** Render the pending or recoverable failure state inside a list or grid panel. */\nexport function PageLoadState(props: PageLoadStateProps) {\n    const { t } = useTranslation();\n\n    if (props.state === 'loading') {\n        return (\n            <div role=\"progressbar\" aria-label={t('pageLoad.loading')}>\n                {props.layout === 'grid' ? (\n                    <div\n                        aria-hidden=\"true\"\n                        className=\"grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]\"\n                    >\n                        {Array.from({ length: 4 }, (_, position) => (\n                            <Skeleton\n                                key={position}\n                                className=\"aspect-square motion-reduce:animate-none\"\n                            />\n                        ))}\n                    </div>\n                ) : (\n                    <div aria-hidden=\"true\" className=\"space-y-2\">\n                        {Array.from({ length: 5 }, (_, position) => (\n                            <Skeleton\n                                key={position}\n                                className=\"h-10 motion-reduce:animate-none\"\n                            />\n                        ))}\n                    </div>\n                )}\n            </div>\n        );\n    }\n\n    const isRetrying = props.state === 'retrying';\n\n    return (\n        <Alert role=\"group\" variant=\"destructive\">\n            <CircleAlert aria-hidden=\"true\" />\n            <AlertTitle>{t('pageLoad.error')}</AlertTitle>\n            <AlertDescription>\n                <p role={isRetrying ? 'status' : 'alert'}>\n                    {isRetrying\n                        ? t('pageLoad.retrying')\n                        : (props.description ?? t('pageLoad.description'))}\n                </p>\n                <Button\n                    type=\"button\"\n                    variant=\"outline\"\n                    aria-disabled={isRetrying || undefined}\n                    onClick={() => {\n                        if (!isRetrying) {\n                            props.onRetry();\n                        }\n                    }}\n                >\n                    {t('pageLoad.retry')}\n                </Button>\n            </AlertDescription>\n        </Alert>\n    );\n}\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}

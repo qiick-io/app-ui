@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "setup-closed",
+  "title": "Setup closed",
+  "description": "Dedicated auth content for an already provisioned instance.",
+  "dependencies": [
+    "@inertiajs/react",
+    "react-i18next"
+  ],
+  "registryDependencies": [
+    "@qiick/button"
+  ],
+  "files": [
+    {
+      "path": "src/components/auth/setup-closed.tsx",
+      "content": "import { Link } from '@inertiajs/react';\nimport { useTranslation } from 'react-i18next';\nimport { Button } from '@/components/ui/button';\n\n/** Closed setup redirects the user's attention to sign-in inside the product auth layout. */\nexport function SetupClosed({ signInHref }: { signInHref: string }) {\n    const { t } = useTranslation();\n    const title = t('setupClosed.title');\n\n    return (\n        <div className=\"space-y-4 text-center\">\n            <h1 className=\"text-xl font-semibold\">{title}</h1>\n            <Button asChild>\n                <Link href={signInHref}>{t('setupClosed.signIn')}</Link>\n            </Button>\n        </div>\n    );\n}\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}

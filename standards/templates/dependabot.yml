@@ -1,0 +1,148 @@
+# Copy to .github/dependabot.yml. Composer-only packages keep composer and
+# github-actions. Add a separate npm entry for any independently versioned SDK.
+# Version updates target develop. GitHub sends security updates to the default
+# branch and applies that branch's security policy.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    groups:
+      composer-runtime:
+        patterns:
+          - 'laravel/framework'
+          - 'laravel/ai'
+          - 'laravel/fortify'
+          - 'laravel/horizon'
+          - 'laravel/mcp'
+          - 'laravel/passport'
+          - 'laravel/reverb'
+          - 'laravel/tinker'
+          - 'laravel/wayfinder'
+          - 'illuminate/*'
+          - 'inertiajs/*'
+          - 'spatie/laravel-activitylog'
+          - 'spatie/laravel-permission'
+          - 'league/flysystem-aws-s3-v3'
+          - 'smalot/pdfparser'
+        update-types: [minor, patch]
+      composer-quality:
+        patterns:
+          - 'fakerphp/faker'
+          - 'larastan/larastan'
+          - 'laravel/boost'
+          - 'laravel/pail'
+          - 'laravel/pao'
+          - 'laravel/pint'
+          - 'mockery/mockery'
+          - 'nunomaduro/collision'
+          - 'orchestra/testbench'
+          - 'pestphp/*'
+          - 'phpstan/*'
+        update-types: [minor, patch]
+      composer-qiick:
+        patterns:
+          - 'qiick/*'
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: php
+        update-types: ['version-update:semver-minor']
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    groups:
+      npm-ui:
+        patterns:
+          - '@inertiajs/react'
+          - '@laravel/passkeys'
+          - '@tanstack/react-table'
+          - 'class-variance-authority'
+          - 'clsx'
+          - 'cmdk'
+          - 'i18next'
+          - 'input-otp'
+          - 'lucide-react'
+          - 'radix-ui'
+          - 'react'
+          - 'react-day-picker'
+          - 'react-dom'
+          - 'react-i18next'
+          - 'recharts'
+          - 'sonner'
+          - 'sortablejs'
+          - 'tailwind-merge'
+          - 'tw-animate-css'
+          - 'vaul'
+        update-types: [minor, patch]
+      npm-build-test:
+        patterns:
+          - '@inertiajs/vite'
+          - '@laravel/multiplex'
+          - '@laravel/vite-plugin-wayfinder'
+          - '@playwright/*'
+          - '@rolldown/*'
+          - '@rollup/*'
+          - '@tailwindcss/*'
+          - '@types/*'
+          - '@vitejs/*'
+          - '@voidzero-dev/*'
+          - 'eslint*'
+          - 'knip'
+          - 'laravel-vite-plugin'
+          - 'lightningcss*'
+          - 'playwright'
+          - 'tailwindcss'
+          - 'typescript'
+          - 'vite'
+          - 'vite-plus'
+          - 'vitest'
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+    # Optional entry for an SDK with a separate lock and version contract.
+    # - package-ecosystem: npm
+    #   directory: /packages/sdk
+    #   target-branch: develop
+    #   schedule:
+    #       interval: weekly
+    #   groups:
+    #       npm-sdk:
+    #           update-types: [minor, patch]
+    #   ignore:
+    #       - dependency-name: '*'
+    #         update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    groups:
+      docker-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    groups:
+      github-actions-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # The standards sync owns these reusable workflow pins.
+      - dependency-name: 'qiick-io/app-ui*'

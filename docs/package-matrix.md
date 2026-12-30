@@ -12,17 +12,17 @@ required check names remain stable.
 
 | Axis                | Values                                      |
 | ------------------- | ------------------------------------------- |
-| PHP                 | 8.3, 8.4, 8.5                               |
+| PHP                 | 8.4, 8.5                                    |
 | Laravel             | 12, 13                                      |
 | Dependency versions | `lowest`, `stable` (`composer update` mode) |
 | Orchestra Testbench | 10 (Laravel 12), 11 (Laravel 13)            |
 
 `exclude-php-versions` is an optional JSON array input for a package whose PHP
-minimum is higher than the shared minimum. `laravel-audit` requires PHP ^8.4,
-so its call excludes `8.3`; the other six packages use the full PHP axis.
+minimum is higher than the shared minimum. Since the fleet moved to PHP 8.4 (2026-12-01)
+every package uses the full PHP axis and passes `[]`.
 Unknown versions and exclusions that remove every PHP version fail the export.
 
-The shared database targets are:
+The shared database targets use the mirror.gcr.io/library registry prefix:
 
 | Engine             | Connection | Service image (digest-pinned)          |
 | ------------------ | ---------- | -------------------------------------- |
@@ -48,13 +48,15 @@ reduced plan (decision of 2026-11-24) and the full matrix runs after the merge.
 data in `standards/package-matrix.json` (`pr`), applied to the files the PR
 changes:
 
-| The PR changes                                   | It runs                                                                                     |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| only docs (`*.md`, `docs/`, `LICENSE`)           | nothing: every job reports success with its steps skipped                                   |
-| anything else                                    | lint, PHPStan and Pest on the highest cell (highest PHP, highest Laravel, `stable`, SQLite) |
-| `composer.json` or `src/`                        | also the lowest cell (lowest PHP, lowest Laravel, `lowest`)                                 |
-| `database/`, models, stores, queries, migrations | also the server databases (PostgreSQL, MySQL, MariaDB)                                      |
-| classes in `src/` (not `src/Testing/`)           | mutation on those classes only, with the per-class gate; a deleted class is not mutated     |
+| The PR changes                         | It runs                                                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| only docs (`*.md`, `docs/`, `LICENSE`) | nothing: every job reports success with its steps skipped                                                                       |
+| anything else                          | lint, PHPStan and Pest on the highest cell (highest PHP, highest Laravel, `stable`, SQLite), plus PostgreSQL, MySQL and MariaDB |
+| `composer.json` or `src/`              | also the lowest cell (lowest PHP, lowest Laravel, `lowest`)                                                                     |
+| classes in `src/` (not `src/Testing/`) | mutation on those classes only, with the per-class gate; a deleted class is not mutated                                         |
+
+Service classes and test-only changes can alter database behavior. The
+server jobs run for every non-docs PR.
 
 On push to `develop` and `main`, nightly and on `workflow_dispatch`, the
 `full` variant runs everything: the whole matrix, the databases, mutation on
@@ -63,17 +65,21 @@ nightly run.
 
 **Never skip a job, skip its steps.** A required check that never reports
 stays pending forever (`rules/checks.md`, CI cost), so the jobs always run:
-the test cell carries `skip: true` on a docs-only PR, the databases job reads
-`run-databases`, the mutation job reads `mutate-classes` (an empty list passes
-at once), and lint, PHPStan and every other required job read `docs-only`.
+both test cells carry `skip: true` on a docs-only PR, and the lowest cell also
+carries `skip: true` when the PR changes neither `composer.json` nor `src/`.
+The database jobs read `run-databases`. The mutation job reads `mutate-classes`
+(an empty list passes at once), and lint, PHPStan and every other required job
+read `docs-only`.
 A docs-only PR runs no tests, yet every required check reports success under
 its usual name. Never use `paths:` or `paths-ignore:`.
 
-**Required checks are the jobs a PR always reports:** the highest cell
-(`PHP 8.5 Laravel 13 stable`), the database jobs, the mutation gate
-(`Mutation (per-class ≥95%)`), lint and PHPStan. The lowest cell and the other
-full-matrix cells are not required: they run on the PRs that touch code and
-after every merge, and a red one on `develop` is fixed first.
+**Only jobs a PR always reports can be required checks.** These include the
+highest cell (`PHP 8.5 Laravel 13 stable`), the lowest cell, the database jobs,
+the mutation gate (`Mutation (per-class ≥95%)`), lint and PHPStan. The other
+cells run on the full variant. `node scripts/check-repo-settings.mjs <repo>`
+reports required package cell names outside the PR plan, including before
+adoption. Keep `packagePhpVersionExclusions` in `standards/repo-settings.json`
+aligned with any package-specific `exclude-php-versions` inputs.
 
 ```yaml
 on:
@@ -156,7 +162,7 @@ change the status-check names.
   and CI matrix both narrow.
 - If a Laravel major does not support every PHP version, add the combination
   to the canonical `matrix.exclude`. Use `exclude-php-versions` only for a
-  package-specific PHP minimum such as `laravel-audit`.
+  package-specific PHP minimum above the shared one.
 
 ## Package adoption
 
@@ -165,9 +171,7 @@ For each package (`laravel-oidc`, `laravel-outbound`, `laravel-api-keys`,
 `laravel-audit`):
 
 0. **First, the maintainer cuts the required checks** on `develop` and `main`
-   down to the jobs that report on every pull request: the highest cell, the
-   database jobs, `Mutation (per-class ≥95%)`, lint, PHPStan and the shared
-   checks ("Required checks are the jobs a PR always reports" above). A
+   down to the jobs that report on every pull request (see above). A
    package that requires every cell today (laravel-http-basics requires
    `PHP 8.3 Laravel 12 stable` and fifteen more) would otherwise leave each
    pull request waiting for checks the reduced matrix never runs. Changing
@@ -180,8 +184,7 @@ For each package (`laravel-oidc`, `laravel-outbound`, `laravel-api-keys`,
 2. Set `"package": true` in `qiick-standards.json`. Until that opt-in is set,
    the drift check does not require the matrix, so packages can migrate
    independently.
-3. Add the exporter job and use its outputs in the existing test jobs. Only
-   `laravel-audit` passes `exclude-php-versions: '["8.3"]'`.
+3. Add the exporter job and use its outputs in the existing test jobs.
 4. Align database service images to MySQL 8.4, MariaDB 11.4, and PostgreSQL 17.
    Keep the package's existing mutations, real-transport, Redis, and Memcached
    jobs, along with their check names.
@@ -248,8 +251,7 @@ jobs:
                   DB_PASSWORD: ${{ matrix.database.password }}
 ```
 
-For `laravel-audit`, replace the empty exclusion in the reusable-workflow call
-with `'["8.3"]'`. Keep the package's existing job IDs and `name:` expressions
+Keep the package's existing job IDs and `name:` expressions
 when changing their matrices.
 
 ## Drift check
@@ -261,3 +263,12 @@ requires a call to this workflow, `fromJSON` use of both outputs, and the pull
 request plan: `matrix.skip`, `run-databases`, `mutate-classes` (with a mutation
 job), `cancel-in-progress`, a nightly `cron` and the nightly-failure issue.
 Packages that have not opted in are unaffected.
+
+## Product dependency baseline
+
+The package matrix above is for Composer **packages**. Laravel **products** share
+an application dependency profile
+([`standards/dependency-baseline.json`](../standards/dependency-baseline.json))
+and a human-readable inventory of aligned ranges, capability packages and open
+alignments in [`fleet-dependencies.md`](fleet-dependencies.md). The same
+standards check reports product drift as warnings only.

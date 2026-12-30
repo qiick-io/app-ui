@@ -37,6 +37,9 @@ function conformingState(name = 'laravel-demo') {
         actions: { ...standard.actions },
         isPrivateVulnerabilityReportingEnabled: true,
         labels: structuredClone(standard.labels),
+        publishedAdvisories: [
+            { ghsa_id: 'GHSA-aaaa-bbbb-cccc', cve_id: 'CVE-2026-0001' },
+        ],
         projectTitles: ['laravel-demo'],
     };
 }
@@ -55,6 +58,10 @@ test('each difference is reported with its convention id', () => {
     state.labels = state.labels.filter((label) => label.name !== 'schema');
     state.projectTitles = [];
     state.isPrivateVulnerabilityReportingEnabled = false;
+    state.publishedAdvisories.push({
+        ghsa_id: 'GHSA-dddd-eeee-ffff',
+        cve_id: null,
+    });
 
     const violations = findSettingsViolations(state, standard).join('\n');
 
@@ -76,6 +83,11 @@ test('each difference is reported with its convention id', () => {
     assert.match(violations, /F16 no GitHub project/);
     assert.match(
         violations,
+        /F41 published advisory GHSA-dddd-eeee-ffff has no CVE ID/,
+    );
+    assert.doesNotMatch(violations, /GHSA-aaaa-bbbb-cccc/);
+    assert.match(
+        violations,
         /F19 private vulnerability reporting is off, expected on/,
     );
 });
@@ -91,6 +103,48 @@ test('app-ui needs only identical required checks, not the shared names', () => 
     }
 
     assert.deepEqual(findSettingsViolations(state, standard), []);
+});
+
+test('required package cells are checked against the endpoint jobs emitted on every PR', () => {
+    const state = conformingState();
+
+    for (const branch of standard.protectedBranches) {
+        state.protections[branch].required_status_checks.contexts.push(
+            'PHP 8.4 Laravel 12 lowest',
+            'PHP 8.5 Laravel 13 stable',
+            'PHP 8.4 Laravel 13 stable',
+        );
+    }
+
+    assert.deepEqual(
+        findSettingsViolations(state, standard),
+        standard.protectedBranches.map(
+            (branch) =>
+                `F15 ${branch}: required check \`PHP 8.4 Laravel 13 stable\` is not emitted on every pull request by the package matrix.`,
+        ),
+    );
+});
+
+test('a required cell on a PHP version the matrix dropped is reported', () => {
+    const state = conformingState('laravel-audit');
+
+    for (const branch of standard.protectedBranches) {
+        state.protections[branch].required_status_checks.contexts.push(
+            'PHP 8.4 Laravel 12 lowest',
+            'PHP 8.5 Laravel 13 stable',
+        );
+        state.protections[branch].required_status_checks.checks = [
+            { context: 'PHP 8.3 Laravel 12 lowest', app_id: 15368 },
+        ];
+    }
+
+    assert.deepEqual(
+        findSettingsViolations(state, standard),
+        standard.protectedBranches.map(
+            (branch) =>
+                `F15 ${branch}: required check \`PHP 8.3 Laravel 12 lowest\` is not emitted on every pull request by the package matrix.`,
+        ),
+    );
 });
 
 test('an unprotected private repo is reported as convention only', () => {
@@ -129,4 +183,14 @@ test('a repo counts as linked when an organisation project lists it', () => {
         'laravel-access',
     ]);
     assert.equal(titlesByRepository.get('externa-bruno'), undefined);
+});
+
+test('F41 reports an advisory list it could not read instead of passing it', () => {
+    const state = conformingState();
+
+    state.publishedAdvisories = null;
+    assert.match(
+        findSettingsViolations(state, standard).join('\n'),
+        /F41 the published advisories are not readable/,
+    );
 });

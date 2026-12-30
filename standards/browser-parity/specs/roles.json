@@ -1,0 +1,107 @@
+{
+    "list": {
+        "pageTitle": "Roles",
+        "titles": ["Settings"],
+        "overlay": null,
+        "fields": [],
+        "helperText": [],
+        "paragraphs": ["Manage your account and settings."],
+        "footerActions": [],
+        "tables": [
+            {
+                "columns": [
+                    {
+                        "label": "Name",
+                        "pinned": "left"
+                    },
+                    {
+                        "label": "Permissions",
+                        "pinned": null
+                    },
+                    {
+                        "label": "Actions",
+                        "pinned": "right"
+                    }
+                ],
+                "rows": [
+                    [
+                        {
+                            "text": "Parity reader",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "0",
+                            "pinned": null
+                        },
+                        {
+                            "text": "",
+                            "pinned": "right"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "admin",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "53",
+                            "pinned": null
+                        },
+                        {
+                            "text": "",
+                            "pinned": "right"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "public System",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "0",
+                            "pinned": null
+                        },
+                        {
+                            "text": "",
+                            "pinned": "right"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "reader",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "11",
+                            "pinned": null
+                        },
+                        {
+                            "text": "",
+                            "pinned": "right"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "super-admin System",
+                            "pinned": "left"
+                        },
+                        {
+                            "text": "53",
+                            "pinned": null
+                        },
+                        {
+                            "text": "",
+                            "pinned": "right"
+                        }
+                    ]
+                ],
+                "oversizedRows": []
+            }
+        ],
+        "details": [],
+        "emptyStates": [],
+        "errors": [],
+        "statusMessages": [],
+        "navigation": null
+    }
+}

@@ -1,9 +1,15 @@
-import { CircleAlert, FileWarning, MessageCircle } from 'lucide-react';
+import {
+    CircleAlert,
+    FileWarning,
+    MessageCircle,
+    ShieldCheck,
+} from 'lucide-react';
 import { useState } from 'react';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
+import { Button } from '@/components/ui/button';
 import {
     Sidebar,
-    SidebarHeader,
+    SidebarFooter,
     SidebarProvider,
 } from '@/components/ui/sidebar';
 import type {
@@ -17,6 +23,7 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     {
         id: 'finding',
         icon: CircleAlert,
+        tone: 'destructive',
         title: '30 new findings in Billing API',
         body: 'The nightly report raised 2 critical findings.',
         link: '#/',
@@ -26,6 +33,7 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     {
         id: 'chat',
         icon: MessageCircle,
+        tone: 'info',
         title: 'New message',
         body: 'Anna: can you check the invoice export?',
         link: '#/chat',
@@ -35,15 +43,29 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     {
         id: 'zip',
         icon: FileWarning,
+        tone: 'warning',
         title: 'Zip preparation failed',
         time: new Date(Date.now() - 26 * 60 * MINUTE_MS).toISOString(),
         isRead: true,
     },
+    {
+        id: 'key',
+        icon: ShieldCheck,
+        tone: 'success',
+        title: 'API key rotated',
+        body: 'The previous key has expired.',
+        link: '#/settings',
+        time: new Date(Date.now() - 3 * 24 * 60 * MINUTE_MS).toISOString(),
+        isRead: false,
+    },
 ];
 
 /** An in-memory source standing in for the Laravel endpoints. */
-function createDemoSource(): NotificationsSource {
+function createDemoSource(): NotificationsSource & {
+    failNextLoad: () => void;
+} {
     let notifications = INITIAL_NOTIFICATIONS;
+    let shouldFailNextLoad = false;
     const countUnread = () =>
         notifications.filter((notification) => !notification.isRead).length;
     const setRead = (ids: string[] | 'all', isRead: boolean) => {
@@ -57,24 +79,55 @@ function createDemoSource(): NotificationsSource {
     };
 
     return {
-        fetchNotifications: () => Promise.resolve(notifications),
+        fetchNotifications: () => Promise.resolve(notifications.slice(0, 3)),
+        fetchNotificationsPage: async (page) => {
+            if (shouldFailNextLoad) {
+                shouldFailNextLoad = false;
+
+                throw new Error('Example request failed.');
+            }
+
+            return page === 1
+                ? { items: notifications.slice(0, 3), nextPage: 2 }
+                : { items: notifications.slice(3), nextPage: null };
+        },
         fetchUnreadCount: () => Promise.resolve(countUnread()),
         markRead: (ids) => setRead(ids, true),
         markUnread: (ids) => setRead(ids, false),
+        failNextLoad: () => {
+            shouldFailNextLoad = true;
+        },
     };
 }
 
-/** The bell in the sidebar header, under the logo; the drawer opens on the right. */
+/** The bell in the sidebar footer opens a two-page drawer on the right. */
 export default function NotificationsDemo() {
     const [source] = useState(createDemoSource);
 
     return (
-        <SidebarProvider className="min-h-0 w-auto">
-            <Sidebar collapsible="none" className="rounded-md border">
-                <SidebarHeader>
-                    <NotificationsBell source={source} unreadCount={2} />
-                </SidebarHeader>
-            </Sidebar>
-        </SidebarProvider>
+        <div className="grid justify-items-start gap-3">
+            <SidebarProvider className="min-h-0 w-auto">
+                <Sidebar collapsible="none" className="rounded-md border">
+                    <SidebarFooter>
+                        <NotificationsBell
+                            source={source}
+                            unreadCount={3}
+                            timeZone="Europe/Berlin"
+                            dateTimePreferences={{
+                                dateStyle: 'medium',
+                                hourCycle: 'h23',
+                            }}
+                        />
+                    </SidebarFooter>
+                </Sidebar>
+            </SidebarProvider>
+            <Button
+                type="button"
+                variant="outline"
+                onClick={source.failNextLoad}
+            >
+                Fail next load
+            </Button>
+        </div>
     );
 }

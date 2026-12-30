@@ -8,7 +8,16 @@ import {
     qiickRatchetedRuleIds,
     qiickRatchetedRules,
 } from '../standards/eslint/qiick-standards.eslint.js';
-import { syncStandards } from './sync-standards.mjs';
+import { findBlockBegins, syncStandards } from './sync-standards.mjs';
+
+const LEGACY_BLOCK_BEGIN =
+    '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
+const LEGACY_BLOCK_END = '<!-- qiick-standards:end -->';
+const LEGACY_BLOCK_BEGIN_OLD_HEADER =
+    '<!-- qiick-standards:begin. Older header wording from a prior app-ui pin. -->';
+const VISIBLE_BLOCK_BEGIN =
+    '> **qiick-standards:begin.** Generated from qiick-io/app-ui standards. Do not edit inside this block; run the sync (see `qiick-standards.json`).';
+const VISIBLE_BLOCK_END = '> **qiick-standards:end.**';
 
 /**
  * A throwaway repo with a qiick-standards.json and the given files.
@@ -37,6 +46,20 @@ function makeRepo(config, files = {}) {
 }
 
 const read = (root, file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+/** Dependency-aligned Composer package for tests whose warnings concern erasure. */
+const alignedPackageManifest = JSON.stringify({
+    require: { php: '^8.4' },
+    'require-dev': {
+        'orchestra/testbench': '^10.0 || ^11.0',
+        'pestphp/pest': '^4.0',
+        'pestphp/pest-plugin-mutate': '^4.0',
+        'nunomaduro/collision': '^8.5',
+        'larastan/larastan': '^3.3',
+        'phpstan/phpstan': '^2.1',
+        'laravel/pint': '^1.30',
+    },
+});
 
 /** A package CI that consumes the shared matrix and its pull request plan. */
 const packageMatrixWorkflow = `
@@ -82,7 +105,10 @@ test('a synced repo passes the check', () => {
     syncStandards(root, { isCheck: false });
 
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
-    assert.match(read(root, 'AGENTS.md'), /This repo's preset: \*\*Blue\*\*/);
+    assert.match(
+        read(root, 'docs/agents/ui.md'),
+        /This repo's preset: \*\*Blue\*\*/,
+    );
     assert.match(read(root, 'CLAUDE.md'), /^@AGENTS\.md$/m);
     assert.ok(
         fs.existsSync(path.join(root, 'tests/Arch/naming-architecture.php')),
@@ -106,7 +132,7 @@ test('a repo without UI or PHP gets neither the UI rules nor the arch test', () 
 
     syncStandards(root, { isCheck: false });
 
-    assert.doesNotMatch(read(root, 'AGENTS.md'), /qiick app UI/);
+    assert.doesNotMatch(read(root, 'AGENTS.md'), /docs\/agents\/ui\.md/);
     assert.ok(
         !fs.existsSync(
             path.join(root, '.cursor/rules/accessibility-and-theme.mdc'),
@@ -119,12 +145,11 @@ test('a repo without UI or PHP gets neither the UI rules nor the arch test', () 
     );
 });
 
-test('repo text outside the block survives the sync and is not checked', () => {
+test('repo text outside the block survives the sync', () => {
     const root = makeRepo(
         {},
         {
-            'AGENTS.md':
-                '## Repository rules\n\nKeep it small.\n\n<laravel-boost-guidelines>\nboost\n</laravel-boost-guidelines>\n',
+            'AGENTS.md': '## Repository rules\n\nKeep it small.\n',
         },
     );
 
@@ -133,14 +158,214 @@ test('repo text outside the block survives the sync and is not checked', () => {
 
     const agents = read(root, 'AGENTS.md');
 
-    assert.ok(agents.startsWith('<!-- qiick-standards:begin'));
+    assert.ok(agents.startsWith('> **qiick-standards:begin.**'));
     assert.match(agents, /Keep it small\./);
-    assert.match(agents, /<laravel-boost-guidelines>/);
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 
     // A second sync replaces the block in place and keeps the rest.
     syncStandards(root, { isCheck: false });
     assert.equal(read(root, 'AGENTS.md'), agents);
+});
+
+test('migrates when legacy closing delimiter is followed by one newline before repo text', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md': `${LEGACY_BLOCK_BEGIN}\n\nStale inline rule.\n\n${LEGACY_BLOCK_END}\n## Repository rules\n\nKeep it small.\n`,
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+    const afterEnd = agents.split(VISIBLE_BLOCK_END)[1];
+
+    assert.equal(afterEnd?.slice(0, 2), '\n\n');
+    assert.match(agents, /^> \*\*qiick-standards:begin/m);
+    assert.match(agents, /## Repository rules/);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+
+    syncStandards(root, { isCheck: false });
+    assert.equal(read(root, 'AGENTS.md'), agents);
+});
+
+test('check rejects a single newline between the managed block and repository-owned text', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+
+    const agentsPath = path.join(root, 'AGENTS.md');
+    const agents =
+        read(root, 'AGENTS.md').replace(/\n?$/, '') +
+        '\n\n## Repository rules\n\nLocal only.\n';
+    const escapedEnd = VISIBLE_BLOCK_END.replaceAll(
+        /[.*+?^${}()|[\]\\]/g,
+        '\\$&',
+    );
+
+    fs.writeFileSync(
+        agentsPath,
+        agents.replace(new RegExp(`(${escapedEnd})\\n\\n`), '$1\n'),
+    );
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md: repository-owned Markdown must be separated from the qiick-standards block by a blank line.',
+    ]);
+});
+
+test('preserves repository-owned indentation outside the managed block', () => {
+    const repositoryOwned =
+        '## Repository rules\n\n    npm run lint\n\n> **Note.** Local only.\n';
+    const root = makeRepo({}, { 'AGENTS.md': repositoryOwned });
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+    const afterManagedBlock = agents.split('> **qiick-standards:end.**')[1];
+
+    assert.equal(afterManagedBlock, `\n\n${repositoryOwned}`);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+
+    syncStandards(root, { isCheck: false });
+    assert.equal(read(root, 'AGENTS.md'), agents);
+});
+
+test('the byte budget covers repo-owned text and warns before failing', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+
+    const agentsPath = path.join(root, 'AGENTS.md');
+    const agents = read(root, 'AGENTS.md');
+
+    const repositoryOwnedSeparator = '\n\n';
+
+    for (const size of [9_999, 10_000, 16_000, 16_001]) {
+        // Two-byte characters catch checks that count JavaScript string length.
+        const paddingBytes =
+            size -
+            Buffer.byteLength(agents) -
+            Buffer.byteLength(repositoryOwnedSeparator);
+
+        fs.writeFileSync(
+            agentsPath,
+            agents +
+                repositoryOwnedSeparator +
+                'é'.repeat(Math.floor(paddingBytes / 2)) +
+                ' '.repeat(paddingBytes % 2),
+        );
+
+        const warnings = [];
+        const errors = syncStandards(root, { isCheck: true, warnings });
+
+        assert.equal(errors.length, size > 16_000 ? 1 : 0);
+        assert.equal(warnings.length, size >= 10_000 && size <= 16_000 ? 1 : 0);
+    }
+});
+
+test('both generated and repo-owned topic links require a nonempty file', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md':
+                '- Read [local rules](docs/agents/local-rules.md#checks) before changing contracts.\n',
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    fs.rmSync(path.join(root, 'docs/agents/testing.md'));
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md: linked topic docs/agents/local-rules.md is missing.',
+        'docs/agents/testing.md is missing.',
+    ]);
+
+    const topicPath = path.join(root, 'docs/agents/local-rules.md');
+
+    fs.writeFileSync(topicPath, ' \n');
+    syncStandards(root, { isCheck: false });
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md: linked topic docs/agents/local-rules.md is empty.',
+    ]);
+
+    fs.writeFileSync(topicPath, '# Checks\n');
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('inline Boost guidelines must be moved and disabled without losing their text', () => {
+    const boost =
+        '<laravel-boost-guidelines>\nboost\n</laravel-boost-guidelines>';
+    const agentFiles = [
+        'AGENTS.md',
+        'CLAUDE.md',
+        '.github/copilot-instructions.md',
+    ];
+    const root = makeRepo(
+        {},
+        {
+            ...Object.fromEntries(
+                agentFiles.map((file) => [file, `${boost}\n`]),
+            ),
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+
+    for (const file of agentFiles) {
+        assert.ok(read(root, file).includes(boost));
+    }
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        ...agentFiles.map(
+            (file) =>
+                `${file}: move the Laravel Boost guidelines to docs/agents/laravel-boost.md and link to it from AGENTS.md before Laravel work.`,
+        ),
+    ]);
+
+    for (const file of agentFiles.slice(1)) {
+        fs.writeFileSync(
+            path.join(root, file),
+            read(root, file).replace(boost, ''),
+        );
+    }
+
+    fs.writeFileSync(
+        path.join(root, 'AGENTS.md'),
+        read(root, 'AGENTS.md').replace(
+            boost,
+            '- Read [Boost](docs/agents/laravel-boost.md) before touching Laravel.',
+        ),
+    );
+    fs.writeFileSync(
+        path.join(root, 'docs/agents/laravel-boost.md'),
+        'boost\n',
+    );
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('the Boost update configuration explicitly disables inline guidelines', () => {
+    const root = makeRepo({});
+    const boostPath = path.join(root, 'boost.json');
+
+    syncStandards(root, { isCheck: false });
+
+    for (const guidelines of [true, undefined, 'false', false]) {
+        fs.writeFileSync(
+            boostPath,
+            JSON.stringify({ guidelines, skills: ['laravel-best-practices'] }),
+        );
+
+        assert.deepEqual(
+            syncStandards(root, { isCheck: true }),
+            guidelines === false
+                ? []
+                : [
+                      'boost.json: set "guidelines": false before running boost:install or boost:update.',
+                  ],
+        );
+    }
+
+    fs.writeFileSync(boostPath, '{"guidelines":false,"mcp":true}');
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
 test('an edit inside a block or a managed file fails the check', () => {
@@ -149,7 +374,10 @@ test('an edit inside a block or a managed file fails the check', () => {
     syncStandards(root, { isCheck: false });
     fs.writeFileSync(
         path.join(root, 'AGENTS.md'),
-        read(root, 'AGENTS.md').replace('squash-merged', 'merged'),
+        read(root, 'AGENTS.md').replace(
+            'Agents never merge PRs.',
+            'Agents may merge PRs.',
+        ),
     );
     fs.appendFileSync(
         path.join(root, 'tests/Arch/NamingArchitectureTest.php'),
@@ -160,6 +388,109 @@ test('an edit inside a block or a managed file fails the check', () => {
         'AGENTS.md: the qiick-standards block differs from the standards (edit outside the block only).',
         'tests/Arch/NamingArchitectureTest.php differs from the standards.',
     ]);
+});
+
+test('a second managed block fails even when the first block matches', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+    fs.appendFileSync(path.join(root, 'AGENTS.md'), read(root, 'AGENTS.md'));
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md must contain exactly one qiick-standards block.',
+    ]);
+});
+
+test('migrates legacy HTML comment block delimiters to visible markers', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md': `## Repository rules\n\nKeep it small.\n\n${LEGACY_BLOCK_BEGIN}\n\n# qiick standards\n\nStale inline rule.\n\n${LEGACY_BLOCK_END}\n`,
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+
+    assert.match(agents, /^## Repository rules/m);
+    assert.match(agents, /Keep it small\./);
+    assert.doesNotMatch(agents, /<!-- qiick-standards:(begin|end)/);
+    assert.match(agents, /> \*\*qiick-standards:begin\.\*\*/);
+    assert.match(agents, /> \*\*qiick-standards:end\.\*\*/);
+    assert.equal(findBlockBegins(agents).length, 1);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('detects duplicate blocks when legacy and visible delimiters both appear', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+    fs.appendFileSync(
+        path.join(root, 'AGENTS.md'),
+        `\n${LEGACY_BLOCK_BEGIN}\n\n${LEGACY_BLOCK_END}\n`,
+    );
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md must contain exactly one qiick-standards block.',
+    ]);
+});
+
+test('rejects an extra legacy closing delimiter after a valid block', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+    fs.appendFileSync(path.join(root, 'AGENTS.md'), `\n${LEGACY_BLOCK_END}\n`);
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md must contain exactly one qiick-standards block.',
+    ]);
+});
+
+test('rejects an extra visible closing delimiter after a valid block', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+    fs.appendFileSync(path.join(root, 'AGENTS.md'), `\n${VISIBLE_BLOCK_END}\n`);
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md must contain exactly one qiick-standards block.',
+    ]);
+});
+
+test('migrates legacy blocks matched by the stable begin prefix', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md': `## Repository rules\n\n${LEGACY_BLOCK_BEGIN_OLD_HEADER}\n\nStale inline rule.\n\n${LEGACY_BLOCK_END}\n`,
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+
+    assert.match(agents, /Repository rules/);
+    assert.doesNotMatch(agents, /<!-- qiick-standards:/);
+    assert.equal(findBlockBegins(agents).length, 1);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('sync strips a prepended visible block and a legacy block with an old header', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md': `${VISIBLE_BLOCK_BEGIN}\n\nStale visible body.\n\n${VISIBLE_BLOCK_END}\n\n## Repository rules\n\n${LEGACY_BLOCK_BEGIN_OLD_HEADER}\n\nLegacy body.\n\n${LEGACY_BLOCK_END}\n`,
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+
+    assert.doesNotMatch(agents, /<!-- qiick-standards:/);
+    assert.doesNotMatch(agents, /Stale visible body/);
+    assert.doesNotMatch(agents, /Legacy body/);
+    assert.match(agents, /Repository rules/);
+    assert.equal(findBlockBegins(agents).length, 1);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
 test('the repo-owned arch config is written once and never overwritten', () => {
@@ -385,8 +716,10 @@ test('PHP repos get the erasure standard; only erasure:true repos get the suite'
         syncStandards(root, { isCheck: false });
     }
 
-    assert.match(read(appRepo, 'AGENTS.md'), /^## Personal data erasure$/m);
-    assert.match(read(appRepo, '.qiick/standards/erasure.md'), /E14/);
+    assert.match(read(appRepo, 'AGENTS.md'), /docs\/agents\/erasure\.md/);
+    assert.match(read(appRepo, 'AGENTS.md'), /docs\/agents\/users\.md/);
+    assert.match(read(appRepo, 'docs/agents/users.md'), /C78/);
+    assert.match(read(appRepo, 'docs/agents/erasure.md'), /E14/);
 
     for (const root of [appRepo, packageRepo, optedOutPackageRepo]) {
         assert.equal(fs.existsSync(path.join(root, 'tests/Erasure')), false);
@@ -417,13 +750,20 @@ test('PHP repos get the erasure standard; only erasure:true repos get the suite'
 });
 
 test('a package that has not opted in to erasure gets a warning, not an error', () => {
-    const undecidedPackageRepo = makeRepo({ php: true, package: true });
-    const decidedPackageRepo = makeRepo({
-        php: true,
-        package: true,
-        erasure: false,
-        erasureExemptReason: 'The package stores no personal data.',
-    });
+    const dependencyFiles = { 'composer.json': alignedPackageManifest };
+    const undecidedPackageRepo = makeRepo(
+        { php: true, package: true },
+        dependencyFiles,
+    );
+    const decidedPackageRepo = makeRepo(
+        {
+            php: true,
+            package: true,
+            erasure: false,
+            erasureExemptReason: 'The package stores no personal data.',
+        },
+        dependencyFiles,
+    );
     const appRepo = makeRepo({ php: true });
 
     for (const root of [undecidedPackageRepo, decidedPackageRepo, appRepo]) {
@@ -439,7 +779,6 @@ test('a package that has not opted in to erasure gets a warning, not an error', 
         return { warnings, errors };
     };
     const undecided = check(undecidedPackageRepo);
-
     assert.equal(undecided.warnings.length, 1);
     assert.match(undecided.warnings[0], /"erasure": true/);
     assert.deepEqual(
@@ -488,9 +827,13 @@ test('from 1.0 on, a package that has not opted in to erasure fails the check', 
 test('erasure:false needs a written reason, and from 1.0 on the check fails without one', () => {
     const releasedChangelog =
         '# Changelog\n\n## [1.0.0] - 2026-12-01\n\n- Initial release.\n';
+    const releasedFiles = {
+        'CHANGELOG.md': releasedChangelog,
+        'composer.json': alignedPackageManifest,
+    };
     const unexplainedReleasedRepo = makeRepo(
         { php: true, package: true, erasure: false },
-        { 'CHANGELOG.md': releasedChangelog },
+        releasedFiles,
     );
     const blankReasonReleasedRepo = makeRepo(
         {
@@ -499,7 +842,7 @@ test('erasure:false needs a written reason, and from 1.0 on the check fails with
             erasure: false,
             erasureExemptReason: '  ',
         },
-        { 'CHANGELOG.md': releasedChangelog },
+        releasedFiles,
     );
     const explainedReleasedRepo = makeRepo(
         {
@@ -508,13 +851,12 @@ test('erasure:false needs a written reason, and from 1.0 on the check fails with
             erasure: false,
             erasureExemptReason: 'The package stores no personal data.',
         },
-        { 'CHANGELOG.md': releasedChangelog },
+        releasedFiles,
     );
-    const unexplainedBetaRepo = makeRepo({
-        php: true,
-        package: true,
-        erasure: false,
-    });
+    const unexplainedBetaRepo = makeRepo(
+        { php: true, package: true, erasure: false },
+        { 'composer.json': alignedPackageManifest },
+    );
 
     for (const root of [
         unexplainedReleasedRepo,
@@ -682,15 +1024,18 @@ test('PHP repos get the backend conventions', () => {
     syncStandards(laravelRepo, { isCheck: false });
     syncStandards(frontendOnlyRepo, { isCheck: false });
 
-    assert.match(read(laravelRepo, 'AGENTS.md'), /^## Backend conventions$/m);
-    assert.match(read(laravelRepo, 'AGENTS.md'), /^## Fleet conventions$/m);
+    assert.match(read(laravelRepo, 'AGENTS.md'), /docs\/agents\/backend\.md/);
     assert.match(
-        read(laravelRepo, '.qiick/standards/conventions.md'),
+        read(laravelRepo, 'AGENTS.md'),
+        /docs\/agents\/conventions\.md/,
+    );
+    assert.match(
+        read(laravelRepo, 'docs/agents/conventions.md'),
         /^## F14 Test fakes in `Testing`$/m,
     );
     assert.doesNotMatch(
         read(frontendOnlyRepo, 'AGENTS.md'),
-        /Backend conventions|Fleet conventions/,
+        /docs\/agents\/(?:backend|conventions)\.md/,
     );
 });
 
@@ -705,7 +1050,7 @@ test('every repo gets the repository rules; adopting the conventions writes thei
 
     assert.match(
         read(frontendOnlyRepo, 'AGENTS.md'),
-        /^## Repository settings and agent rules$/m,
+        /docs\/agents\/repository\.md/,
     );
     assert.match(
         read(packageRepo, 'docs/public-api.md'),
@@ -733,6 +1078,11 @@ test('every repo gets the repository rules; adopting the conventions writes thei
         /^## After the incident$/m,
     );
     assert.match(read(appRepo, 'docs/privacy.md'), /^## Telemetry$/m);
+    assert.match(
+        read(appRepo, 'docs/asvs.md'),
+        /^# OWASP ASVS 5\.0 Level 2 assessment$/m,
+    );
+    assert.ok(!fs.existsSync(path.join(packageRepo, 'docs/asvs.md')));
     assert.ok(!fs.existsSync(path.join(packageRepo, 'docs/runbooks')));
     assert.match(
         read(packageRepo, 'tests/Feature/ForeignKeyIndexTest.php'),
@@ -747,7 +1097,9 @@ test('every repo gets the repository rules; adopting the conventions writes thei
         read(frontendOnlyRepo, 'AGENTS.md'),
         /^## Security, data and operations$/m,
     );
-    assert.ok(!fs.existsSync(path.join(frontendOnlyRepo, 'docs')));
+    assert.deepEqual(fs.readdirSync(path.join(frontendOnlyRepo, 'docs')), [
+        'agents',
+    ]);
 });
 
 test('the fleet convention checks run only in a repo that adopted them', () => {
@@ -782,11 +1134,12 @@ test('Composer packages get the dependency rules and documentation template', ()
 
     syncStandards(packageRoot, { isCheck: false });
 
-    assert.match(read(packageRoot, 'AGENTS.md'), /^## Dependency register$/m);
+    assert.match(
+        read(packageRoot, 'AGENTS.md'),
+        /docs\/agents\/dependencies\.md/,
+    );
     assert.ok(
-        fs.existsSync(
-            path.join(packageRoot, '.qiick/standards/dependencies.md'),
-        ),
+        fs.existsSync(path.join(packageRoot, 'docs/agents/dependencies.md')),
     );
     assert.match(
         read(packageRoot, 'docs/dependencies.md'),
@@ -808,7 +1161,7 @@ test('Composer packages get the dependency rules and documentation template', ()
     );
 });
 
-test('package drift check requires every runtime dependency but ignores require-dev', () => {
+test('package drift keeps the register mandatory and reports baseline ranges as warnings', () => {
     const packageRoot = makeRepo(
         { package: true },
         {
@@ -834,7 +1187,21 @@ test('package drift check requires every runtime dependency but ignores require-
 
     syncStandards(packageRoot, { isCheck: false });
 
-    assert.deepEqual(syncStandards(packageRoot, { isCheck: true }), []);
+    const warnings = [];
+    assert.deepEqual(
+        syncStandards(packageRoot, { isCheck: true, warnings }),
+        [],
+    );
+    assert.ok(
+        warnings.includes(
+            'dependency baseline [REPORT]: composer.json [php] expected require ^8.4 | actual require "^8.3"',
+        ),
+    );
+    assert.ok(
+        warnings.includes(
+            'dependency baseline [REPORT]: composer.json [pestphp/pest] expected require-dev ^4.0 | actual require-dev "^3.0"',
+        ),
+    );
 
     fs.writeFileSync(
         path.join(packageRoot, 'docs/dependencies.md'),
@@ -870,28 +1237,84 @@ test('apps get the stack rules and every repo points at the new-product guide', 
     assert.match(read(library, 'AGENTS.md'), /docs\/new-product\.md/);
 });
 
-test('the agent files carry each page core with a pointer, the details live in .qiick/standards', () => {
-    const repo = makeRepo({ php: true, uiPreset: 'Teal', app: true });
+test('the agent files point to complete rule pages without inlining task-specific detail', () => {
+    const repo = makeRepo(
+        { php: true, uiPreset: 'Teal', app: true },
+        { 'standards/third-party-origins.json': '{"origins":{}}' },
+    );
 
     syncStandards(repo, { isCheck: false });
 
     const agents = read(repo, 'AGENTS.md');
-    const codeDetails = read(repo, '.qiick/standards/code.md');
+    const codeDetails = read(repo, 'docs/agents/code.md');
 
-    assert.match(agents, /^### Architecture: five layers$/m);
-    assert.doesNotMatch(agents, /^### Role suffixes$/m);
+    assert.doesNotMatch(agents, /Architecture: five layers|Role suffixes/);
+    assert.match(agents, /Interfaces end in `Contract`/);
     assert.match(
         agents,
-        /\*\*Details:\*\* `\.qiick\/standards\/code\.md`\. Read it before creating or renaming/,
+        /Add a regression test that fails without each behaviour change/,
     );
+    assert.match(agents, /absolute local paths/);
+    assert.match(
+        agents,
+        /ui\.md\) before changing UI layouts, controls, themes, icons or registry components/,
+    );
+    assert.match(
+        agents,
+        /Read \[docs\/agents\/code\.md\]\(docs\/agents\/code\.md\) before writing, reviewing, scaffolding or refactoring code/,
+    );
+    assert.ok(Buffer.byteLength(agents) < 10_000);
     assert.match(codeDetails, /^## Role suffixes$/m);
     assert.match(codeDetails, /^## Architecture: five layers$/m);
     assert.doesNotMatch(codeDetails, /qiick-standards:detail/);
-    assert.doesNotMatch(
-        read(repo, '.cursor/rules/code-craftsmanship.mdc'),
-        /qiick-standards:detail/,
+    const cursorCode = read(repo, '.cursor/rules/code-craftsmanship.mdc');
+
+    assert.doesNotMatch(cursorCode, /qiick-standards:detail/);
+    // Cursor sends this file with every request, so the on-demand topics stay out of it.
+    assert.match(cursorCode, /^## Role suffixes$/m);
+    assert.doesNotMatch(cursorCode, /^#+ F\d+ /m);
+    assert.match(cursorCode, /`docs\/agents\/` page that `AGENTS\.md` names/);
+    assert.match(
+        agents,
+        /docs\/agents\/supply-chain\.md\) before changing a release tag/,
     );
     assert.deepEqual(syncStandards(repo, { isCheck: true }), []);
+});
+
+test('standards drift requires every product to document its browser origins', () => {
+    const root = makeRepo(
+        { app: true, frontendRoots: ['frontend'] },
+        {
+            'frontend/index.tsx':
+                '<iframe src="https://embed.example/frame" />',
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+
+    assert.ok(
+        fs.existsSync(path.join(root, 'scripts/check-browser-origins.mjs')),
+    );
+    assert.match(
+        syncStandards(root, { isCheck: true }).join('\n'),
+        /F47 browser origins: Add standards\/third-party-origins.json/,
+    );
+
+    const allowlistPath = path.join(root, 'standards/third-party-origins.json');
+    fs.mkdirSync(path.dirname(allowlistPath));
+    fs.writeFileSync(allowlistPath, '{"origins":{}}');
+
+    assert.match(
+        syncStandards(root, { isCheck: true }).join('\n'),
+        /F47 browser origins: frontend\/index.tsx:1: https:\/\/embed.example/,
+    );
+
+    fs.writeFileSync(
+        allowlistPath,
+        '{"origins":{"https://embed.example":"A documented embedded view."}}',
+    );
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
 test('Vite+ apps get the shared Oxlint configs, ESLint repos the ESLint one', () => {
@@ -906,6 +1329,10 @@ test('Vite+ apps get the shared Oxlint configs, ESLint repos the ESLint one', ()
         /"no-restricted-imports"/,
     );
     assert.match(read(viteApp, '.oxlintrc.i18n.json'), /eslint-plugin-i18next/);
+    assert.match(
+        read(viteApp, 'scripts/check-i18n-plurals.mjs'),
+        /Intl\.PluralRules/,
+    );
     assert.equal(
         fs.existsSync(path.join(viteApp, 'qiick-standards.eslint.js')),
         false,
@@ -953,9 +1380,9 @@ test('Oxlint and ESLint ratchet the same rules with the same size limits', () =>
 
 /** A catalogue with one plain pattern and one with variants, for the `patterns` tests. */
 const testCatalogue = {
-    'command-palette': {
-        title: 'Command palette',
-        page: 'docs/optional/command-palette.md',
+    'sidebar-nav': {
+        title: 'Sidebar navigation',
+        page: 'docs/optional/sidebar-nav.md',
     },
     'grouped-tabs': {
         title: 'Grouped view tabs',
@@ -967,7 +1394,7 @@ const testCatalogue = {
 test('adopted optional patterns are named in the UI rules', () => {
     const root = makeRepo({
         uiPreset: 'Blue',
-        patterns: ['command-palette', 'grouped-tabs:two-rows'],
+        patterns: ['sidebar-nav', 'grouped-tabs:two-rows'],
     });
 
     syncStandards(root, { isCheck: false, catalogue: testCatalogue });
@@ -977,12 +1404,12 @@ test('adopted optional patterns are named in the UI rules', () => {
         [],
     );
     assert.match(
-        read(root, 'AGENTS.md'),
-        /Optional patterns adopted in this repo: \[command-palette\]\(.+command-palette\.md\), \[grouped-tabs \(two-rows\)\]/,
+        read(root, 'docs/agents/ui.md'),
+        /Optional patterns adopted in this repo: \[sidebar-nav\]\(.+sidebar-nav\.md\), \[grouped-tabs \(two-rows\)\]/,
     );
     assert.match(
-        read(root, '.qiick/standards/ui.md'),
-        /\| Grouped view tabs \| `grouped-tabs:sub-menu`, `grouped-tabs:two-rows` \|/,
+        read(root, 'docs/agents/ui.md'),
+        /\| Grouped view tabs +\| `grouped-tabs:sub-menu`, `grouped-tabs:two-rows` +\|/,
     );
 });
 
@@ -992,15 +1419,77 @@ test('a UI repo without patterns says it adopted none', () => {
     syncStandards(root, { isCheck: false, catalogue: testCatalogue });
 
     assert.match(
-        read(root, 'AGENTS.md'),
+        read(root, 'docs/agents/ui.md'),
         /Optional patterns adopted in this repo: none\./,
+    );
+});
+
+test('resumable upload adoption requires the queue in registry drift coverage', () => {
+    const config = { uiPreset: 'Teal', patterns: ['resumable-upload'] };
+    const incomplete = makeRepo(config);
+    const complete = makeRepo({ ...config, requiredItems: ['upload-queue'] });
+
+    assert.match(
+        syncStandards(incomplete, { isCheck: true }).join('\n'),
+        /pattern "resumable-upload" needs "upload-queue" in "requiredItems"/,
+    );
+    syncStandards(complete, { isCheck: false });
+    assert.deepEqual(syncStandards(complete, { isCheck: true }), []);
+});
+
+test('outbound webhook adoption requires the list, confirmation and one-time secret in drift coverage', () => {
+    const config = { uiPreset: 'Teal', patterns: ['outbound-webhooks'] };
+    const requiredItems = [
+        'webhook-endpoints',
+        'secret-once-dialog',
+        'confirm-destructive-dialog',
+        'filter-bar',
+        'page-empty-state',
+    ];
+
+    for (const omittedItem of requiredItems) {
+        const incomplete = makeRepo({
+            ...config,
+            requiredItems: requiredItems.filter((item) => item !== omittedItem),
+        });
+
+        assert.ok(
+            syncStandards(incomplete, { isCheck: true }).includes(
+                `qiick-standards.json: pattern "outbound-webhooks" needs "${omittedItem}" in "requiredItems".`,
+            ),
+        );
+    }
+
+    const complete = makeRepo({ ...config, requiredItems });
+
+    syncStandards(complete, { isCheck: false });
+    assert.deepEqual(syncStandards(complete, { isCheck: true }), []);
+});
+
+test('a formerly optional core pattern remains valid in older product configs', () => {
+    const root = makeRepo({
+        uiPreset: 'Teal',
+        patterns: ['date-picker', 'command-palette', 'keyboard-shortcuts'],
+    });
+
+    syncStandards(root, { isCheck: false });
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+    const uiRules = read(root, 'docs/agents/ui.md');
+    assert.match(uiRules, /Optional patterns adopted in this repo: none\./);
+    assert.doesNotMatch(uiRules, /\| `date-picker` \|/);
+    assert.match(uiRules, /docs\/command-palette\.md/);
+    assert.match(uiRules, /docs\/keyboard-shortcuts\.md/);
+    assert.doesNotMatch(
+        uiRules,
+        /\| `(?:command-palette|keyboard-shortcuts)` \|/,
     );
 });
 
 test('unknown patterns and missing variants fail the sync and the check', () => {
     const root = makeRepo({
         uiPreset: 'Teal',
-        patterns: ['sidebar-search', 'grouped-tabs', 'command-palette:big'],
+        patterns: ['sidebar-search', 'grouped-tabs', 'sidebar-nav:big'],
     });
     const errors = syncStandards(root, {
         isCheck: true,
@@ -1010,31 +1499,37 @@ test('unknown patterns and missing variants fail the sync and the check', () => 
     assert.equal(errors.length, 3);
     assert.match(errors[0], /"sidebar-search" is not an optional pattern/);
     assert.match(errors[1], /"grouped-tabs" needs one of its variants/);
-    assert.match(errors[2], /"command-palette" has no variants/);
+    assert.match(errors[2], /"sidebar-nav" has no variants/);
     assert.throws(
         () => syncStandards(root, { isCheck: false, catalogue: testCatalogue }),
         /is not an optional pattern/,
     );
 });
 
-test('the agent files include the graphify core rules', () => {
+test('the agent files direct codebase work to the graphify rules', () => {
     const root = makeRepo({});
 
     syncStandards(root, { isCheck: false });
 
     const agents = read(root, 'AGENTS.md');
+    const graphifyRules = read(root, 'docs/agents/graphify.md');
 
-    assert.match(agents, /^## graphify$/m);
-    assert.match(agents, /graphify query/);
-    assert.match(agents, /graphify update \./);
-    assert.match(agents, /AST-only, no API cost/);
-    assert.match(agents, /`graphify-out\/` is local and never committed/);
-    assert.match(agents, /graphify hook install/);
     assert.match(
         agents,
+        /graphify\.md\) before answering codebase or architecture questions, editing code/,
+    );
+    assert.match(graphifyRules, /graphify query/);
+    assert.match(graphifyRules, /graphify update \./);
+    assert.match(graphifyRules, /AST-only, no API cost/);
+    assert.match(
+        graphifyRules,
+        /`graphify-out\/` is local and never committed/,
+    );
+    assert.match(graphifyRules, /graphify hook install/);
+    assert.match(
+        graphifyRules,
         /merge-driver line that command writes to `\.gitattributes` must not be committed/,
     );
-    assert.ok(fs.existsSync(path.join(root, '.qiick/standards/graphify.md')));
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
@@ -1152,4 +1647,24 @@ test('a package:true repo that consumes the shared matrix passes that check', ()
     );
 
     assert.deepEqual(errors, []);
+});
+
+test('PHP apps get the users email trait; packages do not', () => {
+    const appRepo = makeRepo({ php: true, app: true });
+    const packageRepo = makeRepo({ php: true, package: true });
+
+    for (const root of [appRepo, packageRepo]) {
+        syncStandards(root, { isCheck: false });
+    }
+
+    assert.match(
+        read(appRepo, 'app/Traits/NormalisesUserEmailTrait.php'),
+        /trait NormalisesUserEmailTrait/,
+    );
+    assert.equal(
+        fs.existsSync(
+            path.join(packageRepo, 'app/Traits/NormalisesUserEmailTrait.php'),
+        ),
+        false,
+    );
 });

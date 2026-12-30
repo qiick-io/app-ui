@@ -1,0 +1,8 @@
+{
+    "$schema": "https://raw.githubusercontent.com/qiick-io/excubia-core/main/excubia.schema.json",
+    "failOn": "high",
+    "includeDev": false,
+    "runtime": { "enabled": false },
+    "exceptions": { "enabled": false },
+    "healthEndpoint": { "enabled": false }
+}

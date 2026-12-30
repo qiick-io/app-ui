@@ -1,5 +1,58 @@
 {
+    "setupClosed": {
+        "title": "Configurazione già completata",
+        "signIn": "Accedi"
+    },
+    "invitationFlow": {
+        "title": "Invito",
+        "unavailable": "Questo invito non è più disponibile.",
+        "signInAs": "Accedi come {{email}} per continuare.",
+        "signIn": "Accedi",
+        "join": "Entra in {{name}}.",
+        "accept": "Accetta invito",
+        "email": "Email",
+        "password": "Password",
+        "confirmPassword": "Conferma password",
+        "setPassword": "Imposta password",
+        "setPasskey": "Configura una passkey"
+    },
+    "managePasskeys": {
+        "title": "Passkey",
+        "description": "Gestisci le passkey per l'accesso senza password.",
+        "empty": "Nessuna passkey",
+        "name": "Nome passkey",
+        "namePlaceholder": "es. MacBook Pro",
+        "created": "Aggiunta {{date}}",
+        "lastUsed": "Ultimo uso {{date}}",
+        "add": "Aggiungi passkey",
+        "delete": "Elimina",
+        "deleteConfirmTitle": "Rimuovi passkey",
+        "deleteConfirmDescription": "Rimuovere la passkey \"{{name}}\"? Non potrai più usarla per accedere.",
+        "deleteConfirm": "Rimuovi passkey",
+        "unsupported": "Le passkey non sono supportate in questo browser.",
+        "needHttps": "Le passkey richiedono HTTPS."
+    },
+    "passwordInput": {
+        "show": "Mostra password",
+        "hide": "Nascondi password",
+        "generate": "Genera una password casuale",
+        "strength": "Robustezza della password",
+        "levels": {
+            "weak": "Debole",
+            "medium": "Media",
+            "strong": "Forte"
+        },
+        "meetsPolicy": "Rispetta la policy delle password.",
+        "belowPolicy": "Continua per rispettare la policy delle password."
+    },
+    "rolesPage": {
+        "name": "Nome",
+        "permissions": "Permessi",
+        "actions": "Azioni",
+        "system": "Sistema"
+    },
     "a11y": {
+        "backTo": "Torna a",
         "breadcrumb": "Percorso di navigazione",
         "close": "Chiudi",
         "collapseSidebar": "Comprimi barra laterale",
@@ -7,12 +60,21 @@
         "loading": "Caricamento",
         "moreActions": "Altre azioni",
         "notifications": "Notifiche",
-        "notificationsUnread": "Notifiche, {{count}} non lette",
+        "notificationsUnread_one": "Notifiche, {{count}} non letta",
+        "notificationsUnread_many": "Notifiche, {{count}} non lette",
+        "notificationsUnread_other": "Notifiche, {{count}} non lette",
+        "pageActions": "Azioni della pagina",
+        "openTableRow": "Premi Invio o Spazio per aprire questa riga.",
         "saving": "Salvataggio",
+        "scrollableContent": "Contenuto scorrevole",
         "scrollableTable": "Tabella scorrevole",
         "search": "Cerca",
         "toggleSidebar": "Attiva/disattiva barra laterale",
-        "unreadCount": "{{count}} non lette"
+        "opensInNewTab": "si apre in una nuova scheda",
+        "unreadCount_one": "{{count}} non letto",
+        "unreadCount_many": "{{count}} non letti",
+        "unreadCount_other": "{{count}} non letti",
+        "fixHighlightedFields": "Correggi i campi evidenziati"
     },
     "ai": {
         "fabDescription": "Drawer rapido dell'assistente. Apri la pagina completa per la cronologia.",
@@ -22,10 +84,12 @@
             "thinking": "Sto ragionando…",
             "thoughtFewSeconds": "Ha ragionato per qualche secondo",
             "thoughtFor_one": "Ha ragionato per {{count}} secondo",
+            "thoughtFor_many": "Ha ragionato per {{count}} secondi",
             "thoughtFor_other": "Ha ragionato per {{count}} secondi"
         },
         "sources": {
             "used_one": "{{count}} fonte usata",
+            "used_many": "{{count}} fonti usate",
             "used_other": "{{count}} fonti usate"
         },
         "tool": {
@@ -40,8 +104,10 @@
                 "web_search": "Ho cercato sul web"
             },
             "steps_one": "Fatto in {{count}} passaggio",
+            "steps_many": "Fatto in {{count}} passaggi",
             "steps_other": "Fatto in {{count}} passaggi",
             "stepsRunning_one": "Al lavoro, {{count}} passaggio finora",
+            "stepsRunning_many": "Al lavoro, {{count}} passaggi finora",
             "stepsRunning_other": "Al lavoro, {{count}} passaggi finora"
         },
         "usage": {
@@ -75,7 +141,10 @@
         "trigger": "Cerca"
     },
     "common": {
+        "loadingTable": "Caricamento tabella",
+        "aboutTopic": "Informazioni su {{topic}}",
         "cancel": "Annulla",
+        "retry": "Riprova",
         "clearFilters": "Cancella filtri",
         "delete": "Elimina",
         "noResults": "Nessun risultato.",
@@ -83,26 +152,110 @@
         "online": "Online",
         "pageOf": "Pagina {{page}} di {{total}}",
         "pageRange": "{{from}}–{{to}} di {{total}}",
-        "perPageOption": "{{count}} / pagina",
+        "perPageOption_one": "{{count}} / pagina",
+        "perPageOption_many": "{{count}} / pagina",
+        "perPageOption_other": "{{count}} / pagina",
         "rowsPerPage": "Righe per pagina",
         "save": "Salva",
         "saved": "Salvato",
-        "selectedCount": "{{count}} selezionati",
         "sortAscending": "Ordine crescente",
         "sortDescending": "Ordine decrescente"
     },
+    "stepUp": {
+        "title": "Conferma la tua identità",
+        "passkey": "Passkey",
+        "totp": "Codice di autenticazione",
+        "passwordAndTotp": "Password e codice di autenticazione",
+        "identityProvider": "Accedi di nuovo tramite il tuo provider",
+        "recoveryCode": "Codice di recupero",
+        "code": "Inserisci il codice di autenticazione",
+        "password": "Password attuale",
+        "methodPassword": "Password",
+        "confirm": "Conferma",
+        "anotherMethod": "Usa un altro metodo",
+        "methodChoice": "Metodo di conferma",
+        "continue": "Continua",
+        "usePasskey": "Usa la passkey",
+        "usePassword": "Usa la password",
+        "useAuthenticator": "Usa l'app di autenticazione",
+        "usePasswordAndTotp": "Usa password e autenticatore",
+        "useIdentityProvider": "Accedi di nuovo tramite il tuo provider",
+        "useRecoveryCode": "Usa il codice di recupero",
+        "usePasskeyInstead": "Usa invece la passkey",
+        "usePasswordInstead": "Usa invece la password",
+        "useAuthenticatorInstead": "Usa invece l'app di autenticazione",
+        "usePasswordAndTotpInstead": "Usa invece password e autenticatore",
+        "useIdentityProviderInstead": "Accedi invece tramite il provider",
+        "useRecoveryCodeInstead": "Usa invece il codice di recupero",
+        "passkeyDescription": "Conferma con la passkey di questo dispositivo.",
+        "totpDescription": "Inserisci un codice dell'app di autenticazione.",
+        "passwordDescription": "Inserisci la password di questo account.",
+        "passwordAndTotpDescription": "Inserisci la password e un codice di autenticazione.",
+        "identityProviderDescription": "Accedi di nuovo tramite il provider collegato.",
+        "recoveryCodeDescription": "Usa un codice di recupero salvato.",
+        "loading": "Verifica dei metodi disponibili…",
+        "loadFailed": "Impossibile verificare i metodi di conferma disponibili.",
+        "blocked": "Non è disponibile un metodo di conferma per questa azione.",
+        "enrolMethod": "Aggiungi un metodo di conferma nelle impostazioni di sicurezza per continuare.",
+        "setUpMethod": "Configura passkey o 2FA",
+        "expired": "La conferma è scaduta. Conferma di nuovo per continuare.",
+        "invalid": "Impossibile verificare le credenziali. Riprova.",
+        "sessionEnded": "La sessione è terminata. Accedi di nuovo per continuare.",
+        "throttled": "Troppe richieste. Attendi un minuto prima di riprovare."
+    },
     "confirmDestructive": {
         "typeToConfirm": "Digita \"{{name}}\" per confermare"
+    },
+    "pageLoad": {
+        "loading": "Caricamento dei risultati",
+        "error": "Impossibile caricare i risultati",
+        "description": "Riprova a caricare questi risultati.",
+        "retrying": "Nuovo tentativo…",
+        "retry": "Riprova"
+    },
+    "upload": {
+        "queue": "Coda di caricamento",
+        "progress": "Avanzamento del caricamento di {{name}}",
+        "queued": "In coda",
+        "uploading": "Caricamento in corso…",
+        "processing": "Elaborazione in corso…",
+        "complete": "Caricato",
+        "retryFile": "Riprova il caricamento di {{name}}",
+        "retry": "Riprova",
+        "cancelFile": "Annulla il caricamento di {{name}}",
+        "cancel": "Annulla"
     },
     "files": {
         "card": {
             "select": "Seleziona {{name}}",
             "moreActions": "Altre azioni per {{name}}",
             "tagsMenu_one": "{{count}} tag su {{name}}",
+            "tagsMenu_many": "{{count}} tag su {{name}}",
             "tagsMenu_other": "{{count}} tag su {{name}}"
         },
         "loadMore": "Carica altri",
         "loading": "Caricamento…"
+    },
+    "datePicker": {
+        "boundsError": "L’intervallo di date disponibile è configurato in modo errato.",
+        "chooseDate": "Scegli la data per {{label}}",
+        "clear": "Cancella",
+        "close": "Chiudi",
+        "deviceTimeZone": "ora del dispositivo",
+        "empty": "{{label}}: nessun valore.",
+        "format": "Inserisci una data in questo formato: {{example}}.",
+        "formatError": "Inserisci un valore valido in questo formato: {{example}}. Usa un anno di quattro cifre.",
+        "maximumError": "Inserisci un valore uguale o precedente a {{max}}.",
+        "minimumError": "Inserisci un valore uguale o successivo a {{min}}.",
+        "nextMonth": "Vai al mese successivo",
+        "previousMonth": "Vai al mese precedente",
+        "required": "Inserisci un valore.",
+        "selected": "{{label}}: {{value}}.",
+        "timeFormat": "Usa il formato a 24 ore, ad esempio {{example}}.",
+        "timeFormatError": "Inserisci un orario valido nel formato a 24 ore, ad esempio {{example}}.",
+        "timeZoneError": "Il fuso orario non è valido.",
+        "today": "Oggi, {{date}}",
+        "zonedFormat": "Formato: {{example}} ({{timeZone}})."
     },
     "dateRangePicker": {
         "startTime": "Ora di inizio",
@@ -159,10 +312,17 @@
         "unpin": "Togli {{name}} dai fissati",
         "viewAll": "Vedi tutti"
     },
+    "orgSwitcher": {
+        "label": "Cambia organizzazione"
+    },
     "userMenu": {
+        "reportBug": "Segnala un problema",
+        "buildCommit": "Build {{id}}: apri il commit (si apre in una nuova scheda)",
         "accessibility": "Accessibilità",
         "accessibilityOff": "Off",
-        "accessibilityOnCount": "{{count}} attive",
+        "accessibilityOnCount_one": "{{count}} attiva",
+        "accessibilityOnCount_many": "{{count}} attive",
+        "accessibilityOnCount_other": "{{count}} attive",
         "appearance": "Aspetto",
         "highContrast": "Alto contrasto",
         "language": "Lingua",
@@ -176,17 +336,57 @@
             "warning": "Ha avvisi"
         }
     },
+    "textPreferences": {
+        "size": "Dimensione del testo",
+        "font": "Carattere del testo",
+        "defaultSize": "Dimensione predefinita",
+        "larger": "Più grande (125%)",
+        "defaultFont": "Carattere predefinito",
+        "verdana": "Verdana"
+    },
     "tableDensity": {
         "comfortable": "Comoda",
         "compact": "Compatta",
         "label": "Densità delle tabelle"
+    },
+    "errors": {
+        "403": {
+            "title": "Accesso negato",
+            "description": "Non hai i permessi per visualizzare questa pagina."
+        },
+        "404": {
+            "title": "Pagina non trovata",
+            "description": "Questa pagina potrebbe essere stata spostata o rimossa."
+        },
+        "500": {
+            "title": "Si è verificato un problema",
+            "description": "Il server non ha potuto completare la richiesta."
+        },
+        "503": {
+            "title": "Servizio non disponibile",
+            "description": "Il servizio tornerà disponibile a breve."
+        },
+        "dashboard": "Torna alla dashboard",
+        "signIn": "Accedi",
+        "requestId": "ID richiesta: {{id}}"
     },
     "notifications": {
         "title": "Notifiche",
         "description": "Aggiornamenti per te, dal più recente.",
         "loading": "Caricamento…",
         "empty": "Nessuna notifica.",
-        "loadFailed": "Impossibile caricare le notifiche. Riprova più tardi.",
+        "emptyTitle": "Sei in pari",
+        "emptyUnread": "Nessuna notifica da leggere",
+        "unreadPageEmpty": "Carica altre notifiche per cercare quelle meno recenti ancora da leggere.",
+        "showAll": "Mostra tutte",
+        "filter": "Filtra notifiche",
+        "all": "Tutte",
+        "unread": "Non lette",
+        "today": "Oggi",
+        "yesterday": "Ieri",
+        "earlier": "Precedenti",
+        "loadMore": "Carica altre",
+        "loadFailed": "Impossibile caricare le notifiche. Riprova.",
         "updateFailed": "Impossibile aggiornare la notifica.",
         "untitled": "Notifica",
         "markAllRead": "Segna tutte come lette",
@@ -195,9 +395,12 @@
     },
     "timeline": {
         "itemCount_one": "{{count}} elemento",
+        "itemCount_many": "{{count}} elementi",
         "itemCount_other": "{{count}} elementi",
         "showLess": "Mostra meno",
-        "showMore": "Mostra altri {{count}}",
+        "showMore_one": "Mostra {{count}} altro",
+        "showMore_many": "Mostra altri {{count}}",
+        "showMore_other": "Mostra altri {{count}}",
         "status": {
             "done": "Fatto",
             "current": "In corso",
@@ -208,26 +411,52 @@
         "valueChange": "da {{from}} a {{to}}"
     },
     "apiKeys": {
+        "effectiveAccess": {
+            "loading": "Verifica dell'accesso…",
+            "unavailable": "Impossibile verificare l'accesso."
+        },
         "form": {
+            "create": "Crea chiave API",
+            "createDescription": "Dai alla chiave il nome del client che la usa, scegli cosa può fare e imposta una scadenza obbligatoria entro {{maximum}} giorni.",
             "requiredHint": "I campi contrassegnati da * sono obbligatori.",
             "name": "Nome",
+            "nameRequired": "Inserisci un nome.",
             "nameDescription": "Indica cosa usa la chiave, così la ritrovi quando va ruotata o revocata.",
-            "restrictions": "Restrizioni",
-            "restrictionsDescription": "Facoltative. Lascia un campo vuoto per non porre limiti.",
             "expiresAt": "Scadenza",
-            "expiresAtDescription": "La chiave smette di funzionare a quest’ora. Ricevi un avviso prima che accada.",
+            "expiresAtDescription": "La chiave smette di funzionare a quest’ora. Scegli una scadenza entro {{maximum}} giorni.",
+            "expiryUnavailableTime": "Questo orario non esiste nel tuo fuso orario. Scegli un altro orario.",
             "ipAllowlist": "Indirizzi IP consentiti",
             "ipAllowlistDescription": "Indirizzi o intervalli CIDR, separati da virgole. Le richieste da qualsiasi altro indirizzo vengono rifiutate.",
-            "ipAllowlistPlaceholder": "203.0.113.4, 10.0.0.0/8",
+            "ipAllowlistPlaceholder": "es. 203.0.113.4, 10.0.0.0/8",
             "rateLimit": "Richieste al minuto",
-            "rateLimitDescription": "Le richieste oltre questo limite vengono rifiutate con 429 fino alla fine del minuto."
+            "rateLimitDescription": "Le richieste oltre questo limite vengono rifiutate con 429 fino alla fine del minuto.",
+            "role": "Ruolo",
+            "selectRole": "Seleziona un ruolo",
+            "sections": {
+                "keyDetails": "Dettagli della chiave",
+                "permissions": "Permessi",
+                "expiry": "Scadenza",
+                "restrictions": "Restrizioni"
+            },
+            "nameHelpLabel": "Informazioni sul nome della chiave",
+            "expiresAtHelpLabel": "Informazioni sulla scadenza",
+            "ipAllowlistHelpLabel": "Informazioni sugli indirizzi IP consentiti",
+            "rateLimitHelpLabel": "Informazioni sul limite di richieste"
         },
         "scopes": {
             "legend": "Permessi",
-            "description": "Cosa può fare la chiave con ogni risorsa. La scrittura include la lettura.",
+            "description": "Ogni riga nomina una risorsa. Nessun accesso nega il permesso di quella riga. Lettura consente le operazioni di visualizzazione della risorsa, se esistono. Scrittura include quelle operazioni di Lettura, se esistono, e consente le operazioni di modifica della risorsa. La riga sotto ogni etichetta corrisponde a ciò che il server consente per quella risorsa; alcune righe sono solo scrittura.",
+            "missingDescription": "Non è stata fornita una descrizione del prodotto per questo permesso. Verifica cosa consente il server prima di concederlo.",
             "none": "Nessun accesso",
+            "unavailable": "Il tuo account non può concedere l’accesso a questa risorsa.",
+            "unavailableLevel": "Il livello di accesso selezionato non è disponibile. Scegli un altro livello.",
             "read": "Lettura",
-            "write": "Scrittura"
+            "write": "Scrittura",
+            "helpLabel": "Informazioni sui permessi",
+            "setAll": "Imposta tutti a",
+            "setAllPlaceholder": "Scegli un livello",
+            "maximum": "Massimo disponibile",
+            "maximumAvailable": "Il massimo che puoi concedere: {{level}}."
         },
         "secret": {
             "createdTitle": "Copia la chiave per “{{name}}”",
@@ -253,8 +482,14 @@
             "never": "Mai",
             "neverUsed": "Mai utilizzata",
             "noPermissions": "Nessun permesso",
+            "morePermissions_one": "{{count}} altro permesso",
+            "morePermissions_many": "{{count}} altri permessi",
+            "morePermissions_other": "{{count}} altri permessi",
             "rotate": "Ruota {{name}}",
             "revoke": "Revoca {{name}}"
+        },
+        "detail": {
+            "title": "Dettagli della chiave API"
         },
         "status": {
             "active": "Attiva",
@@ -267,6 +502,42 @@
             "confirm": "Revoca"
         }
     },
+    "webhooks": {
+        "rotateSecret": "Ruota il segreto di firma",
+        "rotation": {
+            "title": "Ruotare questo segreto di firma?",
+            "gracePeriod": "Il segreto precedente continua a firmare per {{duration}} dopo la rotazione.",
+            "immediate": "Il segreto precedente smette di firmare immediatamente.",
+            "shownOnce": "Il nuovo segreto viene mostrato una sola volta."
+        },
+        "create": "Crea webhook",
+        "edit": "Modifica webhook",
+        "formDescription": "Scegli l’indirizzo e gli eventi per questo endpoint.",
+        "url": "URL dell’endpoint",
+        "events": "Eventi",
+        "active": "Attivo",
+        "inactive": "Inattivo",
+        "status": "Stato",
+        "cancel": "Annulla",
+        "save": "Salva",
+        "actions": "Azioni",
+        "actionsFor": "Azioni per {{url}}",
+        "test": "Invia una consegna di prova",
+        "testPending": "Consegna di prova in coda",
+        "showHistory": "Mostra le consegne recenti",
+        "hideHistory": "Nascondi le consegne recenti",
+        "recentDeliveries": "Consegne recenti",
+        "noDeliveries": "Nessuna consegna",
+        "httpStatus": "HTTP {{status}}",
+        "delivery": {
+            "pending": "In attesa",
+            "delivered": "Consegnata",
+            "failed": "Non riuscita",
+            "refused": "Rifiutata",
+            "exhausted": "Tentativi esauriti",
+            "cancelled": "Annullata"
+        }
+    },
     "secretOnce": {
         "description": "È l’unica volta in cui il segreto viene mostrato. Non viene salvato in chiaro e non si può più visualizzare: inseriscilo ora nel tuo gestore di password o di segreti.",
         "label": "Segreto",
@@ -275,5 +546,112 @@
         "copyFailed": "Impossibile copiare il segreto. È selezionato: copialo con la tastiera.",
         "acknowledge": "Ho salvato il segreto in un luogo sicuro",
         "done": "Fatto"
+    },
+    "rolePicker": {
+        "legend": "Ruoli",
+        "description": "I permessi di tutti i ruoli selezionati si sommano.",
+        "superAdminHint": "Tutti i permessi. Non si può combinare con altri ruoli."
+    },
+    "dataTable": {
+        "filters": "Filtri",
+        "activeFilters_one": "{{count}} filtro attivo",
+        "activeFilters_many": "{{count}} filtri attivi",
+        "activeFilters_other": "{{count}} filtri attivi",
+        "selectedRows_one": "{{count}} selezionato",
+        "selectedRows_many": "{{count}} selezionati",
+        "selectedRows_other": "{{count}} selezionati"
+    },
+    "filterBar": {
+        "activeCount_one": "{{count}} filtro attivo",
+        "activeCount_many": "{{count}} filtri attivi",
+        "activeCount_other": "{{count}} filtri attivi",
+        "activeFilters": "Filtri attivi",
+        "apply": "Applica",
+        "atLeast": "da {{value}}",
+        "atMost": "fino a {{value}}",
+        "back": "Torna ai campi",
+        "between": "{{from}} – {{to}}",
+        "clearAll": "Cancella tutto",
+        "clearAllFilters": "Cancella tutti i filtri",
+        "cleared": "Tutti i filtri sono stati cancellati",
+        "customRange": "Intervallo personalizzato",
+        "customView": "Personalizzata",
+        "defaultValue": "{{value}} (predefinito)",
+        "done": "Fatto",
+        "filterBy": "Filtra per…",
+        "filters": "Filtri",
+        "from": "Da",
+        "noResultsDescription": "Modifica o rimuovi i filtri e la ricerca.",
+        "noResultsTitle": "Nessun risultato per questi filtri",
+        "noResultsWidenRange": "Modifica o rimuovi i filtri e la ricerca, oppure allarga l'intervallo di tempo.",
+        "pickDates": "Scegli le date",
+        "remove": "Rimuovi filtro {{filter}}",
+        "savedViews": "Viste salvate",
+        "searchField": "Cerca {{field}}…",
+        "selected": "Selezionato",
+        "sheetDescription": "Scegli un campo, poi i suoi valori. Le modifiche si applicano subito.",
+        "timeRange": "Periodo",
+        "to": "A",
+        "selectedValues_one": "{{count}} selezionato",
+        "selectedValues_many": "{{count}} selezionati",
+        "selectedValues_other": "{{count}} selezionati"
+    },
+    "unsavedChanges": {
+        "title": "Modifiche non salvate",
+        "description": "Vuoi lasciare il modulo e scartare le modifiche?",
+        "discard": "Scarta modifiche",
+        "keepEditing": "Continua a modificare"
+    },
+    "collapsibleSection": {
+        "advanced": "Avanzate"
+    },
+    "stepper": {
+        "label": "Avanzamento",
+        "completed": "completato"
+    },
+    "mcpOAuth": {
+        "consent": {
+            "formLabel": "Collega questo client",
+            "client": "{{name}} ti riporterà a {{host}}.",
+            "operator": "Gestito da {{name}}.",
+            "claimedName": "Il nome è stato fornito dal client. Controlla l'host di ritorno prima di collegarlo.",
+            "loopback": "L'approvazione torna a un programma su questo computer.",
+            "organisation": "Organizzazione",
+            "chooseOrganisation": "Scegli un'organizzazione",
+            "workspace": "Area di lavoro",
+            "workspaceLine": "Area di lavoro: {{name}}",
+            "access": "Accesso",
+            "accessDescription": "Cosa può fare il client con ogni risorsa. Puoi ridurre ciò che ha chiesto, mai aumentarlo. La lettura consente le operazioni di visualizzazione della risorsa, se esistono. La scrittura include quelle operazioni di lettura, se esistono, e consente le operazioni di modifica della risorsa. La riga sotto ogni etichetta corrisponde a ciò che il server consente per quella risorsa; alcune righe sono solo scrittura.",
+            "effectiveAccess": "Questo client può…",
+            "unavailable": "Non hai accessi da condividere con questo client.",
+            "deny": "Nega",
+            "approve": "Collega"
+        }
+    },
+    "instanceHealth": {
+        "title": "Salute dell'istanza",
+        "status": {
+            "ok": "OK",
+            "warning": "Avviso",
+            "failing": "In errore"
+        },
+        "queue": "Coda",
+        "scheduler": "Scheduler",
+        "database": "Database",
+        "cache": "Cache",
+        "disk": "Disco",
+        "version": "Versione",
+        "queueDetail": "{{pending}} in attesa, {{failed}} falliti",
+        "failedCapped": "{{failed}}+",
+        "schedulerNever": "Mai eseguito",
+        "schedulerLastRun": "Ultima esecuzione {{time}}",
+        "schedulerLate": "In ritardo, ultima esecuzione {{time}}",
+        "reachable": "Raggiungibile",
+        "unreachable": "Non raggiungibile",
+        "unavailable": "Non disponibile",
+        "diskDetail": "{{percent}} usato, {{free}} liberi",
+        "versionDetail": "{{version}} · {{build}}",
+        "detailsInExcubia": "Dettagli in Excubia",
+        "readFailed": "Impossibile leggere la salute. Il resto della dashboard non cambia."
     }
 }

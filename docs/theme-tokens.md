@@ -7,6 +7,8 @@ Design tokens shared by the qiick apps, for Tailwind CSS v4, shipped as the `@qi
 ```bash
 npx shadcn add @qiick/theme        # resources/css/qiick-theme.css
 npx shadcn add @qiick/theme-blue   # resources/css/qiick-theme-blue.css (Excubia)
+npx shadcn add @qiick/theme-signaculum # Signaculum Rose
+npx shadcn add @qiick/theme-beech  # resources/css/qiick-theme-beech.css (Foruli)
 ```
 
 Import the theme once, right after Tailwind, in `resources/css/app.css`, and the brand preset after it if the product is not teal:
@@ -44,7 +46,7 @@ Dark mode is the `.dark` class on an ancestor (`@custom-variant dark (&:is(.dark
 
 The shared base holds the neutral surfaces (backgrounds, the two-tone shell, cards, borders, text). A product changes only its brand colours, in one of two ways:
 
-1. **A preset** (recommended): `@qiick/theme-blue` (`qiick-theme-blue.css`) sets `--primary`, `--ring`, `--chart-1`, `--chart-2` and the sidebar accents for light and dark. Teal is the default and needs no file. Presets are copied from externa-core `config/theme-presets.php`.
+1. **A preset** (recommended): the Blue, Signaculum Rose and Beech presets set `--primary`, `--ring`, `--chart-1`, `--chart-2` and the sidebar accents for light and dark. The Teal default uses the shared base file.
 2. **A single brand colour**: set `--brand-primary` (and optionally `--brand-primary-dark`, `--brand-primary-foreground`, `--brand-primary-dark-foreground`) on `:root`. `--primary` and `--sidebar-primary` follow it.
 
 Focus ring rule (externa-core #453): `--ring` and `--sidebar-ring` stay teal unless the brand colour reaches 3:1 on the page background (`#FFFFFF` light, `#0E171E` dark). If it does, set both rings to the brand colour too; otherwise leave them. The presets already do this.
@@ -68,23 +70,24 @@ A new preset is a `registry/src/css/qiick-theme-<name>.css` file plus a `theme-<
 
 Each `--x` also has a `--color-x` mapping, so `bg-x` / `text-x` utilities exist.
 
-| Token                                                                 | Light                                         | Dark                                         | Use                                                                         |
-| --------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------- |
-| `--background` / `--foreground`                                       | white / ink-950                               | ink-950 / ink-100                            | Page                                                                        |
-| `--card` / `--card-foreground`                                        | white / ink-950                               | ink-900 / ink-100                            | Cards                                                                       |
-| `--popover` / `--popover-foreground`                                  | white / ink-950                               | ink-800 / ink-100                            | Menus, popovers                                                             |
-| `--primary` / `--primary-foreground`                                  | `--brand-primary` or teal-600 / white         | `--brand-primary-dark` or teal-400 / ink-950 | Primary actions                                                             |
-| `--primary-hover`                                                     | primary + 12% black                           | primary + 12% white                          | Primary hover; moves away from the foreground so contrast only grows (#449) |
-| `--secondary`, `--muted`, `--accent` (+ `-foreground`)                | ink-100                                       | ink-800                                      | Quiet surfaces                                                              |
-| `--muted-foreground`                                                  | ink-600                                       | ink-300                                      | Secondary text, placeholders                                                |
-| `--destructive`, `--success`, `--warning`, `--info` (+ `-foreground`) | destructive 600, others 700 / white           | 300 step / ink-950                           | Status                                                                      |
-| `--warning-text`, `--folder`, `--favorite`                            | amber 700 / 600 / 500 (≥ 3:1 icons, 7:1 text) | amber 400                                    | Warning text, folder icon, favourite star (high contrast: amber 700 / 300)  |
-| `--overlay`                                                           | ink-950 60%                                   | ink-950 70%                                  | Dialog backdrop                                                             |
-| `--border`                                                            | ink-200                                       | ink-800                                      | Dividers                                                                    |
-| `--input`                                                             | ink-400                                       | ink-500                                      | Control borders (≥3:1)                                                      |
-| `--ring`                                                              | teal-600                                      | teal-400                                     | Focus ring (≥3:1, see above)                                                |
-| `--chart-1` … `--chart-5`                                             | brand, blue, amber, green, ink                |                                              | Charts                                                                      |
-| `--radius`                                                            | 0.5rem                                        |                                              | `rounded-sm/md/lg/xl` derive from it                                        |
+| Token                                                                 | Light                                                   | Dark                                         | Use                                                                         |
+| --------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------- |
+| `--background` / `--foreground`                                       | white / ink-950                                         | ink-950 / ink-100                            | Page                                                                        |
+| `--card` / `--card-foreground`                                        | white / ink-950                                         | ink-900 / ink-100                            | Cards                                                                       |
+| `--popover` / `--popover-foreground`                                  | white / ink-950                                         | ink-800 / ink-100                            | Menus, popovers                                                             |
+| `--primary` / `--primary-foreground`                                  | `--brand-primary` or teal-600 / white                   | `--brand-primary-dark` or teal-400 / ink-950 | Primary actions                                                             |
+| `--primary-hover`                                                     | primary + 12% black                                     | primary + 12% white                          | Primary hover; moves away from the foreground so contrast only grows (#449) |
+| `--secondary`, `--muted`, `--accent` (+ `-foreground`)                | ink-100                                                 | ink-800                                      | Quiet surfaces                                                              |
+| `--muted-foreground`                                                  | ink-600                                                 | ink-300                                      | Secondary text, placeholders                                                |
+| `--destructive`, `--success`, `--warning`, `--info` (+ `-foreground`) | destructive 600, others 700 / white                     | 300 step / ink-950                           | Status                                                                      |
+| `--warning-text`, `--folder`, `--favorite`                            | amber 700 / 600 / 500 (≥ 3:1 icons, 7:1 text)           | amber 400                                    | Warning text, folder icon, favourite star (high contrast: amber 700 / 300)  |
+| `--overlay`                                                           | ink-950 60%                                             | ink-950 70%                                  | Dialog backdrop                                                             |
+| `--border`                                                            | ink-200                                                 | ink-800                                      | Dividers                                                                    |
+| `--input`                                                             | ink-400                                                 | ink-500                                      | Control borders (≥3:1)                                                      |
+| `--ring`                                                              | teal-600                                                | teal-400                                     | Focus ring (≥3:1, see above)                                                |
+| `--chart-1` … `--chart-5`                                             | brand, blue, amber, green, ink                          |                                              | Charts                                                                      |
+| `--chart-critical` … `--chart-skipped`                                | severity and check-outcome marks, fixed in every preset |                                              | Charts: compositions ([charts.md](charts.md))                               |
+| `--radius`                                                            | 0.5rem                                                  |                                              | `rounded-sm/md/lg/xl` derive from it                                        |
 
 ### Sidebar (two-tone shell)
 

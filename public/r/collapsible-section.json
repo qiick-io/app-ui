@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "collapsible-section",
+  "title": "Collapsible section",
+  "description": "One optional section opened on demand (Advanced, More options): label, optional hint, a chevron that turns, aria-expanded / aria-controls from Radix. Never a plain button to reveal a section.",
+  "dependencies": [
+    "lucide-react",
+    "react-i18next"
+  ],
+  "registryDependencies": [
+    "@qiick/collapsible",
+    "@qiick/utils"
+  ],
+  "files": [
+    {
+      "path": "src/components/collapsible-section.tsx",
+      "content": "import { ChevronDownIcon } from 'lucide-react';\nimport type { ComponentProps, ReactNode } from 'react';\nimport { useId } from 'react';\nimport { useTranslation } from 'react-i18next';\nimport {\n    Collapsible,\n    CollapsibleContent,\n    CollapsibleTrigger,\n} from '@/components/ui/collapsible';\nimport { cn } from '@/lib/utils';\n\nexport type CollapsibleSectionProps = Omit<\n    ComponentProps<typeof Collapsible>,\n    'children'\n> & {\n    /** Translated trigger label; defaults to the localized \"Advanced\". */\n    label?: string;\n    /** Translated one-line summary of what the section holds, under the label. */\n    hint?: string;\n    children: ReactNode;\n};\n\n/**\n * One optional section of a form or detail view that the user opens on demand\n * (\"Advanced\", \"More options\"). It exists so no product reveals a section with\n * a plain button: the trigger always shows a chevron that turns when the\n * section opens, and Radix sets `aria-expanded` and `aria-controls` on it.\n *\n * The section grows the surrounding body, so inside a drawer or dialog only the\n * `DrawerBody` / `DialogBody` scrolls. Radix unmounts the content while it is\n * closed: keep the fields inside in the form's state (`useForm`), never as\n * uncontrolled inputs, or a closed section would drop their values on submit.\n *\n * Several sections where opening one closes the other use `Accordion` instead.\n */\nexport function CollapsibleSection({\n    label,\n    hint,\n    className,\n    children,\n    ...rootProps\n}: CollapsibleSectionProps) {\n    const { t } = useTranslation();\n    const labelId = useId();\n    const hintId = useId();\n\n    return (\n        <Collapsible\n            data-slot=\"collapsible-section\"\n            className={cn('border-y', className)}\n            {...rootProps}\n        >\n            <CollapsibleTrigger\n                aria-labelledby={labelId}\n                aria-describedby={hint ? hintId : undefined}\n                className=\"group/collapsible-section flex w-full items-start justify-between gap-4 rounded-md py-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50\"\n            >\n                <span className=\"grid gap-0.5\">\n                    <span id={labelId} className=\"text-sm font-medium\">\n                        {label ?? t('collapsibleSection.advanced')}\n                    </span>\n                    {hint ? (\n                        <span\n                            id={hintId}\n                            className=\"text-sm text-muted-foreground\"\n                        >\n                            {hint}\n                        </span>\n                    ) : null}\n                </span>\n                <ChevronDownIcon\n                    aria-hidden=\"true\"\n                    className=\"pointer-events-none mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]/collapsible-section:rotate-180 motion-reduce:transition-none\"\n                />\n            </CollapsibleTrigger>\n            <CollapsibleContent className=\"motion-reduce:animate-none\">\n                <div className=\"grid gap-4 pb-4\">{children}</div>\n            </CollapsibleContent>\n        </Collapsible>\n    );\n}\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}

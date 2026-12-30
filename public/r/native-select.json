@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "native-select",
   "title": "Native select",
-  "description": "Native <select> styled like the Select trigger.",
+  "description": "Native <select> styled like the Select trigger. Product UI must not use it except where docs/forms.md names an exception (grouped view tabs below sm).",
   "dependencies": [
     "lucide-react"
   ],

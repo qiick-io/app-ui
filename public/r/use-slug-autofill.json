@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-slug-autofill",
+  "title": "useSlugAutofill",
+  "description": "On create forms, derive the slug from the name until the user edits the slug field. Depends on @qiick/slugify.",
+  "registryDependencies": [
+    "@qiick/slugify"
+  ],
+  "files": [
+    {
+      "path": "src/hooks/use-slug-autofill.ts",
+      "content": "import { useState } from 'react';\nimport { slugify } from '@/lib/slugify';\n\ntype SlugAutofillOptions = {\n    /** When false (edit mode), never overwrite the slug from the name. */\n    isCreate?: boolean;\n    /** Optional max length applied after slugify (trailing hyphens trimmed again). */\n    maximumLength?: number;\n};\n\n/**\n * Derives a slug from the name on create until the user edits the slug field.\n * Suggestions are always the canonical {@link slugify} result (Laravel `Str::slug`\n * parity). Use {@link slugifyInput} on the slug field while typing, and\n * {@link slugify} again on blur/submit.\n */\nexport function useSlugAutofill({\n    isCreate = true,\n    maximumLength,\n}: SlugAutofillOptions = {}) {\n    const [hasEditedSlug, setHasEditedSlug] = useState(false);\n\n    function suggestSlug(name: string): string | undefined {\n        if (!isCreate || hasEditedSlug) {\n            return undefined;\n        }\n\n        let suggestion = slugify(name);\n\n        if (maximumLength !== undefined) {\n            suggestion = suggestion.slice(0, maximumLength).replace(/-+$/, '');\n        }\n\n        return suggestion;\n    }\n\n    return { suggestSlug, setHasEditedSlug };\n}\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:hook"
+}

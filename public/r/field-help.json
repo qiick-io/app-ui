@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "field-help",
+  "title": "Field help",
+  "description": "FieldHelp: a compact “?” popover for long field explanations that would crowd the form as permanent description text. Opens by tap, click or keyboard, never on focus alone.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@qiick/button",
+    "@qiick/popover"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/field-help.tsx",
+      "content": "import { CircleHelp } from 'lucide-react';\nimport type { ReactNode } from 'react';\nimport { Button } from '@/components/ui/button';\nimport {\n    Popover,\n    PopoverContent,\n    PopoverTrigger,\n} from '@/components/ui/popover';\n\nexport type FieldHelpProps = {\n    /** Accessible name for the help control (for example “About the key name”). */\n    label: string;\n    /** The longer help copy shown when the control is opened. */\n    children: ReactNode;\n};\n\n/**\n * Compact “?” help next to a field or section label. Use it when the explanation\n * would crowd the form as a permanent `FieldDescription`. Keep short required\n * hints and live errors as visible text.\n *\n * A popover, not a tooltip: it opens by tap, click, Enter or Space (a tooltip\n * cannot be opened on touch) and never opens on focus alone, so a drawer that\n * lands focus near it does not cover the form (same pattern as Instituta #588).\n */\nexport function FieldHelp({ label, children }: FieldHelpProps) {\n    return (\n        <Popover>\n            <PopoverTrigger asChild>\n                <Button\n                    type=\"button\"\n                    variant=\"ghost\"\n                    size=\"icon-sm\"\n                    className=\"size-6 shrink-0 text-muted-foreground\"\n                    aria-label={label}\n                >\n                    <CircleHelp className=\"size-3.5\" aria-hidden=\"true\" />\n                </Button>\n            </PopoverTrigger>\n            <PopoverContent\n                aria-label={label}\n                collisionPadding={16}\n                className=\"w-auto max-w-[min(20rem,calc(100vw-2rem))] text-sm text-balance\"\n            >\n                {children}\n            </PopoverContent>\n        </Popover>\n    );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

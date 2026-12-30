@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "roles-page",
+  "title": "Roles page",
+  "description": "Shared role list with permission counts and product-authorized actions.",
+  "dependencies": [
+    "@tanstack/react-table@^8.21.3",
+    "react-i18next"
+  ],
+  "registryDependencies": [
+    "@qiick/data-table",
+    "@qiick/badge",
+    "@qiick/page-layout"
+  ],
+  "files": [
+    {
+      "path": "src/components/admin/roles-page.tsx",
+      "content": "import type { ColumnDef } from '@tanstack/react-table';\nimport type { ReactNode } from 'react';\nimport { useTranslation } from 'react-i18next';\nimport { DataTable } from '@/components/admin/data-table';\nimport { PageLayout } from '@/components/layout/page-layout';\nimport type { TablePaginationState } from '@/components/layout/page-layout';\nimport { Badge } from '@/components/ui/badge';\n\ntype RoleRow = {\n    id: string;\n    name: string;\n    permissionsCount: number;\n    isSystem?: boolean;\n};\n\ntype RolesPageProps = {\n    roles: RoleRow[];\n    toolbar: ReactNode;\n    rowActions: (role: RoleRow) => ReactNode;\n    pagination?: TablePaginationState;\n};\n\n/** Shared Roles list within Access settings, with actions supplied by the product policy. */\nexport function RolesPage({\n    roles,\n    toolbar,\n    rowActions,\n    pagination,\n}: RolesPageProps) {\n    const { t, i18n } = useTranslation();\n    const numberFormatter = new Intl.NumberFormat(i18n.language);\n    const columns: ColumnDef<RoleRow>[] = [\n        {\n            id: 'name',\n            header: t('rolesPage.name'),\n            cell: ({ row }) => (\n                <span className=\"inline-flex items-center gap-2 font-medium\">\n                    {row.original.name}\n                    {row.original.isSystem && (\n                        <Badge variant=\"muted\">{t('rolesPage.system')}</Badge>\n                    )}\n                </span>\n            ),\n        },\n        {\n            id: 'permissions',\n            header: t('rolesPage.permissions'),\n            cell: ({ row }) =>\n                numberFormatter.format(row.original.permissionsCount),\n        },\n        {\n            id: 'actions',\n            header: t('rolesPage.actions'),\n            cell: ({ row }) => rowActions(row.original),\n        },\n    ];\n\n    return (\n        <PageLayout filters={toolbar}>\n            <DataTable\n                columns={columns}\n                data={roles}\n                getRowId={(role) => role.id}\n                pagination={pagination}\n            />\n        </PageLayout>\n    );\n}\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}

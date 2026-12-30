@@ -1,7 +1,7 @@
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { copyTextToClipboard } from '@/lib/clipboard';
+import { copyTextWithFeedback } from '@/lib/clipboard';
 
 export default function ClipboardDemo() {
     const [isCopied, setIsCopied] = useState(false);
@@ -10,7 +10,11 @@ export default function ClipboardDemo() {
         <Button
             variant="outline"
             onClick={() => {
-                void copyTextToClipboard('qk_live_demo_key').then(setIsCopied);
+                void copyTextWithFeedback({
+                    text: 'qk_live_demo_key',
+                    onSuccess: () => setIsCopied(true),
+                    onFailure: () => setIsCopied(false),
+                });
             }}
         >
             {isCopied ? <Check /> : <Copy />}

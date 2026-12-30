@@ -35,13 +35,49 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { checkSettingsUi } from './check-settings-ui.mjs';
 
 const OVERRIDES_FILE = 'app-ui.overrides.json';
 const STANDARDS_FILE = 'qiick-standards.json';
+/** Auth drift exceptions that live under top-level divergences with dated decisions. */
+const AUTH_DIVERGENCES = new Set(['fortify-registration']);
 const cwdFlag = process.argv.indexOf('--cwd');
 const appRoot = path.resolve(
     cwdFlag === -1 ? process.cwd() : process.argv[cwdFlag + 1],
 );
+
+/**
+ * Settings-style divergence shape for auth escapes: reason, decision, review_by.
+ * @param {string} name
+ * @param {unknown} divergence
+ * @returns {string | null}
+ */
+function authDivergenceError(name, divergence) {
+    if (
+        !['reason', 'decision', 'review_by'].every(
+            (key) =>
+                typeof divergence?.[key] === 'string' &&
+                divergence[key].trim() !== '',
+        )
+    ) {
+        return `Divergence "${name}" needs reason, decision, and a valid review_by date (YYYY-MM-DD).`;
+    }
+
+    const reviewDate = new Date(divergence.review_by);
+
+    if (
+        !Number.isFinite(reviewDate.getTime()) ||
+        reviewDate.toISOString().slice(0, 10) !== divergence.review_by
+    ) {
+        return `Divergence "${name}" needs a valid review_by date (YYYY-MM-DD).`;
+    }
+
+    if (divergence.review_by < new Date().toISOString().slice(0, 10)) {
+        return `Divergence "${name}" expired on ${divergence.review_by}. Re-review or remove it.`;
+    }
+
+    return null;
+}
 
 /**
  * @param {string} file - Path relative to the app root
@@ -175,6 +211,10 @@ if (
     process.exit(1);
 }
 
+if (standards.app === true && !requiredItems.includes('roles-page')) {
+    requiredItems.push('roles-page');
+}
+
 const index = await fetchRegistryJson(template, 'registry');
 /** @type {string[]} */
 const errors = [];
@@ -247,6 +287,16 @@ for (const { name } of index.items) {
     }
 }
 
+if (standards.app === true) {
+    for (const item of ['filter-bar', 'unsaved-changes-guard']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(
+                `List and form patterns require @qiick/${item}.`,
+            );
+        }
+    }
+}
+
 for (const file of Object.keys(overrides)) {
     if (!registryFiles.has(file)) {
         errors.push(
@@ -255,8 +305,111 @@ for (const file of Object.keys(overrides)) {
     }
 }
 
+if (standards.app === true && !installedItems.has('nav-user')) {
+    coverageErrors.push(
+        'The authenticated shell requires @qiick/nav-user for version and bug reporting.',
+    );
+}
+
+if (
+    standards.patterns?.includes('org-switcher') &&
+    !installedItems.has('org-switcher')
+) {
+    coverageErrors.push(
+        'The org-switcher pattern requires @qiick/org-switcher.',
+    );
+}
+
 const registryItems = new Set(index.items.map(({ name }) => name));
 const seenRequiredItems = new Set();
+
+if (standards.app === true) {
+    for (const item of ['command-palette', 'keyboard-shortcuts']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(
+                `The authenticated shell requires @qiick/${item}.`,
+            );
+        }
+    }
+}
+coverageErrors.push(
+    ...checkSettingsUi({ appRoot, aliasRoot, standards, installedItems }),
+);
+
+if (standards.app === true) {
+    if (!installedItems.has('setup-closed')) {
+        coverageErrors.push('Closed setup requires @qiick/setup-closed.');
+    }
+
+    if (fs.existsSync(path.join(appRoot, 'app/Models/Organisation.php'))) {
+        const setupPage = path.join(appRoot, aliasRoot, 'pages/auth/setup.tsx');
+        const setupSource = fs.existsSync(setupPage)
+            ? fs.readFileSync(setupPage, 'utf8')
+            : '';
+
+        if (
+            !/\bname=["']organisation_name["']/.test(setupSource) ||
+            !setupSource.includes('auth.setup.organisationName')
+        ) {
+            coverageErrors.push(
+                'First-run setup requires the organisation_name field and auth.setup.organisationName label.',
+            );
+        }
+    }
+
+    const invitationPage = path.join(
+        appRoot,
+        aliasRoot,
+        'pages/auth/accept-invitation.tsx',
+    );
+
+    if (
+        fs.existsSync(invitationPage) &&
+        !installedItems.has('invitation-flow')
+    ) {
+        coverageErrors.push(
+            'The invitation acceptance page requires @qiick/invitation-flow.',
+        );
+    }
+
+    const fortifyPath = path.join(appRoot, 'config/fortify.php');
+    const fortifyRegistrationFindings = [];
+
+    if (fs.existsSync(fortifyPath)) {
+        const fortify = fs
+            .readFileSync(fortifyPath, 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/^\s*(?:\/\/|#).*$/gm, '');
+
+        if (/Features\s*::\s*registration\s*\(/.test(fortify)) {
+            fortifyRegistrationFindings.push(
+                'Disable public registration in config/fortify.php.',
+            );
+        }
+    }
+
+    const fortifyRegistrationDivergence = divergences['fortify-registration'];
+
+    if (fortifyRegistrationDivergence === undefined) {
+        coverageErrors.push(...fortifyRegistrationFindings);
+    } else {
+        if (fortifyRegistrationFindings.length === 0) {
+            coverageErrors.push(
+                'Remove stale divergence "fortify-registration".',
+            );
+        }
+
+        const shapeError = authDivergenceError(
+            'fortify-registration',
+            fortifyRegistrationDivergence,
+        );
+
+        if (shapeError) {
+            coverageErrors.push(shapeError);
+            coverageErrors.push(...fortifyRegistrationFindings);
+        }
+    }
+}
 
 for (const name of requiredItems) {
     if (seenRequiredItems.has(name)) {
@@ -291,7 +444,20 @@ for (const name of requiredItems) {
     }
 }
 
+if (standards.app === true) {
+    for (const item of ['route-progress', 'error-page']) {
+        if (!installedItems.has(item)) {
+            coverageErrors.push(`Product feedback requires @qiick/${item}.`);
+        }
+    }
+}
+
 for (const [name, reason] of Object.entries(divergences)) {
+    // Auth drift escapes (fortify-registration) are validated with the Fortify check.
+    if (AUTH_DIVERGENCES.has(name)) {
+        continue;
+    }
+
     // Conformance check divergences are objects with reason/decision/review_by
     // (validated by the Pest suite). Registry coverage only cares about strings.
     if (
@@ -317,6 +483,39 @@ for (const [name, reason] of Object.entries(divergences)) {
     if (!seenRequiredItems.has(name)) {
         coverageErrors.push(
             `${STANDARDS_FILE}: divergence "${name}" is not in "requiredItems".`,
+        );
+    }
+}
+
+if (standards.app === true) {
+    if (!installedItems.has('format')) {
+        coverageErrors.push('Products require @qiick/format.');
+    }
+
+    const stylesheetPath = path.join(appRoot, 'resources/css/app.css');
+    const stylesheet = fs.existsSync(stylesheetPath)
+        ? fs
+              .readFileSync(stylesheetPath, 'utf8')
+              .replace(/\/\*[\s\S]*?\*\//g, '')
+        : '';
+    const presetImports = [
+        ...stylesheet.matchAll(
+            /@import\s+(?:url\(\s*)?["'][^"']*?qiick-theme-([a-z0-9-]+)\.css["']/g,
+        ),
+    ].map((match) => match[1]);
+
+    if (presetImports.length > 1) {
+        coverageErrors.push(
+            'The product stylesheet may import only one qiick theme preset.',
+        );
+    }
+
+    if (
+        /^signaculum\b/i.test(standards.uiPreset ?? '') &&
+        !presetImports.includes('signaculum')
+    ) {
+        coverageErrors.push(
+            'The Signaculum preset requires importing qiick-theme-signaculum.css.',
         );
     }
 }

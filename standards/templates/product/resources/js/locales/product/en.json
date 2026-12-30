@@ -1,0 +1,16 @@
+{
+    "productSettings": {
+        "description": "Manage your account and settings."
+    },
+    "productSetup": {
+        "title": "Create the first administrator",
+        "description": "Enter the details for the account that will administer this instance.",
+        "name": "Full name",
+        "email": "Email address",
+        "password": "Password",
+        "confirmPassword": "Confirm password",
+        "submit": "Create administrator",
+        "invalidLink": "This setup link is invalid or expired. Ask the operator for a new link.",
+        "linkRequired": "Open the setup link printed by the install command."
+    }
+}

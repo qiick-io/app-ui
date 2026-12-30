@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qiick\ConformanceHarness;
 
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -13,32 +14,18 @@ use Illuminate\Support\Facades\Schema;
  */
 final class GreenSchema
 {
-    public static function migrate(): void
+    public static function migrate(bool $hasPrincipalOrganisationRule = true): void
     {
         Schema::dropAllTables();
 
-        Schema::create('users', function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('public_id')->unique();
-            $table->string('username')->nullable()->unique();
-            $table->string('email')->unique();
-            $table->string('locale')->default('en');
-            $table->string('timezone')->default('UTC');
-            $table->string('password')->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->dateTime('last_login_at')->nullable();
-            $table->string('last_login_ip')->nullable();
-            $table->text('two_factor_secret')->nullable();
-            $table->text('two_factor_recovery_codes')->nullable();
-            $table->timestamp('two_factor_confirmed_at')->nullable();
-            $table->timestamps();
-            $table->softDeletes();
-        });
+        // The users table is the standard's own migration stub, so the stub is proved too.
+        (require dirname(__DIR__, 2).'/users/0001_01_01_000000_create_users_table.php')->up();
 
         Schema::create('organisations', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('organisation_user', function (Blueprint $table): void {
@@ -51,17 +38,18 @@ final class GreenSchema
             $table->id();
             $table->foreignId('user_id')->index()->constrained('users')->cascadeOnDelete();
 
-            if (Schema::getConnection()->getDriverName() === 'mysql'
-                || Schema::getConnection()->getDriverName() === 'mariadb') {
-                // utf8mb4_bin so MySQL UNIQUE(issuer, subject) is case-sensitive like PostgreSQL.
-                $table->string('issuer')->charset('utf8mb4')->collation('utf8mb4_bin');
-                $table->string('subject')->charset('utf8mb4')->collation('utf8mb4_bin');
-            } else {
-                $table->string('issuer');
-                $table->string('subject');
-            }
+            // F8: binary NO PAD on the MySQL family, so UNIQUE(issuer, subject) is case- and
+            // trailing-space-exact like PostgreSQL and SQLite (utf8mb4_bin is PAD SPACE).
+            $connection = Schema::getConnection();
+            $caseExactCollation = $connection instanceof MySqlConnection
+                ? ($connection->isMaria() ? 'utf8mb4_nopad_bin' : 'utf8mb4_0900_bin')
+                : null;
+            $table->string('issuer')->collation($caseExactCollation);
+            $table->string('subject')->collation($caseExactCollation);
 
-            $table->timestamps();
+            $table->dateTime('created_at');
+
+            $table->dateTime('updated_at');
             $table->unique(['issuer', 'subject']);
         });
 
@@ -70,7 +58,8 @@ final class GreenSchema
             $table->string('name');
             $table->string('guard_name');
             $table->uuid('organisation_id')->nullable();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             // Spatie teams-on shape: unique per organisation + name + guard.
             $table->unique(['organisation_id', 'name', 'guard_name']);
         });
@@ -79,7 +68,8 @@ final class GreenSchema
             $table->id();
             $table->string('name');
             $table->string('guard_name');
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             $table->unique(['name', 'guard_name']);
         });
 
@@ -112,8 +102,9 @@ final class GreenSchema
             $table->json('metadata')->nullable();
             $table->uuid('organisation_id')->nullable()->index();
             $table->boolean('is_instance')->default(false);
-            $table->timestamps();
-            $table->softDeletes();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
+            $table->softDeletesDatetime();
         });
 
         self::addUserGroupsInstanceOrganisationXorConstraint();
@@ -122,14 +113,16 @@ final class GreenSchema
             $table->foreignId('user_group_id');
             $table->foreignId('user_id')->index();
             $table->dateTime('expires_at')->nullable()->index();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             $table->unique(['user_group_id', 'user_id']);
         });
 
         Schema::create('user_group_role', function (Blueprint $table): void {
             $table->foreignId('user_group_id');
             $table->foreignId('role_id')->index();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             $table->unique(['user_group_id', 'role_id']);
         });
 
@@ -138,18 +131,22 @@ final class GreenSchema
             $table->string('type');
             // nullOnDelete: the principal row stays for audit (core-hardening).
             $table->foreignId('user_id')->nullable()->unique()->constrained('users')->nullOnDelete();
-            // Decision 2026-11-22: NOT NULL when the product has organisations.
-            $table->uuid('organisation_id');
+            $table->uuid('organisation_id')->nullable();
             $table->string('name')->nullable();
-            $table->timestamp('deactivated_at')->nullable();
-            $table->timestamps();
+            $table->dateTime('deactivated_at')->nullable();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
+
+        if ($hasPrincipalOrganisationRule) {
+            self::addPrincipalOrganisationRule();
+        }
 
         Schema::create('api_keys', function (Blueprint $table): void {
             $table->id();
-            $table->uuid('uuid')->unique();
+            $table->uuid('public_id')->unique();
             $table->string('key_prefix', 32);
-            $table->string('key_hash', 64)->unique();
+            $table->string('key_hash', 255)->unique();
             $table->uuid('owner_principal_id')->index();
             $table->foreign('owner_principal_id')->references('id')->on('principals')->restrictOnDelete();
             $table->foreignId('created_by')->nullable()->index()->constrained('users')->nullOnDelete();
@@ -157,11 +154,13 @@ final class GreenSchema
             $table->json('ip_allowlist')->nullable();
             $table->unsignedInteger('rate_limit_per_minute')->nullable();
             $table->dateTime('expires_at')->nullable();
+            $table->string('previous_key_hash', 255)->nullable();
             $table->dateTime('previous_key_valid_until')->nullable();
-            $table->timestamp('last_used_at')->nullable();
+            $table->dateTime('last_used_at')->nullable();
             $table->string('last_used_ip')->nullable();
-            $table->timestamp('revoked_at')->nullable();
-            $table->timestamps();
+            $table->dateTime('revoked_at')->nullable();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('activity_log', function (Blueprint $table): void {
@@ -174,7 +173,8 @@ final class GreenSchema
             $table->string('causer_id', 64)->nullable();
             $table->uuid('organisation_id')->nullable()->index();
             $table->json('properties')->nullable();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('settings', function (Blueprint $table): void {
@@ -185,7 +185,8 @@ final class GreenSchema
             $table->string('group', 64);
             $table->string('key', 128);
             $table->text('value')->nullable();
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
             $table->unique(['scope', 'scope_id', 'group', 'key']);
             $table->index(['scope', 'scope_id', 'group']);
         });
@@ -202,8 +203,9 @@ final class GreenSchema
             $table->string('type');
             $table->morphs('notifiable');
             $table->text('data');
-            $table->timestamp('read_at')->nullable();
-            $table->timestamps();
+            $table->dateTime('read_at')->nullable();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
 
         Schema::create('passkeys', function (Blueprint $table): void {
@@ -212,8 +214,29 @@ final class GreenSchema
             $table->string('name');
             $table->text('credential_id');
             $table->text('public_key');
-            $table->timestamps();
+            $table->dateTime('created_at');
+            $table->dateTime('updated_at');
         });
+    }
+
+    /** Mirror Access's organisation rule for a product with one instance principal type. */
+    private static function addPrincipalOrganisationRule(): void
+    {
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            foreach (['INSERT', 'UPDATE'] as $event) {
+                DB::statement("CREATE TRIGGER principals_organisation_rule_{$event}
+                    BEFORE {$event} ON principals FOR EACH ROW
+                    WHEN NOT ((NEW.type = 'instance_service' AND NEW.organisation_id IS NULL)
+                        OR (NEW.type <> 'instance_service' AND NEW.organisation_id IS NOT NULL))
+                    BEGIN SELECT RAISE(ABORT, 'principal organisation rule violated'); END");
+            }
+
+            return;
+        }
+
+        DB::statement("ALTER TABLE principals ADD CONSTRAINT principals_organisation_rule
+            CHECK ((type = 'instance_service' AND organisation_id IS NULL)
+                OR (type <> 'instance_service' AND organisation_id IS NOT NULL))");
     }
 
     /**

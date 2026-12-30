@@ -13,6 +13,6 @@ declare(strict_types=1);
  * the package uses with the person's data, and seed() writes one entry in each. Until it does, the suite
  * has one red test.
  *
- * Standard and an example: `.qiick/standards/erasure.md`.
+ * Standard and an example: `docs/agents/erasure.md`.
  */
 return null;

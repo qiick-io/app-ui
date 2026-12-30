@@ -24,17 +24,90 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findDateInputViolations } from './check-date-inputs.mjs';
+import { findDisclosureToggleViolations } from './check-disclosure-toggles.mjs';
+import {
+    attestationStepKinds,
+    hasWorkflowEventValue,
+} from './check-fleet-security.mjs';
+import { findNativeSelectViolations } from './check-native-select.mjs';
+import { findNewPasswordInputViolations } from './check-new-password-inputs.mjs';
+import {
+    findSelectionBarOverrideViolations,
+    findSelectionBarViolations,
+} from './check-selection-bars.mjs';
 
 const standardsRoot = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
     '..',
 );
 
-/** Every convention id the decisions number, automated or not (F19–F24, F26, F29, F30: `rules/operations.md`). */
+/** Every convention id, including the security checks in check-fleet-security.mjs. */
 export const CONVENTION_IDS = Array.from(
-    { length: 30 },
+    { length: 46 },
     (_unused, index) => `F${index + 1}`,
-);
+).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55', 'F57', 'F63'); // F47 uses the browser origin allowlist; F53–F54 and F56, F58–F62 are documented elsewhere.
+
+const PRODUCT_UI_CONVENTION_IDS = new Set([
+    'F48',
+    'F49',
+    'F50',
+    'F51',
+    'F52',
+    'F63',
+]);
+
+/**
+ * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12, F55 on
+ * 2026-12-13, F57 on 2026-12-15, F63 on 2026-12-25) that a repo adopts one by one: until it lists
+ * an id in `conventions.adopted`, or until the date below, their findings are
+ * warnings, so a standards pin bump never fails on a convention the bump did
+ * not set out to adopt.
+ */
+const STAGED_CONVENTION_IDS = new Set([
+    'F36',
+    'F37',
+    'F38',
+    'F39',
+    'F40',
+    'F41',
+    'F42',
+    'F43',
+    'F44',
+    'F45',
+    'F51',
+    'F52',
+    'F55',
+    'F57',
+    'F63',
+]);
+const STAGED_CONVENTIONS_ENFORCED_FROM = '2027-03-01';
+
+/**
+ * robots.txt user-agent tokens for F55 (docs/ai-readable-docs.md).
+ * Verified against vendor docs on 2026-12-13.
+ */
+export const AI_RETRIEVAL_USER_AGENTS = [
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'Claude-SearchBot',
+    'Claude-User',
+    'Claude-Agent',
+    'PerplexityBot',
+    'Perplexity-User',
+    'Applebot',
+    'Googlebot',
+    // Allowed until Google ships __usage_ai-training (early 2027); Disallow also stops Gemini grounding.
+    'Google-Extended',
+];
+
+/** Training crawlers and training-control tokens that must Disallow: /. */
+export const AI_TRAINING_USER_AGENTS = [
+    'GPTBot',
+    'ClaudeBot',
+    'CCBot',
+    'Applebot-Extended',
+];
 
 /** Static properties a framework or library reads as configuration, never written at runtime. */
 const FRAMEWORK_STATIC_PROPERTIES = new Set(['$wrap', '$objectClasses']);
@@ -99,7 +172,9 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  *     configFiles: { path: string, text: string }[],
  *     scheduleFiles: { path: string, text: string }[],
  *     hasUi: boolean,
+ *     isPublicSite?: boolean,
  *     today?: string,
+ *     isAlignmentReport?: boolean,
  * }} RepoSnapshot
  */
 
@@ -356,16 +431,52 @@ export const CONVENTION_CHECKS = [
     },
     {
         id: 'F2',
-        title: '`<package>:check` command',
+        title: 'package deploy check and live schema regression test',
         appliesTo: ['package'],
-        run: (repo) =>
-            findCommands(repo).some(
-                (command) => command.name === `${repo.shortName}:check`,
-            )
+        run: (repo) => {
+            const commandName = `${repo.shortName}:check`;
+            const command = findCommands(repo).find(
+                (candidate) => candidate.name === commandName,
+            );
+
+            if (!command) {
+                return [
+                    `no \`${commandName}\` command (validates the config and the environment for a deploy).`,
+                ];
+            }
+
+            const hasSchema =
+                repo.migrationFiles.length > 0 ||
+                fs.existsSync(path.join(repo.root, 'docs/reference-schema.md'));
+
+            if (!hasSchema) {
+                return [];
+            }
+
+            // This static gate locates the proof. The test runner verifies
+            // that the real altered schema makes the check fail.
+            const hasSchemaValidationTest = repo.testFiles.some(
+                ({ path: file, text }) =>
+                    file.endsWith('Test.php') &&
+                    /(?:->group|Group)\(\s*['"]schema-validation['"]/.test(
+                        text,
+                    ) &&
+                    /(?:Schema::(?:create|table|drop|rename)\w*|DB::(?:statement|unprepared))\(/.test(
+                        text,
+                    ) &&
+                    (text.includes(`'${commandName}'`) ||
+                        text.includes(`"${commandName}"`)) &&
+                    /->(?:assertFailed\(\)|assertExitCode\(1\)|toBe\(1\))/.test(
+                        text,
+                    ),
+            );
+
+            return hasSchemaValidationTest
                 ? []
                 : [
-                      `no \`${repo.shortName}:check\` command (validates the config and the environment for a deploy).`,
-                  ],
+                      `${commandName} needs a schema-validation group test that modifies the live schema and asserts a failing exit code.`,
+                  ];
+        },
     },
     {
         id: 'F3',
@@ -685,6 +796,13 @@ export const CONVENTION_CHECKS = [
         run: (repo) => findProductStructureViolations(repo),
     },
     {
+        id: 'F35',
+        title: 'upgrade clear-first configuration cache',
+        appliesTo: ['app'],
+        run: (repo) =>
+            findUpgradeConfigFingerprintViolations(repo, findCommands(repo)),
+    },
+    {
         id: 'F19',
         title: 'a security policy',
         appliesTo: ['package', 'app'],
@@ -779,7 +897,266 @@ export const CONVENTION_CHECKS = [
             ),
         ],
     },
+    {
+        id: 'F34',
+        title: 'ASVS 5.0 L2',
+        appliesTo: ['app'],
+        run: (repo) => findAsvsRegisterViolations(repo.root),
+    },
+    {
+        id: 'F36',
+        title: 'release provenance and SBOM attestation',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findReleaseProvenanceViolations(repo.root),
+    },
+    {
+        id: 'F37',
+        title: 'GDPR records, privacy by default and export (before the first stable release)',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findGdprViolations(repo),
+    },
+    {
+        id: 'F38',
+        title: 'Cyber Resilience Act support period and updates (before the first stable release)',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findCyberResilienceViolations(repo),
+    },
+    {
+        id: 'F39',
+        title: 'OpenAPI 3.1',
+        appliesTo: ['app'],
+        run: (repo) => findOpenApiVersionViolations(repo.root),
+    },
+    {
+        id: 'F40',
+        title: 'accessibility and AI transparency statements (before the first stable release)',
+        appliesTo: ['app'],
+        run: (repo) => findStatementViolations(repo),
+    },
+    {
+        id: 'F41',
+        title: 'a CVE for every security advisory',
+        appliesTo: ['package', 'app'],
+        run: (repo) => {
+            const policy = readSecurityPolicy(repo.root);
+
+            // A missing policy is F19's finding, not a second one here.
+            return policy === null || /\bCVE\b/.test(policy)
+                ? []
+                : [
+                      'SECURITY.md does not say that every published advisory carries a CVE ID.',
+                  ];
+        },
+    },
+    {
+        id: 'F42',
+        title: 'OWASP API Top 10 and CWE Top 25 traceability',
+        appliesTo: ['app'],
+        run: (repo) => findTraceabilityViolations(repo.root),
+    },
+    {
+        id: 'F43',
+        title: 'governance files',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findGovernanceViolations(repo.root),
+    },
+    {
+        id: 'F57',
+        title: 'CRA classification and Art. 14 reporting in GOVERNANCE.md',
+        appliesTo: ['package', 'app'],
+        run: (repo) => findCraClassificationViolations(repo.root),
+    },
+    {
+        id: 'F44',
+        title: 'REUSE / SPDX licensing',
+        appliesTo: ['package', 'app'],
+        run: (repo) => [
+            ...(readText(repo.root, 'REUSE.toml') === null
+                ? ['REUSE.toml is missing (standards/templates/REUSE.toml).']
+                : []),
+            ...(/uses:\s*qiick-io\/app-ui\/\.github\/workflows\/reuse\.yml@/.test(
+                readWorkflowsText(repo.root),
+            )
+                ? []
+                : ['no workflow calls the shared reuse.yml (`reuse lint`).']),
+        ],
+    },
+    {
+        id: 'F45',
+        title: 'a Diátaxis docs index',
+        appliesTo: ['package', 'app'],
+        run: (repo) =>
+            fs.existsSync(path.join(repo.root, 'docs'))
+                ? findMissingSections(
+                      repo.root,
+                      'docs/README.md',
+                      [
+                          'Tutorials',
+                          'How-to guides',
+                          'Reference',
+                          'Explanation',
+                      ],
+                      'docs-index.md',
+                  )
+                : [],
+    },
+    {
+        id: 'F48',
+        title: 'shared date and time controls',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'date'),
+    },
+    {
+        id: 'F49',
+        title: 'shared data tables',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'table'),
+    },
+    {
+        id: 'F50',
+        title: 'shared select and combobox controls',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'select'),
+    },
+    {
+        id: 'F51',
+        title: 'sections revealed with the shared collapsible section',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'disclosure'),
+    },
+    {
+        id: 'F52',
+        title: 'new-password fields use the shared password input',
+        appliesTo: ['app'],
+        run: (repo) => findProductUiViolations(repo.root, 'new-password'),
+    },
+    {
+        id: 'F63',
+        title: 'bulk actions in the shared selection bar',
+        appliesTo: ['app'],
+        run: (repo) => [
+            ...findProductUiViolations(repo.root, 'selection-bar'),
+            ...findSelectionBarOverrideViolations(
+                readText(repo.root, 'app-ui.overrides.json'),
+            ),
+        ],
+    },
+    {
+        id: 'F55',
+        title: 'AI-readable docs (llms.txt and crawler policy)',
+        appliesTo: ['package', 'app'],
+        run: (repo) =>
+            findAiReadableDocsViolations(repo.root, {
+                isPublicSite: repo.isPublicSite === true,
+            }),
+    },
 ];
+
+const UI_TAG =
+    /<(?<name>[a-z][\w.:-]*)(?=[\s/>])(?<attributes>(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^"'{}<>])*)>/gi;
+const UI_ATTRIBUTE =
+    /\s+([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(?:"([^"]*)"|'([^']*)'|`([^`$]*)`)\s*(?:as const\s*)?\}|\{(?:[^{}]|\{[^{}]*\})*\}|([^\s"'`=<>{}]+))/g;
+const TABLE_PRIMITIVE_IMPORT =
+    /(?:\bfrom\s*|\b(?:import|require)\(\s*)(["'])(?:[^"'\n]*\/)?ui\/table(?:\.[cm]?[jt]sx?)?\1/g;
+
+// Registry drift verifies these implementations. Their internal markup is part
+// of the shared table or the shared screen-reader equivalent of a chart.
+const SHARED_TABLE_IMPLEMENTATION_FILES =
+    /^resources\/js\/components\/(?:admin\/data-table(?:-content)?|ui\/table|charts\/chart-data-table)\.[jt]sx?$/;
+
+/** Read the literal HTML and JSX attributes without matching text inside another attribute. */
+function literalUiAttributes(attributes) {
+    return new Map(
+        Array.from(attributes.matchAll(UI_ATTRIBUTE), ([, name, ...values]) => [
+            name.toLowerCase(),
+            (values.find((value) => value !== undefined) ?? '')
+                .trim()
+                .replace(/^(['"])(.*)\1$/s, '$2')
+                .toLowerCase(),
+        ]),
+    );
+}
+
+/** F48–F52 and F63 check literal markup in shipping JavaScript and Blade; line numbers refer to source. */
+function findProductUiViolations(root, rule) {
+    const files = [
+        ...listFiles(
+            path.join(root, 'resources/js'),
+            /\.(?:[cm]?jsx?|tsx?|vue|svelte)$/i,
+        ),
+        ...listFiles(path.join(root, 'resources'), /\.blade\.php$/i),
+    ];
+
+    return files.flatMap((absolutePath) => {
+        const relativePath = path
+            .relative(root, absolutePath)
+            .split(path.sep)
+            .join('/');
+
+        if (
+            /(?:^|\/)(?:__tests__|__fixtures__|node_modules)\/|\.(?:test|spec|stories)\./.test(
+                relativePath,
+            ) ||
+            (rule === 'table' &&
+                SHARED_TABLE_IMPLEMENTATION_FILES.test(relativePath))
+        ) {
+            return [];
+        }
+
+        const sourceText = fs.readFileSync(absolutePath, 'utf8');
+
+        if (rule === 'date') {
+            return findDateInputViolations(relativePath, sourceText);
+        }
+
+        if (rule === 'select') {
+            return findNativeSelectViolations(relativePath, sourceText);
+        }
+
+        if (rule === 'disclosure') {
+            return findDisclosureToggleViolations(relativePath, sourceText);
+        }
+
+        if (rule === 'new-password') {
+            return findNewPasswordInputViolations(relativePath, sourceText);
+        }
+
+        if (rule === 'selection-bar') {
+            return findSelectionBarViolations(relativePath, sourceText);
+        }
+
+        const source = sourceText.replace(
+            /(["'`])(?:\\[^]|(?!\1)[^\\])*\1|\/\*[^]*?\*\/|<!--[^]*?-->|\{\{--[^]*?--\}\}|^[\t ]*\/\/[^\n]*/gm,
+            (match, quote) => (quote ? match : match.replace(/[^\n]/g, ' ')),
+        );
+        const location = (index) =>
+            `${relativePath}:${source.slice(0, index).split('\n').length}`;
+
+        const primitiveImport = [
+            ...source.matchAll(TABLE_PRIMITIVE_IMPORT),
+        ].map(
+            (match) =>
+                `${location(match.index)} imports the table primitive. Use @qiick/data-table.`,
+        );
+        const tableMarkup = [...source.matchAll(UI_TAG)].filter(
+            ({ groups }) =>
+                /(?:^|[.:-])table$/.test(
+                    relativePath.endsWith('.blade.php')
+                        ? groups.name.toLowerCase()
+                        : groups.name,
+                ) ||
+                literalUiAttributes(groups.attributes).get('role') === 'table',
+        );
+
+        return [
+            ...primitiveImport,
+            ...tableMarkup.map(
+                (match) =>
+                    `${location(match.index)} renders a custom table. Use @qiick/data-table.`,
+            ),
+        ];
+    });
+}
 
 /**
  * @param {string} root
@@ -798,6 +1175,261 @@ function readText(root, relativePath) {
 }
 
 /**
+ * Parse robots.txt into groups of { userAgents, disallowRoot }.
+ * A group has disallowRoot when it contains a `Disallow: /` line (exact root).
+ * @param {string} robotsText
+ * @returns {Array<{ userAgents: string[], hasDisallowRoot: boolean }>}
+ */
+export function parseRobotsGroups(robotsText) {
+    /** @type {Array<{ userAgents: string[], hasDisallowRoot: boolean }>} */
+    const groups = [];
+    /** @type {string[]} */
+    let pendingUserAgents = [];
+    /** @type {{ userAgents: string[], hasDisallowRoot: boolean } | null} */
+    let currentGroup = null;
+
+    const finishGroup = () => {
+        if (currentGroup !== null) {
+            groups.push(currentGroup);
+            currentGroup = null;
+        }
+    };
+
+    for (const rawLine of robotsText.split(/\r?\n/)) {
+        const line = rawLine.replace(/#.*$/, '').trim();
+
+        if (line.length === 0) {
+            continue;
+        }
+
+        const userAgentMatch = /^user-agent:\s*(.+)$/i.exec(line);
+
+        if (userAgentMatch) {
+            const token = userAgentMatch[1].trim();
+
+            if (currentGroup !== null) {
+                finishGroup();
+                pendingUserAgents = [];
+            }
+
+            pendingUserAgents.push(token);
+            continue;
+        }
+
+        if (pendingUserAgents.length > 0 && currentGroup === null) {
+            currentGroup = {
+                userAgents: [...pendingUserAgents],
+                hasDisallowRoot: false,
+            };
+            pendingUserAgents = [];
+        }
+
+        if (currentGroup === null) {
+            continue;
+        }
+
+        const disallowMatch = /^disallow:\s*(.*)$/i.exec(line);
+
+        if (disallowMatch && disallowMatch[1].trim() === '/') {
+            currentGroup.hasDisallowRoot = true;
+        }
+    }
+
+    finishGroup();
+
+    return groups;
+}
+
+/**
+ * F55: llms.txt present. When `conventions.site` is true, also require the
+ * crawler robots policy and llms-full.txt (products with a default Laravel
+ * public/robots.txt must not set site).
+ * @param {string} root
+ * @param {{ isPublicSite?: boolean }} [options]
+ * @returns {string[]}
+ */
+export function findAiReadableDocsViolations(
+    root,
+    { isPublicSite = false } = {},
+) {
+    /** @type {string[]} */
+    const errors = [];
+
+    if (readText(root, 'llms.txt') === null) {
+        errors.push(
+            'llms.txt is missing at the repository root (docs/ai-readable-docs.md / llmstxt.org).',
+        );
+    }
+
+    if (!isPublicSite) {
+        return errors;
+    }
+
+    const robotsRelativePath = ['robots.txt', 'public/robots.txt'].find(
+        (relativePath) => readText(root, relativePath) !== null,
+    );
+
+    if (robotsRelativePath === undefined) {
+        errors.push(
+            'robots.txt is missing (conventions.site requires a public-site crawler policy; docs/ai-readable-docs.md).',
+        );
+
+        return errors;
+    }
+
+    const robotsText = readText(root, robotsRelativePath) ?? '';
+    const groups = parseRobotsGroups(robotsText);
+    const groupsFor = (token) =>
+        groups.filter((group) =>
+            group.userAgents.some(
+                (userAgent) => userAgent.toLowerCase() === token.toLowerCase(),
+            ),
+        );
+
+    if (groupsFor('*').some((group) => group.hasDisallowRoot)) {
+        errors.push(
+            `${robotsRelativePath}: User-agent: * must not Disallow: / (it would block retrieval crawlers that fall through to *; docs/ai-readable-docs.md).`,
+        );
+    }
+
+    for (const token of AI_TRAINING_USER_AGENTS) {
+        const namedGroups = groupsFor(token);
+
+        if (
+            namedGroups.length === 0 ||
+            !namedGroups.some((group) => group.hasDisallowRoot)
+        ) {
+            errors.push(
+                `${robotsRelativePath}: training token ${token} must have its own group with Disallow: / (docs/ai-readable-docs.md).`,
+            );
+        }
+    }
+
+    for (const token of AI_RETRIEVAL_USER_AGENTS) {
+        if (groupsFor(token).some((group) => group.hasDisallowRoot)) {
+            errors.push(
+                `${robotsRelativePath}: retrieval token ${token} must not Disallow: / (docs/ai-readable-docs.md).`,
+            );
+        }
+    }
+
+    if (
+        readText(root, 'llms-full.txt') === null &&
+        readText(root, 'public/llms-full.txt') === null
+    ) {
+        errors.push(
+            'llms-full.txt is missing (required when conventions.site is true; docs/ai-readable-docs.md).',
+        );
+    }
+
+    return errors;
+}
+
+/** Checks the L2 register's shape and coverage; evidence and applicability are reviewed by people. */
+function findAsvsRegisterViolations(root) {
+    const relativePath = 'docs/asvs.md';
+    const register = readText(root, relativePath);
+
+    if (register === null) {
+        return [
+            `${relativePath} is missing; start from standards/templates/asvs.md.`,
+        ];
+    }
+
+    const header = ['Requirement', 'Status', 'Evidence', 'Owner package'];
+    const statuses = ['Met', 'Partial', 'Not applicable', 'Gap'];
+    const idPattern = /^v5\.0\.0-\d+\.\d+\.\d+$/;
+    const template = fs.readFileSync(
+        path.join(standardsRoot, 'templates/asvs.md'),
+        'utf8',
+    );
+    const expectedIds = new Set(
+        Array.from(
+            template.matchAll(/^\| (v5\.0\.0-\d+\.\d+\.\d+) /gm),
+            ([, id]) => id,
+        ),
+    );
+    const seenIds = new Set();
+    const errors = [];
+    let isRegisterTable = false;
+
+    for (const [index, line] of register.split(/\r?\n/).entries()) {
+        const cells = line.trim().startsWith('|')
+            ? markdownTableCells(line)
+            : null;
+
+        if (cells === null) {
+            isRegisterTable = false;
+            continue;
+        }
+
+        if (cells.join('|') === header.join('|')) {
+            isRegisterTable = true;
+            continue;
+        }
+
+        const [id, status, evidence] = cells;
+
+        if (
+            (!isRegisterTable && !idPattern.test(id)) ||
+            cells.every((cell) => /^:?-{3,}:?$/.test(cell))
+        ) {
+            continue;
+        }
+
+        const location = `${relativePath}:${index + 1}`;
+
+        if (
+            !isRegisterTable ||
+            cells.length !== header.length ||
+            !expectedIds.has(id)
+        ) {
+            errors.push(
+                `${location} needs a valid ASVS 5.0 L1 or L2 ID and the four register columns.`,
+            );
+            continue;
+        }
+
+        if (seenIds.has(id)) {
+            errors.push(`${location}: ${id} is listed more than once.`);
+        }
+
+        seenIds.add(id);
+
+        if (
+            !statuses.includes(status) ||
+            !evidence ||
+            /^(?:[-–—]+|todo|tbd|n\/a)$/i.test(evidence)
+        ) {
+            errors.push(
+                `${location}: ${id} needs a valid status and evidence.`,
+            );
+        }
+
+        // Drift runs offline. Review verifies that the linked issue carries the ASVS prefix.
+        if (
+            status === 'Gap' &&
+            !/(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/[1-9]\d*\b|(?<![\w/#])#[1-9]\d*\b)/.test(
+                evidence,
+            )
+        ) {
+            errors.push(`${location}: ${id} must link its [asvs] issue.`);
+        }
+    }
+
+    const missingIds = [...expectedIds].filter((id) => !seenIds.has(id));
+
+    if (missingIds.length > 0) {
+        const sample = missingIds.slice(0, 8).join(', ');
+        errors.push(
+            `${relativePath} is missing ${missingIds.length} requirements: ${sample}${missingIds.length > 8 ? ', …' : ''}.`,
+        );
+    }
+
+    return errors;
+}
+
+/**
  * Released versions in a Keep a Changelog file, newest first (`[Unreleased]` excluded).
  * @param {string} changelogText
  */
@@ -805,6 +1437,48 @@ export function releasedVersions(changelogText) {
     return [...changelogText.matchAll(/^## \[(\d+\.\d+\.\d+[^\]]*)\]/gm)].map(
         (match) => match[1],
     );
+}
+
+/**
+ * Whether the CHANGELOG has a stable release, the fleet's definition: any
+ * version without a pre-release suffix (`0.8.0` counts, `1.0.0-beta.1` does
+ * not). The gate of the drill (F22).
+ * @param {string} root
+ */
+function hasStableRelease(root) {
+    return releasedVersions(readText(root, 'CHANGELOG.md') ?? '').some(
+        (version) => /^\d+\.\d+\.\d+$/.test(version),
+    );
+}
+
+/**
+ * Whether the rules required before the first stable release (F37, F38,
+ * F40) apply: once there is one, and always in the `--all` report, so a
+ * repo sees them before its first stable release.
+ * @param {RepoSnapshot} repo
+ */
+function isLegalGateOpen(repo) {
+    return repo.isAlignmentReport === true || hasStableRelease(repo.root);
+}
+
+/**
+ * The cells of a GitHub Markdown table row: the outer pipes are optional
+ * and an escaped `\\|` stays inside its cell. Null for a line that is not a row.
+ * @param {string} line
+ * @returns {string[] | null}
+ */
+function markdownTableCells(line) {
+    const row = line.trim();
+
+    if (!row.includes('|')) {
+        return null;
+    }
+
+    return row
+        .replace(/^\|/, '')
+        .replace(/(?<!\\)\|$/, '')
+        .split(/(?<!\\)\|/)
+        .map((cell) => cell.trim());
 }
 
 /**
@@ -1013,6 +1687,278 @@ export function findProductStructureViolations(repo) {
 }
 
 /**
+ * Extract the body of `handle()` with brace counting (not a greedy regex).
+ * @param {string} source
+ */
+export function extractHandleMethodBody(source) {
+    const match = source.match(
+        /function\s+handle\s*\([^)]*\)\s*(?::\s*[\w|\\]+)?\s*\{/,
+    );
+
+    if (match === null || match.index === undefined) {
+        return '';
+    }
+
+    let depth = 0;
+    const start = match.index + match[0].length;
+
+    for (let index = start; index < source.length; index += 1) {
+        const character = source[index];
+
+        if (character === '{') {
+            depth += 1;
+        } else if (character === '}') {
+            if (depth === 0) {
+                return source.slice(start, index);
+            }
+
+            depth -= 1;
+        }
+    }
+
+    return source.slice(start);
+}
+
+/**
+ * F35 handle() wiring rules (mirrored by UpgradeCacheWorkflow::validateHandleWiring).
+ * Upgrade clears cache then runs steps then queue:restart — never rebuilds config:cache.
+ * @param {string} handleBody
+ * @returns {string[]}
+ */
+export function validateUpgradeHandleWiring(handleBody) {
+    /** @type {string[]} */
+    const errors = [];
+    const beginMatch = handleBody.match(
+        /\$this->beginUpgradeWithFreshConfiguration\s*\(/,
+    );
+    const migrateMatch = handleBody.match(
+        /\$this->call\(\s*['"]migrate['"]|Artisan::call\(\s*['"]migrate['"]/,
+    );
+    const queueRestartMatch = handleBody.match(/['"]queue:restart['"]/);
+    const beginPosition = beginMatch?.index;
+    const migratePosition = migrateMatch?.index;
+    const queueRestartPosition = queueRestartMatch?.index;
+
+    if (beginPosition === undefined) {
+        errors.push(
+            'handle() must call beginUpgradeWithFreshConfiguration() before migrate / package checks.',
+        );
+    }
+
+    if (queueRestartPosition === undefined) {
+        errors.push(
+            'handle() must call queue:restart after upgrade steps (caching is left to the deploy pipeline).',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
+        migratePosition !== undefined &&
+        migratePosition < beginPosition
+    ) {
+        errors.push(
+            'handle() must not call migrate before beginUpgradeWithFreshConfiguration().',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
+        queueRestartPosition !== undefined &&
+        queueRestartPosition < beginPosition
+    ) {
+        errors.push(
+            'handle() must call queue:restart after beginUpgradeWithFreshConfiguration().',
+        );
+    }
+
+    if (
+        beginPosition !== undefined &&
+        !/if\s*\(\s*\(\s*\$\w+\s*=\s*\$this->beginUpgradeWithFreshConfiguration\s*\(\s*\)\s*\)\s*!==\s*null\s*\)\s*(?:\{[^}]*return\s+\$\w+|return\s+\$\w+)/s.test(
+            handleBody,
+        )
+    ) {
+        errors.push(
+            'handle() must return the beginUpgradeWithFreshConfiguration() exit code when it is non-null.',
+        );
+    }
+
+    if (/finishUpgradeConfigurationCache\s*\(/.test(handleBody)) {
+        errors.push(
+            'handle() must not call finishUpgradeConfigurationCache(); upgrade never rebuilds the config cache.',
+        );
+    }
+
+    if (/['"]config:cache['"]/.test(handleBody)) {
+        errors.push(
+            'handle() must not call config:cache; leave caching to the deploy pipeline.',
+        );
+    }
+
+    if (
+        /['"]route:cache['"]|['"]event:cache['"]|['"]view:cache['"]/.test(
+            handleBody,
+        )
+    ) {
+        errors.push(
+            'handle() must not rebuild route/event/view caches; leave caching to the deploy pipeline.',
+        );
+    }
+
+    if (/\$this->call\(\s*['"]optimize['"]/.test(handleBody)) {
+        errors.push(
+            'handle() must not call in-process optimize; leave caching to the deploy pipeline (optimize:clear is fine).',
+        );
+    }
+
+    return errors;
+}
+
+/**
+ * F35 (upgrade robustness): clear-first config cache workflow so `<app>:upgrade`
+ * never trusts a cache it did not build. Shared helper: `standards/php/upgrade/`.
+ * Separately divergible from F18. Behaviour is proved by
+ * `standards/php/upgrade/tests/behaviour.php` (and product Pest tests).
+ * @param {RepoSnapshot} repo
+ * @param {{ name: string, signature: string, file: string, text: string }[]} commands
+ */
+export function findUpgradeConfigFingerprintViolations(repo, commands) {
+    /** @type {string[]} */
+    const errors = [];
+    const requiredFiles = [
+        {
+            pattern: /ConfigurationCache\.php$/,
+            label: 'ConfigurationCache',
+        },
+        {
+            pattern: /UpgradeCacheWorkflow\.php$/,
+            label: 'UpgradeCacheWorkflow',
+        },
+        {
+            pattern: /EnsuresFreshConfigurationForUpgradeTrait\.php$/,
+            label: 'EnsuresFreshConfigurationForUpgradeTrait',
+        },
+    ];
+
+    for (const requiredFile of requiredFiles) {
+        if (
+            !repo.sourceFiles.some((file) =>
+                requiredFile.pattern.test(file.path),
+            )
+        ) {
+            errors.push(
+                `no \`${requiredFile.label}\` under \`app/\` (copy standards/php/upgrade/).`,
+            );
+        }
+    }
+
+    if (
+        repo.sourceFiles.some((file) =>
+            /ChildOutputSanitizer\.php$/.test(file.path),
+        )
+    ) {
+        errors.push(
+            'ChildOutputSanitizer must not be used: never relay child upgrade output; print only the step name and exit status (no child log files).',
+        );
+    }
+
+    const trait = repo.sourceFiles.find((file) =>
+        /EnsuresFreshConfigurationForUpgradeTrait\.php$/.test(file.path),
+    );
+
+    if (trait !== undefined) {
+        if (/ChildOutputSanitizer/.test(trait.text)) {
+            errors.push(
+                `\`${trait.path}\`: must not relay or sanitize child output; print step name and exit status only.`,
+            );
+        }
+
+        if (/file_put_contents|Child log:|qiick-upgrade-/.test(trait.text)) {
+            errors.push(
+                `\`${trait.path}\`: must not write child output to log files.`,
+            );
+        }
+
+        if (
+            !/assertReadyToMigrateWithoutConfigurationCache|configurationIsCached/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must re-check that the worker did not boot from a config cache before migrate.`,
+            );
+        }
+
+        if (
+            !/targetEnvironment|processAppEnvironment|environmentDisagrees/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must resolve the target from CLI --env / process APP_ENV only (never cached config) and refuse disagreement.`,
+            );
+        }
+
+        if (
+            /config:cache|recacheConfiguration|finishUpgradeConfigurationCache|route:cache|event:cache|view:cache/.test(
+                trait.text,
+            )
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must not rebuild config/route/event/view caches; leave caching to the deploy pipeline.`,
+            );
+        }
+
+        if (
+            /laravel->environment\(\)/.test(trait.text) &&
+            !/environmentDisagrees|disagreement|cached/.test(trait.text)
+        ) {
+            errors.push(
+                `\`${trait.path}\`: must not use laravel->environment() as the child --env source.`,
+            );
+        }
+    }
+
+    const upgradeCommand = commands.find(
+        (command) => command.name === `${repo.shortName}:upgrade`,
+    );
+
+    if (upgradeCommand === undefined) {
+        return errors;
+    }
+
+    const upgradeText = upgradeCommand.text;
+    const handleBody = extractHandleMethodBody(upgradeText);
+    const composesTrait =
+        /(?:^|\n)\s*use\s+EnsuresFreshConfigurationForUpgradeTrait\s*;/.test(
+            upgradeText,
+        );
+    const importsTraitOnly =
+        /\buse\s+App\\Traits\\EnsuresFreshConfigurationForUpgradeTrait\s*;/.test(
+            upgradeText,
+        ) && !composesTrait;
+
+    if (importsTraitOnly) {
+        errors.push(
+            `\`${upgradeCommand.file}\`: imports EnsuresFreshConfigurationForUpgradeTrait but does not compose it inside the class.`,
+        );
+    }
+
+    if (!composesTrait) {
+        errors.push(
+            `\`${upgradeCommand.file}\`: \`${repo.shortName}:upgrade\` must compose EnsuresFreshConfigurationForUpgradeTrait (clear-first cache workflow from standards/php/upgrade/).`,
+        );
+
+        return errors;
+    }
+
+    for (const wiringError of validateUpgradeHandleWiring(handleBody)) {
+        errors.push(`\`${upgradeCommand.file}\`: ${wiringError}`);
+    }
+
+    return errors;
+}
+
+/**
  * @typedef {{ code: string, owner: string, description: string, replacedBy?: string }} ErrorCodeEntry
  */
 
@@ -1082,8 +2028,10 @@ export function findErrorCodeRegistryErrors(registry) {
  */
 export function findErrorCodeViolations(repo, registry) {
     const catalogPath = path.join(repo.root, 'docs/error-codes.md');
+    // A duplicate (`replacedBy`) must not be listed, so it is not expected here.
     const ownedCodes = registry.codes.filter(
-        (entry) => entry.owner === repo.repoName,
+        (entry) =>
+            entry.owner === repo.repoName && entry.replacedBy === undefined,
     );
 
     if (!fs.existsSync(catalogPath)) {
@@ -1136,13 +2084,22 @@ export function findErrorCodeViolations(repo, registry) {
 }
 
 /**
+ * @param {string} root
+ * @returns {string | null} `SECURITY.md` from the root or `.github/`
+ */
+function readSecurityPolicy(root) {
+    return (
+        readText(root, 'SECURITY.md') ?? readText(root, '.github/SECURITY.md')
+    );
+}
+
+/**
  * F19: `SECURITY.md` at the root or in `.github/`, with the supported
  * versions and the private reporting channel.
  * @param {string} root
  */
 export function findSecurityPolicyViolations(root) {
-    const policy =
-        readText(root, 'SECURITY.md') ?? readText(root, '.github/SECURITY.md');
+    const policy = readSecurityPolicy(root);
 
     if (policy === null) {
         return ['SECURITY.md is missing (standards/templates/SECURITY.md).'];
@@ -1223,11 +2180,8 @@ export function findBackupRunbookViolations(root, today) {
         .map((match) => match[1])
         .sort()
         .pop();
-    const hasStableRelease = releasedVersions(
-        readText(root, 'CHANGELOG.md') ?? '',
-    ).some((version) => /^\d+\.\d+\.\d+$/.test(version));
 
-    if (!hasStableRelease) {
+    if (!hasStableRelease(root)) {
         return errors;
     }
 
@@ -1416,10 +2370,10 @@ export function findSupplyChainViolations(repo) {
     if (
         /docker\/build-push-action@/.test(workflows) &&
         /push:\s*(?:true|\$\{\{)/.test(workflows) &&
-        !/attest-build-provenance@/.test(workflows)
+        !attestationStepKinds(workflows).includes('provenance')
     ) {
         errors.push(
-            'a workflow pushes a Docker image without `actions/attest-build-provenance`.',
+            'a workflow pushes a Docker image without `actions/attest-build-provenance` (or `actions/attest`).',
         );
     }
 
@@ -1552,6 +2506,598 @@ export function findPublicApiViolations(repo) {
 }
 
 /**
+ * The jobs of a block-style workflow, each with its own lines.
+ * @param {string} workflow
+ * @returns {{ name: string, text: string }[]}
+ */
+function workflowJobs(workflow) {
+    const jobsBlock =
+        workflow.match(/^jobs:[ \t]*\n((?:(?: {2,}[^\n]*)?\n?)*)/m)?.[1] ?? '';
+
+    return jobsBlock
+        .split(/^(?= {2}[\w-]+:[ \t]*$)/m)
+        .filter((text) => /^ {2}[\w-]+:/.test(text))
+        .map((text) => ({ name: text.match(/^ {2}([\w-]+):/)[1], text }));
+}
+
+/**
+ * The `permissions:` written at an indent (`''` for the workflow, four
+ * spaces for a job): `write-all` / `read-all` as given, a mapping as an
+ * object, null when there is none.
+ * @param {string} text
+ * @param {string} indent
+ * @returns {string | Record<string, string> | null}
+ */
+function permissionsAt(text, indent) {
+    const match = text.match(
+        new RegExp(
+            `^${indent}permissions:[ \\t]*([^#\\n]*?)[ \\t]*(?:#[^\\n]*)?\\n((?:^${indent} {2,}[^\\n]*\\n?)*)`,
+            'm',
+        ),
+    );
+
+    if (match === null) {
+        return null;
+    }
+
+    const inlineValue = match[1].replace(/^["']|["']$/g, '');
+
+    // `{}` and `{ contents: write }` are mappings too: an empty one grants nothing.
+    if (inlineValue.startsWith('{')) {
+        return Object.fromEntries(
+            [...inlineValue.matchAll(/([\w-]+)\s*:\s*([\w-]+)/g)].map(
+                ([, scope, access]) => [scope, access],
+            ),
+        );
+    }
+
+    if (inlineValue !== '') {
+        return inlineValue;
+    }
+
+    return Object.fromEntries(
+        [...match[2].matchAll(/^\s+([\w-]+):\s*([\w-]+)/gm)].map(
+            ([, scope, access]) => [scope, access],
+        ),
+    );
+}
+
+/** The permissions the `release-sbom.yml` caller job must grant (F36). */
+const RELEASE_SBOM_PERMISSIONS = ['contents', 'id-token', 'attestations'];
+
+/**
+ * F36: the exact job that calls `release-sbom.yml` runs on `release:
+ * published` and grants `contents`, `id-token` and `attestations: write`
+ * (its own `permissions`, else the workflow's); a reusable workflow cannot
+ * raise them, and a grant on a sibling job does not reach it.
+ * @param {string} root
+ */
+export function findReleaseProvenanceViolations(root) {
+    /** @type {string[]} */
+    const errors = [];
+    let callerCount = 0;
+
+    for (const workflowPath of listFiles(
+        path.join(root, '.github/workflows'),
+        /\.ya?ml$/,
+    )) {
+        // CRLF checkouts parse like LF ones.
+        const workflow = fs
+            .readFileSync(workflowPath, 'utf8')
+            .replace(/\r\n?/g, '\n');
+        const relativePath = path.relative(root, workflowPath);
+
+        for (const job of workflowJobs(workflow)) {
+            if (
+                !/^ {4}uses:\s*(?:qiick-io\/app-ui\/|\.\/)\.github\/workflows\/release-sbom\.yml/m.test(
+                    job.text,
+                )
+            ) {
+                continue;
+            }
+
+            callerCount += 1;
+
+            if (
+                !hasWorkflowEventValue(
+                    workflow,
+                    'release',
+                    'types',
+                    'published',
+                )
+            ) {
+                errors.push(
+                    `${relativePath}: job \`${job.name}\` calls release-sbom.yml, but the workflow does not run on \`release: types: [published]\`.`,
+                );
+            }
+
+            const permissions =
+                permissionsAt(job.text, '    ') ?? permissionsAt(workflow, '');
+            const missing = RELEASE_SBOM_PERMISSIONS.filter(
+                (scope) =>
+                    permissions !== 'write-all' &&
+                    (typeof permissions !== 'object' ||
+                        permissions === null ||
+                        permissions[scope] !== 'write'),
+            );
+
+            if (missing.length > 0) {
+                errors.push(
+                    `${relativePath}: job \`${job.name}\` must grant ${missing.map((scope) => `\`${scope}: write\``).join(', ')} to release-sbom.yml.`,
+                );
+            }
+        }
+    }
+
+    return callerCount === 0
+        ? [
+              'no workflow calls release-sbom.yml on `release: published` (SBOM and provenance).',
+          ]
+        : errors;
+}
+
+/**
+ * F37, once the CHANGELOG has a stable release: the privacy page has the
+ * records of processing and privacy by default; every package eraser has
+ * an exporter of the same name.
+ * @param {RepoSnapshot} repo
+ */
+export function findGdprViolations(repo) {
+    if (!isLegalGateOpen(repo)) {
+        return [];
+    }
+
+    if (repo.kind === 'app') {
+        return findMissingSections(
+            repo.root,
+            'docs/privacy.md',
+            ['Records of processing', 'Privacy by default'],
+            'privacy.md',
+        );
+    }
+
+    const sourcePaths = new Set(repo.sourceFiles.map((file) => file.path));
+    const erasers = [...sourcePaths]
+        .map((sourcePath) =>
+            /^src\/Erasure\/(\w+)Eraser\.php$/.exec(sourcePath),
+        )
+        .filter((match) => match !== null);
+    const missingExporters = erasers
+        .filter(
+            (match) => !sourcePaths.has(`src/Export/${match[1]}Exporter.php`),
+        )
+        .map(
+            (match) =>
+                `${match[0]} has no src/Export/${match[1]}Exporter.php (GDPR Art. 15 / 20 export).`,
+        );
+    // The export conformance test runs both classes, so it can prove the
+    // exporter returns exactly the eraser's stores.
+    const untestedExporters = erasers
+        .filter((match) =>
+            sourcePaths.has(`src/Export/${match[1]}Exporter.php`),
+        )
+        .filter(
+            (match) =>
+                !repo.testFiles.some(
+                    (file) =>
+                        file.text.includes(`${match[1]}Exporter`) &&
+                        file.text.includes(`${match[1]}Eraser`),
+                ),
+        )
+        .map(
+            (match) =>
+                `src/Export/${match[1]}Exporter.php has no test that runs it next to ${match[1]}Eraser (same stores, a basis on every store).`,
+        );
+
+    return [...missingExporters, ...untestedExporters];
+}
+
+/**
+ * F38, once the CHANGELOG has a stable release: every supported row of
+ * `SECURITY.md`'s **Supported versions** table has a real end date or, for the
+ * current major, the period after the next one; a **Security updates** section
+ * says how fixes ship.
+ * @param {RepoSnapshot} repo
+ */
+export function findCyberResilienceViolations(repo) {
+    const policy = readSecurityPolicy(repo.root);
+
+    if (policy === null || !isLegalGateOpen(repo)) {
+        return [];
+    }
+
+    const supportedVersions =
+        policy.split(/^#+ Supported versions$/im)[1]?.split(/^#+ /m)[0] ?? '';
+    // `2030-13-01` is date-shaped but invalid: check the timestamp before formatting it.
+    const isCalendarDate = (text) => {
+        const timestamp = Date.parse(`${text}T00:00:00Z`);
+
+        return (
+            /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+            Number.isFinite(timestamp) &&
+            new Date(timestamp).toISOString().startsWith(text)
+        );
+    };
+    const supportedRows = supportedVersions
+        .split('\n')
+        .map(markdownTableCells)
+        .filter((cells) => cells !== null && /^yes\b/i.test(cells[1] ?? ''));
+
+    return [
+        ...(supportedRows.length === 0
+            ? [
+                  'SECURITY.md: "Supported versions" has no supported row (a table row whose second column starts with "Yes").',
+              ]
+            : []),
+        ...supportedRows
+            .filter(
+                (cells) =>
+                    !cells.some(
+                        (cell) =>
+                            isCalendarDate(cell) ||
+                            /^6 months after the next major version ships\.?$/i.test(
+                                cell,
+                            ),
+                    ),
+            )
+            .map(
+                (cells) =>
+                    `SECURITY.md: supported line "${cells[0]}" has no valid end date (YYYY-MM-DD, or "6 months after the next major version ships" for the current major).`,
+            ),
+        ...(/^#+ Security updates$/im.test(policy)
+            ? []
+            : ['SECURITY.md: no "Security updates" section.']),
+    ];
+}
+
+/**
+ * The top-level `openapi` version of a document: JSON parsed, YAML read
+ * from its unindented `openapi:` key, so a comment or nested value never
+ * counts.
+ * @param {string} text
+ * @returns {string | null}
+ */
+export function openApiDocumentVersion(text) {
+    if (text.trimStart().startsWith('{')) {
+        try {
+            const version = JSON.parse(text).openapi;
+
+            return typeof version === 'string' ? version : null;
+        } catch {
+            return null;
+        }
+    }
+
+    return (
+        text.match(
+            /^openapi:[ \t]*["']?([^"'\s#]+)["']?[ \t]*(?:#.*)?$/m,
+        )?.[1] ?? null
+    );
+}
+
+/**
+ * F39: every versioned OpenAPI file declares 3.1.x.
+ * @param {string} root
+ */
+export function findOpenApiVersionViolations(root) {
+    return listFiles(
+        path.join(root, 'resources/openapi'),
+        /-v\d+\.(?:ya?ml|json)$/,
+    )
+        .filter(
+            (openApiPath) =>
+                !/^3\.1\.\d+$/.test(
+                    openApiDocumentVersion(
+                        fs.readFileSync(openApiPath, 'utf8'),
+                    ) ?? '',
+                ),
+        )
+        .map(
+            (openApiPath) =>
+                `${path.relative(root, openApiPath)} does not declare \`openapi: 3.1.x\`.`,
+        );
+}
+
+/** Composer packages that give a product AI features (F40). */
+const AI_COMPOSER_PACKAGE = /^(?:laravel\/ai|prism-php\/prism|openai-php\/.+)$/;
+
+/**
+ * F40, once the CHANGELOG has a stable release: the accessibility
+ * statement, and the AI transparency statement when the product has AI
+ * features.
+ * @param {RepoSnapshot} repo
+ */
+export function findStatementViolations(repo) {
+    if (!isLegalGateOpen(repo)) {
+        return [];
+    }
+
+    const composer = JSON.parse(readText(repo.root, 'composer.json') ?? '{}');
+    const hasAiFeatures =
+        repo.sourceFiles.some((file) => file.path.startsWith('app/Ai/')) ||
+        Object.keys(composer.require ?? {}).some((name) =>
+            AI_COMPOSER_PACKAGE.test(name),
+        );
+
+    return [
+        ...findMissingSections(
+            repo.root,
+            'docs/accessibility-statement.md',
+            [
+                'Conformance status',
+                'Known limitations',
+                'How it was tested',
+                'Feedback',
+            ],
+            'accessibility-statement.md',
+        ),
+        ...(hasAiFeatures
+            ? findMissingSections(
+                  repo.root,
+                  'docs/ai-transparency.md',
+                  [
+                      'AI features',
+                      'Providers and data',
+                      'How users are told',
+                      'Operator duties',
+                  ],
+                  'ai-transparency.md',
+              )
+            : []),
+    ];
+}
+
+/**
+ * F42: one row per OWASP API Top 10 2023 risk and 2025 CWE Top 25 weakness
+ * of the template, each with a status and evidence, and an issue per Gap.
+ * @param {string} root
+ */
+export function findTraceabilityViolations(root) {
+    const relativePath = 'docs/security-traceability.md';
+    const page = readText(root, relativePath);
+
+    if (page === null) {
+        return [
+            `${relativePath} is missing (standards/templates/security-traceability.md).`,
+        ];
+    }
+
+    const idPattern = /^(?:API\d+:2023|CWE-\d+)$/;
+    const rowsOf = (text) =>
+        text
+            .split('\n')
+            .map((line) =>
+                markdownTableCells(line.replace(/<!--[\s\S]*?-->/g, '')),
+            )
+            .filter(
+                (cells) => cells !== null && idPattern.test(cells[0] ?? ''),
+            );
+    const expectedIds = rowsOf(
+        fs.readFileSync(
+            path.join(standardsRoot, 'templates/security-traceability.md'),
+            'utf8',
+        ),
+    ).map((cells) => cells[0]);
+    const rows = rowsOf(page);
+    const statuses = ['Covered', 'Partial', 'Not applicable', 'Gap'];
+    /** @type {string[]} */
+    const errors = [];
+    const countById = new Map();
+
+    for (const [id, , status, evidence] of rows) {
+        countById.set(id, (countById.get(id) ?? 0) + 1);
+
+        if (!statuses.includes(status)) {
+            errors.push(
+                `${relativePath}: ${id} has status "${status ?? ''}" (${statuses.join(', ')}).`,
+            );
+        }
+
+        if (!evidence) {
+            errors.push(`${relativePath}: ${id} has no evidence.`);
+        }
+
+        // A sensitive gap is tracked in a private advisory, never in a public issue (F19).
+        if (
+            status === 'Gap' &&
+            !/(?:^|\s)#\d+\b|github\.com\/[^\s)]+\/issues\/\d+|\bGHSA(?:-[23456789cfghjmpqrvwx]{4}){3}\b|\bprivate advisory\b/i.test(
+                evidence ?? '',
+            )
+        ) {
+            errors.push(
+                `${relativePath}: ${id} is a Gap without an issue or a private advisory reference.`,
+            );
+        }
+    }
+
+    for (const id of expectedIds) {
+        const count = countById.get(id) ?? 0;
+
+        if (count !== 1) {
+            errors.push(
+                `${relativePath}: ${id} is listed ${count} times (exactly once).`,
+            );
+        }
+    }
+
+    return errors;
+}
+
+/**
+ * F43: governance, Contributor Covenant 2.1 and contributing files. The
+ * OpenSSF Best Practices badge is review evidence: a link cannot tell a
+ * passing project from one in progress.
+ * @param {string} root
+ */
+export function findGovernanceViolations(root) {
+    const readCommunityFile = (name) =>
+        readText(root, name) ??
+        readText(root, `.github/${name}`) ??
+        readText(root, `docs/${name}`);
+    const codeOfConduct = readCommunityFile('CODE_OF_CONDUCT.md');
+
+    return [
+        ...['GOVERNANCE.md', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md']
+            .filter((name) => readCommunityFile(name) === null)
+            .map((name) => `${name} is missing (standards/templates/${name}).`),
+        ...(codeOfConduct !== null &&
+        !(
+            /Contributor Covenant/.test(codeOfConduct) &&
+            /version 2\.1|\/version\/2\/1\//.test(codeOfConduct)
+        )
+            ? ['CODE_OF_CONDUCT.md is not the Contributor Covenant 2.1.']
+            : []),
+    ];
+}
+
+/** Placeholder tokens that mean the Regulatory role section is not filled in. */
+const CRA_PLACEHOLDER_TOKEN =
+    /\b(?:TBD|TODO|TBC|FIXME|XXX|placeholder|lorem ipsum)\b/i;
+
+/**
+ * Ignore example fences and comments before reading the governance fields.
+ * A fence closes only with the same marker and at least the opening length.
+ * @param {string} governance
+ * @returns {string[]}
+ */
+function readVisibleGovernanceLines(governance) {
+    const visibleLines = [];
+    let fenceMarker = '';
+    let hasOpenComment = false;
+
+    for (const line of governance.split(/\r?\n/)) {
+        const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+
+        if (fenceMarker) {
+            if (fence?.[1].startsWith(fenceMarker) && !fence[2].trim()) {
+                fenceMarker = '';
+            }
+
+            continue;
+        }
+
+        if (
+            !hasOpenComment &&
+            fence &&
+            (fence[1][0] === '~' || !fence[2].includes('`'))
+        ) {
+            fenceMarker = fence[1];
+            continue;
+        }
+
+        const lineWithoutClosedComments = (
+            (hasOpenComment ? '<!--' : '') + line
+        ).replace(/<!--.*?-->/g, '');
+        const commentStart = lineWithoutClosedComments.indexOf('<!--');
+        hasOpenComment = commentStart !== -1;
+        visibleLines.push(
+            hasOpenComment
+                ? lineWithoutClosedComments.slice(0, commentStart)
+                : lineWithoutClosedComments,
+        );
+    }
+
+    return visibleLines;
+}
+
+/**
+ * F57: GOVERNANCE.md Regulatory role records the current CRA classification,
+ * contingent Art. 14 reporting and revisit triggers (decision 2026-12-10).
+ * A missing GOVERNANCE.md is an F57 finding (and F43's) so private repos can
+ * diverge both. The check verifies the documented fields, leaving the legal
+ * classification and adequacy of the reporting assignment to review.
+ * @param {string} root
+ */
+export function findCraClassificationViolations(root) {
+    const governance =
+        readText(root, 'GOVERNANCE.md') ??
+        readText(root, '.github/GOVERNANCE.md') ??
+        readText(root, 'docs/GOVERNANCE.md');
+
+    if (governance === null) {
+        return [
+            'GOVERNANCE.md is missing (record CRA classification under F57, or diverge F57 with F43 for a private repository).',
+        ];
+    }
+
+    const lines = readVisibleGovernanceLines(governance);
+    const headingPattern =
+        /^ {0,3}(#{1,6})(?:[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*)?$/;
+    const headings = lines.flatMap((line, position) => {
+        const heading = headingPattern.exec(line);
+
+        return heading
+            ? [{ level: heading[1].length, title: heading[2] ?? '', position }]
+            : [];
+    });
+    const sectionIndex = headings.findIndex(
+        ({ title }) => title.toLowerCase() === 'regulatory role',
+    );
+
+    if (sectionIndex === -1) {
+        return ['GOVERNANCE.md has no "Regulatory role" section (F57).'];
+    }
+
+    const section = headings[sectionIndex];
+    const followingHeadings = headings.slice(sectionIndex + 1);
+    const sectionEnd =
+        followingHeadings.find(({ level }) => level <= section.level)
+            ?.position ?? lines.length;
+    const visibleSection = lines
+        .slice(section.position + 1, sectionEnd)
+        .join('\n')
+        .trim();
+
+    if (visibleSection === '') {
+        return ['GOVERNANCE.md "Regulatory role" has no content.'];
+    }
+
+    const fieldHeadings = followingHeadings.filter(
+        ({ position }) => position < sectionEnd,
+    );
+    const requiredFields = [
+        'Current classification',
+        'Reporting owner',
+        'Revisit triggers',
+    ];
+
+    return [
+        ...(CRA_PLACEHOLDER_TOKEN.test(visibleSection)
+            ? ['GOVERNANCE.md "Regulatory role" still contains a placeholder.']
+            : []),
+        ...requiredFields.flatMap((fieldName) => {
+            const field = fieldHeadings.find(
+                ({ title }) => title.toLowerCase() === fieldName.toLowerCase(),
+            );
+            const nextPeerHeading =
+                field &&
+                fieldHeadings.find(
+                    ({ level, position }) =>
+                        position > field.position && level <= field.level,
+                );
+            const hasFieldContent =
+                field &&
+                lines
+                    .slice(
+                        field.position + 1,
+                        nextPeerHeading?.position ?? sectionEnd,
+                    )
+                    .some(
+                        (line) =>
+                            /[\p{L}\p{N}]/u.test(line) &&
+                            !headingPattern.test(line),
+                    );
+
+            return hasFieldContent
+                ? []
+                : [
+                      `GOVERNANCE.md "Regulatory role" needs a populated "${fieldName}" subheading.`,
+                  ];
+        }),
+    ];
+}
+
+/**
  * F28: a product with a UI runs the shared UI checks and has browser tests.
  * @param {RepoSnapshot} repo
  */
@@ -1644,10 +3190,10 @@ export function findDivergenceErrors(divergences, today) {
 }
 
 /**
- * Every convention error for a repo that adopted the conventions; empty when
- * the repo has no `conventions` object.
+ * Product UI rules always run in products. The other rules require a
+ * `conventions` object.
  * @param {string} targetRoot
- * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown> } }} config
+ * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown>, site?: boolean, adopted?: string[] } }} config
  * @param {{ today?: string, checks?: ConventionCheck[] }} [options]
  * @returns {string[]}
  */
@@ -1657,21 +3203,48 @@ export function findConventionViolations(
     {
         today = new Date().toISOString().slice(0, 10),
         checks = CONVENTION_CHECKS,
+        warnings = [],
+        isAlignmentReport = false,
     } = {},
 ) {
-    if (typeof config.conventions !== 'object' || config.conventions === null) {
+    const hasConventions =
+        typeof config.conventions === 'object' && config.conventions !== null;
+
+    if (!hasConventions && config.app !== true) {
         return [];
     }
 
-    const divergences = config.conventions.divergences ?? {};
-    const repo = { ...readRepo(targetRoot, config), today };
+    const divergences = config.conventions?.divergences ?? {};
+    const repo = {
+        ...readRepo(targetRoot, config),
+        today,
+        isAlignmentReport,
+        isPublicSite: config.conventions?.site === true,
+    };
+    const adoptedIds = new Set(config.conventions?.adopted ?? []);
+    const isStagedOnly = (id) =>
+        STAGED_CONVENTION_IDS.has(id) &&
+        !isAlignmentReport &&
+        !adoptedIds.has(id) &&
+        today < STAGED_CONVENTIONS_ENFORCED_FROM;
     /** @type {string[]} */
     const errors = findDivergenceErrors(divergences, today).map(
         (error) => `conventions: ${error}`,
     );
 
+    for (const id of adoptedIds) {
+        if (!STAGED_CONVENTION_IDS.has(id)) {
+            errors.push(
+                `conventions: adopted lists ${id}, which is not a staged convention (${[...STAGED_CONVENTION_IDS].join(', ')}).`,
+            );
+        }
+    }
+
     for (const check of checks) {
-        if (!check.appliesTo.includes(repo.kind)) {
+        if (
+            !check.appliesTo.includes(repo.kind) ||
+            (!hasConventions && !PRODUCT_UI_CONVENTION_IDS.has(check.id))
+        ) {
             continue;
         }
 
@@ -1685,7 +3258,7 @@ export function findConventionViolations(
         }
 
         if (!hasDivergence) {
-            errors.push(
+            (isStagedOnly(check.id) ? warnings : errors).push(
                 ...checkErrors.map(
                     (error) =>
                         `conventions ${check.id} (${check.title}): ${error}`,
@@ -1706,6 +3279,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         fs.readFileSync(path.join(targetRoot, 'qiick-standards.json'), 'utf8'),
     );
     // --all runs every check as if the repo had adopted them: the alignment report.
+    const isAlignmentReport = process.argv.includes('--all');
+    /** @type {string[]} */
+    const warnings = [];
     const errors = findConventionViolations(
         targetRoot,
         process.argv.includes('--all')
@@ -1716,7 +3292,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
                   conventions: config.conventions ?? {},
               }
             : config,
+        { warnings, isAlignmentReport },
     );
+
+    for (const warning of warnings) {
+        console.warn(`warning: ${warning}`);
+    }
 
     if (errors.length > 0) {
         console.error(`check-conventions:\n\n${errors.join('\n')}`);

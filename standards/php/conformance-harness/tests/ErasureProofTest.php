@@ -63,6 +63,8 @@ it('RED: each eraser defect fails its check', function (string $checkId, string 
     'E4 reports a change on every run' => ['E4', 'report_phantom_change'],
     'E5 dry run writes' => ['E5', 'dry_run_writes'],
     'E6 erases everyone' => ['E6', 'erase_everyone'],
+    'E6 matches a colleague by a shared username' => ['E6', 'match_colleague_by_username'],
+    'E6 matches a colleague by an unverified email' => ['E6', 'match_colleague_by_email'],
     'E7 logs an identifier' => ['E7', 'log_identifier'],
     'E8 dispatches inside the transaction' => ['E8', 'event_inside_transaction'],
     'E9 writes without a transaction' => ['E9', 'no_transaction'],
@@ -102,6 +104,7 @@ it('RED: a cheat fails its check', function (string $checkId, ?string $defect, a
 })->with([
     'E3b: a personal table left out of tables()' => ['E3b', 'skip_links', ['omittedTables' => ['demo_links']]],
     'E3b: a personal column classified other' => ['E3b', null, ['columnClasses' => ['demo_profiles.email' => 'other']]],
+    'E3b: a username column classified other' => ['E3b', null, ['columnClasses' => ['demo_profiles.username' => 'other']]],
     'E3: a retained column the report does not keep' => ['E3-anonymise', 'keep_email', ['columnClasses' => ['demo_profiles.email' => 'retained']]],
     'E3: a store seed() leaves empty' => ['E3-delete', 'skip_links', ['skippedSeeds' => ['demo_links']]],
     'E8: the event before the writes' => ['E8', 'event_before_writes', []],
@@ -130,6 +133,7 @@ it('RED: a cheat fails its check', function (string $checkId, ?string $defect, a
     'E3: a retained column keeps a value that is no search marker, undeclared' => ['E3-anonymise', 'keep_national_id', ['columnClasses' => ['demo_profiles.national_id' => 'retained']]],
     'E3: a personal column on another connection survives' => ['E3-anonymise', 'keep_dossier', []],
     'E3: an email copied into an other column' => ['E3-anonymise', 'copy_email_to_note', []],
+    'E3: a username copied into an other column' => ['E3-anonymise', 'copy_username_to_note', []],
     'E3: a seeded value kept inside a longer string on another connection' => ['E3-anonymise', 'append_to_dossier', []],
     'E12: a misspelled scoped table and an eraser that ignores scoped runs' => ['E12', 'ignore_scoped_runs', ['organisationScopedTables' => ['demo_profles']]],
     'E12: a scoped anonymise run that does nothing' => ['E12', 'org_anonymise_noop', []],
@@ -141,6 +145,7 @@ it('RED: a cheat fails its check', function (string $checkId, ?string $defect, a
     'E9: a row on another connection deleted before the failing write' => ['E9', 'archive_before_primary', []],
     'E11: an identifier trimmed before its type is checked' => ['E11', 'trim_before_type_check', []],
     'E12: an email moved into an other column of the scoped row' => ['E12', 'copy_email_to_note', []],
+    'E12: a username moved into an other column of the scoped row' => ['E12', 'copy_username_to_note', []],
     'E13: the email rewritten to a new key of the declared store' => ['E13', 'cache_audit_email', []],
     'E5: a dry run that logs an identifier' => ['E5', 'log_identifier_on_dry_run', []],
     'E9: an anonymise run without a transaction' => ['E9', 'anonymise_without_transaction', []],
@@ -151,6 +156,18 @@ it('RED: a cheat fails its check', function (string $checkId, ?string $defect, a
     'E11: an identifier logged before invalid input is rejected' => ['E11', 'log_identifier_on_invalid_input', []],
     'E2: an identifier logged for a person with no data' => ['E2', 'log_identifier_when_empty', []],
 ]);
+
+it('GREEN: a name and longer mailboxes in free text stay, as the fleet erasure contract allows', function (string $checkId): void {
+    (new ErasureConformanceRunner(new DemoErasureFixture(isNoteMentioningPerson: true)))->run($checkId);
+
+    expect(true)->toBeTrue();
+})->with(['E3-anonymise', 'E3b', 'E12']);
+
+it('GREEN: longer IPv6 addresses that contain the person\'s in free text stay', function (string $checkId): void {
+    (new ErasureConformanceRunner(new DemoErasureFixture(isNoteMentioningPerson: true, isIpAddressIpv6: true)))->run($checkId);
+
+    expect(true)->toBeTrue();
+})->with(['E3-anonymise', 'E3b', 'E12']);
 
 it('GREEN: a retained column declared cleartext, with its reason and its report entry, passes E3', function (): void {
     DemoEraser::$defect = 'keep_email_cleartext';

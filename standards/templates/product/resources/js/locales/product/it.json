@@ -1,0 +1,16 @@
+{
+    "productSettings": {
+        "description": "Gestisci il tuo account e le impostazioni."
+    },
+    "productSetup": {
+        "title": "Crea il primo amministratore",
+        "description": "Inserisci i dati dell’account che amministrerà questa istanza.",
+        "name": "Nome completo",
+        "email": "Indirizzo email",
+        "password": "Password",
+        "confirmPassword": "Conferma password",
+        "submit": "Crea amministratore",
+        "invalidLink": "Questo link di configurazione non è valido o è scaduto. Chiedi un nuovo link a chi gestisce l’istanza.",
+        "linkRequired": "Apri il link di configurazione mostrato dal comando di installazione."
+    }
+}

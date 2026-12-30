@@ -2,7 +2,7 @@
 /**
  * Compares the GitHub settings of qiick repos with the fleet standard
  * (`standards/repo-settings.json`, rules in `standards/rules/repository.md`,
- * conventions F15, F16 and F19). Reads through `gh api` as the logged-in account;
+ * conventions F15, F16, F19 and F41). Reads through `gh api` as the logged-in account;
  * changes nothing unless `--fix-labels` is given, which creates or updates the
  * fleet labels (never deletes a repo's own).
  *
@@ -17,7 +17,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+    createPackageMatrixOutputs,
+    createPullRequestPlan,
+    readPackageMatrixDocument,
+} from './export-package-matrix.mjs';
+
 const ORGANISATION = 'qiick-io';
+const packageMatrixDocument = readPackageMatrixDocument();
 
 /**
  * @typedef {{ name: string, color: string, description: string }} LabelDefinition
@@ -27,6 +34,7 @@ const ORGANISATION = 'qiick-io';
  *     branchProtection: { strict: boolean, enforceAdmins: boolean, requiredApprovingReviewCount: number, allowForcePushes: boolean, allowDeletions: boolean },
  *     requiredChecks: string[],
  *     requiredChecksExceptions: Record<string, string>,
+ *     packagePhpVersionExclusions: Record<string, string[]>,
  *     rulesets: string[],
  *     actions: Record<string, unknown>,
  *     privateVulnerabilityReporting: boolean,
@@ -40,6 +48,7 @@ const ORGANISATION = 'qiick-io';
  *     rulesetNames: string[],
  *     actions: Record<string, unknown> | null,
  *     isPrivateVulnerabilityReportingEnabled: boolean | null,
+ *     publishedAdvisories: { ghsa_id: string, cve_id: string | null }[] | null, // null: not readable
  *     labels: LabelDefinition[],
  *     projectTitles: string[],
  * }} RepoState
@@ -78,6 +87,28 @@ export function findSettingsViolations(state, standard) {
 
     /** @type {Record<string, string[]>} */
     const requiredChecksByBranch = {};
+    const excludedPhpVersions = Object.hasOwn(
+        standard.packagePhpVersionExclusions,
+        state.name,
+    )
+        ? standard.packagePhpVersionExclusions[state.name]
+        : [];
+    const { matrix } = createPackageMatrixOutputs(
+        packageMatrixDocument,
+        excludedPhpVersions,
+    );
+    // The plan without code changes still emits every job that can be required.
+    const pullRequestPlan = createPullRequestPlan(
+        packageMatrixDocument,
+        matrix,
+        [],
+    );
+    const pullRequestCellNames = new Set(
+        pullRequestPlan.matrix.include.map(
+            (cell) =>
+                `PHP ${cell.php} Laravel ${cell.laravel} ${cell['dependency-version']}`,
+        ),
+    );
 
     for (const branch of standard.protectedBranches) {
         const protection = state.protections[branch];
@@ -110,13 +141,32 @@ export function findSettingsViolations(state, standard) {
             }
         }
 
-        requiredChecksByBranch[branch] = [
-            ...(protection.required_status_checks?.contexts ?? []),
+        const requiredStatusChecks = protection.required_status_checks;
+        const requiredChecks = [
+            ...new Set([
+                ...(requiredStatusChecks?.contexts ?? []),
+                ...(requiredStatusChecks?.checks ?? []).map(
+                    (check) => check.context,
+                ),
+            ]),
         ].sort();
+
+        requiredChecksByBranch[branch] = requiredChecks;
+
+        for (const check of requiredChecks) {
+            if (
+                /^PHP \d+\.\d+ Laravel \d+ (?:lowest|stable)$/.test(check) &&
+                !pullRequestCellNames.has(check)
+            ) {
+                violations.push(
+                    `F15 ${branch}: required check \`${check}\` is not emitted on every pull request by the package matrix.`,
+                );
+            }
+        }
 
         if (!Object.hasOwn(standard.requiredChecksExceptions, state.name)) {
             for (const check of standard.requiredChecks) {
-                if (!requiredChecksByBranch[branch].includes(check)) {
+                if (!requiredChecks.includes(check)) {
                     violations.push(
                         `F15 ${branch}: required check \`${check}\` is missing.`,
                     );
@@ -167,6 +217,21 @@ export function findSettingsViolations(state, standard) {
         violations.push(
             `F19 private vulnerability reporting is ${state.isPrivateVulnerabilityReportingEnabled ? 'on' : 'off'}, expected ${standard.privateVulnerabilityReporting ? 'on' : 'off'}.`,
         );
+    }
+
+    // F41: a published advisory without a CVE never reaches the scanners that read the CVE list.
+    if (state.publishedAdvisories === null) {
+        violations.push(
+            'F41 the published advisories are not readable (needs admin or security manager access): no CVE check ran.',
+        );
+    }
+
+    for (const advisory of state.publishedAdvisories ?? []) {
+        if (!advisory.cve_id) {
+            violations.push(
+                `F41 published advisory ${advisory.ghsa_id} has no CVE ID: request one on the advisory.`,
+            );
+        }
     }
 
     const labelsByName = new Map(
@@ -290,6 +355,11 @@ function fetchRepoState(repoName, standard, linkedProjectTitles) {
             ghApi([`${repoPath}/private-vulnerability-reporting`])?.enabled ??
             null,
         labels: ghApi(['--paginate', `${repoPath}/labels?per_page=100`]) ?? [],
+        // null (403 / 404) is "could not read", never "no advisories".
+        publishedAdvisories: ghApi([
+            '--paginate',
+            `${repoPath}/security-advisories?state=published&per_page=100`,
+        ]),
         projectTitles: [
             ...new Set([
                 ...(projects?.data?.repository?.projectsV2?.nodes?.map(

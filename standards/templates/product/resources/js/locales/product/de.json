@@ -1,0 +1,16 @@
+{
+    "productSettings": {
+        "description": "Verwalte dein Konto und deine Einstellungen."
+    },
+    "productSetup": {
+        "title": "Erstes Administratorkonto erstellen",
+        "description": "Gib die Daten für das Administratorkonto dieser Instanz ein.",
+        "name": "Vollständiger Name",
+        "email": "E-Mail-Adresse",
+        "password": "Passwort",
+        "confirmPassword": "Passwort bestätigen",
+        "submit": "Administratorkonto erstellen",
+        "invalidLink": "Dieser Einrichtungslink ist ungültig oder abgelaufen. Bitte die zuständige Person um einen neuen Link.",
+        "linkRequired": "Öffne den Einrichtungslink, den der Installationsbefehl ausgegeben hat."
+    }
+}

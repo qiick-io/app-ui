@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotificationsDrawer } from '@/components/notifications/notifications-drawer';
 import { SidebarUnreadBadge } from '@/components/sidebar-unread-badge';
+import { SheetTrigger } from '@/components/ui/sheet';
 import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import type { DateTimePreferences } from '@/lib/format';
 import { announce } from '@/lib/live-announcer';
 import {
     attachNotificationSoundUnlockListeners,
@@ -37,6 +39,9 @@ type NotificationsBellProps = {
     subscribe?: (onNotificationCreated: () => void) => () => void;
     /** The user's sound preference; off by default. */
     isSoundEnabled?: boolean;
+    /** The signed-in account's IANA zone from auth.user.timezone. */
+    timeZone?: string | null;
+    dateTimePreferences?: DateTimePreferences;
 };
 
 /**
@@ -50,14 +55,20 @@ export function NotificationsBell({
     unreadCount: sharedUnreadCount,
     subscribe,
     isSoundEnabled = false,
+    timeZone,
+    dateTimePreferences,
 }: NotificationsBellProps) {
     const { t } = useTranslation();
-    const [unreadCount, setUnreadCount] = useState(sharedUnreadCount);
+    const [confirmedUnreadCount, setConfirmedUnreadCount] =
+        useState(sharedUnreadCount);
+    const [pendingUnreadDelta, setPendingUnreadDelta] = useState(0);
+    const unreadCount = Math.max(0, confirmedUnreadCount + pendingUnreadDelta);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [reloadToken, setReloadToken] = useState(0);
     const isDrawerOpenRef = useRef(isDrawerOpen);
     const previousUnreadCountRef = useRef(sharedUnreadCount);
     const announceTimeoutRef = useRef<number | undefined>(undefined);
+    const refreshVersionRef = useRef(0);
 
     useEffect(() => {
         isDrawerOpenRef.current = isDrawerOpen;
@@ -69,13 +80,18 @@ export function NotificationsBell({
     // Adopt a new server count during render (React's "adjust state on prop change" pattern).
     if (previousSharedUnreadCount !== sharedUnreadCount) {
         setPreviousSharedUnreadCount(sharedUnreadCount);
-        setUnreadCount(sharedUnreadCount);
+        setConfirmedUnreadCount(sharedUnreadCount);
     }
 
     const refreshUnreadCount = useCallback(() => {
+        const version = ++refreshVersionRef.current;
         void source
             .fetchUnreadCount()
-            .then(setUnreadCount)
+            .then((count) => {
+                if (version === refreshVersionRef.current) {
+                    setConfirmedUnreadCount(count);
+                }
+            })
             .catch(() => {
                 // The next visit or event brings the count back.
             });
@@ -83,9 +99,9 @@ export function NotificationsBell({
 
     useEffect(() => {
         const previousCount = previousUnreadCountRef.current;
-        previousUnreadCountRef.current = unreadCount;
+        previousUnreadCountRef.current = confirmedUnreadCount;
 
-        if (unreadCount <= previousCount || isDrawerOpenRef.current) {
+        if (confirmedUnreadCount <= previousCount || isDrawerOpenRef.current) {
             return;
         }
 
@@ -95,9 +111,12 @@ export function NotificationsBell({
 
         // Debounce realtime bursts so VoiceOver hears one polite update.
         announceTimeoutRef.current = window.setTimeout(() => {
-            announce(t('a11y.notificationsUnread', { count: unreadCount }), {
-                politeness: 'polite',
-            });
+            announce(
+                t('a11y.notificationsUnread', { count: confirmedUnreadCount }),
+                {
+                    politeness: 'polite',
+                },
+            );
         }, UNREAD_ANNOUNCE_DEBOUNCE_MS);
 
         return () => {
@@ -105,7 +124,7 @@ export function NotificationsBell({
                 window.clearTimeout(announceTimeoutRef.current);
             }
         };
-    }, [unreadCount, t]);
+    }, [confirmedUnreadCount, t]);
 
     useEffect(() => {
         window.addEventListener(
@@ -148,7 +167,8 @@ export function NotificationsBell({
     }, [isSoundEnabled]);
 
     const handleUnreadCountChange = useCallback((count: number) => {
-        setUnreadCount(count);
+        refreshVersionRef.current += 1;
+        setConfirmedUnreadCount(count);
     }, []);
 
     const notificationsLabel =
@@ -157,32 +177,33 @@ export function NotificationsBell({
             : t('a11y.notifications');
 
     return (
-        <>
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <SidebarMenuButton
-                        type="button"
-                        tooltip={{ children: t('a11y.notifications') }}
-                        onClick={() => setIsDrawerOpen(true)}
-                        data-test="notifications-bell"
-                        aria-label={notificationsLabel}
-                        aria-expanded={isDrawerOpen}
-                        aria-haspopup="dialog"
-                    >
-                        <Bell aria-hidden="true" />
-                        <span>{t('a11y.notifications')}</span>
-                    </SidebarMenuButton>
-                    <SidebarUnreadBadge count={unreadCount} decorative />
-                </SidebarMenuItem>
-            </SidebarMenu>
-
-            <NotificationsDrawer
-                open={isDrawerOpen}
-                onOpenChange={setIsDrawerOpen}
-                source={source}
-                onUnreadCountChange={handleUnreadCountChange}
-                reloadToken={reloadToken}
-            />
-        </>
+        <NotificationsDrawer
+            open={isDrawerOpen}
+            onOpenChange={setIsDrawerOpen}
+            source={source}
+            unreadCount={unreadCount}
+            onUnreadCountChange={handleUnreadCountChange}
+            onPendingUnreadDeltaChange={setPendingUnreadDelta}
+            reloadToken={reloadToken}
+            timeZone={timeZone}
+            dateTimePreferences={dateTimePreferences}
+            trigger={
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SheetTrigger asChild>
+                            <SidebarMenuButton
+                                tooltip={{ children: t('a11y.notifications') }}
+                                data-test="notifications-bell"
+                                aria-label={notificationsLabel}
+                            >
+                                <Bell aria-hidden="true" />
+                                <span>{t('a11y.notifications')}</span>
+                            </SidebarMenuButton>
+                        </SheetTrigger>
+                        <SidebarUnreadBadge count={unreadCount} decorative />
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            }
+        />
     );
 }

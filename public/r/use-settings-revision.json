@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-settings-revision",
+  "title": "Settings revision",
+  "description": "The settings revision a form was opened with, so the server can refuse a stale save.",
+  "dependencies": [
+    "@inertiajs/react"
+  ],
+  "files": [
+    {
+      "path": "src/hooks/use-settings-revision.ts",
+      "content": "import { useFormContext, usePage } from '@inertiajs/react';\nimport { useState } from 'react';\n\n/**\n * The revision of the settings a form was opened with, sent as `settings_revision` so the server\n * refuses to overwrite a later change. Undefined on pages that do not check it.\n */\nexport function useSettingsRevision(): {\n    revision: number | undefined;\n    error: string | undefined;\n} {\n    const { settingsRevision, errors } = usePage<{\n        settingsRevision?: number;\n    }>().props;\n    const form = useFormContext();\n    const [revision, setRevision] = useState(settingsRevision);\n\n    // A refused save returns the latest revision next to the values the user typed: keep the old one,\n    // or the next save would overwrite the change they have not seen.\n    if (settingsRevision !== revision && Object.keys(errors).length === 0) {\n        setRevision(settingsRevision);\n    }\n\n    return {\n        revision,\n        error: (form?.errors ?? errors).settings_revision,\n    };\n}\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:hook"
+}

@@ -2,15 +2,13 @@
 
 Every file follows classic craftsmanship, including files nobody reads line by line: self-explanatory names, English documentation of _why_ and of domain invariants, clean structure with breathing room, and no duplication.
 
-## Simplest thing that works
+## Smallest complete change
 
-Stop at the first rung that holds: YAGNI, standard library, platform, installed dependency, one line, then the minimum code.
-
-- No unrequested abstractions, dependencies or boilerplate. A new Composer or npm dependency needs the maintainer's OK.
-- Deletion over addition. Boring over clever. Fewest files possible.
-- Mark an intentional shortcut with a `ponytail:` comment that names the ceiling and the upgrade path.
-- Never lazy about trust-boundary validation, data-loss prevention, security, accessibility, or anything explicitly requested.
-- Non-trivial logic leaves one runnable check behind (a test).
+- Read the task and the code it touches. List every place the change must reach: callers, tests, fixtures, config. That scope excludes extra features.
+- Take the first option that fully works: does it need to exist; already in this codebase; standard library or platform; an installed dependency; otherwise the minimum code. No abstraction, option, wrapper or “for later” code.
+- Be lazy about the solution, never about completeness. Finish every caller, test and fixture the change breaks. Never cut trust-boundary validation, data-loss prevention, security or accessibility.
+- Non-trivial logic leaves one small test. A known shortcut gets a comment: `shortcut: <limit>, <when to upgrade>`.
+- Keep output short: read only needed file parts, run proportionate tests and report results in a few lines. Do not paste whole files or logs.
 
 ## Current sources, not memory
 
@@ -19,10 +17,12 @@ Before writing framework or library code, or copying a component from an upstrea
 ## Names: full words
 
 - No single letters (`x`, `e`, `q`) and no abbreviations (`cfg`, `res`, `req`, `val`, `arr`, `tmp`, `idx`, `usr`, `ctx`, `def`, `cb`). Full words even at 30+ characters (`$collectionFieldDefinition`, `handleFormSubmissionError`).
+- **Descriptive names:** a name says what the thing is or does, never a cryptic abbreviation, acronym or internal code (`handleF35()`, `processC26()`, `doStuff()`, `$mgr`). Standard protocol acronyms stay (`Http`, `Oidc`, `Uuid`, `Url`).
 - `i`, `j`, `k` only as indices of tight numeric loops; prefer `foreach ($collectionItems as $collectionItem)`, `for...of`, `.map()`.
 - **Booleans** (variables, columns, custom props, boolean-returning methods) start with `is`, `has`, `can` or `should` (`$isEmailVerified`, `canManageCollection()`, `shouldBroadcastImmediately`). Exempt: names fixed by a framework or library contract (see [Contracts](#contracts-never-break-them)).
 - **Collections** use specific plurals (`$publishedArticles`) or explicit maps (`$usersIndexedById`), never `$data`, `$list`, `$arr`.
-- Every class of our own ends with its role suffix (`*Controller`, `*Action`, `*Service`, `*Data`, `*Enum`, `*Job`, …); only Eloquent models use bare nouns. The full table is in the details.
+- **Every class kind keeps its role suffix,** in products and packages alike: `*Service`, `*Action`, `*Event`, `*Enum`, `*Trait`, `*Middleware`, `*Command`, `*Contract` for interfaces, and `*Controller`, `*Data`, `*Job`, … (decision of 2026-11-29). Only Eloquent models use bare nouns. The full table is in the details.
+- **Spelling: `organisation`**, never `organization`, in class, method, variable, column, config and translation-key names and in our own prose (`organisation_id`, `OrganisationService`). A name fixed by a framework or library contract keeps its upstream spelling.
 - **Never rename framework or package scaffolding:** files native to Laravel or published by a package keep their upstream names: Fortify actions (`app/Actions/Fortify/*`), starter-kit files (`HandleInertiaRequests`, `HandleAppearance`, `app/Concerns/*`), default service providers, vendor-published files (Spatie, Horizon, Telescope, Pennant, Passport), and frontend primitives (`shadcn/ui` files in `components/ui/`). They are listed in the repo's `tests/Arch/naming-architecture.php`, never renamed.
 
 ## Architecture: five layers
@@ -41,6 +41,7 @@ The Pest architecture test (`tests/Arch/NamingArchitectureTest.php`) enforces th
 - A blank line before and after control-flow blocks (`if`, `return`, `for`, `foreach`, `while`, `switch`, `try`, `throw`); ESLint `@stylistic/padding-line-between-statements` and Pint enforce it where configured.
 - `declare(strict_types=1);` in every PHP file you write or touch.
 - No `dd`, `dump`, `ray`, `var_dump`, `console.log` left behind. No `env()` outside `config/`.
+- Name numeric values that carry a domain rule or configuration meaning. Use the existing constant or setting when one exists.
 - Strict DRY: extract shared validation rules, scopes, DTO shapes and UI primitives instead of copying blocks.
 
 ## Size: a tripwire, not a score
@@ -59,17 +60,18 @@ This replaces the "comment only exceptionally complex logic" default of Laravel 
     2. Side effects: queued jobs, dispatched events, filesystem / S3 writes, external HTTP calls.
     3. Business invariants, why a guard exists, `@throws` conditions.
 - No noise that restates the code (`// set loading to true`).
+- **Comments never cite private design docs** (the maintainer's knowledge base, internal briefs, chat threads or review transcripts): readers of a public repo cannot open them. Write the reason itself in the comment; a link to a public issue, pull request or official upstream page is fine.
 
 ## Contracts: never break them
 
-1. **Migrations freeze at the first stable release** (decision 2026-11-20). A stable release is a `v<major>.<minor>.<patch>` tag with no pre-release suffix (`v1.0.0` yes; `v1.0.0-beta.3`, `-rc.1` no). Until then, edit the `create_…` migration of the table (anyone with a local database runs `migrate:fresh --seed`); fold any `add_…` / `alter_…` / `drop_…` migrations accumulated during the betas into those `create_…` migrations so 1.0 ships one migration per table; beta release notes warn that an upgrade may need a fresh database. After the first stable tag, migrations are forward-only: never edit, rename or delete one in `database/migrations/` (existing self-hosted installs would no longer upgrade); a schema or stored-data change is a new migration with a safe backfill. The reusable `migrations-frozen.yml` passes with no stable tag (ignoring `origin/main`, pre-release tags and any `.frozen` baseline); once a stable tag exists it fails when a migration on `main`, on the latest _stable_ tag or in `database/migrations/.frozen` changes.
+1. **Released migrations are immutable.** Packages freeze at their first release candidate or stable tag, whichever comes first. Products freeze at their first stable tag. A release candidate is tagged `v<major>.<minor>.<patch>-rc.<number>`; a stable tag has no suffix. Before the freeze, fold schema changes into the `create_…` migrations and document that upgrading a disposable beta database may require `php artisan migrate:fresh --seed`. After the freeze, add a new migration with a safe backfill for every schema or stored-data change. Never edit, rename or delete a migration already shipped. The reusable `migrations-frozen.yml` compares the checked-out migrations with the first and latest RC tags for packages, and with the latest stable tag, `origin/main` and the optional `database/migrations/.frozen` baseline once stable.
 2. **Framework method contracts keep their names** (no `is` / `has` prefix forced on them): `FormRequest::authorize()`, Policy methods (`viewAny`, `view`, `create`, `update`, `delete`, `restore`, `forceDelete`), `Rule::passes()` / `ValidationRule::validate()`, `broadcastWhen()`, `shouldQueue()`.
 3. **Native and library props keep their names:** `disabled`, `required`, `checked`, `open`, `defaultOpen`, `readOnly`, `asChild`, `modal`, `preserveScroll`, `preserveState`, `replace` (DOM, React, Radix / shadcn, Inertia). The prefix rule applies only to our own props and state.
 4. **Wire formats stay stable** when a PHP class is renamed: REST JSON keys, GraphQL type and field names, webhook payloads, `broadcastAs()` names, Inertia page paths, named routes, morph maps (`Relation::enforceMorphMap`), queued job class names. Enum backing values stay identical.
 5. **Convention-driven directories** (`app/GraphQL/`, `app/Ai/`, MCP tools) keep the names their resolver expects unless the resolver mapping changes in the same PR.
 6. **Mechanical renames and behaviour changes never share a PR.** Land the `git mv` + import updates first with green tests, then extract or change logic in a separate PR.
 
-<!-- qiick-standards:detail when: creating or renaming a file, class, enum, job, command or other PHP / TypeScript unit -->
+<!-- qiick-standards:detail when: writing, reviewing, scaffolding or refactoring code, or creating or changing a migration -->
 
 ## Casing
 

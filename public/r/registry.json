@@ -64,6 +64,24 @@
             ]
         },
         {
+            "name": "slugify",
+            "type": "registry:lib",
+            "title": "Slugify",
+            "description": "ASCII slug helpers matching Laravel Str::slug (portable-ascii en map, @ → at, hyphens): slugify, slugifyInput while typing, SLUG_PATTERN and FIELD_KEY_PATTERN.",
+            "files": [
+                {
+                    "path": "src/lib/slugify.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/slugify.ts"
+                },
+                {
+                    "path": "src/lib/portable-ascii-en.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/portable-ascii-en.ts"
+                }
+            ]
+        },
+        {
             "name": "theme",
             "type": "registry:item",
             "title": "Theme",
@@ -73,6 +91,29 @@
                     "path": "src/css/qiick-theme.css",
                     "type": "registry:file",
                     "target": "resources/css/qiick-theme.css"
+                }
+            ]
+        },
+        {
+            "name": "text-preferences",
+            "type": "registry:component",
+            "title": "Text preferences",
+            "description": "Settings controls for larger text and an alternate sans-serif font, with styles that follow browser text scaling.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/field",
+                "@qiick/select",
+                "@qiick/theme"
+            ],
+            "files": [
+                {
+                    "path": "src/components/settings/text-preferences.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/css/qiick-text-preferences.css",
+                    "type": "registry:file",
+                    "target": "resources/css/qiick-text-preferences.css"
                 }
             ]
         },
@@ -87,6 +128,51 @@
                     "path": "src/css/qiick-theme-blue.css",
                     "type": "registry:file",
                     "target": "resources/css/qiick-theme-blue.css"
+                }
+            ]
+        },
+        {
+            "name": "theme-signaculum",
+            "type": "registry:item",
+            "title": "Theme: Signaculum Rose preset",
+            "description": "Rose brand tokens for Signaculum. Import after qiick-theme.css.",
+            "registryDependencies": ["@qiick/theme"],
+            "files": [
+                {
+                    "path": "src/css/qiick-theme-signaculum.css",
+                    "type": "registry:file",
+                    "target": "resources/css/qiick-theme-signaculum.css"
+                }
+            ]
+        },
+        {
+            "name": "theme-beech",
+            "type": "registry:item",
+            "title": "Theme: Beech preset",
+            "description": "Beech brand preset (Foruli). Import after qiick-theme.css.",
+            "registryDependencies": ["@qiick/theme"],
+            "files": [
+                {
+                    "path": "src/css/qiick-theme-beech.css",
+                    "type": "registry:file",
+                    "target": "resources/css/qiick-theme-beech.css"
+                }
+            ]
+        },
+        {
+            "name": "format",
+            "type": "registry:lib",
+            "title": "Locale-aware value formatting",
+            "description": "Shared date and time with account preferences, relative time, numbers, money, file size, names and speech locale helpers.",
+            "dependencies": ["i18next"],
+            "files": [
+                {
+                    "path": "src/lib/format.ts",
+                    "type": "registry:lib"
+                },
+                {
+                    "path": "src/lib/scalar-to-string.ts",
+                    "type": "registry:lib"
                 }
             ]
         },
@@ -149,7 +235,7 @@
             "name": "bubble",
             "type": "registry:ui",
             "title": "Bubble",
-            "description": "Chat bubble with muted, ghost, destructive, … variants.",
+            "description": "Chat bubble with muted, ghost, destructive, \u2026 variants.",
             "dependencies": ["class-variance-authority", "radix-ui"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
@@ -163,7 +249,7 @@
             "name": "button",
             "type": "registry:ui",
             "title": "Button",
-            "description": "Button on the control-size scale (sm 24 / default 32 / lg 40), primary hover token.",
+            "description": "Button on the control-size scale (sm 24 / default 32 / lg 40), with primary-outline for secondary actions inside forms.",
             "dependencies": ["radix-ui", "class-variance-authority"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
@@ -248,6 +334,20 @@
             ]
         },
         {
+            "name": "field-help",
+            "type": "registry:ui",
+            "title": "Field help",
+            "description": "FieldHelp: a compact \u201c?\u201d popover for long field explanations that would crowd the form as permanent description text. Opens by tap, click or keyboard, never on focus alone.",
+            "dependencies": ["lucide-react"],
+            "registryDependencies": ["@qiick/button", "@qiick/popover"],
+            "files": [
+                {
+                    "path": "src/components/ui/field-help.tsx",
+                    "type": "registry:ui"
+                }
+            ]
+        },
+        {
             "name": "input",
             "type": "registry:ui",
             "title": "Input",
@@ -310,7 +410,7 @@
             "name": "native-select",
             "type": "registry:ui",
             "title": "Native select",
-            "description": "Native <select> styled like the Select trigger.",
+            "description": "Native <select> styled like the Select trigger. Product UI must not use it except where docs/forms.md names an exception (grouped view tabs below sm).",
             "dependencies": ["lucide-react"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
@@ -409,6 +509,7 @@
                 "@qiick/skeleton",
                 "@qiick/tooltip",
                 "@qiick/use-mobile",
+                "@qiick/use-return-focus",
                 "@qiick/utils"
             ],
             "files": [
@@ -586,6 +687,73 @@
             ]
         },
         {
+            "name": "use-slug-autofill",
+            "type": "registry:hook",
+            "title": "useSlugAutofill",
+            "description": "On create forms, derive the slug from the name until the user edits the slug field. Depends on @qiick/slugify.",
+            "registryDependencies": ["@qiick/slugify"],
+            "files": [
+                {
+                    "path": "src/hooks/use-slug-autofill.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
+            "name": "use-return-focus",
+            "type": "registry:hook",
+            "title": "useReturnFocus",
+            "description": "Restores focus after a controlled overlay closes, with a stable fallback if its opener can no longer receive focus.",
+            "files": [
+                {
+                    "path": "src/hooks/use-return-focus.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
+            "name": "use-focus-first-invalid",
+            "type": "registry:hook",
+            "title": "useFocusFirstInvalid",
+            "description": "After validation errors appear (including when a step-up dialog has just closed), scrolls to the first invalid primary control, focuses it and announces a short summary once (WCAG 3.3.1).",
+            "registryDependencies": ["@qiick/toast"],
+            "files": [
+                {
+                    "path": "src/hooks/use-focus-first-invalid.ts",
+                    "type": "registry:hook"
+                },
+                {
+                    "path": "src/lib/focus-first-invalid.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/focus-first-invalid.ts"
+                }
+            ]
+        },
+        {
+            "name": "use-debounced-search",
+            "type": "registry:hook",
+            "title": "useDebouncedSearch",
+            "description": "List search debounce: 300 ms, commit from 2 characters, clear resets immediately (docs/list-page.md).",
+            "files": [
+                {
+                    "path": "src/hooks/use-debounced-search.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
+            "name": "use-drawer-deep-link",
+            "type": "registry:hook",
+            "title": "useDrawerDeepLink",
+            "description": "Open a drawer from its URL on mount and keep the query in sync without a server visit.",
+            "files": [
+                {
+                    "path": "src/hooks/use-drawer-deep-link.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "use-scroll-region",
             "type": "registry:hook",
             "title": "useScrollRegion",
@@ -674,14 +842,70 @@
             ]
         },
         {
+            "name": "filter-bar",
+            "type": "registry:component",
+            "title": "Filter bar",
+            "description": "The compact filter bar of list pages: one row with the search on the left, then a saved views dropdown (active view and count, Custom once edited), one time range dropdown, a view menu and the Filters menu, always last (pick a field, then its values; select, multi-select, user, boolean, text, number and date ranges); priority+ overflow measured on the bar moves the controls next to Filters, and finally the search, into its menu; active filters as removable chips with Clear all; a bottom sheet on phones. lib/filter-bar.ts reads and writes the URL query; useFilterBarVisit applies it as an Inertia partial reload.",
+            "dependencies": [
+                "@inertiajs/react",
+                "lucide-react",
+                "react-i18next"
+            ],
+            "registryDependencies": [
+                "@qiick/badge",
+                "@qiick/button",
+                "@qiick/checkbox",
+                "@qiick/command",
+                "@qiick/date-range-picker",
+                "@qiick/drawer",
+                "@qiick/dropdown-menu",
+                "@qiick/input",
+                "@qiick/label",
+                "@qiick/page-empty-state",
+                "@qiick/popover",
+                "@qiick/removable-badge",
+                "@qiick/user-avatar",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/filter-bar.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/filter-bar-fields.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/filter-bar-menu.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/filter-bar-views.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/lib/filter-bar.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/filter-bar.ts"
+                },
+                {
+                    "path": "src/hooks/use-filter-bar-visit.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
             "name": "data-table-toolbar",
             "type": "registry:component",
             "title": "Data table toolbar",
-            "description": "Search and bulk-selection toolbar for data tables.",
+            "description": "Search, filters that collapse into a Filters popover when the row does not fit, and the bulk-selection bar for data tables.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
+                "@qiick/badge",
                 "@qiick/button",
                 "@qiick/input",
+                "@qiick/popover",
                 "@qiick/utils"
             ],
             "files": [
@@ -695,7 +919,7 @@
             "name": "data-table",
             "type": "registry:component",
             "title": "Data table",
-            "description": "Server-driven TanStack DataTable (sort, filter and paging done by the server), DataTableColumnHeader (sort dropdown), DataTableFacetedFilter (Popover + Command facet), selection and expand columns; pagination footer from page-layout.",
+            "description": "Server-driven TanStack DataTable (sort, filter and paging done by the server), DataTableColumnHeader (sort dropdown), DataTableFacetedFilter (Popover + Command facet), selection and expand columns; pagination footer from page-layout. Supports pending data with skeleton rows.",
             "dependencies": [
                 "@tanstack/react-table@^8.21.3",
                 "lucide-react",
@@ -712,11 +936,16 @@
                 "@qiick/command",
                 "@qiick/popover",
                 "@qiick/separator",
-                "@qiick/utils"
+                "@qiick/utils",
+                "@qiick/skeleton"
             ],
             "files": [
                 {
                     "path": "src/components/admin/data-table.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/data-table-content.tsx",
                     "type": "registry:component"
                 },
                 {
@@ -730,10 +959,10 @@
             ]
         },
         {
-            "name": "date-range-picker",
+            "name": "date-picker",
             "type": "registry:component",
-            "title": "Date range picker",
-            "description": "One field for a from–to range on the Calendar (externa-core): two clicks pick the days with a hover preview; withTime adds a start and an end time committed with Apply, min / max bound the days.",
+            "title": "Date and time pickers",
+            "description": "Shared DatePicker for a Gregorian date or date-time, and TimePicker for a 24-hour wall-clock time, with localized labels and validation.",
             "dependencies": [
                 "lucide-react",
                 "react-day-picker",
@@ -742,14 +971,65 @@
             "registryDependencies": [
                 "@qiick/button",
                 "@qiick/calendar",
+                "@qiick/field",
                 "@qiick/input",
-                "@qiick/label",
+                "@qiick/popover",
+                "@qiick/format"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/date-picker.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/time-picker.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/lib/date-picker.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
+            "name": "date-range-picker",
+            "type": "registry:component",
+            "title": "Date range picker",
+            "description": "One field for a from\u2013to range on the Calendar (externa-core): two clicks pick the days with a hover preview; withTime adds a start and an end time committed with Apply, min / max bound the days.",
+            "dependencies": [
+                "lucide-react",
+                "react-day-picker",
+                "react-i18next"
+            ],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/calendar",
+                "@qiick/date-picker",
                 "@qiick/popover",
                 "@qiick/utils"
             ],
             "files": [
                 {
                     "path": "src/components/admin/date-range-picker.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "combobox",
+            "type": "registry:component",
+            "title": "Combobox",
+            "description": "Searchable single-choice picker on Popover + Command for long or remote-backed lists (time zones, countries, projects). Selected state is a trailing check mark, matching Select. Not the Base UI combobox.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/command",
+                "@qiick/popover",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/combobox.tsx",
                     "type": "registry:component"
                 }
             ]
@@ -780,6 +1060,117 @@
             ]
         },
         {
+            "name": "setup-closed",
+            "type": "registry:component",
+            "title": "Setup closed",
+            "description": "Dedicated auth content for an already provisioned instance.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": ["@qiick/button"],
+            "files": [
+                {
+                    "path": "src/components/auth/setup-closed.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "password-input",
+            "type": "registry:component",
+            "title": "Password input",
+            "description": "The password field of every product: show / hide, and on a new-password field the length-only strength meter with the server's NIST SP 800-63B-4 guidance.",
+            "dependencies": [
+                "@inertiajs/react",
+                "lucide-react",
+                "react-i18next"
+            ],
+            "registryDependencies": [
+                "@qiick/input",
+                "@qiick/progress",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/password-input.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/lib/password-strength.ts",
+                    "type": "registry:lib"
+                }
+            ]
+        },
+        {
+            "name": "invitation-flow",
+            "type": "registry:component",
+            "title": "Invitation acceptance",
+            "description": "Invitation acceptance states and password or passkey enrollment.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/field",
+                "@qiick/input",
+                "@qiick/password-input"
+            ],
+            "files": [
+                {
+                    "path": "src/components/auth/invitation-flow.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "manage-passkeys",
+            "type": "registry:component",
+            "title": "Manage passkeys",
+            "description": "Security settings Passkeys section: one-line empty state, list with confirmed delete, inline name and Add passkey.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/confirm-destructive-dialog",
+                "@qiick/field",
+                "@qiick/input",
+                "@qiick/spinner"
+            ],
+            "files": [
+                {
+                    "path": "src/components/auth/manage-passkeys.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "roles-page",
+            "type": "registry:component",
+            "title": "Roles page",
+            "description": "Shared role list with permission counts and product-authorized actions.",
+            "dependencies": ["@tanstack/react-table@^8.21.3", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/data-table",
+                "@qiick/badge",
+                "@qiick/page-layout"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/roles-page.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "role-picker",
+            "type": "registry:component",
+            "title": "Role picker",
+            "description": "RolePicker: the roles of a user as a labelled checkbox list. Super-admin is exclusive (picking it clears and disables the other roles); other roles combine, and a helper text says their permissions add up. Human labels, with a title-cased fallback for a raw role name.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": ["@qiick/checkbox", "@qiick/field"],
+            "files": [
+                {
+                    "path": "src/components/admin/role-picker.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "removable-badge",
             "type": "registry:component",
             "title": "Removable badge",
@@ -802,6 +1193,7 @@
             "registryDependencies": [
                 "@qiick/button",
                 "@qiick/empty",
+                "@qiick/external-link",
                 "@qiick/utils"
             ],
             "files": [
@@ -812,12 +1204,101 @@
             ]
         },
         {
+            "name": "webhook-endpoints",
+            "type": "registry:component",
+            "title": "Webhook endpoints",
+            "description": "Outbound endpoint table, recent deliveries, secret rotation confirmation, and create and edit drawer.",
+            "dependencies": [
+                "@tanstack/react-table",
+                "lucide-react",
+                "react-i18next"
+            ],
+            "registryDependencies": [
+                "@qiick/app-shell",
+                "@qiick/badge",
+                "@qiick/button",
+                "@qiick/checkbox",
+                "@qiick/confirm-destructive-dialog",
+                "@qiick/data-table",
+                "@qiick/drawer",
+                "@qiick/field",
+                "@qiick/header-icon-button",
+                "@qiick/input",
+                "@qiick/switch"
+            ],
+            "files": [
+                {
+                    "path": "src/components/admin/webhooks/webhook-endpoint-drawer.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/admin/webhooks/webhook-endpoint-table.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "settings-navigation",
+            "type": "registry:component",
+            "title": "Settings navigation",
+            "description": "Renders the one fleet settings map in manifest order, with shared Lucide icons and Report a Bug last.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/sidebar"],
+            "files": [
+                {
+                    "path": "src/components/settings-navigation.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "unsaved-changes-guard",
+            "type": "registry:component",
+            "title": "Unsaved changes guard",
+            "description": "Confirmation on cancel and navigation from a dirty long form, plus the browser unload warning.",
+            "dependencies": ["@inertiajs/react", "react-i18next"],
+            "registryDependencies": [
+                "@qiick/alert-dialog",
+                "@qiick/use-return-focus"
+            ],
+            "files": [
+                {
+                    "path": "src/components/unsaved-changes-guard.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "form-footer-actions",
+            "type": "registry:component",
+            "title": "Form footer actions",
+            "description": "Shared footer button row for drawers, dialogs, pages and settings: one primary, Cancel, optional auxiliary and destructive with built-in confirmation.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/confirm-destructive-dialog",
+                "@qiick/spinner",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/form-footer-actions.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "settings-form-actions",
             "type": "registry:component",
             "title": "Settings form actions",
-            "description": "Sticky Save bar for settings forms.",
+            "description": "Sticky Save bar for settings forms. Sends the settings revision and shows a refused stale save.",
             "dependencies": ["lucide-react", "react-i18next"],
-            "registryDependencies": ["@qiick/button"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/field",
+                "@qiick/form-footer-actions",
+                "@qiick/use-settings-revision"
+            ],
             "files": [
                 {
                     "path": "src/components/settings-form-actions.tsx",
@@ -840,20 +1321,145 @@
             ]
         },
         {
+            "name": "step-up-dialog",
+            "type": "registry:component",
+            "title": "Step-up dialog",
+            "description": "Confirm identity for a sensitive action with the server\u2019s eligible methods.",
+            "dependencies": ["react-i18next", "lucide-react"],
+            "registryDependencies": [
+                "@qiick/alert",
+                "@qiick/alert-dialog",
+                "@qiick/button",
+                "@qiick/field",
+                "@qiick/input",
+                "@qiick/password-input",
+                "@qiick/use-return-focus",
+                "@qiick/form-footer-actions",
+                "@qiick/radio-group"
+            ],
+            "files": [
+                {
+                    "path": "src/components/step-up-dialog-support.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/components/step-up-dialog-support.ts"
+                },
+                {
+                    "path": "src/components/step-up-method-choice.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/step-up-dialog-parts.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/step-up-dialog.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "confirm-destructive-dialog",
             "type": "registry:component",
             "title": "Confirm destructive dialog",
-            "description": "Cancel / Delete confirmation, optionally gated by typing a name.",
+            "description": "Cancel / Delete confirmation, optionally gated by typing a name, with confirmDisabled for prerequisites, an optional outline Retry slot, and an in-dialog error.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
+                "@qiick/alert",
                 "@qiick/alert-dialog",
+                "@qiick/button",
                 "@qiick/input",
-                "@qiick/label"
+                "@qiick/label",
+                "@qiick/use-return-focus"
             ],
             "files": [
                 {
                     "path": "src/components/confirm-destructive-dialog.tsx",
                     "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "collapsible-section",
+            "type": "registry:component",
+            "title": "Collapsible section",
+            "description": "One optional section opened on demand (Advanced, More options): label, optional hint, a chevron that turns, aria-expanded / aria-controls from Radix. Never a plain button to reveal a section.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/collapsible", "@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/collapsible-section.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "stepper",
+            "type": "registry:component",
+            "title": "Stepper",
+            "description": "Where the user is in a multi-step flow (wizard, setup, import), in the flow's header: numbered circles joined by a line, a check mark on finished steps, the current step filled with aria-current=\"step\", optional descriptions. Finished steps are buttons that go back; horizontal or vertical, default or small.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/stepper.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "use-settings-revision",
+            "type": "registry:hook",
+            "title": "Settings revision",
+            "description": "The settings revision a form was opened with, so the server can refuse a stale save.",
+            "dependencies": ["@inertiajs/react"],
+            "files": [
+                {
+                    "path": "src/hooks/use-settings-revision.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
+            "name": "use-focus-after-navigation",
+            "type": "registry:hook",
+            "title": "Focus after navigation",
+            "description": "Moves lost keyboard focus to the main landmark after Inertia navigation.",
+            "dependencies": ["@inertiajs/react"],
+            "files": [
+                {
+                    "path": "src/hooks/use-focus-after-navigation.ts",
+                    "type": "registry:hook"
+                }
+            ]
+        },
+        {
+            "name": "error-page",
+            "type": "registry:component",
+            "title": "Error page",
+            "description": "Shared browser error content for 403, 404, 500 and 503.",
+            "registryDependencies": ["@qiick/empty", "@qiick/button"],
+            "files": [
+                {
+                    "path": "src/components/error-page.tsx",
+                    "type": "registry:component"
+                }
+            ],
+            "dependencies": [
+                "@inertiajs/react",
+                "lucide-react",
+                "react-i18next"
+            ]
+        },
+        {
+            "name": "route-progress",
+            "type": "registry:lib",
+            "title": "Route progress",
+            "description": "Theme-aware options for the built-in Inertia route progress bar.",
+            "registryDependencies": [],
+            "files": [
+                {
+                    "path": "src/lib/route-progress.ts",
+                    "type": "registry:lib"
                 }
             ]
         },
@@ -868,6 +1474,8 @@
                 "@qiick/kbd",
                 "@qiick/sidebar",
                 "@qiick/tooltip",
+                "@qiick/use-focus-after-navigation",
+                "@qiick/use-scroll-region",
                 "@qiick/utils"
             ],
             "files": [
@@ -943,19 +1551,140 @@
             ]
         },
         {
-            "name": "stat-card",
+            "name": "instance-health-card",
             "type": "registry:component",
-            "title": "Stat card",
-            "description": "Key number from the shadcn dashboard-01 block (section cards): label, large tabular value, trend badge and a two-line footer. trendOf() builds the badge text.",
-            "dependencies": ["lucide-react"],
+            "title": "Instance health card",
+            "description": "Admin-only current health of this instance (docs/dashboard.md): queue, scheduler, database, cache, disk, version and build, with ok / warning / failing badges. A null snapshot still renders a failing card. Optional Details in Excubia link.",
+            "dependencies": ["i18next", "lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/badge",
                 "@qiick/card",
+                "@qiick/external-link",
+                "@qiick/format",
                 "@qiick/utils"
             ],
             "files": [
                 {
-                    "path": "src/components/stat-card.tsx",
+                    "path": "src/components/instance-health-card.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "kpi-tile",
+            "type": "registry:component",
+            "title": "KPI tile",
+            "description": "Key number of a dashboard row (docs/charts.md): label, large value, delta whose colour says good or bad news (kpiDeltaOf), one secondary line, optional full-bleed 30-day sparkline and link to the records counted.",
+            "dependencies": ["@inertiajs/react", "lucide-react"],
+            "registryDependencies": [
+                "@qiick/card",
+                "@qiick/sparkline",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/charts/kpi-tile.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "sparkline",
+            "type": "registry:component",
+            "title": "Sparkline",
+            "description": "Decorative 30-day trend area under a key number, with no interaction or animation and hidden from screen readers.",
+            "dependencies": ["recharts"],
+            "registryDependencies": ["@qiick/chart", "@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/charts/sparkline.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "segmented-bar",
+            "type": "registry:component",
+            "title": "Segmented bar",
+            "description": "A composition (severity, check outcomes) as one horizontal bar in the fixed semantic chart palette, every count in the legend. Replaces pie and donut charts.",
+            "dependencies": [],
+            "registryDependencies": ["@qiick/theme", "@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/charts/segmented-bar.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "chart-data-table",
+            "type": "registry:component",
+            "title": "Chart accessibility",
+            "description": "What every interactive chart shares for keyboard and screen readers: the visually hidden data table, the tooltip as a polite live region, and the focus ring around the plot.",
+            "dependencies": [],
+            "registryDependencies": [],
+            "files": [
+                {
+                    "path": "src/components/charts/chart-data-table.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "time-series-chart",
+            "type": "registry:component",
+            "title": "Time series chart",
+            "description": "Stacked area chart over time for up to five series: metric switch, legend toggles with each series' total, tooltip, keyboard, loading and empty states, hidden data table.",
+            "dependencies": ["recharts"],
+            "registryDependencies": [
+                "@qiick/button",
+                "@qiick/card",
+                "@qiick/chart",
+                "@qiick/chart-data-table",
+                "@qiick/skeleton",
+                "@qiick/toggle-group",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/charts/time-series-chart.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "entity-bar-chart",
+            "type": "registry:component",
+            "title": "Entity bar chart",
+            "description": "Vertical bars comparing entities (projects) on one measure, the value on every bar, hidden data table.",
+            "dependencies": ["recharts"],
+            "registryDependencies": [
+                "@qiick/chart",
+                "@qiick/chart-data-table",
+                "@qiick/format",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/charts/entity-bar-chart.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "activity-heatmap",
+            "type": "registry:component",
+            "title": "Activity heatmap",
+            "description": "How often each thing was used over time: a keyboard-navigable table with five colour steps on a logarithmic scale, rows that open to their children, and days that become weeks on a narrow screen.",
+            "dependencies": ["@inertiajs/react", "lucide-react"],
+            "registryDependencies": [
+                "@qiick/format",
+                "@qiick/theme",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/charts/activity-heatmap.tsx",
                     "type": "registry:component"
                 }
             ]
@@ -993,7 +1722,7 @@
             "type": "registry:ui",
             "title": "Drawer",
             "description": "Side drawer (vaul) with a scrolling body between a fixed header and footer. qiick additions to shadcn: DrawerNested (vaul NestedRoot), DrawerContent showOverlay, focus moved into the drawer on open (never left on the trigger), right-side width max-w-md.",
-            "dependencies": ["vaul"],
+            "dependencies": ["vaul", "lucide-react", "react-i18next"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
                 {
@@ -1006,7 +1735,7 @@
             "name": "actions-overflow",
             "type": "registry:component",
             "title": "Actions overflow",
-            "description": "Toolbar actions that spill into a ⋯ menu only when space runs out (ResizeObserver), with a pinned slot that never spills.",
+            "description": "Toolbar actions that spill into a \u22ef menu only when space runs out (ResizeObserver), with a pinned slot that never spills.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
@@ -1100,7 +1829,7 @@
             "name": "files-grid",
             "type": "registry:component",
             "title": "Files grid",
-            "description": "Files grid with square file / folder cards: preview above a 40px name row, tag hover card, ⋮ menu with the right-click actions, selection checkbox, infinite scroll with a Load more fallback.",
+            "description": "Files grid with square file / folder cards: preview above a 40px name row, tag hover card, \u22ee menu with the right-click actions, selection checkbox, infinite scroll with a Load more fallback.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/badge",
@@ -1128,11 +1857,13 @@
             "name": "assistant-panel",
             "type": "registry:component",
             "title": "Assistant panel",
-            "description": "Assistant side panel: right drawer with thread and composer, toggled by ⌘J / Ctrl+J and the sidebar Assistant item.",
+            "description": "Assistant side panel: right drawer with thread and composer, toggled by \u2318J / Ctrl+J and the sidebar Assistant item.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
+                "@qiick/button",
                 "@qiick/drawer",
-                "@qiick/header-icon-button"
+                "@qiick/header-icon-button",
+                "@qiick/use-return-focus"
             ],
             "files": [
                 {
@@ -1178,7 +1909,7 @@
             "name": "notifications",
             "type": "registry:component",
             "title": "Notifications",
-            "description": "Core notification centre: NotificationsBell (sidebar bell with the unread badge, live through an optional subscribe) and NotificationsDrawer (right-side list, mark as read, mark all as read), createNotificationsSource() for the Laravel database notifications contract, SidebarUnreadBadge and the opt-in notification sound.",
+            "description": "Core notification centre with unread badge, live updates, grouped and paginated drawer, read actions, Laravel source and opt-in sound.",
             "dependencies": [
                 "@inertiajs/react",
                 "lucide-react",
@@ -1187,12 +1918,18 @@
             "registryDependencies": [
                 "@qiick/badge",
                 "@qiick/button",
+                "@qiick/empty",
+                "@qiick/external-link",
+                "@qiick/format",
+                "@qiick/header-icon-button",
                 "@qiick/item",
+                "@qiick/page-load-state",
                 "@qiick/scroll-area",
                 "@qiick/sheet",
                 "@qiick/sidebar",
                 "@qiick/spinner",
                 "@qiick/toast",
+                "@qiick/toggle-group",
                 "@qiick/utils"
             ],
             "files": [
@@ -1203,6 +1940,15 @@
                 {
                     "path": "src/components/notifications/notifications-drawer.tsx",
                     "type": "registry:component"
+                },
+                {
+                    "path": "src/components/notifications/notification-row.tsx",
+                    "type": "registry:component"
+                },
+                {
+                    "path": "src/components/notifications/use-notifications-feed.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/components/notifications/use-notifications-feed.ts"
                 },
                 {
                     "path": "src/components/sidebar-unread-badge.tsx",
@@ -1240,7 +1986,11 @@
             "title": "Command",
             "description": "Command (cmdk): searchable lists with keyboard navigation; Popover + Command is the picker pattern.",
             "dependencies": ["cmdk", "lucide-react"],
-            "registryDependencies": ["@qiick/dialog", "@qiick/utils"],
+            "registryDependencies": [
+                "@qiick/dialog",
+                "@qiick/use-return-focus",
+                "@qiick/utils"
+            ],
             "files": [
                 {
                     "path": "src/components/ui/command.tsx",
@@ -1439,7 +2189,7 @@
             "name": "avatar-tone",
             "type": "registry:lib",
             "title": "Avatar tone",
-            "description": "avatarToneClass(id): the theme's avatar-1 … avatar-10 swatch classes for a user id, passed to AvatarFallback (and a sender name) where users must be told apart.",
+            "description": "avatarToneClass(id): the theme's avatar-1 \u2026 avatar-10 swatch classes for a user id, passed to AvatarFallback (and a sender name) where users must be told apart.",
             "registryDependencies": ["@qiick/record-id"],
             "files": [
                 {
@@ -1499,7 +2249,7 @@
             "name": "menubar",
             "type": "registry:ui",
             "title": "Menubar",
-            "description": "Desktop-style menu bar (File, Edit, View …) with submenus, checkbox and radio items, shortcuts.",
+            "description": "Desktop-style menu bar (File, Edit, View \u2026) with submenus, checkbox and radio items, shortcuts.",
             "dependencies": ["radix-ui", "lucide-react"],
             "registryDependencies": ["@qiick/utils"],
             "files": [
@@ -1545,12 +2295,26 @@
             "name": "clipboard",
             "type": "registry:lib",
             "title": "Clipboard",
-            "description": "copyTextToClipboard() with an execCommand fallback (focus outside the document, insecure context) and readTextFromClipboard().",
+            "description": "copyTextToClipboard() with an execCommand fallback, copyTextWithFeedback() for toast-or-label success, and readTextFromClipboard().",
             "files": [
                 {
                     "path": "src/lib/clipboard.ts",
                     "type": "registry:file",
                     "target": "resources/js/lib/clipboard.ts"
+                }
+            ]
+        },
+        {
+            "name": "external-link",
+            "type": "registry:component",
+            "title": "External link",
+            "description": "External or docs URL: new tab, rel=noopener noreferrer, ArrowUpRight affordance and a localized accessible name that always discloses the new tab.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/external-link.tsx",
+                    "type": "registry:component"
                 }
             ]
         },
@@ -1584,7 +2348,7 @@
             "name": "reasoning",
             "type": "registry:component",
             "title": "Reasoning",
-            "description": "AI Elements Reasoning on shadcn Trace: \"Thinking…\" shimmering while it streams, then \"Thought for N seconds\", collapsed, opening to the text.",
+            "description": "AI Elements Reasoning on shadcn Trace: \"Thinking\u2026\" shimmering while it streams, then \"Thought for N seconds\", collapsed, opening to the text.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": ["@qiick/trace"],
             "files": [
@@ -1677,7 +2441,7 @@
             "title": "Sources",
             "description": "AI Elements Sources on shadcn Trace: \"Used N sources\", opening to one link per source.",
             "dependencies": ["lucide-react", "react-i18next"],
-            "registryDependencies": ["@qiick/trace"],
+            "registryDependencies": ["@qiick/trace", "@qiick/external-link"],
             "files": [
                 {
                     "path": "src/components/ai-elements/sources.tsx",
@@ -1754,6 +2518,7 @@
             "registryDependencies": [
                 "@qiick/attachment",
                 "@qiick/dropdown-menu",
+                "@qiick/external-link",
                 "@qiick/spinner"
             ],
             "files": [
@@ -1807,9 +2572,13 @@
             "name": "keyboard-shortcuts",
             "type": "registry:component",
             "title": "Keyboard shortcuts",
-            "description": "Optional pattern keyboard-shortcuts: ShortcutsProvider (one document listener, single-key shortcuts off while typing or by user setting), useShortcut, ShortcutHint, the ? help dialog, and lib/shortcut-keys.ts (mod+k definitions, reserved keys).",
+            "description": "Core pattern keyboard-shortcuts: ShortcutsProvider (one document listener, single-key shortcuts off while typing or by user setting), useShortcut, ShortcutHint, the ? help dialog, and lib/shortcut-keys.ts (mod+k definitions, reserved keys).",
             "dependencies": ["react-i18next"],
-            "registryDependencies": ["@qiick/dialog", "@qiick/kbd"],
+            "registryDependencies": [
+                "@qiick/dialog",
+                "@qiick/kbd",
+                "@qiick/use-return-focus"
+            ],
             "files": [
                 {
                     "path": "src/components/keyboard-shortcuts.tsx",
@@ -1826,7 +2595,7 @@
             "name": "command-palette",
             "type": "registry:component",
             "title": "Command palette",
-            "description": "Optional pattern command-palette: CommandPalette (⌘K dialog with local groups, debounced server search, recent results) and CommandPaletteTrigger for the header.",
+            "description": "Core pattern command-palette: CommandPalette (\u2318K dialog with local groups, debounced server search, recent results, prefix-first ranking), CommandPaletteTrigger for the header, and navigationCommandPaletteItems to generate the pages from the app's menus.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/button",
@@ -1839,6 +2608,11 @@
                 {
                     "path": "src/components/command-palette.tsx",
                     "type": "registry:component"
+                },
+                {
+                    "path": "src/lib/command-palette-search.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/command-palette-search.ts"
                 }
             ]
         },
@@ -1892,6 +2666,20 @@
             ]
         },
         {
+            "name": "org-switcher",
+            "type": "registry:component",
+            "title": "Sidebar organisation switcher",
+            "description": "Optional sidebar dropdown for switching between organisations the current user can access.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/sidebar", "@qiick/dropdown-menu"],
+            "files": [
+                {
+                    "path": "src/components/org-switcher.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "sidebar-nav",
             "type": "registry:component",
             "title": "Sidebar navigation with children",
@@ -1939,7 +2727,8 @@
                 "@qiick/button-group",
                 "@qiick/collapsible",
                 "@qiick/sheet",
-                "@qiick/skeleton"
+                "@qiick/skeleton",
+                "@qiick/toggle"
             ],
             "files": [
                 {
@@ -1974,10 +2763,41 @@
             ]
         },
         {
+            "name": "info-hint",
+            "type": "registry:component",
+            "title": "Info hint",
+            "description": "An info icon next to a page or card title that opens a short explanation in a popover, instead of an intro paragraph under the title (docs/page.md, Page text).",
+            "dependencies": ["lucide-react"],
+            "registryDependencies": ["@qiick/button", "@qiick/popover"],
+            "files": [
+                {
+                    "path": "src/components/info-hint.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "card-table-scroll",
+            "type": "registry:component",
+            "title": "Card table scroll",
+            "description": "The scroll box of a table inside a card: the rows scroll under a sticky header on the card surface, with a fixed maximum height or filling a card that fills its row (docs/dashboard.md, Card grids).",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/use-scroll-region",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/layout/card-table-scroll.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "timeline",
             "type": "registry:component",
             "title": "Timeline",
-            "description": "Optional pattern timeline: Timeline renders ordered steps (an upgrade plan, a setup checklist) as an <ol> on a vertical connector line, each with a number or icon marker, a status badge (icon and text), a title, an optional description, optional chips (package 1.2.0 → 1.3.0) that fold behind a Show N more Collapsible, and an optional count; default and compact density. lib/timeline.ts folds the chips.",
+            "description": "Optional pattern timeline: Timeline renders ordered steps (an upgrade plan, a setup checklist) as an <ol> on a vertical connector line, each with a number or icon marker, a status badge (icon and text), a title, an optional description, optional chips (package 1.2.0 \u2192 1.3.0) that fold behind a Show N more Collapsible, and an optional count; default and compact density. lib/timeline.ts folds the chips.",
             "dependencies": ["lucide-react", "react-i18next"],
             "registryDependencies": [
                 "@qiick/badge",
@@ -2014,12 +2834,13 @@
             "name": "api-key-scope-picker",
             "type": "registry:component",
             "title": "API key scope picker",
-            "description": "ApiKeyScopePicker: one row per resource with a No access / Read / Write segmented control (a radio group), producing <resource>:(read|write) scopes only.",
+            "description": "ApiKeyScopePicker: Set all to quick-set plus one labelled Select per resource with No access and the grantable Read / Write options, producing <resource>:(read|write) scopes only.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/api-key-scopes",
                 "@qiick/field",
-                "@qiick/toggle-group"
+                "@qiick/field-help",
+                "@qiick/select"
             ],
             "files": [
                 {
@@ -2032,12 +2853,16 @@
             "name": "api-key-form",
             "type": "registry:component",
             "title": "API key form",
-            "description": "ApiKeyForm: the issuing form (name, permissions, then expiry, IP allowlist and rate limit), the <form> only, with a slot for the app's own fields; the app places it in a dialog, drawer or page and owns the submit button.",
+            "description": "ApiKeyForm: the shared create form with section dividers (key details, permissions, expiry, restrictions), field-help tooltips and permissions quick-set. Products pass data only and never fork the markup.",
             "dependencies": ["react-i18next"],
             "registryDependencies": [
                 "@qiick/api-key-scope-picker",
+                "@qiick/combobox",
                 "@qiick/field",
-                "@qiick/input"
+                "@qiick/field-help",
+                "@qiick/input",
+                "@qiick/date-picker",
+                "@qiick/separator"
             ],
             "files": [
                 {
@@ -2082,6 +2907,45 @@
             ]
         },
         {
+            "name": "api-key-effective-access",
+            "type": "registry:component",
+            "title": "API key effective access",
+            "description": "Server-computed can and cannot summaries for saved API keys, and a live preview in a box of constant height that keeps the previous text under a spinner while the next one loads.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/spinner",
+                "@qiick/use-scroll-region",
+                "@qiick/utils"
+            ],
+            "files": [
+                {
+                    "path": "src/components/api-keys/api-key-effective-access.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "mcp-oauth-consent",
+            "type": "registry:component",
+            "title": "MCP OAuth consent",
+            "description": "McpOAuthConsent: the body of qiick/laravel-mcp-oauth's oauth/authorize page. Client and return host with the self-asserted name and loopback warnings, the organisation (and workspace) the grant is for, the API key scope picker limited to the client's requested scopes, the server's This client can\u2026 summary, Deny / Connect.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/alert",
+                "@qiick/api-key-scope-picker",
+                "@qiick/api-key-scopes",
+                "@qiick/button",
+                "@qiick/field",
+                "@qiick/select"
+            ],
+            "files": [
+                {
+                    "path": "src/components/mcp-oauth/mcp-oauth-consent.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "api-key-list-row",
             "type": "registry:component",
             "title": "API key list row",
@@ -2092,9 +2956,9 @@
                 "react-i18next"
             ],
             "registryDependencies": [
+                "@qiick/api-key-effective-access",
                 "@qiick/api-key-scopes",
                 "@qiick/badge",
-                "@qiick/button-group",
                 "@qiick/confirm-destructive-dialog",
                 "@qiick/data-table",
                 "@qiick/header-icon-button",
@@ -2104,6 +2968,61 @@
             "files": [
                 {
                     "path": "src/components/api-keys/api-key-list-row.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "api-key-detail-drawer",
+            "type": "registry:component",
+            "title": "API key detail drawer",
+            "description": "Review a saved key's status, usage, scopes and server-computed effective access.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": [
+                "@qiick/api-key-effective-access",
+                "@qiick/api-key-list-row",
+                "@qiick/api-key-scopes",
+                "@qiick/badge",
+                "@qiick/button",
+                "@qiick/drawer",
+                "@qiick/sheet",
+                "@qiick/use-return-focus"
+            ],
+            "files": [
+                {
+                    "path": "src/components/api-keys/api-key-detail-drawer.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "page-load-state",
+            "type": "registry:component",
+            "title": "Page load state",
+            "description": "Initial list and grid skeletons and a recoverable error with retry.",
+            "registryDependencies": [
+                "@qiick/alert",
+                "@qiick/button",
+                "@qiick/skeleton"
+            ],
+            "dependencies": ["lucide-react", "react-i18next"],
+            "files": [
+                {
+                    "path": "src/components/admin/page-load-state.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "upload-queue",
+            "type": "registry:component",
+            "title": "Upload queue",
+            "description": "Per-file transfer progress, cancellation and errors with retry.",
+            "registryDependencies": ["@qiick/button", "@qiick/progress"],
+            "dependencies": ["react-i18next"],
+            "files": [
+                {
+                    "path": "src/components/admin/files/upload-queue.tsx",
                     "type": "registry:component"
                 }
             ]

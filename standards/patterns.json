@@ -1,9 +1,15 @@
 {
-    "$comment": "Optional UI patterns an app may adopt by listing them in qiick-standards.json \"patterns\" (\"name\" or \"name:variant\"). Each entry has its page in docs/optional/. See docs/optional/README.md.",
+    "$comment": "Optional UI patterns an app may adopt in qiick-standards.json patterns. Entries marked isCore keep older declarations valid after a pattern becomes core. See docs/optional/README.md.",
     "patterns": {
         "command-palette": {
             "title": "Command palette and global search (⌘K)",
-            "page": "docs/optional/command-palette.md"
+            "page": "docs/command-palette.md",
+            "isCore": true
+        },
+        "date-picker": {
+            "title": "Date and time pickers",
+            "page": "docs/date-picker.md",
+            "isCore": true
         },
         "grouped-tabs": {
             "title": "Grouped view tabs with counts",
@@ -17,7 +23,30 @@
         },
         "keyboard-shortcuts": {
             "title": "Keyboard shortcuts and the ? help dialog",
-            "page": "docs/optional/keyboard-shortcuts.md"
+            "page": "docs/keyboard-shortcuts.md",
+            "isCore": true
+        },
+        "manage-passkeys": {
+            "title": "Account Security Passkeys section",
+            "page": "docs/auth.md",
+            "isCore": true,
+            "requiredItems": ["manage-passkeys", "confirm-destructive-dialog"]
+        },
+        "outbound-webhooks": {
+            "title": "Outbound webhook settings",
+            "page": "docs/optional/webhooks.md",
+            "requiredItems": [
+                "webhook-endpoints",
+                "secret-once-dialog",
+                "confirm-destructive-dialog",
+                "filter-bar",
+                "page-empty-state"
+            ]
+        },
+        "resumable-upload": {
+            "title": "Resumable file uploads",
+            "page": "docs/optional/upload.md",
+            "requiredItems": ["upload-queue"]
         },
         "sidebar-entities": {
             "title": "Sidebar filter, pinned and needs-attention entity lists",
@@ -27,6 +56,11 @@
             "title": "Sidebar navigation with children: submenus, sections, tree",
             "page": "docs/optional/sidebar-nav.md"
         },
+        "step-up-confirmation": {
+            "title": "Step-up identity confirmation",
+            "page": "docs/optional/step-up-confirmation.md",
+            "requiredItems": ["step-up-dialog"]
+        },
         "table-cell-details": {
             "title": "Table cell details: lists inside table cells",
             "page": "docs/optional/table-cell-details.md"
@@ -35,9 +69,17 @@
             "title": "Table density preference",
             "page": "docs/optional/table-density.md"
         },
+        "text-preferences": {
+            "title": "Text preferences",
+            "page": "docs/optional/text-preferences.md"
+        },
         "timeline": {
             "title": "Timeline: ordered steps with status and chips",
             "page": "docs/optional/timeline.md"
+        },
+        "org-switcher": {
+            "title": "Sidebar organisation switcher",
+            "page": "docs/optional/org-switcher.md"
         }
     }
 }

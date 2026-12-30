@@ -1,30 +1,50 @@
-# Security, data and operations
+# Data and operations
 
-What every qiick repo does so a vulnerability can be reported, a leaked secret replaced, a schema changed without downtime, the data restored, a release and its dependencies trusted, a running product watched, personal data accounted for, and an incident handled from a page instead of from memory (fleet conventions F19–F24, F26, F29 and F30, maintainer request of 2026-11-25; F25, F27 and F28 are code conventions, in the conventions rules).
-
-- **F19 Security policy:** every repo has a `SECURITY.md` (supported versions, how to report, response time) and GitHub private vulnerability reporting switched on, because the policy sends reporters there.
 - **F20 Secrets runbook:** every product has `docs/runbooks/secrets.md`: each secret of `.env.example` and each key file, where it lives, who rotates it, how, what the rotation breaks, and what to do after a leak.
 - **F21 Expand / contract:** after the first stable release a schema change never breaks the code of the release before it. Add first (expand), move the data, switch the code, and drop or rename only in a later release (contract), with a `contract:` comment naming the release that stopped using the column.
 - **F22 Backup and restore drill:** every product documents what is backed up and how to restore it in `docs/runbooks/backup.md`, and records a restore drill there before its first stable release and at least every quarter after it.
-- **F23 Signed release tags:** the maintainer creates release tags locally with `git tag -s`; the release workflow runs `signed-tag / verified`, which fails unless GitHub shows the tag as Verified, and every publishing job needs it.
-- **F24 Supply chain:** lock files committed in products; `composer audit` and `npm audit --omit=dev --audit-level=high` on every PR and every night; Dependabot for Composer, npm and GitHub Actions; every accepted advisory written down with a reason and a date; release artefacts (Docker images, archives) carry a build provenance attestation.
 - **F26 Observability with Excubia:** every product requires `qiick/excubia-core` (not `--dev`), keeps an `excubia.json`, schedules `excubia:check` daily, and serves `/health/live` and `/health/ready`; pushing to an `excubia-app` is the operator's choice, configured only through `EXCUBIA_APP_URL` and `EXCUBIA_APP_TOKEN`.
-- **F29 Privacy:** every product keeps `docs/privacy.md`: the personal data it stores (table and column), why, for how long, which processors and outbound destinations receive any of it, and how a person's data is exported and erased. No telemetry, ever, unless the operator turns it on.
 - **F30 Runbooks:** every product keeps `docs/runbooks/deploy.md` (deploy, upgrade and rollback) and `docs/runbooks/incident.md` (first steps, who to tell, what to write down afterwards), next to the secrets and backup runbooks.
+- **F62 OpenTelemetry semantic conventions** (decision 2026-12-10): when telemetry is emitted (F29 opt-in off by default), use OTel conventions including scrubbed `url.full` on HTTP client spans, `http.route` when available, TraceId/SpanId on logs, and F10 privacy on attributes and exception messages.
 
-With a `conventions` object in `qiick-standards.json`, the standards drift check runs the static checks of F19, F20, F22–F24, F26, F29 and F30; `migrations-frozen / migrations-frozen` checks F21; `scripts/check-repo-settings.mjs` in app-ui checks that private vulnerability reporting is on. An exception is a `conventions.divergences` entry like any other convention.
+<!-- qiick-standards:detail when: writing or changing a secret, a runbook, a migration that drops, renames or changes a column or table, a backup, monitoring or health endpoints, or telemetry -->
 
-<!-- qiick-standards:detail when: writing or changing SECURITY.md, a secret, a runbook, a migration that drops, renames or changes a column or table, a backup, a release tag or release workflow, a dependency or an audit exception, monitoring or health endpoints, or anything that stores or sends personal data -->
+## Where each rule is
 
-## F19 Security policy and private reporting
+With a `conventions` object in `qiick-standards.json`, the standards drift check runs the static checks of F19, F20, F22–F24, F26, F29, F30, F34, F36–F38, F40–F42 and F57; the checks of the rules marked _required before the first stable release_ fail once the CHANGELOG has one, and `--all` lists them before that. **F36–F45 and F57 are staged:** their findings are warnings until the repo lists the id in `conventions.adopted` (`"adopted": ["F36", "F41"]`), and errors for every repo from 2027-03-01, so a standards pin bump never fails on a convention it did not set out to adopt; `migrations-frozen / migrations-frozen` checks F21; `scripts/check-repo-settings.mjs` in app-ui checks that private vulnerability reporting is on and that every published advisory has a CVE ID (F41). An exception is a `conventions.divergences` entry like any other convention.
 
-**Rule.** Every repo has `SECURITY.md` at its root (or in `.github/`) with three sections: **Supported versions** (which versions get security fixes), **Reporting a vulnerability** (GitHub private vulnerability reporting on the repo's Security tab, never a public issue; acknowledgement within 72 hours) and what the repo treats as critical. "Private vulnerability reporting" is on in the repo's settings. A fix ships as a patch release with a `Security` entry in the CHANGELOG and a GitHub security advisory; a finding that spans packages is coordinated in each repo's advisory. A repo without one starts from `standards/templates/SECURITY.md`.
+| Rule                                                                                                                                             | Page                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| <a id="f19-security-policy-and-private-reporting"></a>F19 Security policy and private reporting                                                  | [security](security.md#f19-security-policy-and-private-reporting)                             |
+| F20 Secrets runbook                                                                                                                              | [this page](#f20-secrets-runbook)                                                             |
+| F21 Expand / contract schema changes                                                                                                             | [this page](#f21-expand--contract-schema-changes)                                             |
+| F22 Backup and restore drill                                                                                                                     | [this page](#f22-backup-and-restore-drill)                                                    |
+| <a id="f23-signed-release-tags"></a>F23 Signed release tags                                                                                      | [supply-chain](supply-chain.md#f23-signed-release-tags)                                       |
+| <a id="f24-supply-chain"></a>F24 Supply chain                                                                                                    | [supply-chain](supply-chain.md#f24-supply-chain)                                              |
+| F26 Observability with Excubia                                                                                                                   | [this page](#f26-observability-with-excubia)                                                  |
+| <a id="f29-privacy"></a>F29 Privacy                                                                                                              | [compliance](compliance.md#f29-privacy)                                                       |
+| F30 Runbooks                                                                                                                                     | [this page](#f30-runbooks)                                                                    |
+| <a id="f31-security-discovery"></a>F31 Security discovery                                                                                        | [security](security.md#f31-security-discovery)                                                |
+| <a id="f32-code-scanning"></a>F32 Code scanning                                                                                                  | [supply-chain](supply-chain.md#f32-code-scanning)                                             |
+| <a id="f33-cyclonedx-release-inventory"></a>F33 CycloneDX release inventory                                                                      | [supply-chain](supply-chain.md#f33-cyclonedx-release-inventory)                               |
+| <a id="f34-asvs-50-l2"></a>F34 ASVS 5.0 L2                                                                                                       | [security](security.md#f34-asvs-50-l2)                                                        |
+| <a id="f36-build-provenance-slsa"></a>F36 Build provenance (SLSA)                                                                                | [supply-chain](supply-chain.md#f36-build-provenance-slsa)                                     |
+| <a id="f37-gdpr-records-of-processing-privacy-by-default-and-data-export"></a>F37 GDPR records of processing, privacy by default and data export | [compliance](compliance.md#f37-gdpr-records-of-processing-privacy-by-default-and-data-export) |
+| <a id="f38-eu-cyber-resilience-act"></a>F38 EU Cyber Resilience Act                                                                              | [compliance](compliance.md#f38-eu-cyber-resilience-act)                                       |
+| <a id="f40-ai-act-transparency-and-accessibility-statements"></a>F40 AI Act transparency and accessibility statements                            | [compliance](compliance.md#f40-ai-act-transparency-and-accessibility-statements)              |
+| <a id="f41-cve-for-every-security-advisory"></a>F41 CVE for every security advisory                                                              | [security](security.md#f41-cve-for-every-security-advisory)                                   |
+| <a id="f42-owasp-api-security-top-10-and-cwe-top-25-traceability"></a>F42 OWASP API Security Top 10 and CWE Top 25 traceability                  | [security](security.md#f42-owasp-api-security-top-10-and-cwe-top-25-traceability)             |
+| <a id="f47-third-party-browser-origins"></a>F47 Third-party browser origins                                                                      | [security](security.md#f47-third-party-browser-origins)                                       |
+| <a id="f54-vex-next-to-the-sbom"></a>F54 VEX next to the SBOM                                                                                    | [supply-chain](supply-chain.md#f54-vex-next-to-the-sbom)                                      |
+| <a id="f56-http-strict-transport-security"></a>F56 HTTP Strict Transport Security                                                                | [security](security.md#f56-http-strict-transport-security)                                    |
+| <a id="f57-cra-classification-and-art-14-reporting"></a>F57 CRA classification and Art. 14 reporting                                             | [compliance](compliance.md#f57-cra-classification-and-art-14-reporting)                       |
+| <a id="f58-oauth-20-security-bcp-rfc-9700"></a>F58 OAuth 2.0 Security BCP (RFC 9700)                                                             | [identity](identity.md#f58-oauth-20-security-bcp-rfc-9700)                                    |
+| <a id="f59-jwt-bcp-rfc-8725"></a>F59 JWT BCP (RFC 8725)                                                                                          | [identity](identity.md#f59-jwt-bcp-rfc-8725)                                                  |
+| <a id="f60-mcp-authorization-revision-2026-07-28"></a>F60 MCP authorization (revision 2026-07-28)                                                | [identity](identity.md#f60-mcp-authorization-revision-2026-07-28)                             |
+| <a id="f61-oidc-rp-initiated-and-back-channel-logout"></a>F61 OIDC RP-Initiated and Back-Channel Logout                                          | [identity](identity.md#f61-oidc-rp-initiated-and-back-channel-logout)                         |
+| F62 OpenTelemetry semantic conventions                                                                                                           | [this page](#f62-opentelemetry-semantic-conventions)                                          |
 
-**Why.** On 2026-11-25, 16 of the 19 repos had a `SECURITY.md` and almost all of them told reporters to use private vulnerability reporting, but it was switched on in three (excubia-app, externa-core, excubia-core): a reporter who followed the policy found no button and had only a public issue left. app-ui, externa-bruno and two starters had no policy at all.
-
-**Checked by.** F19 in the conventions check: `SECURITY.md` exists and has the supported versions and reporting sections. `scripts/check-repo-settings.mjs`: private vulnerability reporting is enabled (`gh api repos/<repo>/private-vulnerability-reporting`).
-
-**Exceptions.** A private repo (foruli-core) cannot receive outside reports; its policy names the maintainer as the only channel, and the setting check skips it.
+F25, F27, F28, F35 and F39 are in the conventions rules, F43–F46 in the repository rules.
 
 ## F20 Secrets runbook
 
@@ -38,7 +58,7 @@ With a `conventions` object in `qiick-standards.json`, the standards drift check
 
 ## F21 Expand / contract schema changes
 
-**Rule.** Until the first stable release, schema changes go into the `create_` migrations (the migration contract in the code rules). After it, a release runs its migrations while the previous release's code may still serve requests (rolling deploys, queue workers that finish their jobs, a rollback), so no migration may break that code:
+**Rule.** Once migrations freeze, schema changes use new migrations (the migration contract in the code rules). After the first stable release, a release runs its migrations while the previous release's code may still serve requests (rolling deploys, queue workers that finish their jobs, a rollback), so no migration may break that code:
 
 1. **Expand** (release N): add the new column or table, nullable or with a default; write both the old and the new place; backfill in chunks (a queued job or a `<app>:` command, not one `UPDATE` in the migration).
 2. **Switch** (release N or N+1): read only the new place; stop writing the old one.
@@ -68,45 +88,6 @@ The first drill is recorded before the first stable release; after it, at least 
 
 **Exceptions.** None. A product without a production installation still records the drill against its demo or test data before 1.0.
 
-## F23 Signed release tags
-
-**Rule.** The maintainer creates every release tag on their own machine, signed: `git tag -s vX.Y.Z -m vX.Y.Z <merge commit>` with a GPG or SSH key registered on GitHub as a signing key (`git config tag.gpgSign true` makes every annotated tag signed), then pushes it. A tag created in the GitHub UI, by `gh release create` on a missing tag, or by an agent is not signed and fails. Every repo that tags releases has a workflow on `push: tags: ['v*']` that calls the reusable `signed-tag.yml` with the job id `signed-tag`; the check `signed-tag / verified` fails unless the tag is an annotated tag that GitHub shows as **Verified**. Every job that publishes from the tag (GitHub Release, Docker image, package) `needs: signed-tag`.
-
-```yaml
-on:
-    push:
-        tags: ['v*']
-
-jobs:
-    signed-tag:
-        uses: qiick-io/app-ui/.github/workflows/signed-tag.yml@<sha> # vX.Y.Z
-    docker-image:
-        needs: signed-tag
-        # …
-```
-
-**Why.** On 2026-11-25 every release tag of the fleet was a lightweight tag: it carries no signature, so nothing proves that the maintainer, and not a leaked token or a compromised account, chose that commit for the release. The `release tags: immutable` ruleset stops a tag from moving after it is pushed; the signature proves who pushed it. Composer and Packagist install by tag, so the tag is the release.
-
-**Checked by.** `signed-tag / verified` on every tag push (the reusable workflow reads `gh api repos/<repo>/git/tags/<sha>` and its `verification`). F23 in the conventions check: the repo's workflows call `signed-tag.yml`.
-
-**Exceptions.** Tags pushed before 2026-11-25 stay as they are (immutable); the rule starts with the next release of each repo.
-
-## F24 Supply chain
-
-**Rule.**
-
-- **Lock files:** a product commits `composer.lock` and its npm lock file and installs from them in CI (`composer install`, `npm ci`). A package commits neither, because the product's lock decides; its CI tests both ends (`lowest` and `stable`, the package matrix).
-- **Audits:** every PHP repo runs `composer audit` and every repo with a `package.json` runs `npm audit --omit=dev --audit-level=high` on every pull request and on the nightly run, failing on an advisory. An advisory that does not apply (the vulnerable function is never called, no fix exists yet) is accepted in `composer.json` `config.audit.ignore` with its reason, or for npm in `docs/dependencies.md`, with the date to look again; an acceptance without a reason is a finding.
-- **Dependabot:** `.github/dependabot.yml` covers `composer`, `npm` (where there is a `package.json`) and `github-actions`, weekly, with minor and patch updates grouped in one PR per ecosystem. Security updates are on in the repo settings.
-- **New dependencies** need the maintainer's OK and a row in the dependency register (the dependency rules); actions are pinned by SHA (F15).
-- **Provenance:** a workflow that publishes a Docker image or a release archive attests it with `actions/attest-build-provenance`, so an operator can check with `gh attestation verify` that the artefact was built by the repo's workflow from the signed tag (F23).
-
-**Why.** On 2026-11-25 `composer audit` ran in six of the eight packages and in one product (externa-core); `npm audit` only in externa-core, although every product ships a frontend; Dependabot was configured in eight of the nineteen repos; no workflow attested what it built. The products are what operators install, so the products are where an unaudited dependency reaches a server.
-
-**Checked by.** F24 in the conventions check: a PHP repo's workflows run `composer audit`, a repo with `package.json` runs `npm audit` (or `pnpm audit`), `.github/dependabot.yml` lists `github-actions` and the repo's package ecosystems, a product has `composer.lock`, and a workflow that pushes an image (`docker/build-push-action` with `push: true`) also runs `attest-build-provenance`.
-
-**Exceptions.** A repo without a release artefact (packages: Packagist builds from the tag) needs no attestation.
-
 ## F26 Observability with Excubia
 
 **Rule.** Every product watches itself with Excubia, the fleet's own health check:
@@ -117,35 +98,20 @@ jobs:
 - An operator who runs an `excubia-app` sets `EXCUBIA_APP_URL` and `EXCUBIA_APP_TOKEN` in the environment (never in `excubia.json`: the token is a secret, F20) and turns on `runtime` and `exceptions`; exceptions are masked by Excubia before they leave.
 - Logs follow F10 (structured, same keys, no personal data), so a pushed exception carries `request_id` and nothing personal.
 
+**Dependency readiness reports.** Excubia's headline counts findings for locked direct production Composer requirements. Show development-only findings as the difference from a full-scope scan of the same commit, using the same collector build, planning target, and expanded Packagist metadata capture. Report the commit or lock hash, collector revision, target (Laravel `14.0.0` for the Laravel 13 cohort), metadata timestamp, scope, hard count, prerelease-only count, and unchecked count. Compare raw findings and display operational dismissals separately. An unavailable source or missing target is unknown. Use a Composer dry-run solve of the full dependency graph in both scopes to gate the upgrade once a stable target exists.
+
 **Why.** On 2026-11-25 only excubia-app required `qiick/excubia-core`; the other products had health routes but nothing that checks their own posture (debug mode, caches, failed jobs, end-of-life PHP, vulnerable lock files) after install. The fleet already has the tool; each product finding out on its own that its scheduler stopped is the gap.
 
 **Checked by.** F26 (_app_): `composer.json` requires `qiick/excubia-core`, `excubia.json` exists and has no `app.token`, the schedule runs `excubia:check` (or `excubia:push`), and `routes/health.php` (or the routes) serve `health/live` and `health/ready`.
 
 **Exceptions.** excubia-app is Excubia's own dashboard: it requires the package like any product, and its `app.url` may point at itself.
 
-## F29 Privacy
-
-**Rule.** Every product keeps `docs/privacy.md` (from `standards/templates/privacy.md`) with:
-
-- **Personal data:** a table of every table and column that holds personal data (name, email, IP address, user agent, free text a person typed, files they uploaded), with the purpose and the retention (F9: the prune command, or "until the account is erased").
-- **Processors and outbound destinations:** every service that receives any of it (mail provider, storage, an AI provider, an OIDC provider, a webhook target the operator configures), and what it receives.
-- **Export and erasure:** how a person's data is exported (format, command or screen) and erased, and what is kept after erasure and why (the activity log, anonymised).
-- **Telemetry:** none by default. A feature that sends anything off the server is off until the operator turns it on, and this page names it.
-
-A PR that adds a column or an outbound call with personal data updates the page in the same PR.
-
-**Why.** On 2026-11-25 no product had a privacy page, although every one stores emails, IP addresses (the activity log adds `ip` and `user_agent` to every entry, the backend rules) and user content, and several send data to AI providers and mail services that the operator chooses. An operator who must answer a data protection request, or write their own record of processing, has to read the code today.
-
-**Checked by.** F29 (_app_): `docs/privacy.md` exists with the four sections. Whether it is complete is a review question; the logging check (F10) keeps personal data out of logs.
-
-**Exceptions.** None.
-
 ## F30 Runbooks
 
 **Rule.** Every product keeps its runbooks in `docs/runbooks/`, written for the operator at 3 a.m.: commands to copy, in order, and what each one's success looks like.
 
 - `deploy.md`: the deploy and upgrade steps (`<app>:upgrade`, migrations, cache rebuild, queue restart), what to check after (`/health/ready`, `excubia:check`), and a **Rollback** section: the previous release's code against the current schema (expand / contract makes that safe, F21), and the restore (`backup.md`) when it is not.
-- `incident.md`: the **First steps** (maintenance mode or not, where the logs are, how to stop a runaway queue), who to tell and how (a security incident follows `SECURITY.md`), and **After the incident**: a dated entry in the page's log with cause, impact and the PR that fixes the cause.
+- `incident.md`: the **First steps** (maintenance mode or not, where the logs are, how to stop a runaway queue), who to tell and how (a security incident follows `SECURITY.md`; Art. 14 reporting follows F57 / `GOVERNANCE.md`), and **After the incident**: a dated entry in the page's log with cause, impact and the PR that fixes the cause.
 - `secrets.md` (F20) and `backup.md` (F22).
 
 A runbook step that turned out wrong during a real deploy or incident is corrected in the next PR.
@@ -154,4 +120,20 @@ A runbook step that turned out wrong during a real deploy or incident is correct
 
 **Checked by.** F30 (_app_): `docs/runbooks/deploy.md` with a **Rollback** section and `docs/runbooks/incident.md` with **First steps** and **After the incident**. Adopting the conventions writes all four runbooks from `standards/templates/`.
 
-**Exceptions.** None.
+## F62 OpenTelemetry semantic conventions
+
+**Rule.** Telemetry is off by default. Under F29, any feature that sends telemetry off-server requires operator opt-in and disclosure in `docs/privacy.md`. When a product or package collects or emits telemetry, it uses [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/) for resource, HTTP, exception and log correlation attributes:
+
+- **Resource:** `service.name` on the resource.
+- **HTTP server spans:** `http.request.method`, `http.response.status_code` when a response status was sent, and `http.route` when a low-cardinality server route template is available.
+- **HTTP client spans:** include `url.full` with credentials removed and sensitive query values scrubbed ([HTTP span conventions](https://opentelemetry.io/docs/specs/semconv/http/http-spans/)). Do not emit raw URLs with secrets or personal data. Omitting `url.full` entirely is a documented divergence from the stable client convention, not the fleet default.
+- **Logs:** when trace context exists, record `TraceId` and `SpanId` on the log record ([Logs Data Model](https://opentelemetry.io/docs/specs/otel/logs/data-model/#trace-context-fields)). Exception logs follow the [exception semantic conventions](https://opentelemetry.io/docs/specs/semconv/exceptions/exceptions-logs/).
+- **Privacy (F10):** keep secrets and personal data out of telemetry attributes, including structured log and exception attributes, as well as log bodies, exception messages and captured stack traces. This includes emails, tokens, passwords, raw Authorization headers and unredacted URLs containing sensitive values.
+
+The first delivery shape (OpenTelemetry-shaped internal logs, an optional Excubia OTLP adapter, or both) is a product choice; this rule binds the attribute contract whenever telemetry exists, not a mandatory OTLP exporter.
+
+**Why.** Approved with the general standards on 2026-12-10. Existing Excubia envelopes and reserved trace IDs were not mapped to a shared attribute vocabulary, so correlating a request across products meant reading each repo's private field names.
+
+**Checked by.** Review of any new telemetry or OTLP adapter; Excubia and HTTP package docs when they emit correlation fields. No static conventions check yet: most products emit no telemetry today, and a vacant check would pass vacuously.
+
+**Exceptions.** Protocol-specific health or ingest contracts that already freeze field names keep those names on the wire and map them at the telemetry boundary.

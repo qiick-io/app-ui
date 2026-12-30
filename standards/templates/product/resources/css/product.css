@@ -1,0 +1,7 @@
+/* The brand preset, when used, is imported after this shared base. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import './shadcn-tailwind.css';
+@import './qiick-theme.css';

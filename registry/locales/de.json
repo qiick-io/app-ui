@@ -1,5 +1,58 @@
 {
+    "setupClosed": {
+        "title": "Bereits eingerichtet",
+        "signIn": "Anmelden"
+    },
+    "invitationFlow": {
+        "title": "Einladung",
+        "unavailable": "Diese Einladung ist nicht mehr verfügbar.",
+        "signInAs": "Melden Sie sich als {{email}} an, um fortzufahren.",
+        "signIn": "Anmelden",
+        "join": "Treten Sie {{name}} bei.",
+        "accept": "Einladung annehmen",
+        "email": "E-Mail",
+        "password": "Passwort",
+        "confirmPassword": "Passwort bestätigen",
+        "setPassword": "Passwort festlegen",
+        "setPasskey": "Passkey einrichten"
+    },
+    "managePasskeys": {
+        "title": "Passkeys",
+        "description": "Passkeys für die Anmeldung ohne Passwort verwalten.",
+        "empty": "Noch keine Passkeys",
+        "name": "Passkey-Name",
+        "namePlaceholder": "z. B. MacBook Pro",
+        "created": "Hinzugefügt {{date}}",
+        "lastUsed": "Zuletzt verwendet {{date}}",
+        "add": "Passkey hinzufügen",
+        "delete": "Löschen",
+        "deleteConfirmTitle": "Passkey entfernen",
+        "deleteConfirmDescription": "Passkey \"{{name}}\" entfernen? Sie können ihn dann nicht mehr zur Anmeldung verwenden.",
+        "deleteConfirm": "Passkey entfernen",
+        "unsupported": "Passkeys werden in diesem Browser nicht unterstützt.",
+        "needHttps": "Passkeys benötigen HTTPS."
+    },
+    "passwordInput": {
+        "show": "Passwort anzeigen",
+        "hide": "Passwort ausblenden",
+        "generate": "Zufälliges Passwort erzeugen",
+        "strength": "Passwortstärke",
+        "levels": {
+            "weak": "Schwach",
+            "medium": "Mittel",
+            "strong": "Stark"
+        },
+        "meetsPolicy": "Erfüllt die Passwortrichtlinie.",
+        "belowPolicy": "Noch etwas länger, um die Passwortrichtlinie zu erfüllen."
+    },
+    "rolesPage": {
+        "name": "Name",
+        "permissions": "Berechtigungen",
+        "actions": "Aktionen",
+        "system": "System"
+    },
     "a11y": {
+        "backTo": "Zurück zu",
         "breadcrumb": "Brotkrümelnavigation",
         "close": "Schließen",
         "collapseSidebar": "Seitenleiste einklappen",
@@ -7,12 +60,19 @@
         "loading": "Wird geladen",
         "moreActions": "Weitere Aktionen",
         "notifications": "Benachrichtigungen",
-        "notificationsUnread": "Benachrichtigungen, {{count}} ungelesen",
+        "notificationsUnread_one": "Benachrichtigungen, {{count}} ungelesen",
+        "notificationsUnread_other": "Benachrichtigungen, {{count}} ungelesen",
+        "pageActions": "Seitenaktionen",
+        "openTableRow": "Drücken Sie die Eingabe- oder Leertaste, um diese Zeile zu öffnen.",
         "saving": "Wird gespeichert",
+        "scrollableContent": "Scrollbarer Inhalt",
         "scrollableTable": "Scrollbare Tabelle",
         "search": "Suchen",
         "toggleSidebar": "Seitenleiste umschalten",
-        "unreadCount": "{{count}} ungelesen"
+        "opensInNewTab": "öffnet in einem neuen Tab",
+        "unreadCount_one": "{{count}} ungelesen",
+        "unreadCount_other": "{{count}} ungelesen",
+        "fixHighlightedFields": "Markierte Felder korrigieren"
     },
     "ai": {
         "fabDescription": "Schnelle Assistenten-Schublade. Öffnen Sie die Vollseite für den Verlauf.",
@@ -75,7 +135,10 @@
         "trigger": "Suchen"
     },
     "common": {
+        "loadingTable": "Tabelle wird geladen",
+        "aboutTopic": "Über {{topic}}",
         "cancel": "Abbrechen",
+        "retry": "Erneut versuchen",
         "clearFilters": "Filter zurücksetzen",
         "delete": "Löschen",
         "noResults": "Keine Ergebnisse.",
@@ -83,16 +146,77 @@
         "online": "Online",
         "pageOf": "Seite {{page}} von {{total}}",
         "pageRange": "{{from}}–{{to}} von {{total}}",
-        "perPageOption": "{{count}} / Seite",
+        "perPageOption_one": "{{count}} / Seite",
+        "perPageOption_other": "{{count}} / Seite",
         "rowsPerPage": "Zeilen pro Seite",
         "save": "Speichern",
         "saved": "Gespeichert",
-        "selectedCount": "{{count}} ausgewählt",
         "sortAscending": "Aufsteigend sortieren",
         "sortDescending": "Absteigend sortieren"
     },
+    "stepUp": {
+        "title": "Identität bestätigen",
+        "passkey": "Passkey",
+        "totp": "Authenticator-Code",
+        "passwordAndTotp": "Passwort und Authenticator-Code",
+        "identityProvider": "Erneut beim Identitätsanbieter anmelden",
+        "recoveryCode": "Wiederherstellungscode",
+        "code": "Authenticator-Code eingeben",
+        "password": "Aktuelles Passwort",
+        "methodPassword": "Passwort",
+        "confirm": "Bestätigen",
+        "anotherMethod": "Andere Methode verwenden",
+        "methodChoice": "Bestätigungsmethode",
+        "continue": "Weiter",
+        "usePasskey": "Passkey verwenden",
+        "usePassword": "Passwort verwenden",
+        "useAuthenticator": "Authenticator-App verwenden",
+        "usePasswordAndTotp": "Passwort und Authenticator verwenden",
+        "useIdentityProvider": "Erneut beim Identitätsanbieter anmelden",
+        "useRecoveryCode": "Wiederherstellungscode verwenden",
+        "usePasskeyInstead": "Stattdessen Passkey verwenden",
+        "usePasswordInstead": "Stattdessen Passwort verwenden",
+        "useAuthenticatorInstead": "Stattdessen Authenticator-App verwenden",
+        "usePasswordAndTotpInstead": "Stattdessen Passwort und Authenticator verwenden",
+        "useIdentityProviderInstead": "Stattdessen beim Anbieter anmelden",
+        "useRecoveryCodeInstead": "Stattdessen Wiederherstellungscode verwenden",
+        "passkeyDescription": "Mit dem Passkey auf diesem Gerät bestätigen.",
+        "totpDescription": "Einen Code aus der Authenticator-App eingeben.",
+        "passwordDescription": "Das Passwort dieses Kontos eingeben.",
+        "passwordAndTotpDescription": "Passwort und Authenticator-Code eingeben.",
+        "identityProviderDescription": "Erneut beim verknüpften Anbieter anmelden.",
+        "recoveryCodeDescription": "Einen gespeicherten Wiederherstellungscode verwenden.",
+        "loading": "Verfügbare Methoden werden geprüft…",
+        "loadFailed": "Verfügbare Bestätigungsmethoden konnten nicht geprüft werden.",
+        "blocked": "Für diese Aktion ist keine geeignete Bestätigungsmethode verfügbar.",
+        "enrolMethod": "Füge in den Sicherheitseinstellungen eine Bestätigungsmethode hinzu, um fortzufahren.",
+        "setUpMethod": "Passkey oder 2FA einrichten",
+        "expired": "Deine Bestätigung ist abgelaufen. Bestätige deine Identität erneut.",
+        "invalid": "Die Anmeldedaten konnten nicht geprüft werden. Versuche es erneut.",
+        "sessionEnded": "Deine Sitzung ist beendet. Melde dich erneut an.",
+        "throttled": "Zu viele Anfragen. Warte eine Minute und versuche es erneut."
+    },
     "confirmDestructive": {
         "typeToConfirm": "Tippe „{{name}}“ zur Bestätigung"
+    },
+    "pageLoad": {
+        "loading": "Ergebnisse werden geladen",
+        "error": "Ergebnisse konnten nicht geladen werden",
+        "description": "Versuche erneut, diese Ergebnisse zu laden.",
+        "retrying": "Erneuter Versuch…",
+        "retry": "Erneut versuchen"
+    },
+    "upload": {
+        "queue": "Upload-Warteschlange",
+        "progress": "Upload-Fortschritt für {{name}}",
+        "queued": "In Warteschlange",
+        "uploading": "Wird hochgeladen…",
+        "processing": "Wird verarbeitet…",
+        "complete": "Hochgeladen",
+        "retryFile": "Upload für {{name}} erneut versuchen",
+        "retry": "Erneut versuchen",
+        "cancelFile": "Upload für {{name}} abbrechen",
+        "cancel": "Abbrechen"
     },
     "files": {
         "card": {
@@ -103,6 +227,27 @@
         },
         "loadMore": "Mehr laden",
         "loading": "Laden…"
+    },
+    "datePicker": {
+        "boundsError": "Der verfügbare Datumsbereich ist falsch konfiguriert.",
+        "chooseDate": "Datum für {{label}} auswählen",
+        "clear": "Leeren",
+        "close": "Schließen",
+        "deviceTimeZone": "Gerätezeit",
+        "empty": "{{label}}: kein Wert.",
+        "format": "Gib ein Datum in diesem Format ein: {{example}}.",
+        "formatError": "Gib einen gültigen Wert in diesem Format ein: {{example}}. Verwende eine vierstellige Jahreszahl.",
+        "maximumError": "Gib einen Wert bis einschließlich {{max}} ein.",
+        "minimumError": "Gib einen Wert ab {{min}} ein.",
+        "nextMonth": "Zum nächsten Monat",
+        "previousMonth": "Zum vorherigen Monat",
+        "required": "Gib einen Wert ein.",
+        "selected": "{{label}}: {{value}}.",
+        "timeFormat": "Verwenden Sie das 24-Stunden-Format, zum Beispiel {{example}}.",
+        "timeFormatError": "Geben Sie eine gültige Uhrzeit im 24-Stunden-Format ein, zum Beispiel {{example}}.",
+        "timeZoneError": "Die Zeitzone ist ungültig.",
+        "today": "Heute, {{date}}",
+        "zonedFormat": "Format: {{example}} ({{timeZone}})."
     },
     "dateRangePicker": {
         "startTime": "Startzeit",
@@ -159,10 +304,16 @@
         "unpin": "{{name}} lösen",
         "viewAll": "Alle anzeigen"
     },
+    "orgSwitcher": {
+        "label": "Organisation wechseln"
+    },
     "userMenu": {
+        "reportBug": "Fehler melden",
+        "buildCommit": "Build {{id}}: Commit öffnen (öffnet in einem neuen Tab)",
         "accessibility": "Barrierefreiheit",
         "accessibilityOff": "Aus",
-        "accessibilityOnCount": "{{count}} an",
+        "accessibilityOnCount_one": "{{count}} an",
+        "accessibilityOnCount_other": "{{count}} an",
         "appearance": "Darstellung",
         "highContrast": "Hoher Kontrast",
         "language": "Sprache",
@@ -176,17 +327,57 @@
             "warning": "Hat Warnungen"
         }
     },
+    "textPreferences": {
+        "size": "Textgröße",
+        "font": "Schriftart",
+        "defaultSize": "Standardgröße",
+        "larger": "Größer (125 %)",
+        "defaultFont": "Standardschrift",
+        "verdana": "Verdana"
+    },
     "tableDensity": {
         "comfortable": "Bequem",
         "compact": "Kompakt",
         "label": "Tabellendichte"
+    },
+    "errors": {
+        "403": {
+            "title": "Zugriff verweigert",
+            "description": "Sie haben keine Berechtigung für diese Seite."
+        },
+        "404": {
+            "title": "Seite nicht gefunden",
+            "description": "Diese Seite wurde möglicherweise verschoben oder entfernt."
+        },
+        "500": {
+            "title": "Ein Fehler ist aufgetreten",
+            "description": "Der Server konnte diese Anfrage nicht abschließen."
+        },
+        "503": {
+            "title": "Dienst nicht verfügbar",
+            "description": "Der Dienst ist bald wieder verfügbar."
+        },
+        "dashboard": "Zurück zum Dashboard",
+        "signIn": "Anmelden",
+        "requestId": "Anfrage-ID: {{id}}"
     },
     "notifications": {
         "title": "Benachrichtigungen",
         "description": "Neuigkeiten für Sie, die neuesten zuerst.",
         "loading": "Laden…",
         "empty": "Noch keine Benachrichtigungen.",
-        "loadFailed": "Die Benachrichtigungen konnten nicht geladen werden. Versuchen Sie es später erneut.",
+        "emptyTitle": "Sie sind auf dem Laufenden",
+        "emptyUnread": "Keine ungelesenen Benachrichtigungen",
+        "unreadPageEmpty": "Laden Sie weitere Benachrichtigungen, um ältere ungelesene Einträge zu finden.",
+        "showAll": "Alle anzeigen",
+        "filter": "Benachrichtigungen filtern",
+        "all": "Alle",
+        "unread": "Ungelesen",
+        "today": "Heute",
+        "yesterday": "Gestern",
+        "earlier": "Früher",
+        "loadMore": "Mehr laden",
+        "loadFailed": "Die Benachrichtigungen konnten nicht geladen werden. Versuchen Sie es erneut.",
         "updateFailed": "Die Benachrichtigung konnte nicht aktualisiert werden.",
         "untitled": "Benachrichtigung",
         "markAllRead": "Alle als gelesen markieren",
@@ -197,7 +388,8 @@
         "itemCount_one": "{{count}} Eintrag",
         "itemCount_other": "{{count}} Einträge",
         "showLess": "Weniger anzeigen",
-        "showMore": "{{count}} weitere anzeigen",
+        "showMore_one": "{{count}} weiteren anzeigen",
+        "showMore_other": "{{count}} weitere anzeigen",
         "status": {
             "done": "Erledigt",
             "current": "In Arbeit",
@@ -208,26 +400,52 @@
         "valueChange": "von {{from}} auf {{to}}"
     },
     "apiKeys": {
+        "effectiveAccess": {
+            "loading": "Zugriff wird geprüft…",
+            "unavailable": "Der Zugriff konnte nicht geprüft werden."
+        },
         "form": {
+            "create": "API-Schlüssel erstellen",
+            "createDescription": "Benennen Sie den Schlüssel nach dem Client, der ihn verwendet, legen Sie seine Berechtigungen fest und wählen Sie ein Ablaufdatum innerhalb von {{maximum}} Tagen.",
             "requiredHint": "Mit * markierte Felder sind Pflichtfelder.",
             "name": "Name",
+            "nameRequired": "Gib einen Namen ein.",
             "nameDescription": "Geben Sie an, was den Schlüssel verwendet, damit er sich beim Rotieren oder Widerrufen finden lässt.",
-            "restrictions": "Einschränkungen",
-            "restrictionsDescription": "Optional. Lassen Sie ein Feld leer, um nichts zu begrenzen.",
             "expiresAt": "Läuft ab",
-            "expiresAtDescription": "Der Schlüssel funktioniert ab diesem Zeitpunkt nicht mehr. Sie werden vorher benachrichtigt.",
+            "expiresAtDescription": "Der Schlüssel funktioniert ab diesem Zeitpunkt nicht mehr. Wählen Sie ein Ablaufdatum innerhalb von {{maximum}} Tagen.",
+            "expiryUnavailableTime": "Diese Uhrzeit gibt es in Ihrer Zeitzone nicht. Wählen Sie eine andere Uhrzeit.",
             "ipAllowlist": "Erlaubte IP-Adressen",
             "ipAllowlistDescription": "Adressen oder CIDR-Bereiche, durch Kommas getrennt. Anfragen von anderen Adressen werden abgelehnt.",
-            "ipAllowlistPlaceholder": "203.0.113.4, 10.0.0.0/8",
+            "ipAllowlistPlaceholder": "z. B. 203.0.113.4, 10.0.0.0/8",
             "rateLimit": "Anfragen pro Minute",
-            "rateLimitDescription": "Anfragen über diesem Limit werden bis zum Ende der Minute mit 429 abgelehnt."
+            "rateLimitDescription": "Anfragen über diesem Limit werden bis zum Ende der Minute mit 429 abgelehnt.",
+            "role": "Rolle",
+            "selectRole": "Rolle auswählen",
+            "sections": {
+                "keyDetails": "Schlüsseldetails",
+                "permissions": "Berechtigungen",
+                "expiry": "Ablauf",
+                "restrictions": "Einschränkungen"
+            },
+            "nameHelpLabel": "Hilfe zum Schlüsselnamen",
+            "expiresAtHelpLabel": "Hilfe zum Ablaufdatum",
+            "ipAllowlistHelpLabel": "Hilfe zu erlaubten IP-Adressen",
+            "rateLimitHelpLabel": "Hilfe zur Anfragerate"
         },
         "scopes": {
             "legend": "Berechtigungen",
-            "description": "Was der Schlüssel mit jeder Ressource tun darf. Schreiben schließt Lesen ein.",
+            "description": "Jede Zeile benennt eine Ressource. Kein Zugriff verweigert die Berechtigung dieser Zeile. Lesen erlaubt die Anzeigevorgänge der Ressource, sofern vorhanden. Schreiben schließt diese Lesevorgänge ein, sofern vorhanden, und erlaubt die Änderungsvorgänge der Ressource. Die Zeile unter jeder Bezeichnung entspricht dem, was der Server für die Ressource erlaubt; manche Zeilen sind nur Schreiben.",
+            "missingDescription": "Für diese Berechtigung liegt keine Produktbeschreibung vor. Prüfen Sie, was der Server erlaubt, bevor Sie sie gewähren.",
             "none": "Kein Zugriff",
+            "unavailable": "Mit Ihrem Konto können Sie keinen Zugriff auf diese Ressource gewähren.",
+            "unavailableLevel": "Die gewählte Zugriffsstufe ist nicht verfügbar. Wählen Sie eine andere Stufe.",
             "read": "Lesen",
-            "write": "Schreiben"
+            "write": "Schreiben",
+            "helpLabel": "Hilfe zu Berechtigungen",
+            "setAll": "Alle setzen auf",
+            "setAllPlaceholder": "Stufe wählen",
+            "maximum": "Maximal verfügbar",
+            "maximumAvailable": "Höchste gewährbare Stufe: {{level}}."
         },
         "secret": {
             "createdTitle": "Schlüssel für „{{name}}“ kopieren",
@@ -253,8 +471,13 @@
             "never": "Nie",
             "neverUsed": "Nie verwendet",
             "noPermissions": "Keine Berechtigungen",
+            "morePermissions_one": "{{count}} weitere Berechtigung",
+            "morePermissions_other": "{{count}} weitere Berechtigungen",
             "rotate": "{{name}} rotieren",
             "revoke": "{{name}} widerrufen"
+        },
+        "detail": {
+            "title": "Details zum API-Schlüssel"
         },
         "status": {
             "active": "Aktiv",
@@ -267,6 +490,42 @@
             "confirm": "Widerrufen"
         }
     },
+    "webhooks": {
+        "rotateSecret": "Signiergeheimnis rotieren",
+        "rotation": {
+            "title": "Dieses Signiergeheimnis rotieren?",
+            "gracePeriod": "Das bisherige Geheimnis signiert nach der Rotation noch {{duration}} lang.",
+            "immediate": "Das bisherige Geheimnis signiert ab sofort nicht mehr.",
+            "shownOnce": "Das neue Geheimnis wird einmal angezeigt."
+        },
+        "create": "Webhook erstellen",
+        "edit": "Webhook bearbeiten",
+        "formDescription": "Wähle die Adresse und Ereignisse für diesen Endpunkt.",
+        "url": "Endpunkt-URL",
+        "events": "Ereignisse",
+        "active": "Aktiv",
+        "inactive": "Inaktiv",
+        "status": "Status",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "actions": "Aktionen",
+        "actionsFor": "Aktionen für {{url}}",
+        "test": "Testzustellung senden",
+        "testPending": "Testzustellung wird eingereiht",
+        "showHistory": "Letzte Zustellungen anzeigen",
+        "hideHistory": "Letzte Zustellungen ausblenden",
+        "recentDeliveries": "Letzte Zustellungen",
+        "noDeliveries": "Noch keine Zustellungen",
+        "httpStatus": "HTTP {{status}}",
+        "delivery": {
+            "pending": "Ausstehend",
+            "delivered": "Zugestellt",
+            "failed": "Fehlgeschlagen",
+            "refused": "Abgelehnt",
+            "exhausted": "Versuche ausgeschöpft",
+            "cancelled": "Abgebrochen"
+        }
+    },
     "secretOnce": {
         "description": "Das Geheimnis wird nur dieses eine Mal angezeigt. Es wird nicht im Klartext gespeichert und kann nicht erneut angezeigt werden: Legen Sie es jetzt in Ihrem Passwort- oder Secret-Manager ab.",
         "label": "Geheimnis",
@@ -275,5 +534,108 @@
         "copyFailed": "Das Geheimnis konnte nicht kopiert werden. Es ist markiert: Kopieren Sie es mit der Tastatur.",
         "acknowledge": "Ich habe das Geheimnis sicher gespeichert",
         "done": "Fertig"
+    },
+    "rolePicker": {
+        "legend": "Rollen",
+        "description": "Die Berechtigungen aller ausgewählten Rollen gelten gemeinsam.",
+        "superAdminHint": "Alle Berechtigungen. Kann nicht mit anderen Rollen kombiniert werden."
+    },
+    "dataTable": {
+        "filters": "Filter",
+        "activeFilters_one": "{{count}} aktiver Filter",
+        "activeFilters_other": "{{count}} aktive Filter",
+        "selectedRows_one": "{{count}} ausgewählt",
+        "selectedRows_other": "{{count}} ausgewählt"
+    },
+    "filterBar": {
+        "activeCount_one": "{{count}} aktiver Filter",
+        "activeCount_other": "{{count}} aktive Filter",
+        "activeFilters": "Aktive Filter",
+        "apply": "Anwenden",
+        "atLeast": "ab {{value}}",
+        "atMost": "bis {{value}}",
+        "back": "Zurück zu den Feldern",
+        "between": "{{from}} – {{to}}",
+        "clearAll": "Alle löschen",
+        "clearAllFilters": "Alle Filter löschen",
+        "cleared": "Alle Filter gelöscht",
+        "customRange": "Eigener Zeitraum",
+        "customView": "Benutzerdefiniert",
+        "defaultValue": "{{value}} (Standard)",
+        "done": "Fertig",
+        "filterBy": "Filtern nach…",
+        "filters": "Filter",
+        "from": "Von",
+        "noResultsDescription": "Ändern oder entfernen Sie die Filter und die Suche.",
+        "noResultsTitle": "Keine Ergebnisse für diese Filter",
+        "noResultsWidenRange": "Ändern oder entfernen Sie die Filter und die Suche, oder erweitern Sie den Zeitraum.",
+        "pickDates": "Daten wählen",
+        "remove": "Filter {{filter}} entfernen",
+        "savedViews": "Gespeicherte Ansichten",
+        "searchField": "{{field}} suchen…",
+        "selected": "Ausgewählt",
+        "sheetDescription": "Wählen Sie ein Feld und dann seine Werte. Änderungen gelten sofort.",
+        "timeRange": "Zeitraum",
+        "to": "Bis",
+        "selectedValues_one": "{{count}} ausgewählt",
+        "selectedValues_other": "{{count}} ausgewählt"
+    },
+    "unsavedChanges": {
+        "title": "Ungespeicherte Änderungen",
+        "description": "Möchten Sie das Formular verlassen und Ihre Änderungen verwerfen?",
+        "discard": "Änderungen verwerfen",
+        "keepEditing": "Weiter bearbeiten"
+    },
+    "collapsibleSection": {
+        "advanced": "Erweitert"
+    },
+    "stepper": {
+        "label": "Fortschritt",
+        "completed": "abgeschlossen"
+    },
+    "mcpOAuth": {
+        "consent": {
+            "formLabel": "Diesen Client verbinden",
+            "client": "{{name}} leitet dich zu {{host}} zurück.",
+            "operator": "Betrieben von {{name}}.",
+            "claimedName": "Der Client hat diesen Namen selbst angegeben. Prüfe den Rückgabe-Host, bevor du verbindest.",
+            "loopback": "Die Freigabe geht an ein Programm auf diesem Computer zurück.",
+            "organisation": "Organisation",
+            "chooseOrganisation": "Organisation wählen",
+            "workspace": "Arbeitsbereich",
+            "workspaceLine": "Arbeitsbereich: {{name}}",
+            "access": "Zugriff",
+            "accessDescription": "Was der Client mit jeder Ressource tun darf. Du kannst die Anfrage einschränken, aber nicht erweitern. Lesen erlaubt die Anzeigeoperationen der Ressource, sofern vorhanden. Schreiben schließt diese Leseoperationen ein, sofern vorhanden, und erlaubt die Änderungsoperationen der Ressource. Die Zeile unter jedem Label entspricht dem, was der Server für diese Ressource erlaubt; manche Zeilen sind nur Schreiben.",
+            "effectiveAccess": "Dieser Client kann…",
+            "unavailable": "Du hast keinen Zugriff, den du mit diesem Client teilen kannst.",
+            "deny": "Ablehnen",
+            "approve": "Verbinden"
+        }
+    },
+    "instanceHealth": {
+        "title": "Instanzzustand",
+        "status": {
+            "ok": "OK",
+            "warning": "Warnung",
+            "failing": "Fehler"
+        },
+        "queue": "Warteschlange",
+        "scheduler": "Scheduler",
+        "database": "Datenbank",
+        "cache": "Cache",
+        "disk": "Speicher",
+        "version": "Version",
+        "queueDetail": "{{pending}} wartend, {{failed}} fehlgeschlagen",
+        "failedCapped": "{{failed}}+",
+        "schedulerNever": "Nie gelaufen",
+        "schedulerLastRun": "Letzter Lauf {{time}}",
+        "schedulerLate": "Verspätet, letzter Lauf {{time}}",
+        "reachable": "Erreichbar",
+        "unreachable": "Nicht erreichbar",
+        "unavailable": "Nicht verfügbar",
+        "diskDetail": "{{percent}} belegt, {{free}} frei",
+        "versionDetail": "{{version}} · {{build}}",
+        "detailsInExcubia": "Details in Excubia",
+        "readFailed": "Der Zustand konnte nicht gelesen werden. Der Rest des Dashboards bleibt unverändert."
     }
 }

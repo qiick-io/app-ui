@@ -1,0 +1,18 @@
+name: Rendered UI parity
+description: Compare the product's seeded Pest browser scenarios with app-ui's reviewed reference screens
+runs:
+  using: composite
+  steps:
+    - name: Compare rendered screens
+      shell: bash
+      env:
+        QIICK_UI_PARITY_ROOT: ${{ github.action_path }}/../../../standards/browser-parity
+        APP_ENV: testing
+        DB_CONNECTION: sqlite
+        DB_DATABASE: ':memory:'
+        CACHE_STORE: array
+        QUEUE_CONNECTION: sync
+        SESSION_DRIVER: array
+        MAIL_MAILER: array
+        TZ: UTC
+      run: vendor/bin/pest tests/BrowserParity/RenderedUiParityBrowserTest.php

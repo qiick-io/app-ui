@@ -1,0 +1,23 @@
+openapi: 3.1.1
+info:
+    title: __PRODUCT_REPOSITORY__ public API
+    version: 1.0.0
+servers:
+    - url: /api/v1
+paths: {}
+security:
+    - bearerAuth: []
+components:
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+    schemas:
+        Error:
+            type: object
+            required: [message, error]
+            properties:
+                message:
+                    type: string
+                error:
+                    type: string

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-drawer-deep-link",
+  "title": "useDrawerDeepLink",
+  "description": "Open a drawer from its URL on mount and keep the query in sync without a server visit.",
+  "files": [
+    {
+      "path": "src/hooks/use-drawer-deep-link.ts",
+      "content": "import { useEffect, useEffectEvent, useRef } from 'react';\n\ntype DrawerDeepLinkOptions = {\n    editParam?: string;\n    newParam?: string;\n    onEdit: (id: string) => void;\n    onNew?: () => void;\n};\n\n/** Preserve existing query filters, fragments and Inertia-managed history state. */\nfunction replaceDrawerQuery(updates: Record<string, string | null>) {\n    const url = new URL(window.location.href);\n\n    for (const [parameter, value] of Object.entries(updates)) {\n        if (value) {\n            url.searchParams.set(parameter, value);\n        } else {\n            url.searchParams.delete(parameter);\n        }\n    }\n\n    if (url.href !== window.location.href) {\n        window.history.replaceState(window.history.state, '', url.href);\n    }\n}\n\n/**\n * Open a record drawer from its URL on mount. Update its query locally so\n * opening or closing the drawer does not start a competing Inertia visit.\n */\nexport function useDrawerDeepLink({\n    editParam = 'edit',\n    newParam = 'new',\n    onEdit,\n    onNew,\n}: DrawerDeepLinkOptions) {\n    const hasOpenedFromUrl = useRef(false);\n    const onEditLatest = useEffectEvent(onEdit);\n    const onNewLatest = useEffectEvent(() => onNew?.());\n\n    useEffect(() => {\n        if (hasOpenedFromUrl.current) {\n            return;\n        }\n\n        hasOpenedFromUrl.current = true;\n        const parameters = new URLSearchParams(window.location.search);\n        const editId = parameters.get(editParam);\n\n        if (editId) {\n            onEditLatest(editId);\n\n            return;\n        }\n\n        const newValue = parameters.get(newParam);\n\n        if (newValue === '1' || newValue === 'true') {\n            onNewLatest();\n        }\n    }, [editParam, newParam]);\n\n    return {\n        syncEdit: (id: string | number) =>\n            replaceDrawerQuery({ [editParam]: String(id), [newParam]: null }),\n        syncNew: () =>\n            replaceDrawerQuery({ [editParam]: null, [newParam]: '1' }),\n        syncClosed: () =>\n            replaceDrawerQuery({ [editParam]: null, [newParam]: null }),\n    };\n}\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:hook"
+}

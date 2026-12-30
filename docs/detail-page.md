@@ -2,13 +2,13 @@
 
 **Registry:** `page-layout`, `page-header`, `tabs`, `badge`, `button`, `dropdown-menu`, `card`, `sheet`.
 
-**Copy from externa-core:** record header and views `pages/collections/items/form.tsx` (header actions, status `Badge`, overflow `DropdownMenu`, the Activity tab's `<dl>`); side-panel detail `components/admin/files/file-detail-panel.tsx` in `file-detail-drawer.tsx`; layout `layouts/app-layout.tsx` (`headerActions`), `components/layout/page-layout.tsx`.
+**App-ui building blocks:** Use [PageLayout and PageHeader](page.md) with the shared tabs, badges and menu. The [files screen](../playground/src/screens/files.tsx) shows the file detail panel in context.
 
 externa-core has no read-only "show" screen of its own: a record opens on its edit page or in a side panel. A product that needs one composes it from the parts below, nothing else.
 
 ## Layout
 
-- **Header** (`AppLayout` breadcrumbs + `PageLayout`): the record's name as the last breadcrumb, a status `Badge` next to it (`success`, `warning`, `destructive`, `secondary`, `muted`: status only), the primary action far right in `headerActions`, everything else in a `⋯` `DropdownMenu` (destructive items last, after a separator, confirmed with `ConfirmDestructiveDialog`).
+- **Header** (`AppLayout` breadcrumbs + `PageLayout`): the record's name as the last breadcrumb, a status `Badge` next to it (`success`, `warning`, `destructive`, `secondary`, `muted`: status only), the primary action far right in `headerActions`, everything else in a `⋯` `DropdownMenu`. Put destructive items last, after a separator. Follow the [destructive action rules](destructive-actions.md) for confirmation and Undo.
 - **Views** of the record (Overview, Activity, Settings, …) are line `Tabs` under the header, each with its own URL (`docs/page.md`).
 - **Fields** are a description list, two columns from `sm`:
 

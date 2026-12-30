@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "theme-beech",
+  "title": "Theme: Beech preset",
+  "description": "Beech brand preset (Foruli). Import after qiick-theme.css.",
+  "registryDependencies": [
+    "@qiick/theme"
+  ],
+  "files": [
+    {
+      "path": "src/css/qiick-theme-beech.css",
+      "content": "/*\n * Foruli Beech brand palette, approved 2026-10-31.\n * Import after qiick-theme.css so the brand roles win within the base layer.\n * The light mark is reserved for the logo. Focus and actions use the darker\n * accent on light surfaces and the mark on dark surfaces.\n */\n\n@layer base {\n    :root {\n        --primary: #8a6036;\n        --ring: #8a6036;\n        --chart-1: #8a6036;\n        --chart-2: #1375a7;\n        --sidebar-primary: #8a6036;\n        --sidebar-accent: #faf5ee;\n        --sidebar-accent-foreground: #573d25;\n        --sidebar-ring: #8a6036;\n    }\n\n    .dark {\n        --primary: #c29a66;\n        --ring: #c29a66;\n        --chart-1: #c29a66;\n        --chart-2: #2bb0ed;\n        --sidebar-primary: #c29a66;\n        --sidebar-accent: #2a1d11;\n        --sidebar-accent-foreground: #e6d3b5;\n        --sidebar-ring: #c29a66;\n    }\n}\n",
+      "type": "registry:file",
+      "target": "resources/css/qiick-theme-beech.css"
+    }
+  ],
+  "type": "registry:item"
+}

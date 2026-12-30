@@ -1,16 +1,39 @@
 import { useEffect, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import registry from '../../registry/registry.json';
+import beechPreset from '../../registry/src/css/qiick-theme-beech.css?inline';
 import bluePreset from '../../registry/src/css/qiick-theme-blue.css?inline';
+import signaculumPreset from '../../registry/src/css/qiick-theme-signaculum.css?inline';
 import themeSource from '../../registry/src/css/qiick-theme.css?raw';
+import ActivityHeatmapDemo from './demos/activity-heatmap';
+import ApiKeyListRowDemo from './demos/api-key-list-row';
+import DatePickerDemo from './demos/date-picker';
+import DateRangePickerDemo from './demos/date-range-picker';
+import ManagePasskeysDemo from './demos/manage-passkeys';
+import McpOAuthConsentDemo from './demos/mcp-oauth-consent';
+import NotificationsDemo from './demos/notifications';
+import PageLoadStateDemo from './demos/page-load-state';
+import StepUpDialogDemo from './demos/step-up-dialog';
+import StepperDemo from './demos/stepper';
+import TextPreferencesDemo from './demos/text-preferences';
+import UploadQueueDemo from './demos/upload-queue';
+import UseDrawerDeepLinkDemo from './demos/use-drawer-deep-link';
+import WebhookEndpointsDemo from './demos/webhook-endpoints';
 import { AssistantScreen } from './screens/assistant';
 import { ChatScreen } from './screens/chat';
+import { DashboardScreen } from './screens/dashboard';
 import type { ScreenName } from './screens/demo-shell';
 import { FilesScreen } from './screens/files';
-import { SettingsScreen } from './screens/settings';
+import { InstanceHealthScreen } from './screens/instance-health';
+import { McpSettingsScreen, SettingsScreen } from './screens/settings';
 import { UsersScreen } from './screens/users';
 
-const PRESETS = { teal: '', blue: bluePreset } as const;
+const PRESETS = {
+    teal: '',
+    blue: bluePreset,
+    signaculum: signaculumPreset,
+    beech: beechPreset,
+} as const;
 
 /**
  * Tailwind resolves `--color-x: var(--x)` once, on `:root`. The apps put
@@ -25,12 +48,46 @@ const NESTED_MODE_CSS = `.light, .dark { ${[
 
 type PresetName = keyof typeof PRESETS;
 
-const SCREENS: Record<ScreenName, ComponentType> = {
+const SCREENS: Record<
+    | ScreenName
+    | 'api-key-list-row'
+    | 'date-picker'
+    | 'instance-health'
+    | 'drawer-deep-link'
+    | 'manage-passkeys'
+    | 'mcp-oauth-consent'
+    | 'mcp-settings'
+    | 'notifications'
+    | 'page-load-state'
+    | 'activity-heatmap'
+    | 'step-up-dialog'
+    | 'stepper'
+    | 'text-preferences'
+    | 'upload-queue'
+    | 'webhook-endpoints',
+    ComponentType
+> = {
+    dashboard: DashboardScreen,
+    'instance-health': InstanceHealthScreen,
     users: UsersScreen,
     settings: SettingsScreen,
+    'mcp-oauth-consent': McpOAuthConsentScreen,
+    'mcp-settings': McpSettingsScreen,
+    notifications: NotificationsScreen,
     assistant: AssistantScreen,
     chat: ChatScreen,
     files: FilesScreen,
+    'api-key-list-row': ApiKeyListScreen,
+    'date-picker': DatePickerScreen,
+    'drawer-deep-link': DrawerDeepLinkScreen,
+    'manage-passkeys': ManagePasskeysScreen,
+    'page-load-state': PageLoadStateScreen,
+    'step-up-dialog': StepUpDialogDemo,
+    'activity-heatmap': ActivityHeatmapScreen,
+    stepper: StepperScreen,
+    'upload-queue': UploadQueueScreen,
+    'text-preferences': TextPreferencesScreen,
+    'webhook-endpoints': WebhookEndpointsScreen,
 };
 
 const demoModules = import.meta.glob<{ default: ComponentType }>(
@@ -56,6 +113,26 @@ function LightAndDark({ children }: { children: ReactNode }) {
     );
 }
 
+/** Full-page view for checking the API key list and its own horizontal scroll. */
+function ApiKeyListScreen() {
+    return (
+        <main className="mx-auto max-w-5xl space-y-4 p-4">
+            <h1 className="text-xl font-semibold">API keys</h1>
+            <ApiKeyListRowDemo />
+        </main>
+    );
+}
+
+/** Full-page Passkeys security section (docs/auth.md). */
+function ManagePasskeysScreen() {
+    return (
+        <main className="mx-auto max-w-xl space-y-4 p-4">
+            <h1 className="text-xl font-semibold">Passkeys</h1>
+            <ManagePasskeysDemo />
+        </main>
+    );
+}
+
 /**
  * `#/{screen}[/dark][/blue][/high-contrast]`: a full-page screen built from the
  * registry (for side-by-side checks against externa-core); anything else: the
@@ -74,9 +151,12 @@ function useRoute() {
     const parts = hash.replace(/^#\/?/, '').split('/');
 
     return {
-        screen: parts[0] in SCREENS ? (parts[0] as ScreenName) : null,
+        screen: parts[0] in SCREENS ? (parts[0] as keyof typeof SCREENS) : null,
         isDark: parts.includes('dark'),
-        preset: (parts.includes('blue') ? 'blue' : 'teal') as PresetName,
+        preset:
+            (Object.keys(PRESETS) as PresetName[]).find((preset) =>
+                parts.slice(1).includes(preset),
+            ) ?? 'teal',
         isHighContrast: parts.includes('high-contrast'),
     };
 }
@@ -115,6 +195,101 @@ function HighContrastClass({ isHighContrast }: { isHighContrast: boolean }) {
     }, [isHighContrast]);
 
     return null;
+}
+
+/** Full-page demo so the calendar portal inherits the selected theme. */
+function DatePickerScreen() {
+    return (
+        <main className="space-y-6 p-6">
+            <DatePickerDemo />
+            <DateRangePickerDemo />
+        </main>
+    );
+}
+
+/** Run the URL-backed drawer on its own page so its history can be tested. */
+function DrawerDeepLinkScreen() {
+    return (
+        <main className="p-6">
+            <UseDrawerDeepLinkDemo />
+        </main>
+    );
+}
+
+/** The consent body at auth-layout width, as products render `oauth/authorize`. */
+function McpOAuthConsentScreen() {
+    return (
+        <main className="mx-auto grid max-w-md gap-6 p-6">
+            <h1 className="text-center text-xl font-medium">
+                Connect an MCP client
+            </h1>
+            <McpOAuthConsentDemo />
+        </main>
+    );
+}
+
+/** Full-page view for checking pending and failed states in both themes. */
+function PageLoadStateScreen() {
+    return (
+        <main className="mx-auto max-w-3xl p-4">
+            <PageLoadStateDemo />
+        </main>
+    );
+}
+
+/** Full-page notification drawer with light and dark portal themes. */
+function NotificationsScreen() {
+    return (
+        <main className="p-6">
+            <NotificationsDemo />
+        </main>
+    );
+}
+
+/** Full-page view for checking the heatmap at every width, theme and contrast. */
+function ActivityHeatmapScreen() {
+    return (
+        <main className="mx-auto max-w-5xl p-4">
+            <ActivityHeatmapDemo />
+        </main>
+    );
+}
+
+/** Full-page view for checking the stepper at drawer width (390px) in both themes. */
+function StepperScreen() {
+    return (
+        <main className="p-4">
+            <StepperDemo />
+        </main>
+    );
+}
+
+/** Full-page view for checking upload feedback independently of the catalogue. */
+function UploadQueueScreen() {
+    return (
+        <main className="mx-auto max-w-3xl p-4">
+            <UploadQueueDemo />
+        </main>
+    );
+}
+
+/** Render endpoint management in a wide settings pane. */
+function WebhookEndpointsScreen() {
+    return (
+        <main className="mx-auto max-w-4xl p-4">
+            <WebhookEndpointsDemo />
+        </main>
+    );
+}
+
+/** Full-page demo for testing zoom and small viewports independently of the catalogue. */
+function TextPreferencesScreen() {
+    return (
+        <main className="space-y-4 p-6">
+            <h1 className="text-xl font-semibold">Text preferences</h1>
+            <TextPreferencesDemo />
+        </main>
+    );
 }
 
 /**
@@ -202,9 +377,13 @@ function Catalogue() {
                                 {item.description}
                             </p>
                         </div>
-                        <LightAndDark>
-                            {Demo ? <Demo /> : <p>No demo.</p>}
-                        </LightAndDark>
+                        {item.name === 'use-drawer-deep-link' && Demo ? (
+                            <Demo />
+                        ) : (
+                            <LightAndDark>
+                                {Demo ? <Demo /> : <p>No demo.</p>}
+                            </LightAndDark>
+                        )}
                     </section>
                 );
             })}

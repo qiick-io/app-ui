@@ -14,7 +14,8 @@
     "autoload": {
         "psr-4": {
             "Qiick\\Standards\\Conformance\\": "../conformance/",
-            "Qiick\\Standards\\Erasure\\": "../erasure/"
+            "Qiick\\Standards\\Erasure\\": "../erasure/",
+            "App\\Traits\\": "../users/"
         }
     },
     "autoload-dev": {

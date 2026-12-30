@@ -1,9 +1,5 @@
-# Reusable migration freeze check (qiick standards, "Contracts: never break
-# them"; decision 2026-11-20): freezes only after the first *stable* tag
-# (`vX.Y.Z`, no pre-release suffix). Until then the job exits 0. With a stable
-# tag, a migration that exists on `main`, on the latest stable tag or in the
-# freeze baseline `database/migrations/.frozen` is never edited, renamed or
-# deleted. From excubia-app #193.
+# Reusable migration freeze check. Packages freeze at their first RC or
+# stable tag, products at their first stable tag. See standards/rules/code.md.
 #
 # In the app:
 #

@@ -45,7 +45,7 @@ function git(cwd, args) {
  * Empty product repo with `database/migrations` and an `origin` remote.
  * Callers commit, tag and push `origin/main` themselves.
  */
-function makeEmptyFixtureRepo() {
+function makeEmptyFixtureRepo({ isPackage = false } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'qiick-migrations-'));
     const remote = fs.mkdtempSync(
         path.join(os.tmpdir(), 'qiick-migrations-remote-'),
@@ -57,6 +57,13 @@ function makeEmptyFixtureRepo() {
     fs.mkdirSync(path.join(root, 'database', 'migrations'), {
         recursive: true,
     });
+
+    if (isPackage) {
+        fs.writeFileSync(
+            path.join(root, 'qiick-standards.json'),
+            JSON.stringify({ package: true }),
+        );
+    }
 
     return {
         root,
@@ -137,6 +144,71 @@ test('(a) only beta tags + edited migration -> pass (and ignores .frozen)', () =
     );
 });
 
+test('package beta-only migrations stay editable', () => {
+    const fixture = makeEmptyFixtureRepo({ isPackage: true });
+
+    fixture.writeMigration(createUsers, 'before RC');
+    fixture.commit('initial');
+    fixture.tag('v1.0.0-beta.3');
+    fixture.writeMigration(createUsers, 'edited in beta');
+
+    assert.equal(runFrozenCheck(fixture.root).status, 0);
+});
+
+test('package RC freezes nested migrations and allows new files', () => {
+    const fixture = makeEmptyFixtureRepo({ isPackage: true });
+    const nestedMigration = 'groups/2024_01_01_000000_create_group_tables.php';
+    fs.mkdirSync(path.join(fixture.migrationsDirectory, 'groups'));
+
+    fixture.writeMigration(nestedMigration, 'first RC');
+    fixture.commit('first candidate');
+    fixture.tag('v1.0.0-rc.1');
+    fixture.writeMigration(addTenancy, 'new migration');
+
+    assert.equal(runFrozenCheck(fixture.root).status, 0);
+    fixture.commit('second candidate');
+    fixture.tag('v1.0.0-rc.2');
+    fixture.tag('v1.0.0-beta.20');
+
+    fixture.writeMigration(addTenancy, 'edited after second RC');
+    let result = runFrozenCheck(fixture.root);
+    assert.equal(result.status, 1);
+    assert.match(
+        result.stderr,
+        /add_tenancy_to_users_table\.php exists on v1\.0\.0-rc\.2 and was modified/,
+    );
+
+    fs.renameSync(
+        path.join(fixture.migrationsDirectory, nestedMigration),
+        path.join(fixture.migrationsDirectory, 'renamed.php'),
+    );
+    result = runFrozenCheck(fixture.root);
+    assert.equal(result.status, 1);
+    assert.match(
+        result.stderr,
+        /create_group_tables\.php exists on v1\.0\.0-rc\.1 and was deleted or renamed/,
+    );
+});
+
+test('a later candidate does not unfreeze a migration omitted from its release line', () => {
+    const fixture = makeEmptyFixtureRepo({ isPackage: true });
+    fixture.writeMigration(createUsers, 'first RC');
+    fixture.commit('first candidate');
+    fixture.tag('v1.0.0-rc.1');
+
+    fs.unlinkSync(path.join(fixture.migrationsDirectory, createUsers));
+    fixture.writeMigration(addTenancy, 'second RC');
+    fixture.commit('later candidate');
+    fixture.tag('v1.1.0-rc.1');
+
+    const result = runFrozenCheck(fixture.root);
+    assert.equal(result.status, 1);
+    assert.match(
+        result.stderr,
+        /create_users_table\.php exists on v1\.0\.0-rc\.1 and was deleted or renamed/,
+    );
+});
+
 test('(b) stable tag + edited migration that exists at that tag -> fail', () => {
     const fixture = makeEmptyFixtureRepo();
 
@@ -209,10 +281,10 @@ test('(d) mutation: treat beta tags as stable -> (a) goes red', () => {
     );
     const original = fs.readFileSync(scriptPath, 'utf8');
 
-    // Drop the stable-only filter so any v* tag freezes (pre-decision behaviour).
+    // Drop the stable-only filter so any v* tag freezes.
     const mutated = original.replace(
-        "grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true",
-        'head -n 1',
+        "sed -nE '/^v[0-9]+\\.[0-9]+\\.[0-9]+$/p' | sed -n '1p'",
+        "sed -n '1p'",
     );
 
     assert.notEqual(

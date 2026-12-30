@@ -1,5 +1,58 @@
 {
+    "setupClosed": {
+        "title": "Already set up",
+        "signIn": "Sign in"
+    },
+    "invitationFlow": {
+        "title": "Invitation",
+        "unavailable": "This invitation is no longer available.",
+        "signInAs": "Sign in as {{email}} to continue.",
+        "signIn": "Sign in",
+        "join": "Join {{name}}.",
+        "accept": "Accept invitation",
+        "email": "Email",
+        "password": "Password",
+        "confirmPassword": "Confirm password",
+        "setPassword": "Set password",
+        "setPasskey": "Set up a passkey"
+    },
+    "managePasskeys": {
+        "title": "Passkeys",
+        "description": "Manage your passkeys for passwordless sign-in.",
+        "empty": "No passkeys yet",
+        "name": "Passkey name",
+        "namePlaceholder": "e.g. MacBook Pro",
+        "created": "Added {{date}}",
+        "lastUsed": "Last used {{date}}",
+        "add": "Add passkey",
+        "delete": "Delete",
+        "deleteConfirmTitle": "Remove passkey",
+        "deleteConfirmDescription": "Remove the \"{{name}}\" passkey? You will no longer be able to use it to sign in.",
+        "deleteConfirm": "Remove passkey",
+        "unsupported": "Passkeys are not supported in this browser.",
+        "needHttps": "Passkeys need HTTPS."
+    },
+    "passwordInput": {
+        "show": "Show password",
+        "hide": "Hide password",
+        "generate": "Generate a random password",
+        "strength": "Password strength",
+        "levels": {
+            "weak": "Weak",
+            "medium": "Medium",
+            "strong": "Strong"
+        },
+        "meetsPolicy": "Meets the password policy.",
+        "belowPolicy": "Keep going to meet the password policy."
+    },
+    "rolesPage": {
+        "name": "Name",
+        "permissions": "Permissions",
+        "actions": "Actions",
+        "system": "System"
+    },
     "a11y": {
+        "backTo": "Back to",
         "breadcrumb": "Breadcrumb",
         "close": "Close",
         "collapseSidebar": "Collapse sidebar",
@@ -7,12 +60,19 @@
         "loading": "Loading",
         "moreActions": "More actions",
         "notifications": "Notifications",
-        "notificationsUnread": "Notifications, {{count}} unread",
+        "notificationsUnread_one": "Notifications, {{count}} unread",
+        "notificationsUnread_other": "Notifications, {{count}} unread",
+        "pageActions": "Page actions",
+        "openTableRow": "Press Enter or Space to open this row.",
         "saving": "Saving",
+        "scrollableContent": "Scrollable content",
         "scrollableTable": "Scrollable table",
         "search": "Search",
         "toggleSidebar": "Toggle sidebar",
-        "unreadCount": "{{count}} unread"
+        "opensInNewTab": "opens in a new tab",
+        "unreadCount_one": "{{count}} unread",
+        "unreadCount_other": "{{count}} unread",
+        "fixHighlightedFields": "Fix the highlighted fields"
     },
     "ai": {
         "fabDescription": "Quick assistant drawer. Open the full page for history.",
@@ -75,7 +135,10 @@
         "trigger": "Search"
     },
     "common": {
+        "loadingTable": "Loading table",
+        "aboutTopic": "About {{topic}}",
         "cancel": "Cancel",
+        "retry": "Retry",
         "clearFilters": "Clear filters",
         "delete": "Delete",
         "noResults": "No results.",
@@ -83,16 +146,77 @@
         "online": "Online",
         "pageOf": "Page {{page}} of {{total}}",
         "pageRange": "{{from}}–{{to}} of {{total}}",
-        "perPageOption": "{{count}} / page",
+        "perPageOption_one": "{{count}} / page",
+        "perPageOption_other": "{{count}} / page",
         "rowsPerPage": "Rows per page",
         "save": "Save",
         "saved": "Saved",
-        "selectedCount": "{{count}} selected",
         "sortAscending": "Sort ascending",
         "sortDescending": "Sort descending"
     },
+    "stepUp": {
+        "title": "Confirm it’s you",
+        "passkey": "Passkey",
+        "totp": "Authenticator code",
+        "passwordAndTotp": "Password and authenticator code",
+        "identityProvider": "Sign in again at your provider",
+        "recoveryCode": "Recovery code",
+        "code": "Enter your authenticator code",
+        "password": "Current password",
+        "methodPassword": "Password",
+        "confirm": "Confirm",
+        "anotherMethod": "Use another method",
+        "methodChoice": "Confirmation method",
+        "continue": "Continue",
+        "usePasskey": "Use passkey",
+        "usePassword": "Use password",
+        "useAuthenticator": "Use authenticator app",
+        "usePasswordAndTotp": "Use password and authenticator",
+        "useIdentityProvider": "Sign in again at your provider",
+        "useRecoveryCode": "Use recovery code",
+        "usePasskeyInstead": "Use passkey instead",
+        "usePasswordInstead": "Use your password instead",
+        "useAuthenticatorInstead": "Use authenticator app instead",
+        "usePasswordAndTotpInstead": "Use password and authenticator instead",
+        "useIdentityProviderInstead": "Sign in at your provider instead",
+        "useRecoveryCodeInstead": "Use recovery code instead",
+        "passkeyDescription": "Confirm with the passkey on this device.",
+        "totpDescription": "Enter a code from your authenticator app.",
+        "passwordDescription": "Enter the password for this account.",
+        "passwordAndTotpDescription": "Enter your password and an authenticator code.",
+        "identityProviderDescription": "Sign in again at your linked provider.",
+        "recoveryCodeDescription": "Use a saved recovery code.",
+        "loading": "Checking available methods…",
+        "loadFailed": "Could not check the available confirmation methods.",
+        "blocked": "No eligible confirmation method is available for this action.",
+        "enrolMethod": "Add a confirmation method in your security settings to continue.",
+        "setUpMethod": "Set up passkey or 2FA",
+        "expired": "Your confirmation expired. Confirm again to continue.",
+        "invalid": "We couldn’t verify your credentials. Try again.",
+        "sessionEnded": "Your session ended. Sign in again to continue.",
+        "throttled": "Too many requests. Wait a minute before trying again."
+    },
     "confirmDestructive": {
         "typeToConfirm": "Type \"{{name}}\" to confirm"
+    },
+    "pageLoad": {
+        "loading": "Loading results",
+        "error": "Could not load results",
+        "description": "Try again to load these results.",
+        "retrying": "Trying again…",
+        "retry": "Retry"
+    },
+    "upload": {
+        "queue": "Upload queue",
+        "progress": "Upload progress for {{name}}",
+        "queued": "Queued",
+        "uploading": "Uploading…",
+        "processing": "Processing…",
+        "complete": "Uploaded",
+        "retryFile": "Retry upload for {{name}}",
+        "retry": "Retry",
+        "cancelFile": "Cancel upload for {{name}}",
+        "cancel": "Cancel"
     },
     "files": {
         "card": {
@@ -103,6 +227,27 @@
         },
         "loadMore": "Load more",
         "loading": "Loading…"
+    },
+    "datePicker": {
+        "boundsError": "The available dates are configured incorrectly.",
+        "chooseDate": "Choose date for {{label}}",
+        "clear": "Clear",
+        "close": "Close",
+        "deviceTimeZone": "device time",
+        "empty": "{{label}}: no value.",
+        "format": "Enter a date in this format: {{example}}.",
+        "formatError": "Enter a valid value in this format: {{example}}. Use a four-digit year.",
+        "maximumError": "Enter a value on or before {{max}}.",
+        "minimumError": "Enter a value on or after {{min}}.",
+        "nextMonth": "Go to the next month",
+        "previousMonth": "Go to the previous month",
+        "required": "Enter a value.",
+        "selected": "{{label}}: {{value}}.",
+        "timeFormat": "Use a 24-hour time such as {{example}}.",
+        "timeFormatError": "Enter a valid 24-hour time such as {{example}}.",
+        "timeZoneError": "The time zone is invalid.",
+        "today": "Today, {{date}}",
+        "zonedFormat": "Format: {{example}} ({{timeZone}})."
     },
     "dateRangePicker": {
         "startTime": "Start time",
@@ -159,10 +304,16 @@
         "unpin": "Unpin {{name}}",
         "viewAll": "View all"
     },
+    "orgSwitcher": {
+        "label": "Switch organisation"
+    },
     "userMenu": {
+        "reportBug": "Report a Bug",
+        "buildCommit": "Build {{id}}: open the commit (opens in a new tab)",
         "accessibility": "Accessibility",
         "accessibilityOff": "Off",
-        "accessibilityOnCount": "{{count}} on",
+        "accessibilityOnCount_one": "{{count}} on",
+        "accessibilityOnCount_other": "{{count}} on",
         "appearance": "Appearance",
         "highContrast": "High contrast",
         "language": "Language",
@@ -176,17 +327,57 @@
             "warning": "Has warnings"
         }
     },
+    "textPreferences": {
+        "size": "Text size",
+        "font": "Text font",
+        "defaultSize": "Default size",
+        "larger": "Larger (125%)",
+        "defaultFont": "Default font",
+        "verdana": "Verdana"
+    },
     "tableDensity": {
         "comfortable": "Comfortable",
         "compact": "Compact",
         "label": "Table density"
+    },
+    "errors": {
+        "403": {
+            "title": "Access denied",
+            "description": "You do not have permission to view this page."
+        },
+        "404": {
+            "title": "Page not found",
+            "description": "This page may have moved or been removed."
+        },
+        "500": {
+            "title": "Something went wrong",
+            "description": "The server could not complete this request."
+        },
+        "503": {
+            "title": "Service unavailable",
+            "description": "The service will be back soon."
+        },
+        "dashboard": "Back to dashboard",
+        "signIn": "Sign in",
+        "requestId": "Request ID: {{id}}"
     },
     "notifications": {
         "title": "Notifications",
         "description": "Updates for you, newest first.",
         "loading": "Loading…",
         "empty": "No notifications yet.",
-        "loadFailed": "The notifications could not be loaded. Try again later.",
+        "emptyTitle": "You’re all caught up",
+        "emptyUnread": "No unread notifications",
+        "unreadPageEmpty": "Load more to look for older unread notifications.",
+        "showAll": "Show all",
+        "filter": "Filter notifications",
+        "all": "All",
+        "unread": "Unread",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "earlier": "Earlier",
+        "loadMore": "Load more",
+        "loadFailed": "The notifications could not be loaded. Try again.",
         "updateFailed": "The notification could not be updated.",
         "untitled": "Notification",
         "markAllRead": "Mark all as read",
@@ -197,7 +388,8 @@
         "itemCount_one": "{{count}} item",
         "itemCount_other": "{{count}} items",
         "showLess": "Show less",
-        "showMore": "Show {{count}} more",
+        "showMore_one": "Show {{count}} more",
+        "showMore_other": "Show {{count}} more",
         "status": {
             "done": "Done",
             "current": "In progress",
@@ -208,26 +400,52 @@
         "valueChange": "from {{from}} to {{to}}"
     },
     "apiKeys": {
+        "effectiveAccess": {
+            "loading": "Checking access…",
+            "unavailable": "Could not check access."
+        },
         "form": {
+            "create": "Create API key",
+            "createDescription": "Name the key after the client that uses it, pick what it may do, and set a required expiry within {{maximum}} days.",
             "requiredHint": "Fields marked with * are required.",
             "name": "Name",
+            "nameRequired": "Enter a name.",
             "nameDescription": "Say what uses the key, so it can be found when it has to be rotated or revoked.",
-            "restrictions": "Restrictions",
-            "restrictionsDescription": "Optional. Leave a field empty for no limit.",
             "expiresAt": "Expires",
-            "expiresAtDescription": "The key stops working at this time. You are notified before it does.",
+            "expiresAtDescription": "The key stops working at this time. Choose an expiry within {{maximum}} days.",
+            "expiryUnavailableTime": "This time does not exist in your time zone. Choose another time.",
             "ipAllowlist": "Allowed IP addresses",
             "ipAllowlistDescription": "Addresses or CIDR ranges, separated by commas. Requests from anywhere else are refused.",
-            "ipAllowlistPlaceholder": "203.0.113.4, 10.0.0.0/8",
+            "ipAllowlistPlaceholder": "e.g. 203.0.113.4, 10.0.0.0/8",
             "rateLimit": "Requests per minute",
-            "rateLimitDescription": "Requests above this limit are refused with 429 until the minute is over."
+            "rateLimitDescription": "Requests above this limit are refused with 429 until the minute is over.",
+            "role": "Role",
+            "selectRole": "Choose a role",
+            "sections": {
+                "keyDetails": "Key details",
+                "permissions": "Permissions",
+                "expiry": "Expiry",
+                "restrictions": "Restrictions"
+            },
+            "nameHelpLabel": "About the key name",
+            "expiresAtHelpLabel": "About the expiry",
+            "ipAllowlistHelpLabel": "About allowed IP addresses",
+            "rateLimitHelpLabel": "About the request rate limit"
         },
         "scopes": {
             "legend": "Permissions",
-            "description": "What the key can do with each resource. Write includes read.",
+            "description": "Each row names one resource. No access withholds that row’s permission. Read allows the resource’s view operations where they exist. Write includes those Read operations where they exist, and allows the resource’s change operations. The line under each label matches what the server allows for that resource; some rows are write-only.",
+            "missingDescription": "No product description was provided for this permission. Confirm what the server allows before granting it.",
             "none": "No access",
+            "unavailable": "Your account cannot grant access to this resource.",
+            "unavailableLevel": "The selected access level is unavailable. Choose another level.",
             "read": "Read",
-            "write": "Write"
+            "write": "Write",
+            "helpLabel": "About permissions",
+            "setAll": "Set all to",
+            "setAllPlaceholder": "Choose a level",
+            "maximum": "Maximum available",
+            "maximumAvailable": "Highest you can grant: {{level}}."
         },
         "secret": {
             "createdTitle": "Copy the key for “{{name}}”",
@@ -253,8 +471,13 @@
             "never": "Never",
             "neverUsed": "Never used",
             "noPermissions": "No permissions",
+            "morePermissions_one": "{{count}} more permission",
+            "morePermissions_other": "{{count}} more permissions",
             "rotate": "Rotate {{name}}",
             "revoke": "Revoke {{name}}"
+        },
+        "detail": {
+            "title": "API key details"
         },
         "status": {
             "active": "Active",
@@ -267,6 +490,42 @@
             "confirm": "Revoke"
         }
     },
+    "webhooks": {
+        "rotateSecret": "Rotate signing secret",
+        "rotation": {
+            "title": "Rotate this signing secret?",
+            "gracePeriod": "The previous secret continues signing for {{duration}} after rotation.",
+            "immediate": "The previous secret stops signing immediately.",
+            "shownOnce": "The replacement secret is shown once."
+        },
+        "create": "Create webhook",
+        "edit": "Edit webhook",
+        "formDescription": "Choose the address and events for this endpoint.",
+        "url": "Endpoint URL",
+        "events": "Events",
+        "active": "Active",
+        "inactive": "Inactive",
+        "status": "Status",
+        "cancel": "Cancel",
+        "save": "Save",
+        "actions": "Actions",
+        "actionsFor": "Actions for {{url}}",
+        "test": "Send test delivery",
+        "testPending": "Queuing test delivery",
+        "showHistory": "Show recent deliveries",
+        "hideHistory": "Hide recent deliveries",
+        "recentDeliveries": "Recent deliveries",
+        "noDeliveries": "No deliveries yet",
+        "httpStatus": "HTTP {{status}}",
+        "delivery": {
+            "pending": "Pending",
+            "delivered": "Delivered",
+            "failed": "Failed",
+            "refused": "Refused",
+            "exhausted": "Exhausted",
+            "cancelled": "Cancelled"
+        }
+    },
     "secretOnce": {
         "description": "This is the only time the secret is shown. It is not stored in plain text and cannot be shown again: put it in your password manager or secret store now.",
         "label": "Secret",
@@ -275,5 +534,108 @@
         "copyFailed": "The secret could not be copied. It is selected: copy it with your keyboard.",
         "acknowledge": "I have stored the secret somewhere safe",
         "done": "Done"
+    },
+    "rolePicker": {
+        "legend": "Roles",
+        "description": "Permissions from every selected role add up.",
+        "superAdminHint": "Every permission. Cannot be combined with other roles."
+    },
+    "dataTable": {
+        "filters": "Filters",
+        "activeFilters_one": "{{count}} active filter",
+        "activeFilters_other": "{{count}} active filters",
+        "selectedRows_one": "{{count}} selected",
+        "selectedRows_other": "{{count}} selected"
+    },
+    "filterBar": {
+        "activeCount_one": "{{count}} active filter",
+        "activeCount_other": "{{count}} active filters",
+        "activeFilters": "Active filters",
+        "apply": "Apply",
+        "atLeast": "from {{value}}",
+        "atMost": "up to {{value}}",
+        "back": "Back to fields",
+        "between": "{{from}} – {{to}}",
+        "clearAll": "Clear all",
+        "clearAllFilters": "Clear all filters",
+        "cleared": "All filters cleared",
+        "customRange": "Custom range",
+        "customView": "Custom",
+        "defaultValue": "{{value}} (default)",
+        "done": "Done",
+        "filterBy": "Filter by…",
+        "filters": "Filters",
+        "from": "From",
+        "noResultsDescription": "Change or clear the filters and the search.",
+        "noResultsTitle": "No results for these filters",
+        "noResultsWidenRange": "Change or clear the filters and the search, or widen the time range.",
+        "pickDates": "Pick dates",
+        "remove": "Remove filter {{filter}}",
+        "savedViews": "Saved views",
+        "searchField": "Search {{field}}…",
+        "selected": "Selected",
+        "sheetDescription": "Pick a field, then its values. Changes apply right away.",
+        "timeRange": "Time range",
+        "to": "To",
+        "selectedValues_one": "{{count}} selected",
+        "selectedValues_other": "{{count}} selected"
+    },
+    "unsavedChanges": {
+        "title": "Unsaved changes",
+        "description": "Leave this form and discard your changes?",
+        "discard": "Discard changes",
+        "keepEditing": "Keep editing"
+    },
+    "collapsibleSection": {
+        "advanced": "Advanced"
+    },
+    "stepper": {
+        "label": "Progress",
+        "completed": "completed"
+    },
+    "mcpOAuth": {
+        "consent": {
+            "formLabel": "Connect this client",
+            "client": "{{name}} will return you to {{host}}.",
+            "operator": "Operated by {{name}}.",
+            "claimedName": "The client supplied this name. Check the return host before connecting.",
+            "loopback": "The approval returns to a program on this computer.",
+            "organisation": "Organisation",
+            "chooseOrganisation": "Choose an organisation",
+            "workspace": "Workspace",
+            "workspaceLine": "Workspace: {{name}}",
+            "access": "Access",
+            "accessDescription": "What the client can do with each resource. You can lower what it asked for, never raise it. Read allows the resource’s view operations where they exist. Write includes those Read operations where they exist, and allows the resource’s change operations. The line under each label matches what the server allows for that resource; some rows are write-only.",
+            "effectiveAccess": "This client can…",
+            "unavailable": "You have no access to share with this client.",
+            "deny": "Deny",
+            "approve": "Connect"
+        }
+    },
+    "instanceHealth": {
+        "title": "Instance health",
+        "status": {
+            "ok": "OK",
+            "warning": "Warning",
+            "failing": "Failing"
+        },
+        "queue": "Queue",
+        "scheduler": "Scheduler",
+        "database": "Database",
+        "cache": "Cache",
+        "disk": "Disk",
+        "version": "Version",
+        "queueDetail": "{{pending}} pending, {{failed}} failed",
+        "failedCapped": "{{failed}}+",
+        "schedulerNever": "Never ran",
+        "schedulerLastRun": "Last run {{time}}",
+        "schedulerLate": "Late, last run {{time}}",
+        "reachable": "Reachable",
+        "unreachable": "Unreachable",
+        "unavailable": "Unavailable",
+        "diskDetail": "{{percent}} used, {{free}} free",
+        "versionDetail": "{{version}} · {{build}}",
+        "detailsInExcubia": "Details in Excubia",
+        "readFailed": "Health could not be read. The rest of the dashboard is unchanged."
     }
 }
