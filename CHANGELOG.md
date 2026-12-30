@@ -22,8 +22,6 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ### Added
 
-- Registry: `paginated-list-selection` (`usePaginatedListSelection` and helpers) for cross-page list selection; `csv-export` (TS field helpers); `loading-preview-region` for partial reloads that keep prior content under a spinner. Pattern pages: `docs/list-page.md` (selection across pages), `docs/csv-export.md`, `docs/loading-states.md`. PHP templates: `standards/php/templates/CsvExportWriter.php` and its Pest template test.
-
 - Charts: **activity heatmap** (`activity-heatmap`). A keyboard-navigable table that shows how often each thing was used over time, in five logarithmic steps of `--chart-1`, with rows that open to their children. Days become weeks on a narrow screen. Documented in [`docs/charts.md`](docs/charts.md#activity-heatmap).
 
 - Dashboard: admin-only **instance health** card (`instance-health-card`, #484). Current queue, scheduler, database, cache, disk, version and build; optional Details in Excubia link; ok / warning / failing. A scheduler that never ran is distinct from an unreadable scheduler check. A failed-jobs count that hits the product cap shows as `999+`. Documented in [`docs/dashboard.md`](docs/dashboard.md#instance-health). Playground: `#/instance-health`. Products install `@qiick/instance-health-card` and keep authorization on the server.
