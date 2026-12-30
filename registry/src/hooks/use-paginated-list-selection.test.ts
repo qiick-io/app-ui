@@ -40,10 +40,52 @@ describe('usePaginatedListSelection', () => {
         );
 
         act(() => {
-            result.current.onRowSelectionChange({ '7': true });
+            result.current.onRowSelectionChange({
+                [recordIdToSelectionKey(7)]: true,
+            });
         });
 
         expect(result.current.selectedRecordIds).toEqual([7]);
+    });
+
+    it('does not conflate numeric 7 and string "7" across pages', () => {
+        const numericSevenKey = recordIdToSelectionKey(7);
+        const stringSevenKey = recordIdToSelectionKey('7');
+
+        const { result, rerender } = renderHook(
+            ({
+                rowIdsOnPage,
+                recordIdsOnPage,
+            }: {
+                rowIdsOnPage: readonly string[];
+                recordIdsOnPage: readonly (number | string)[];
+            }) =>
+                usePaginatedListSelection({
+                    listScopeKey: 'scope',
+                    rowIdsOnPage,
+                    recordIdsOnPage,
+                }),
+            {
+                initialProps: {
+                    rowIdsOnPage: [numericSevenKey],
+                    recordIdsOnPage: [7],
+                },
+            },
+        );
+
+        act(() => {
+            result.current.onRowSelectionChange({ [numericSevenKey]: true });
+        });
+
+        expect(result.current.selectedRecordIds).toEqual([7]);
+
+        rerender({
+            rowIdsOnPage: [stringSevenKey],
+            recordIdsOnPage: ['7'],
+        });
+
+        expect(result.current.selectedRecordIds).toEqual([7]);
+        expect(result.current.rowSelection).toEqual({});
     });
 
     it('preserves digit-only string record ids as strings', () => {
@@ -59,7 +101,10 @@ describe('usePaginatedListSelection', () => {
         );
 
         act(() => {
-            result.current.onRowSelectionChange({ '007': true, '42': true });
+            result.current.onRowSelectionChange({
+                [recordIdToSelectionKey('007')]: true,
+                [recordIdToSelectionKey('42')]: true,
+            });
         });
 
         expect(new Set(result.current.selectedRecordIds)).toEqual(

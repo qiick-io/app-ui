@@ -55,7 +55,14 @@ export function mergePageRowSelection(
     return nextSelectedIds;
 }
 
-/** String form of a record id for TanStack row keys and Sets. */
+/**
+ * Type-distinct TanStack row key for a record id (`number:7` vs `string:7`).
+ * Pass the same value to `DataTable` `getRowId`.
+ */
 export function recordIdToSelectionKey(recordId: RecordId): string {
-    return String(recordId);
+    if (typeof recordId === 'number') {
+        return `number:${recordId}`;
+    }
+
+    return `string:${recordId}`;
 }

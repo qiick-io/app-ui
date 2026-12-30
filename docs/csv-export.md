@@ -15,6 +15,8 @@ Fleet rule **api-contracts.csv-export**:
 - Comma-separated fields, CRLF record endings, every field double-quoted, internal `"` doubled (not PHP's default `fputcsv` backslash escape).
 - Untrusted values that start with `=`, `+`, `-`, `@`, tab or carriage return get a `'` prefix **inside** the quoted field so spreadsheet apps treat them as text.
 - Stream with `Content-Type: text/csv; charset=UTF-8` and a dated filename; cap row count in the controller and log the export in the activity log.
+- **Encoding:** UTF-8 **without** a byte-order mark (BOM). `CsvExportWriter` does not emit `\uFEFF`; do not prepend a BOM in the controller or middleware.
+- **Spreadsheet clients:** the format above is validated against current releases of **Microsoft Excel**, **Google Sheets**, **LibreOffice Calc**, and **Apple Numbers**. Open exports in those apps; fixes must stay compatible with all four.
 
 ## Controller shape
 
