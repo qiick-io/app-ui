@@ -2,6 +2,8 @@ import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LoadingPreviewRegion } from '@/components/loading-preview-region';
 
+const customLoadingAnnouncement = 'Updating list';
+
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string) => (key === 'a11y.loading' ? 'Loading' : key),
@@ -12,7 +14,7 @@ describe('LoadingPreviewRegion', () => {
     it('keeps the live region empty until loading starts', () => {
         const { container, rerender } = render(
             <LoadingPreviewRegion isLoading={false}>
-                <p>Content</p>
+                <div data-testid="preview-child" />
             </LoadingPreviewRegion>,
         );
 
@@ -22,16 +24,19 @@ describe('LoadingPreviewRegion', () => {
         expect(liveRegion?.textContent).toBe('');
 
         rerender(
-            <LoadingPreviewRegion isLoading loadingAnnouncement="Updating list">
-                <p>Content</p>
+            <LoadingPreviewRegion
+                isLoading
+                loadingAnnouncement={customLoadingAnnouncement}
+            >
+                <div data-testid="preview-child" />
             </LoadingPreviewRegion>,
         );
 
-        expect(liveRegion?.textContent).toBe('Updating list');
+        expect(liveRegion?.textContent).toBe(customLoadingAnnouncement);
 
         rerender(
             <LoadingPreviewRegion isLoading={false}>
-                <p>Content</p>
+                <div data-testid="preview-child" />
             </LoadingPreviewRegion>,
         );
 
