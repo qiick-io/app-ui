@@ -804,6 +804,31 @@ function hasInvalidManagedBlockDelimiters(text) {
 }
 
 /**
+ * Repository-owned Markdown must sit behind a blank line so GitHub does not
+ * treat the next line as continuing the managed blockquote.
+ * @param {string} text
+ * @param {{ start: number, end: number }} range
+ */
+function hasMissingRepositoryOwnedBlockSeparators(text, range) {
+    const prefix = text.slice(0, range.start);
+    const suffix = text.slice(range.end);
+
+    if (
+        prefix.length > 0 &&
+        !/^\s*$/.test(prefix) &&
+        !prefix.endsWith('\n\n')
+    ) {
+        return true;
+    }
+
+    if (suffix.length === 0 || /^\s*$/.test(suffix)) {
+        return false;
+    }
+
+    return !suffix.startsWith('\n\n');
+}
+
+/**
  * @param {string} managedBlock
  * @param {string} repositoryOwned Outside the managed block; never trimmed.
  */
@@ -812,8 +837,12 @@ function joinManagedBlock(managedBlock, repositoryOwned) {
         return `${managedBlock}\n`;
     }
 
-    if (repositoryOwned.startsWith('\n')) {
+    if (repositoryOwned.startsWith('\n\n')) {
         return `${managedBlock}${repositoryOwned}`;
+    }
+
+    if (repositoryOwned.startsWith('\n')) {
+        return `${managedBlock}\n${repositoryOwned}`;
     }
 
     return `${managedBlock}\n\n${repositoryOwned}`;
@@ -1374,6 +1403,7 @@ export {
     findBlock,
     findBlockBegins,
     hasInvalidManagedBlockDelimiters,
+    hasMissingRepositoryOwnedBlockSeparators,
     hasMultipleManagedBlocks,
     hasStrayClosingDelimiter,
 };
@@ -1484,6 +1514,12 @@ export function syncStandards(
                 } else if (hasInvalidManagedBlockDelimiters(existing)) {
                     messages.push(
                         `${output.path} must contain exactly one qiick-standards block.`,
+                    );
+                } else if (
+                    hasMissingRepositoryOwnedBlockSeparators(existing, range)
+                ) {
+                    messages.push(
+                        `${output.path}: repository-owned Markdown must be separated from the qiick-standards block by a blank line.`,
                     );
                 } else if (
                     existing.slice(range.start, range.end) !== output.content
