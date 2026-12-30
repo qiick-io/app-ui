@@ -14,6 +14,7 @@ import {
     generatedIndexNames,
     parseRobotsGroups,
     readErrorCodeRegistry,
+    validateSupplyChainFixturePaths,
 } from '../standards/scripts/check-conventions.mjs';
 
 /**
@@ -2255,6 +2256,58 @@ test('F42 accepts rows without outer pipes and private advisory references', () 
     );
 
     assert.doesNotMatch(errors, /F42 /);
+});
+
+const fixturePath = 'tests/Fixtures/vulnerable';
+
+function repoWithFixtureDirectory() {
+    return makeRepo({
+        ...conformingPackage,
+        'tests/Fixtures/vulnerable/.gitkeep': '',
+    });
+}
+
+test('supplyChainFixturePaths must be existing repo-relative directories', () => {
+    const root = makeRepo({});
+    const invalid = validateSupplyChainFixturePaths(root, [
+        '../tests/nope',
+        'tests/**',
+    ]);
+
+    assert.match(
+        invalid.errors.join('\n'),
+        /without \.\. segments or wildcards/,
+    );
+    assert.deepEqual(invalid.validPaths, []);
+
+    const validRoot = makeRepo({ 'tests/Fixtures/vulnerable/.gitkeep': '' });
+    const valid = validateSupplyChainFixturePaths(validRoot, [
+        'tests/Fixtures/vulnerable',
+    ]);
+
+    assert.deepEqual(valid.errors, []);
+    assert.deepEqual(valid.validPaths, ['tests/Fixtures/vulnerable']);
+});
+
+test('F24 validates supplyChainFixturePaths directories only', () => {
+    const config = {
+        package: true,
+        conventions: { adopted: stagedIds },
+        supplyChainFixturePaths: [fixturePath],
+    };
+
+    assert.doesNotMatch(
+        findConventionViolations(repoWithFixtureDirectory(), config).join('\n'),
+        /supplyChainFixturePaths/,
+    );
+
+    const missingDirectory = findConventionViolations(
+        makeRepo(conformingPackage),
+        config,
+    ).join('\n');
+
+    assert.match(missingDirectory, /must exist as a directory/);
+    assert.doesNotMatch(missingDirectory, /exclude-paths/);
 });
 
 test('F24 does not take an SBOM-only attestation for image provenance', () => {

@@ -74,7 +74,7 @@ permissions:
 jobs:
   php-quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
@@ -122,7 +122,7 @@ jobs:
       - name: PHPStan max (advisory)
         if: inputs.phpstan-max-advisory
         continue-on-error: true
-        run: vendor/bin/phpstan analyse --level=max --memory-limit=1G --no-progress
+        run: vendor/bin/phpstan analyse --level=max --memory-limit=1G --no-progress --error-format=table
 
       - name: PHPStan level floor, baseline only shrinks
         env:

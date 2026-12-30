@@ -2318,6 +2318,48 @@ function findMissingSections(root, relativePath, sections, template) {
 }
 
 /**
+ * @param {string} repoRoot
+ * @param {string[]} fixturePaths
+ * @returns {{ errors: string[], validPaths: string[] }}
+ */
+export function validateSupplyChainFixturePaths(repoRoot, fixturePaths) {
+    /** @type {string[]} */
+    const errors = [];
+    /** @type {string[]} */
+    const validPaths = [];
+
+    for (const fixturePath of fixturePaths) {
+        const normalized = fixturePath.replace(/^\/+/, '');
+
+        if (
+            normalized === '' ||
+            normalized.includes('..') ||
+            /[*?]/.test(normalized)
+        ) {
+            errors.push(
+                `supplyChainFixturePaths: \`${fixturePath}\` must be a repo-relative directory path without .. segments or wildcards.`,
+            );
+
+            continue;
+        }
+
+        const absolute = path.join(repoRoot, normalized);
+
+        if (!fs.existsSync(absolute) || !fs.statSync(absolute).isDirectory()) {
+            errors.push(
+                `supplyChainFixturePaths: \`${normalized}\` must exist as a directory under the repository root.`,
+            );
+
+            continue;
+        }
+
+        validPaths.push(normalized);
+    }
+
+    return { errors, validPaths };
+}
+
+/**
  * F24: audits in CI, Dependabot for every ecosystem, lock files in products,
  * provenance for pushed images.
  * @param {RepoSnapshot} repo
@@ -2376,6 +2418,19 @@ export function findSupplyChainViolations(repo) {
             'a workflow pushes a Docker image without `actions/attest-build-provenance` (or `actions/attest`).',
         );
     }
+
+    const fixturePaths = repo.supplyChainFixturePaths ?? [];
+
+    if (fixturePaths.length === 0) {
+        return errors;
+    }
+
+    const { errors: fixturePathErrors } = validateSupplyChainFixturePaths(
+        repo.root,
+        fixturePaths,
+    );
+
+    errors.push(...fixturePathErrors);
 
     return errors;
 }
@@ -3220,6 +3275,9 @@ export function findConventionViolations(
         today,
         isAlignmentReport,
         isPublicSite: config.conventions?.site === true,
+        supplyChainFixturePaths: Array.isArray(config.supplyChainFixturePaths)
+            ? config.supplyChainFixturePaths
+            : [],
     };
     const adoptedIds = new Set(config.conventions?.adopted ?? []);
     const isStagedOnly = (id) =>

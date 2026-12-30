@@ -62,6 +62,7 @@ it('RED: each eraser defect fails its check', function (string $checkId, string 
     'E3 anonymise leaves a store' => ['E3-anonymise', 'skip_links'],
     'E4 reports a change on every run' => ['E4', 'report_phantom_change'],
     'E5 dry run writes' => ['E5', 'dry_run_writes'],
+    'E5 dry run bumps revision' => ['E5', 'dry_run_bumps_revision'],
     'E6 erases everyone' => ['E6', 'erase_everyone'],
     'E6 matches a colleague by a shared username' => ['E6', 'match_colleague_by_username'],
     'E6 matches a colleague by an unverified email' => ['E6', 'match_colleague_by_email'],
@@ -80,6 +81,30 @@ it('RED: E1 fails on a signature that breaks the standard', function (): void {
 
 it('RED: E3b fails on an unclassified column', function (): void {
     expectErasureCheckFails(new ErasureConformanceRunner(new DemoErasureFixture(unclassifiedColumns: ['ip_address'])), 'E3b');
+});
+
+it('GREEN: a collateral settings_revision bump on a colleague still passes E6', function (): void {
+    DemoEraser::$defect = 'bump_colleague_revision';
+
+    (new ErasureConformanceRunner(new DemoErasureFixture()))->run('E6');
+});
+
+it('RED: E3b rejects a personal column name classified as revision', function (): void {
+    expectErasureCheckFails(
+        new ErasureConformanceRunner(new DemoErasureFixture(columnClasses: ['demo_profiles.email' => 'revision'])),
+        'E3b',
+    );
+});
+
+it('GREEN: E3b accepts an unsignedInteger settings_revision counter', function (): void {
+    (new ErasureConformanceRunner(new DemoErasureFixture()))->run('E3b');
+})->skip(fn (): bool => ! in_array(DB::connection()->getDriverName(), ['mysql', 'pgsql'], true), 'integer type names differ per engine');
+
+it('RED: E3b rejects a non-integer column classified as revision', function (): void {
+    expectErasureCheckFails(
+        new ErasureConformanceRunner(new DemoErasureFixture(columnClasses: ['demo_profiles.note' => 'revision'])),
+        'E3b',
+    );
 });
 
 it('RED: E14 fails when an identifier is logged before the unsupported scope is refused', function (): void {

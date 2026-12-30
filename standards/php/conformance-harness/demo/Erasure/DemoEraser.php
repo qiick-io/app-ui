@@ -164,6 +164,10 @@ final class DemoEraser
             Cache::put("dry-run:{$userPublicId}", $identifiers[0] ?? '', 3600);
         }
 
+        if ($dryRun && self::$defect === 'dry_run_bumps_revision') {
+            DB::table('demo_profiles')->increment('settings_revision');
+        }
+
         if (self::$defect === 'log_identifier_when_empty' && $profileCount + $linkCount === 0 && $identifiers !== []) {
             Log::info('Nothing to erase for '.$identifiers[0]);
         }
@@ -192,6 +196,10 @@ final class DemoEraser
 
             if (self::$defect === 'match_colleague_by_email') {
                 DB::table('demo_profiles')->whereIn('email', $profiles()->pluck('email'))->update(['email' => null]);
+            }
+
+            if (self::$defect === 'bump_colleague_revision') {
+                DB::table('demo_profiles')->increment('settings_revision');
             }
 
             if (self::$defect === 'erase_everyone' || (self::$defect === 'erase_everyone_on_anonymise' && ! $isDeleting)) {

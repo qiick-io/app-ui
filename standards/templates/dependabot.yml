@@ -2,10 +2,14 @@
 # github-actions. Add a separate npm entry for any independently versioned SDK.
 # Version updates target develop. GitHub sends security updates to the default
 # branch and applies that branch's security policy.
+# When the repo lists supplyChainFixturePaths in qiick-standards.json, add the
+# same exclude-paths to every updates entry (see supply-chain.md).
 version: 2
 updates:
   - package-ecosystem: composer
     directory: /
+    # exclude-paths:
+    #   - tests/Fixtures/**
     target-branch: develop
     schedule:
       interval: weekly
