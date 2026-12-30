@@ -63,7 +63,9 @@ import {
 } from '../standards/scripts/check-package-matrix.mjs';
 
 const CONFIG_FILE = 'qiick-standards.json';
-/** @deprecated Product repos may still have these until the next sync; read-only for migration. */
+/** Matches every historical HTML comment opening line for the managed block. */
+const LEGACY_BLOCK_BEGIN_PREFIX = '<!-- qiick-standards:begin';
+/** @deprecated Product repos may still carry this exact line until the next sync. */
 const LEGACY_BLOCK_BEGIN =
     '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
 const LEGACY_BLOCK_END = '<!-- qiick-standards:end -->';
@@ -696,22 +698,30 @@ function findBlockBegins(text) {
     /** @type {{ start: number, kind: 'legacy' | 'visible' }[]} */
     const begins = [];
 
-    for (const [marker, kind] of [
-        [BLOCK_BEGIN, 'visible'],
-        [LEGACY_BLOCK_BEGIN, 'legacy'],
-    ]) {
-        let searchFrom = 0;
+    let searchFrom = 0;
 
-        while (searchFrom < text.length) {
-            const start = text.indexOf(marker, searchFrom);
+    while (searchFrom < text.length) {
+        const start = text.indexOf(LEGACY_BLOCK_BEGIN_PREFIX, searchFrom);
 
-            if (start === -1) {
-                break;
-            }
-
-            begins.push({ start, kind });
-            searchFrom = start + marker.length;
+        if (start === -1) {
+            break;
         }
+
+        begins.push({ start, kind: 'legacy' });
+        searchFrom = start + LEGACY_BLOCK_BEGIN_PREFIX.length;
+    }
+
+    searchFrom = 0;
+
+    while (searchFrom < text.length) {
+        const start = text.indexOf(BLOCK_BEGIN, searchFrom);
+
+        if (start === -1) {
+            break;
+        }
+
+        begins.push({ start, kind: 'visible' });
+        searchFrom = start + BLOCK_BEGIN.length;
     }
 
     return begins.sort((left, right) => left.start - right.start);
@@ -747,24 +757,73 @@ function hasMultipleManagedBlocks(text) {
 }
 
 /**
- * Inserts or replaces the managed block; a new block goes at the top.
+ * A closing delimiter that does not end the single managed block (false green on --check).
+ * @param {string} text
+ * @param {{ start: number, end: number }} range
+ */
+function hasStrayClosingDelimiter(text, range) {
+    for (const marker of [BLOCK_END, LEGACY_BLOCK_END]) {
+        let searchFrom = 0;
+
+        while (searchFrom < text.length) {
+            const index = text.indexOf(marker, searchFrom);
+
+            if (index === -1) {
+                break;
+            }
+
+            if (index !== range.end - marker.length) {
+                return true;
+            }
+
+            searchFrom = index + marker.length;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * @param {string} text
+ * @returns {boolean}
+ */
+function hasInvalidManagedBlockDelimiters(text) {
+    const begins = findBlockBegins(text);
+
+    if (begins.length > 1) {
+        return true;
+    }
+
+    const range = findBlock(text);
+
+    if (!range) {
+        return false;
+    }
+
+    return hasStrayClosingDelimiter(text, range);
+}
+
+/**
+ * Inserts or replaces the managed block; strips every legacy or visible block first.
  * @param {string} existing
  * @param {string} managedBlock
  */
 function withBlock(existing, managedBlock) {
-    const range = findBlock(existing);
+    let remainder = existing;
+    let range;
 
-    if (range) {
-        return (
-            existing.slice(0, range.start) +
-            managedBlock +
-            existing.slice(range.end)
-        );
+    while ((range = findBlock(remainder)) !== null) {
+        remainder =
+            remainder.slice(0, range.start) + remainder.slice(range.end);
     }
 
-    return existing.trim() === ''
-        ? `${managedBlock}\n`
-        : `${managedBlock}\n\n${existing}`;
+    remainder = remainder.trim();
+
+    if (remainder === '') {
+        return `${managedBlock}\n`;
+    }
+
+    return `${managedBlock}\n\n${remainder}\n`;
 }
 
 /**
@@ -1301,7 +1360,13 @@ function findAgentInstructionViolations(targetRoot, agents, warnings) {
  * @returns {string[]} Errors (check mode) or written paths (sync mode)
  * @throws {Error} In sync mode, when `patterns` names an unknown pattern or variant
  */
-export { findBlock, findBlockBegins, hasMultipleManagedBlocks };
+export {
+    findBlock,
+    findBlockBegins,
+    hasInvalidManagedBlockDelimiters,
+    hasMultipleManagedBlocks,
+    hasStrayClosingDelimiter,
+};
 
 export function syncStandards(
     targetRoot,
@@ -1406,7 +1471,7 @@ export function syncStandards(
                     messages.push(
                         `${output.path} has no qiick-standards block.`,
                     );
-                } else if (hasMultipleManagedBlocks(existing)) {
+                } else if (hasInvalidManagedBlockDelimiters(existing)) {
                     messages.push(
                         `${output.path} must contain exactly one qiick-standards block.`,
                     );

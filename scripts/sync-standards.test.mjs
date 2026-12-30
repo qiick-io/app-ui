@@ -13,6 +13,11 @@ import { findBlockBegins, syncStandards } from './sync-standards.mjs';
 const LEGACY_BLOCK_BEGIN =
     '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
 const LEGACY_BLOCK_END = '<!-- qiick-standards:end -->';
+const LEGACY_BLOCK_BEGIN_OLD_HEADER =
+    '<!-- qiick-standards:begin. Older header wording from a prior app-ui pin. -->';
+const VISIBLE_BLOCK_BEGIN =
+    '> **qiick-standards:begin.** Generated from qiick-io/app-ui standards. Do not edit inside this block; run the sync (see `qiick-standards.json`).';
+const VISIBLE_BLOCK_END = '> **qiick-standards:end.**';
 
 /**
  * A throwaway repo with a qiick-standards.json and the given files.
@@ -361,6 +366,64 @@ test('detects duplicate blocks when legacy and visible delimiters both appear', 
     assert.deepEqual(syncStandards(root, { isCheck: true }), [
         'AGENTS.md must contain exactly one qiick-standards block.',
     ]);
+});
+
+test('rejects an extra legacy closing delimiter after a valid block', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+    fs.appendFileSync(path.join(root, 'AGENTS.md'), `\n${LEGACY_BLOCK_END}\n`);
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md must contain exactly one qiick-standards block.',
+    ]);
+});
+
+test('rejects an extra visible closing delimiter after a valid block', () => {
+    const root = makeRepo({});
+
+    syncStandards(root, { isCheck: false });
+    fs.appendFileSync(path.join(root, 'AGENTS.md'), `\n${VISIBLE_BLOCK_END}\n`);
+
+    assert.deepEqual(syncStandards(root, { isCheck: true }), [
+        'AGENTS.md must contain exactly one qiick-standards block.',
+    ]);
+});
+
+test('migrates legacy blocks matched by the stable begin prefix', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md': `## Repository rules\n\n${LEGACY_BLOCK_BEGIN_OLD_HEADER}\n\nStale inline rule.\n\n${LEGACY_BLOCK_END}\n`,
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+
+    assert.match(agents, /Repository rules/);
+    assert.doesNotMatch(agents, /<!-- qiick-standards:/);
+    assert.equal(findBlockBegins(agents).length, 1);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+});
+
+test('sync strips a prepended visible block and a legacy block with an old header', () => {
+    const root = makeRepo(
+        {},
+        {
+            'AGENTS.md': `${VISIBLE_BLOCK_BEGIN}\n\nStale visible body.\n\n${VISIBLE_BLOCK_END}\n\n## Repository rules\n\n${LEGACY_BLOCK_BEGIN_OLD_HEADER}\n\nLegacy body.\n\n${LEGACY_BLOCK_END}\n`,
+        },
+    );
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+
+    assert.doesNotMatch(agents, /<!-- qiick-standards:/);
+    assert.doesNotMatch(agents, /Stale visible body/);
+    assert.doesNotMatch(agents, /Legacy body/);
+    assert.match(agents, /Repository rules/);
+    assert.equal(findBlockBegins(agents).length, 1);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 
 test('the repo-owned arch config is written once and never overwritten', () => {
