@@ -2,7 +2,7 @@
 
 Admin lists: Users, Groups, Roles, API keys, Activity log.
 
-**Registry:** `data-table` (`DataTable`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `data-table-toolbar`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
+**Registry:** `data-table` (`DataTable`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `data-table-toolbar`, `paginated-list-selection`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
 
 **Copy from externa-core:** `pages/admin/users/index.tsx` (reference list), `components/admin/data-table.tsx`, `components/admin/data-table-toolbar.tsx`, `components/layout/page-layout.tsx`, `components/admin/files/files-selection-toolbar.tsx`, `lib/pagination.ts`.
 
@@ -23,6 +23,33 @@ When rows are selected the same row becomes the selection bar:
 - **Left:** select-all checkbox (where the list has one), count ("3 selected") with a clear (X) button.
 - **Right:** the bulk actions (icon buttons with tooltips in dense bars). `filtersRight` is hidden.
 - Sources: `DataTableToolbar` with `selectedCount`, `onClearSelection`, `bulkActions`; `components/admin/files/files-selection-toolbar.tsx` (the bulk actions there are an `ActionsOverflow` with `iconOnly`, `className="justify-end"`, in a `flex-1` slot so it measures the free width). The playground `#/files` screen has it.
+
+### Selection across pages
+
+Fleet rule **paginated-list-selection**:
+
+- **Pagination alone** does not clear selection: selected record ids stay selected when the user changes page or page size.
+- **`selectedCount`** in the toolbar is the total across pages, not only the visible rows.
+- **List scope** changes (search, filters, sort, view segment such as active/trash, anything that would replace the result set except `page` / `per_page`) **clear** the selection.
+- The header **select all** checkbox still toggles only **eligible rows on the current page** (`DataTable` / TanStack "page" selection).
+
+**Registry:** `paginated-list-selection` (`usePaginatedListSelection`, `lib/paginated-list-selection.ts`).
+
+Build a stable `listScopeKey` from every query param that defines the list except pagination. Pass current-page row ids from `getRowId`:
+
+```tsx
+const listScopeKey = JSON.stringify({ search, filters, sort, listView });
+const rowIdsOnPage = users.data.map((user) => String(user.id));
+const {
+    selectedCount,
+    rowSelection,
+    onRowSelectionChange,
+    clearSelection,
+    selectedRecordIds,
+} = usePaginatedListSelection({ listScopeKey, rowIdsOnPage });
+```
+
+Wire `selectedCount`, `onClearSelection={clearSelection}`, `rowSelection` and `onRowSelectionChange` into the toolbar and `DataTable`. Bulk actions receive `selectedRecordIds` for the API payload.
 
 ## Overflow
 

@@ -17,6 +17,7 @@ One page per pattern. Each names the registry item (when it exists) and the exac
 | Auth pages and SSO                                               | [auth.md](auth.md)                               |
 | Error pages 403 / 404 / 500 / 503                                | [error-pages.md](error-pages.md)                 |
 | Empty states                                                     | [empty-states.md](empty-states.md)               |
+| Loading states (partial reload, spinners, `aria-busy`)           | [loading-states.md](loading-states.md)           |
 | Destructive actions                                              | [destructive-actions.md](destructive-actions.md) |
 | API keys: storage, scopes, show-once secret, rotation, key list  | [api-keys.md](api-keys.md)                       |
 | Dashboard cards                                                  | [dashboard.md](dashboard.md)                     |
@@ -27,7 +28,7 @@ One page per pattern. Each names the registry item (when it exists) and the exac
 
 Optional patterns: [`optional/README.md`](optional/README.md) explains adopting one (`patterns` in `qiick-standards.json`) and the page template; the list is in [`standards/patterns.json`](../standards/patterns.json).
 
-Backend conventions (with the summary in [`standards/rules/backend.md`](../standards/rules/backend.md)): [roles and permissions](roles-and-permissions.md), [API](api.md), [realtime](realtime.md), [security headers](security-headers.md), [logging and activity log](logging-and-audit.md), [AI backend](ai-backend.md).
+Backend conventions (with the summary in [`standards/rules/backend.md`](../standards/rules/backend.md)): [roles and permissions](roles-and-permissions.md), [API](api.md), [realtime](realtime.md), [security headers](security-headers.md), [logging and activity log](logging-and-audit.md), [CSV export](csv-export.md), [AI backend](ai-backend.md).
 
 Composer packages: [shared Laravel / PHP compatibility matrix](package-matrix.md) (reusable workflow, add/drop policy, `fromJSON` consumption).
 

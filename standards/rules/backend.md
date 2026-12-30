@@ -12,6 +12,7 @@ How the five layers look in a qiick app. Each topic has a page with the externa-
 | Realtime: Reverb, channels, presence                   | https://github.com/qiick-io/app-ui/blob/develop/docs/realtime.md              |
 | Security headers                                       | https://github.com/qiick-io/app-ui/blob/develop/docs/security-headers.md      |
 | Logging and activity (audit) log                       | https://github.com/qiick-io/app-ui/blob/develop/docs/logging-and-audit.md     |
+| CSV export (RFC 4180, formula injection)               | https://github.com/qiick-io/app-ui/blob/develop/docs/csv-export.md            |
 | AI backend: providers, tools, approvals                | https://github.com/qiick-io/app-ui/blob/develop/docs/ai-backend.md            |
 
 ## Requests and controllers

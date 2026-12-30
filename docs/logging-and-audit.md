@@ -10,7 +10,7 @@
 - Log names: `default` (model changes), `auth` (login, logout, failed login: listeners in `AppServiceProvider`), `settings`, `ai` (every tool call and approval), plus one per domain area. `Activity::beforeLogging` adds `ip` and `user_agent`. Successful logins also set `last_login_at` / `last_login_ip`.
 - Actions that are not model changes (export, bulk delete, sync) log explicitly with `activity('<area>')->causedBy($user)->performedOn($subject)->withProperties([...])->log('<event>')`.
 - Retention: `clean_after_days` 365 by default, pruned by the scheduler; configurable by the operator.
-- The activity page (`/admin/activity-logs`, permission `can-show-activity-logs`) filters by user, log name, event and date, and exports CSV.
+- The activity page (`/admin/activity-logs`, permission `can-show-activity-logs`) filters by user, log name, event and date, and exports CSV. Server exports use the shared `CsvExportWriter` ([csv-export.md](csv-export.md)).
 
 ## Application logs
 

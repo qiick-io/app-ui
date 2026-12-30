@@ -8,6 +8,10 @@ One version covers the theme package and the registry: a release tag `vX.Y.Z` pi
 
 ## [Unreleased]
 
+### Added
+
+- Registry: `paginated-list-selection` (`usePaginatedListSelection` and helpers) for cross-page list selection; `csv-export` (TS field helpers); `loading-preview-region` for partial reloads that keep prior content under a spinner. Pattern pages: `docs/list-page.md` (selection across pages), `docs/csv-export.md`, `docs/loading-states.md`. PHP templates: `standards/php/templates/CsvExportWriter.php` and its Pest template test.
+
 ## [0.15.0] - 2026-11-26
 
 ### Added
