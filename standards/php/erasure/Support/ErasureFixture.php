@@ -27,9 +27,11 @@ interface ErasureFixture
      * Every column of every table the eraser reads or writes, classified.
      * `personal` must not hold the person's values after a real run;
      * `retained` survives by design and the standard names the reason (a
-     * reference to a tombstone, an encrypted payload); `other` is not personal.
+     * reference to a tombstone, an encrypted payload); `revision` holds only
+     * anonymous internal version metadata (see the erasure standard); `other`
+     * is not personal.
      *
-     * @return array<string, array<string, 'personal'|'retained'|'other'>> table => column => class
+     * @return array<string, array<string, 'personal'|'retained'|'revision'|'other'>> table => column => class
      */
     public function tables(): array;
 
@@ -60,7 +62,7 @@ interface ErasureFixture
      * holds a value seed() wrote and no row holds a searchable value of the
      * person. The report lists each connection as `connection:<name>`.
      *
-     * @return array<string, array<string, array<string, 'personal'|'retained'|'other'>>> connection => table => column => class
+     * @return array<string, array<string, array<string, 'personal'|'retained'|'revision'|'other'>>> connection => table => column => class
      */
     public function additionalConnections(): array;
 

@@ -276,6 +276,12 @@ final class ErasureConformanceRunner
         if ($misclassifiedColumns !== []) {
             $this->fail('E3b', 'seeded personal values sit in columns classified other: '.implode(', ', $misclassifiedColumns));
         }
+
+        $misclassifiedRevisionColumns = $this->seededColumns($person, array_keys($this->fixture->tables()), ['revision'], false, true);
+
+        if ($misclassifiedRevisionColumns !== []) {
+            $this->fail('E3b', 'seeded personal values sit in columns classified revision: '.implode(', ', $misclassifiedRevisionColumns));
+        }
     }
 
     private function checkIdempotent(): void
@@ -971,13 +977,13 @@ final class ErasureConformanceRunner
     {
         $snapshot = [];
 
-        foreach (array_keys($this->fixture->tables()) as $tableName) {
-            $snapshot[$tableName] = $this->tableRows($this->connection(), $tableName);
+        foreach ($this->fixture->tables() as $tableName => $classifiedColumns) {
+            $snapshot[$tableName] = $this->tableRows($this->connection(), $tableName, $classifiedColumns);
         }
 
         foreach ($this->fixture->additionalConnections() as $connectionName => $classifiedTables) {
-            foreach (array_keys($classifiedTables) as $tableName) {
-                $snapshot["{$connectionName}:{$tableName}"] = $this->tableRows(DB::connection($connectionName), $tableName);
+            foreach ($classifiedTables as $tableName => $classifiedColumns) {
+                $snapshot["{$connectionName}:{$tableName}"] = $this->tableRows(DB::connection($connectionName), $tableName, $classifiedColumns);
             }
         }
 
@@ -1009,10 +1015,26 @@ final class ErasureConformanceRunner
     /**
      * @return list<string>
      */
-    private function tableRows(Connection $connection, string $tableName): array
+    /**
+     * @param  array<string, string>  $classifiedColumns
+     */
+    private function tableRows(Connection $connection, string $tableName, array $classifiedColumns): array
     {
+        $revisionColumnNames = array_keys(array_filter(
+            $classifiedColumns,
+            fn (string $columnClass): bool => $columnClass === 'revision',
+        ));
+
         $rows = $connection->table($tableName)->get()
-            ->map(fn (object $row): string => json_encode((array) $row, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE))
+            ->map(function (object $row) use ($revisionColumnNames): string {
+                $payload = (array) $row;
+
+                foreach ($revisionColumnNames as $revisionColumnName) {
+                    unset($payload[$revisionColumnName]);
+                }
+
+                return json_encode($payload, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+            })
             ->all();
         sort($rows);
 
@@ -1095,7 +1117,11 @@ final class ErasureConformanceRunner
                     foreach ((array) $row as $columnName => $value) {
                         $qualifiedColumn = "{$prefix}{$tableName}.{$columnName}";
 
-                        if (! is_scalar($value) || isset($cleartextColumns[$qualifiedColumn])) {
+                        if (
+                            ! is_scalar($value)
+                            || isset($cleartextColumns[$qualifiedColumn])
+                            || ($classifiedColumns[$columnName] ?? null) === 'revision'
+                        ) {
                             continue;
                         }
 
@@ -1370,7 +1396,7 @@ final class ErasureConformanceRunner
             }
 
             foreach ($classifiedColumns as $columnName => $columnClass) {
-                if (! in_array($columnClass, ['personal', 'retained', 'other'], true)) {
+                if (! in_array($columnClass, ['personal', 'retained', 'revision', 'other'], true)) {
                     $this->fail('E3b', "table {$prefix}{$tableName}: column {$columnName} has an unknown class");
                 }
             }

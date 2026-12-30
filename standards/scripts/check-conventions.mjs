@@ -2377,6 +2377,74 @@ export function findSupplyChainViolations(repo) {
         );
     }
 
+    const fixturePaths = repo.supplyChainFixturePaths ?? [];
+
+    if (fixturePaths.length === 0) {
+        return errors;
+    }
+
+    const gitignore =
+        readText(repo.root, '.gitignore') ??
+        readText(repo.root, '.git/info/exclude') ??
+        '';
+
+    if (dependabot !== null) {
+        for (const ecosystem of ecosystems) {
+            const ecosystemNeedle = `package-ecosystem: ${ecosystem}`;
+            const ecosystemStart = dependabot.indexOf(ecosystemNeedle);
+
+            if (ecosystemStart === -1) {
+                continue;
+            }
+
+            const nextEcosystem = dependabot.indexOf(
+                'package-ecosystem:',
+                ecosystemStart + ecosystemNeedle.length,
+            );
+            const ecosystemBlock =
+                nextEcosystem === -1
+                    ? dependabot.slice(ecosystemStart)
+                    : dependabot.slice(ecosystemStart, nextEcosystem);
+
+            for (const fixturePath of fixturePaths) {
+                if (
+                    !ecosystemBlock.includes('exclude-paths')
+                    || !ecosystemBlock.includes(fixturePath)
+                ) {
+                    errors.push(
+                        `.github/dependabot.yml: \`${ecosystem}\` must list \`exclude-paths\` for fixture lock files (\`${fixturePath}\`).`,
+                    );
+                }
+            }
+        }
+    }
+
+    const lockKinds = [
+        'composer.lock',
+        'package-lock.json',
+        'pnpm-lock.yaml',
+        'yarn.lock',
+    ];
+
+    for (const fixturePath of fixturePaths) {
+        const fixtureRoot = fixturePath.replace(/\/\*\*$/, '').replace(/\*\*$/, '');
+
+        for (const lockKind of lockKinds) {
+            const ignored = gitignore
+                .split('\n')
+                .some(
+                    (line) =>
+                        line.includes(fixtureRoot) && line.includes(lockKind),
+                );
+
+            if (!ignored) {
+                errors.push(
+                    `.gitignore must ignore \`${lockKind}\` under \`${fixtureRoot}\` so Scorecard/OSV skips fixture locks (supply-chain standard).`,
+                );
+            }
+        }
+    }
+
     return errors;
 }
 
@@ -3220,6 +3288,9 @@ export function findConventionViolations(
         today,
         isAlignmentReport,
         isPublicSite: config.conventions?.site === true,
+        supplyChainFixturePaths: Array.isArray(config.supplyChainFixturePaths)
+            ? config.supplyChainFixturePaths
+            : [],
     };
     const adoptedIds = new Set(config.conventions?.adopted ?? []);
     const isStagedOnly = (id) =>

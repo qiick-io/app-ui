@@ -2257,6 +2257,41 @@ test('F42 accepts rows without outer pipes and private advisory references', () 
     assert.doesNotMatch(errors, /F42 /);
 });
 
+test('F24 requires Dependabot exclude-paths and gitignore when supplyChainFixturePaths is set', () => {
+    const dependabotWithExclusions =
+        'version: 2\nupdates:\n  - package-ecosystem: composer\n    directory: /\n    exclude-paths:\n      - tests/Fixtures/**\n  - package-ecosystem: github-actions\n    directory: /\n    exclude-paths:\n      - tests/Fixtures/**\n';
+    const gitignoreWithFixtureLocks = [
+        '/tests/Fixtures/**/composer.lock',
+        '/tests/Fixtures/**/package-lock.json',
+        '/tests/Fixtures/**/pnpm-lock.yaml',
+        '/tests/Fixtures/**/yarn.lock',
+    ].join('\n');
+    const config = {
+        package: true,
+        conventions: { adopted: stagedIds },
+        supplyChainFixturePaths: ['tests/Fixtures/**'],
+    };
+
+    assert.doesNotMatch(
+        findConventionViolations(
+            makeRepo({
+                ...conformingPackage,
+                '.github/dependabot.yml': dependabotWithExclusions,
+                '.gitignore': gitignoreWithFixtureLocks,
+            }),
+            config,
+        ).join('\n'),
+        /exclude-paths/,
+    );
+    const missingFixtureSetup = findConventionViolations(
+        makeRepo({ ...conformingPackage }),
+        config,
+    ).join('\n');
+
+    assert.ok(missingFixtureSetup.includes('fixture lock files'));
+    assert.ok(missingFixtureSetup.includes('composer.lock'));
+});
+
 test('F24 does not take an SBOM-only attestation for image provenance', () => {
     const imageWorkflow = (attestStep) =>
         `jobs:\n  image:\n    steps:\n      - uses: docker/build-push-action@0000000000000000000000000000000000000000 # v6\n        with:\n          push: true\n${attestStep}`;
