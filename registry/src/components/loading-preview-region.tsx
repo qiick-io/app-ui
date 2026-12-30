@@ -30,24 +30,26 @@ export function LoadingPreviewRegion({
     const announcement = loadingAnnouncement ?? t('a11y.loading');
 
     return (
-        <div
-            className={cn('relative', className)}
-            aria-busy={isLoading || undefined}
-        >
-            {children}
+        <>
             {isLoading ? (
-                <>
+                <span className="sr-only" aria-live="polite" aria-atomic="true">
+                    {announcement}
+                </span>
+            ) : null}
+            <div
+                className={cn('relative', className)}
+                aria-busy={isLoading || undefined}
+            >
+                {children}
+                {isLoading ? (
                     <div
                         className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-[1px]"
                         aria-hidden="true"
                     >
                         <Spinner className="size-8" />
                     </div>
-                    <span className="sr-only" aria-live="polite">
-                        {announcement}
-                    </span>
-                </>
-            ) : null}
-        </div>
+                ) : null}
+            </div>
+        </>
     );
 }

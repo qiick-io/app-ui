@@ -1,5 +1,5 @@
 import type { OnChangeFn, RowSelectionState } from '@tanstack/react-table';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
     mergePageRowSelection,
     rowSelectionStateFromSelectedIds,
@@ -38,13 +38,16 @@ export function usePaginatedListSelection({
     listScopeKey,
     rowIdsOnPage,
 }: UsePaginatedListSelectionOptions): UsePaginatedListSelectionResult {
+    const [trackedListScopeKey, setTrackedListScopeKey] =
+        useState(listScopeKey);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(
         () => new Set(),
     );
 
-    useEffect(() => {
+    if (trackedListScopeKey !== listScopeKey) {
+        setTrackedListScopeKey(listScopeKey);
         setSelectedIds(new Set());
-    }, [listScopeKey]);
+    }
 
     const rowSelection = useMemo(
         () => rowSelectionStateFromSelectedIds(rowIdsOnPage, selectedIds),
@@ -79,7 +82,7 @@ export function usePaginatedListSelection({
     }, []);
 
     const selectedRecordIds = useMemo(
-        () => [...selectedIds].map(parseRecordIdFromSelectionKey),
+        () => [...selectedIds],
         [selectedIds],
     );
 
@@ -91,12 +94,4 @@ export function usePaginatedListSelection({
         clearSelection,
         selectedRecordIds,
     };
-}
-
-function parseRecordIdFromSelectionKey(selectionKey: string): RecordId {
-    if (/^\d+$/.test(selectionKey)) {
-        return Number(selectionKey);
-    }
-
-    return selectionKey;
 }

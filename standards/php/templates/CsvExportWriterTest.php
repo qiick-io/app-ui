@@ -37,3 +37,14 @@ it('prefixes formula injection characters inside quoted fields', function (strin
     ['@SUM(A1)', "\"'@SUM(A1)\""],
     ["\ttab", "\"'\ttab\""],
 ]);
+
+it('throws when the output stream cannot be written', function (): void {
+    $buffer = fopen('php://memory', 'w+b');
+    expect($buffer)->not->toBeFalse();
+    fclose($buffer);
+
+    $writer = new CsvExportWriter($buffer);
+
+    expect(fn (): mixed => $writer->writeRecord(['hello']))
+        ->toThrow(RuntimeException::class, 'could not write to the output stream');
+});
