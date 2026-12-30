@@ -91,6 +91,7 @@ Keep public registration disabled. Follow the [first-run setup pattern](https://
 | Auth pages and SSO                                               | https://github.com/qiick-io/app-ui/blob/develop/docs/auth.md                          |
 | Error pages 403 / 404 / 500 / 503                                | https://github.com/qiick-io/app-ui/blob/develop/docs/error-pages.md                   |
 | Empty, loading and recoverable error states                      | https://github.com/qiick-io/app-ui/blob/develop/docs/empty-states.md                  |
+| Loading states (partial reload, spinners, `aria-busy`)           | https://github.com/qiick-io/app-ui/blob/develop/docs/loading-states.md                |
 | Destructive actions                                              | https://github.com/qiick-io/app-ui/blob/develop/docs/destructive-actions.md           |
 | Sensitive actions: step-up at confirmation                       | https://github.com/qiick-io/app-ui/blob/develop/docs/sensitive-actions.md             |
 | API keys: storage, scopes, show-once secret, rotation, key list  | https://github.com/qiick-io/app-ui/blob/develop/docs/api-keys.md                      |

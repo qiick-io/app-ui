@@ -2,7 +2,7 @@
 
 Admin lists: Users, Groups, Roles, API keys, Activity log.
 
-**Registry:** `data-table` (`DataTable`, `DataTableRowActions`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `filter-bar`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
+**Registry:** `data-table` (`DataTable`, `DataTableRowActions`, `DataTableColumnHeader`, `DataTableFacetedFilter`), `page-layout` (`TablePanel`, `TablePaginationFooter`), `filter-bar`, `paginated-list-selection`, `actions-overflow`, `user-avatar`, `table`, `checkbox`, `badge`, `select`, `toggle-group`, `page-empty-state`.
 
 **App-ui examples:** the [users screen](../playground/src/screens/users.tsx) and [DataTable demo](../playground/src/demos/data-table.tsx) show how to compose the list, filter and pagination items.
 
@@ -162,6 +162,36 @@ One item that cannot be processed never stops the others. Process the rest, then
 - **What to do next,** with a link to the page where the person can do it.
 
 Say how many items were left out and that they are unchanged. When nothing could be processed, stay on the list, keep the selection and show the same entries.
+
+### Selection across pages
+
+Fleet rule **paginated-list-selection**:
+
+- **Pagination alone** does not clear selection: selected record ids stay selected when the user changes page or page size.
+- **`selectedCount`** in the toolbar is the total across pages, not only the visible rows.
+- **List scope** changes (search, filters, sort, view segment such as active/trash, anything that would replace the result set except `page` / `per_page`) **clear** the selection.
+- The header **select all** checkbox still toggles only **eligible rows on the current page** (`DataTable` / TanStack "page" selection).
+
+**Registry:** `paginated-list-selection` (`usePaginatedListSelection`, `lib/paginated-list-selection.ts`).
+
+Build a stable `listScopeKey` from every query param that defines the list except pagination. Pass current-page record ids and the matching TanStack row keys (`recordIdToSelectionKey`):
+
+```tsx
+import { recordIdToSelectionKey } from '@/lib/paginated-list-selection';
+
+const listScopeKey = JSON.stringify({ search, filters, sort, listView });
+const recordIdsOnPage = users.data.map((user) => user.id);
+const rowIdsOnPage = recordIdsOnPage.map(recordIdToSelectionKey);
+const {
+    selectedCount,
+    rowSelection,
+    onRowSelectionChange,
+    clearSelection,
+    selectedRecordIds,
+} = usePaginatedListSelection({ listScopeKey, rowIdsOnPage, recordIdsOnPage });
+```
+
+Wire `selectedCount`, `onClearSelection={clearSelection}`, `rowSelection` and `onRowSelectionChange` into the toolbar and `DataTable`. Bulk actions receive `selectedRecordIds` for the API payload.
 
 ## Overflow
 

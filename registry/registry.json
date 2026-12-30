@@ -31,6 +31,39 @@
             ]
         },
         {
+            "name": "csv-export",
+            "type": "registry:lib",
+            "title": "CSV export helpers",
+            "description": "RFC 4180 quoted fields and formula-injection mitigation for rare browser-side CSV downloads; server exports copy standards/php/templates/CsvExportWriter.php instead.",
+            "files": [
+                {
+                    "path": "src/lib/csv-export.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/csv-export.ts"
+                }
+            ]
+        },
+        {
+            "name": "paginated-list-selection",
+            "type": "registry:lib",
+            "title": "Paginated list selection",
+            "description": "Cross-page selection for server-paginated DataTable lists: preserve selected ids across pages, clear on list-scope change, toolbar count spans pages.",
+            "registryDependencies": ["@qiick/record-id"],
+            "dependencies": ["@tanstack/react-table"],
+            "files": [
+                {
+                    "path": "src/lib/paginated-list-selection.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/lib/paginated-list-selection.ts"
+                },
+                {
+                    "path": "src/hooks/use-paginated-list-selection.ts",
+                    "type": "registry:file",
+                    "target": "resources/js/hooks/use-paginated-list-selection.ts"
+                }
+            ]
+        },
+        {
             "name": "slugify",
             "type": "registry:lib",
             "title": "Slugify",
@@ -1269,6 +1302,20 @@
             "files": [
                 {
                     "path": "src/components/settings-form-actions.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
+            "name": "loading-preview-region",
+            "type": "registry:component",
+            "title": "Loading preview region",
+            "description": "Keeps prior content visible during a partial reload with a spinner overlay, aria-busy and a polite loading announcement.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": ["@qiick/spinner", "@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/loading-preview-region.tsx",
                     "type": "registry:component"
                 }
             ]

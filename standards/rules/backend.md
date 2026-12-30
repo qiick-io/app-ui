@@ -12,6 +12,7 @@ How the five layers look in a qiick app. Each topic has a pattern page with its 
 | Realtime: Reverb, channels, presence                   | https://github.com/qiick-io/app-ui/blob/develop/docs/realtime.md              |
 | Security headers                                       | https://github.com/qiick-io/app-ui/blob/develop/docs/security-headers.md      |
 | Logging and activity (audit) log                       | https://github.com/qiick-io/app-ui/blob/develop/docs/logging-and-audit.md     |
+| CSV export (RFC 4180, formula injection)               | https://github.com/qiick-io/app-ui/blob/develop/docs/csv-export.md            |
 | AI backend: providers, tools, approvals                | https://github.com/qiick-io/app-ui/blob/develop/docs/ai-backend.md            |
 
 ## Requests and controllers
@@ -48,7 +49,7 @@ Only when the spec asks for one: REST under `/api/v1`, `*Resource` responses, a 
 - Every domain model a user can change uses `app/Traits/LogsApplicationActivityTrait.php` (`spatie/laravel-activitylog`: all attributes, only dirty, never empty), excluding secrets (`password`, `two_factor_*`, `remember_token`, key hashes).
 - Log names: `default`, `auth`, `settings`, `ai`, plus one per domain area; `ip` and `user_agent` are added to every entry. The activity log is a page behind `can-show-activity-logs`.
 - Application logs go to the stock `config/logging.php` channels (`stack` → `single` / `daily`, `stderr` in Docker). No personal data or secrets in log messages.
-- CSV exports follow [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180): every cell in double quotes, no escape character. Put an apostrophe before a cell that starts a formula (`=`, `+`, `-`, `@`, tab, CR, LF), and inside a cell after a semicolon, tab or line break when a formula start follows. Plain numbers stay as they are. Use one service for all exports, as `SafeCsvService` does.
+- CSV exports use the shared `CsvExportWriter` template and the rules in [csv-export.md](https://github.com/qiick-io/app-ui/blob/develop/docs/csv-export.md); one writer for every server-side export.
 
 ## Realtime
 
