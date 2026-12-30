@@ -55,6 +55,8 @@ With a `conventions` object in `qiick-standards.json`, `app-ui-drift / standards
 
 A divergence skips its check. It fails when it lacks a field, when `review_by` has passed, and when the check would pass without it (remove it). Checks marked _package_ run with `"package": true`, the others in apps too (source under `app/`, schedule in `routes/console.php` or `bootstrap/app.php`).
 
+A **standing** exception still carries `review_by`: the next calendar review date (for example the end of Laravel security support for a product-wide HTTPS quick-start exception), not an open-ended exemption. Say in `reason` what is skipped and what still applies; link the decision in `decision`.
+
 ## F1 Config: nested defaults, fail fast
 
 **Rule.** The package publishes `config/<package>.php` (tag `<package>-config`). Reads go through one typed reader with the shipped defaults as constants, as `Qiick\HttpBasics\Config\PackageConfig` does: a key that is missing takes the default, because `mergeConfigFrom()` merges only the top level and a product that published the file before the key existed would otherwise read `null`. A key that is present with an invalid value (wrong type, out of range, unknown enum value) throws at boot, from the service provider's `boot()`, with the full key in the message (`api-keys.token_version must be 1 or 2.`), as `laravel-api-keys` does. A test publishes a config without a newer key and asserts the default.
@@ -85,7 +87,7 @@ Inspect the writer's actual tables, columns and nullability, indexes, unique key
 
 **Exceptions.** A route that must answer while the feature is off (a discovery document saying it is off) is listed in the package's public API with the reason.
 
-A switch that an administrator changes in the UI is read on every request, so its routes stay registered. While it is off, each of them answers like a path that does not exist, for every HTTP method: same status, body and headers. A test compares the two answers, and the public API names the switch.
+A switch that an administrator changes in the UI is read on every request, so its routes stay registered. While it is off, each of them answers like a path that does not exist, for every HTTP method: same status, body and headers. A test compares the two answers, and the public API names the switch. **qiick/laravel-mcp-oauth** uses this model through `AdminSwitchContract` (see its `docs/public-api.md`).
 
 ## F4 No static state
 
@@ -317,7 +319,10 @@ Every PHP repo's test setup (`tests/Pest.php` or `tests/TestCase.php`) calls `Ht
 
 **Checked by.** F25: in products, each call in `app/Providers/`; in every PHP repo, both `prevent*` calls under `tests/`.
 
-**Exceptions.** A product that never runs behind TLS (a local-only tool) writes a divergence for `URL::forceHttps`.
+**Exceptions.**
+
+- A product that never runs behind TLS (a local-only tool) writes a `conventions.divergences.F25` entry for `URL::forceHttps` only.
+- Excubia, Externa and Instituta skip `URL::forceHttps(app()->isProduction())` because their Docker quick start runs with `APP_ENV=production` on plain HTTP (`http://localhost:8080`). The exception covers **only** that call; strict models, destructive-command guards, immutable dates, password defaults and the test `prevent*` hooks still apply. Network-facing production endpoints still use TLS at the edge; this exception does not allow plain HTTP on the public internet. Record it in `qiick-standards.json`, cite `knowledge/decisions/2026-12-25-excubia-1-0-choices`, use `review_by` at the end of Laravel 13 security support (`2028-03-17`) as the next recurring review of the standing exception, and say so in the install or deploy guide. A public installation sets `https://` `APP_URL` and `TRUSTED_PROXIES` at the TLS edge.
 
 ## F27 Public APIs
 
