@@ -2341,7 +2341,10 @@ function dependabotYamlScalar(yamlLine) {
  * @returns {string}
  */
 function dependabotNormalizeDirectory(directory) {
-    const trimmed = directory.trim().replace(/^["']|["']$/g, '');
+    const trimmed = directory
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .replace(/\/\*\*$/, '');
 
     if (trimmed === '' || trimmed === '.') {
         return '/';
@@ -2378,7 +2381,7 @@ function splitDependabotUpdateBlocks(dependabotText) {
             break;
         }
 
-        if (/^  - /.test(line)) {
+        if (/^ {2}- /.test(line)) {
             if (current !== null) {
                 blocks.push(current);
             }
@@ -2523,12 +2526,23 @@ export function dependabotUpdateOverlapsFixture(updateDirectory, fixtureGlob) {
         updateDirectory === '/' || updateDirectory === ''
             ? '.'
             : updateDirectory.replace(/^\//, '').replace(/\/$/, '');
-    const relative = path.posix.relative(scopedDirectory, fixtureRoot);
 
-    return (
-        relative === '' ||
-        (!relative.startsWith('..') && !path.posix.isAbsolute(relative))
-    );
+    if (scopedDirectory === '.') {
+        return true;
+    }
+
+    const fixtureFromScope = path.posix.relative(scopedDirectory, fixtureRoot);
+    const scopeFromFixture = path.posix.relative(fixtureRoot, scopedDirectory);
+    const isFixtureUnderScope =
+        fixtureFromScope === '' ||
+        (!fixtureFromScope.startsWith('..') &&
+            !path.posix.isAbsolute(fixtureFromScope));
+    const isScopeUnderFixture =
+        scopeFromFixture === '' ||
+        (!scopeFromFixture.startsWith('..') &&
+            !path.posix.isAbsolute(scopeFromFixture));
+
+    return isFixtureUnderScope || isScopeUnderFixture;
 }
 
 /**
@@ -2544,15 +2558,83 @@ export function dependabotExcludeGlobForFixtureRoot(
     const directory =
         updateDirectory === '/' || updateDirectory === ''
             ? '.'
-            : updateDirectory.replace(/^\//, '');
+            : updateDirectory.replace(/^\//, '').replace(/\/$/, '');
 
     if (directory === '.') {
         return fixtureGlob;
     }
 
+    const fixtureFromScope = path.posix.relative(directory, fixtureRoot);
+
+    if (
+        fixtureFromScope.startsWith('..') &&
+        dependabotUpdateOverlapsFixture(updateDirectory, fixtureGlob)
+    ) {
+        return '**';
+    }
+
     const relativeRoot = path.posix.relative(directory, fixtureRoot);
 
     return relativeRoot === '' ? '**' : `${relativeRoot}/**`;
+}
+
+/**
+ * Lock file paths to verify with git check-ignore under a fixture root.
+ * @param {string} repoRoot
+ * @param {string} fixtureGlob
+ * @param {string} lockKind
+ * @returns {string[]}
+ */
+export function fixtureLockProbePaths(repoRoot, fixtureGlob, lockKind) {
+    const fixtureRoot = fixtureGlob.replace(/\/\*\*$/, '');
+    /** @type {Set<string>} */
+    const probes = new Set([
+        `${fixtureRoot}/${lockKind}`,
+        `${fixtureRoot}/nested/${lockKind}`,
+        `${fixtureRoot}/deep/nested/${lockKind}`,
+    ]);
+    const fixtureAbsolute = path.join(repoRoot, fixtureRoot);
+
+    if (fs.existsSync(fixtureAbsolute)) {
+        collectFixtureLockFiles(fixtureAbsolute, fixtureRoot, lockKind, probes);
+    }
+
+    return [...probes];
+}
+
+/**
+ * @param {string} absoluteDirectory
+ * @param {string} relativePrefix
+ * @param {string} lockKind
+ * @param {Set<string>} probes
+ */
+function collectFixtureLockFiles(
+    absoluteDirectory,
+    relativePrefix,
+    lockKind,
+    probes,
+) {
+    for (const directoryEntry of fs.readdirSync(absoluteDirectory, {
+        withFileTypes: true,
+    })) {
+        const relativePath = path.posix.join(
+            relativePrefix,
+            directoryEntry.name,
+        );
+
+        if (directoryEntry.isFile() && directoryEntry.name === lockKind) {
+            probes.add(relativePath);
+        }
+
+        if (directoryEntry.isDirectory()) {
+            collectFixtureLockFiles(
+                path.join(absoluteDirectory, directoryEntry.name),
+                relativePath,
+                lockKind,
+                probes,
+            );
+        }
+    }
 }
 
 /**
@@ -2719,12 +2801,20 @@ export function findSupplyChainViolations(repo) {
         const fixtureRoot = fixturePath.replace(/\/\*\*$/, '');
 
         for (const lockKind of lockKinds) {
-            const probePath = `${fixtureRoot}/.qiick-supply-chain-probe/${lockKind}`;
+            const probePaths = fixtureLockProbePaths(
+                repo.root,
+                fixturePath,
+                lockKind,
+            );
 
-            if (!gitignoreIgnoresCommittedPath(gitignore, probePath)) {
-                errors.push(
-                    `.gitignore must ignore \`${lockKind}\` under \`${fixtureRoot}\` so Scorecard/OSV skips fixture locks (supply-chain standard).`,
-                );
+            for (const probePath of probePaths) {
+                if (!gitignoreIgnoresCommittedPath(gitignore, probePath)) {
+                    errors.push(
+                        `.gitignore must ignore \`${lockKind}\` under \`${fixtureRoot}\` (for example \`${probePath}\`) so Scorecard/OSV skips fixture locks (supply-chain standard).`,
+                    );
+
+                    break;
+                }
             }
         }
     }

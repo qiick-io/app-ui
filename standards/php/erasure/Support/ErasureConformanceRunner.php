@@ -1492,14 +1492,22 @@ final class ErasureConformanceRunner
                     }
 
                     if ($revisionKind === 'integer' && (! is_numeric($value) || (int) $value < 0 || (string) (int) $value !== (string) $value)) {
-                        $this->fail('E3b', "{$qualifiedColumn} holds `{$value}`; revision counters must be non-negative integers");
+                        $this->fail('E3b', "{$qualifiedColumn} holds a revision counter that is not a non-negative integer");
                     }
 
                     if ($revisionKind === 'digest') {
                         $stringValue = (string) $value;
 
                         if (! preg_match('/^(?:sha256:)?[0-9a-f]{32}(?:[0-9a-f]{32})?$/i', $stringValue)) {
-                            $this->fail('E3b', "{$qualifiedColumn} holds `{$stringValue}`; revision digests must be a fixed-width hex hash");
+                            $this->fail('E3b', "{$qualifiedColumn} holds a revision digest that is not a fixed-width hex hash");
+                        }
+                    }
+
+                    if ($revisionKind === 'timestamp') {
+                        $stringValue = (string) $value;
+
+                        if (! $this->isRevisionTimestampValue($stringValue)) {
+                            $this->fail('E3b', "{$qualifiedColumn} holds a revision timestamp that is not RFC 3339 UTC");
                         }
                     }
                 }
@@ -1524,11 +1532,22 @@ final class ErasureConformanceRunner
             return 'timestamp';
         }
 
-        if ($columnType === 'string' && preg_match('/(?:^|_)(?:hash|digest)$/i', $columnName)) {
+        $digestTypes = ['string', 'varchar', 'char'];
+
+        if (in_array($columnType, $digestTypes, true) && preg_match('/(?:^|_)(?:hash|digest)$/i', $columnName)) {
             return 'digest';
         }
 
         return null;
+    }
+
+    private function isRevisionTimestampValue(string $value): bool
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/', $value) === 1) {
+            return true;
+        }
+
+        return preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value) === 1;
     }
 
     /**

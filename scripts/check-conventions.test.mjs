@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
     dependabotExcludeGlobForFixtureRoot,
     dependabotUpdateOverlapsFixture,
+    fixtureLockProbePaths,
     gitignoreIgnoresCommittedPath,
     findAiReadableDocsViolations,
     findConventionViolations,
@@ -2419,7 +2420,7 @@ updates:
     );
 });
 
-test('dependabotUpdateOverlapsFixture only matches scopes under the fixture tree', () => {
+test('dependabotUpdateOverlapsFixture matches nested and parent update scopes', () => {
     assert.equal(
         dependabotUpdateOverlapsFixture('/', 'tests/Fixtures/**'),
         true,
@@ -2431,6 +2432,84 @@ test('dependabotUpdateOverlapsFixture only matches scopes under the fixture tree
     assert.equal(
         dependabotUpdateOverlapsFixture('/tests', 'tests/Fixtures/**'),
         true,
+    );
+    assert.equal(
+        dependabotUpdateOverlapsFixture(
+            '/tests/Fixtures/vulnerable',
+            'tests/Fixtures/**',
+        ),
+        true,
+    );
+    assert.equal(
+        dependabotExcludeGlobForFixtureRoot(
+            '/tests/Fixtures/vulnerable',
+            'tests/Fixtures/**',
+        ),
+        '**',
+    );
+});
+
+test('F24 fails when a fixture-nested Dependabot update omits exclude-paths', () => {
+    const config = {
+        package: true,
+        conventions: { adopted: stagedIds },
+        supplyChainFixturePaths: ['tests/Fixtures/**'],
+    };
+
+    assert.match(
+        findConventionViolations(
+            makeRepo({
+                ...conformingPackage,
+                '.github/dependabot.yml': `version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /tests/Fixtures/vulnerable
+`,
+                '.gitignore': '/tests/Fixtures/**/composer.lock',
+            }),
+            config,
+        ).join('\n'),
+        /exclude-paths.*\*\*/,
+    );
+});
+
+test('F24 fails when gitignore re-includes a nested fixture lock path', () => {
+    const config = {
+        package: true,
+        conventions: { adopted: stagedIds },
+        supplyChainFixturePaths: ['tests/Fixtures/**'],
+    };
+    const dependabotWithExclusions =
+        'version: 2\nupdates:\n  - package-ecosystem: composer\n    directory: /\n    exclude-paths:\n      - tests/Fixtures/**\n  - package-ecosystem: github-actions\n    directory: /\n    exclude-paths:\n      - tests/Fixtures/**\n';
+
+    assert.match(
+        findConventionViolations(
+            makeRepo({
+                ...conformingPackage,
+                '.github/dependabot.yml': dependabotWithExclusions,
+                '.gitignore': [
+                    '/tests/Fixtures/**/composer.lock',
+                    '!tests/Fixtures/vulnerable/composer.lock',
+                ].join('\n'),
+                'tests/Fixtures/vulnerable/composer.lock': '{}',
+            }),
+            config,
+        ).join('\n'),
+        /for example `tests\/Fixtures\/vulnerable\/composer\.lock`/,
+    );
+});
+
+test('fixtureLockProbePaths includes tracked locks under the fixture tree', () => {
+    const root = makeRepo({
+        'tests/Fixtures/vulnerable/composer.lock': '{}',
+    });
+
+    assert.ok(
+        fixtureLockProbePaths(
+            root,
+            'tests/Fixtures/**',
+            'composer.lock',
+        ).includes('tests/Fixtures/vulnerable/composer.lock'),
     );
 });
 
