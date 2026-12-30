@@ -69,6 +69,9 @@ const BLOCK_END = '<!-- qiick-standards:end -->';
 /** The task trigger for the complete, on-demand rule page. */
 const DETAIL_MARKER = /^<!-- qiick-standards:detail when: (.+?) -->\n+/m;
 const DETAIL_DIRECTORY = 'docs/agents';
+/** Visible notice on synced Markdown pages Instituta and other tools index as plain text. */
+const SYNC_MANAGED_MARKDOWN_NOTICE =
+    '> **Managed file.** Generated from qiick-io/app-ui standards. Do not edit in product repos; change `standards/` in app-ui and run the sync from your pinned app-ui ref.';
 const AGENT_INSTRUCTIONS_TARGET_BYTES = 10_000;
 const AGENT_INSTRUCTIONS_MAX_BYTES = 16_000;
 const AGENT_TOPIC_LINK = /\]\((docs\/agents\/[^\s)#]+\.md)(?:#[^\s)]*)?\)/g;
@@ -351,6 +354,12 @@ function agentTopicLink(name, page) {
 const fullPage = (page) => page.replace(DETAIL_MARKER, '');
 
 /**
+ * @param {string} body - Markdown without a leading managed notice
+ */
+const managedMarkdownPage = (body) =>
+    `${SYNC_MANAGED_MARKDOWN_NOTICE}\n\n${body.trim()}\n`;
+
+/**
  * @param {string} body
  */
 const block = (body) => `${BLOCK_BEGIN}\n\n${body.trim()}\n\n${BLOCK_END}`;
@@ -495,7 +504,7 @@ export function renderOutputs(config, catalogue = readPatternCatalogue()) {
         outputs.push({
             path: `${DETAIL_DIRECTORY}/${name}.md`,
             kind: 'file',
-            content: `<!-- Generated from qiick-io/app-ui standards: do not edit, run the sync. -->\n\n${fullPage(page).trim()}\n`,
+            content: managedMarkdownPage(fullPage(page)),
         });
     }
 

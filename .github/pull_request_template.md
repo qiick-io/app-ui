@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What changed and why (1–3 sentences). -->
+_What changed and why (1–3 sentences)._
 
 ## Linked issue
 
@@ -17,8 +17,8 @@ Closes #
 
 ## Test plan
 
-<!-- How you verified. -->
+_How you verified._
 
 ## Notes for reviewers
 
-<!-- Risks, follow-ups, out-of-scope items. -->
+_Risks, follow-ups, out-of-scope items._
