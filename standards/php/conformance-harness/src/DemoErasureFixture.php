@@ -42,6 +42,7 @@ final class DemoErasureFixture implements ErasureFixture
      * @param  bool  $isArchiveScoped  the `demo_archive` connection's table is organisation-scoped too
      * @param  bool  $isNoteMentioningPerson  the free-text note names the person and holds longer mailboxes and IP addresses that contain theirs, which the contract lets stay
      * @param  bool  $isIpAddressIpv6  the person's recorded IP address is an IPv6 address
+     * @param  int  $settingsRevisionSeed  seeded into `settings_revision` for revision proofs
      */
     public function __construct(
         private readonly string $eraserClass = DemoEraser::class,
@@ -58,6 +59,7 @@ final class DemoErasureFixture implements ErasureFixture
         private readonly bool $isArchiveScoped = false,
         private readonly bool $isNoteMentioningPerson = false,
         private readonly bool $isIpAddressIpv6 = false,
+        private readonly int $settingsRevisionSeed = 1,
     ) {}
 
     /** Fresh, distinct user keys: two random keys in one check could collide and look like one person. */
@@ -174,7 +176,7 @@ final class DemoErasureFixture implements ErasureFixture
                     ? "Seeded for {$person->identifiers[1]} ({$person->identifiers[2]}), cc office.{$person->identifiers[0]} and o'{$person->identifiers[0]}"
                         .($this->isIpAddressIpv6 ? ", relayed by {$person->otherPersonalValues[0]}:9 and 1{$person->otherPersonalValues[0]}" : '')
                     : 'seeded profile',
-                'settings_revision' => 1,
+                'settings_revision' => $this->settingsRevisionSeed,
             ]);
         }
 

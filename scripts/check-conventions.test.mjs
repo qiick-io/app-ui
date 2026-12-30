@@ -6,6 +6,8 @@ import { test } from 'node:test';
 
 import {
     dependabotExcludeGlobForFixtureRoot,
+    dependabotUpdateOverlapsFixture,
+    gitignoreIgnoresCommittedPath,
     findAiReadableDocsViolations,
     findConventionViolations,
     findCraClassificationViolations,
@@ -2337,7 +2339,7 @@ test('F24 requires Dependabot exclude-paths and gitignore when supplyChainFixtur
     assert.ok(missingFixtureSetup.includes('composer.lock'));
 });
 
-test('F24 fails when a second dependabot update entry omits fixture exclude-paths', () => {
+test('F24 does not require fixture exclude-paths on an unrelated Dependabot directory', () => {
     const gitignoreWithFixtureLocks = [
         '/tests/Fixtures/**/composer.lock',
         '/tests/Fixtures/**/package-lock.json',
@@ -2350,7 +2352,7 @@ test('F24 fails when a second dependabot update entry omits fixture exclude-path
         supplyChainFixturePaths: ['tests/Fixtures/**'],
     };
 
-    assert.match(
+    assert.doesNotMatch(
         findConventionViolations(
             makeRepo({
                 ...conformingPackage,
@@ -2368,6 +2370,100 @@ updates:
             config,
         ).join('\n'),
         /packages\/sdk.*exclude-paths/,
+    );
+});
+
+test('parseDependabotUpdateEntries reads directory-first blocks and directories lists', () => {
+    const entries = parseDependabotUpdateEntries(`version: 2
+updates:
+  - directory: /
+    package-ecosystem: composer
+    exclude-paths:
+      - tests/Fixtures/**
+  - package-ecosystem: npm
+    directories:
+      - /packages/sdk
+      - /packages/ui
+    exclude-paths:
+      - vendor/**
+`);
+
+    assert.equal(entries.length, 3);
+    assert.equal(entries[0].ecosystem, 'composer');
+    assert.deepEqual(entries[0].excludePaths, ['tests/Fixtures/**']);
+    assert.equal(entries[1].directory, '/packages/sdk');
+    assert.equal(entries[2].directory, '/packages/ui');
+});
+
+test('F24 fails when a directory-first update overlaps fixtures but omits exclude-paths', () => {
+    const config = {
+        package: true,
+        conventions: { adopted: stagedIds },
+        supplyChainFixturePaths: ['tests/Fixtures/**'],
+    };
+
+    assert.match(
+        findConventionViolations(
+            makeRepo({
+                ...conformingPackage,
+                '.github/dependabot.yml': `version: 2
+updates:
+  - directory: /
+    package-ecosystem: composer
+`,
+                '.gitignore': '/tests/Fixtures/**/composer.lock',
+            }),
+            config,
+        ).join('\n'),
+        /exclude-paths.*tests\/Fixtures/,
+    );
+});
+
+test('dependabotUpdateOverlapsFixture only matches scopes under the fixture tree', () => {
+    assert.equal(
+        dependabotUpdateOverlapsFixture('/', 'tests/Fixtures/**'),
+        true,
+    );
+    assert.equal(
+        dependabotUpdateOverlapsFixture('/packages/sdk', 'tests/Fixtures/**'),
+        false,
+    );
+    assert.equal(
+        dependabotUpdateOverlapsFixture('/tests', 'tests/Fixtures/**'),
+        true,
+    );
+});
+
+test('gitignoreIgnoresCommittedPath rejects negated and comment-only rules', () => {
+    const probe = 'tests/Fixtures/demo/composer.lock';
+
+    assert.equal(
+        gitignoreIgnoresCommittedPath(
+            '!tests/Fixtures/**/composer.lock',
+            probe,
+        ),
+        false,
+    );
+    assert.equal(
+        gitignoreIgnoresCommittedPath(
+            'tests/Fixtures/**/composer.lock\n!tests/Fixtures/**/composer.lock',
+            probe,
+        ),
+        false,
+    );
+    assert.equal(
+        gitignoreIgnoresCommittedPath(
+            '# tests/Fixtures/**/composer.lock',
+            probe,
+        ),
+        false,
+    );
+    assert.equal(
+        gitignoreIgnoresCommittedPath(
+            '/tests/Fixtures/**/composer.lock',
+            probe,
+        ),
+        true,
     );
 });
 

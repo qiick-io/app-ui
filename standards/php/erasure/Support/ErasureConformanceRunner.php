@@ -265,6 +265,14 @@ final class ErasureConformanceRunner
 
         $this->assertNoSystemVersionedTables();
 
+        $person = $this->fixture->makePerson();
+        $this->fixture->seed($person, $this->seedOrganisationId());
+        $this->assertRevisionSeededValuesValid(null, $this->fixture->tables());
+
+        foreach ($this->fixture->additionalConnections() as $connectionName => $classifiedTables) {
+            $this->assertRevisionSeededValuesValid($connectionName, $classifiedTables);
+        }
+
         foreach ($this->fixture->retainedCleartextColumns() as $qualifiedColumn => $keptReason) {
             if (($this->classifiedColumns()[$qualifiedColumn] ?? null) !== 'retained' || ! in_array($keptReason, self::KEPT_REASONS, true)) {
                 $this->fail('E3b', "the cleartext column {$qualifiedColumn} must be classified retained and name one of the standard kept reasons");
@@ -272,8 +280,6 @@ final class ErasureConformanceRunner
         }
 
         // A classification is proved, not trusted: no seeded value may sit in an `other` column.
-        $person = $this->fixture->makePerson();
-        $this->fixture->seed($person, $this->seedOrganisationId());
         $misclassifiedColumns = $this->seededColumns($person, array_keys($this->fixture->tables()), ['other'], false, true);
 
         if ($misclassifiedColumns !== []) {
@@ -1433,18 +1439,96 @@ final class ErasureConformanceRunner
                 }
 
                 $columnType = $schema->getColumnType($tableName, $columnName);
+                $revisionKind = $this->revisionColumnKind($columnType, $columnName);
 
-                if (in_array($columnType, ['integer', 'bigint', 'smallint', 'timestamp', 'datetime', 'datetime_immutable'], true)) {
-                    continue;
+                if ($revisionKind === null) {
+                    $this->fail('E3b', "{$qualifiedColumn} has type `{$columnType}`; revision columns must be integers, timestamps or fixed-width hash columns");
                 }
 
-                if ($columnType === 'string' && preg_match('/(?:^|_)(?:hash|digest)$/i', $columnName)) {
-                    continue;
+                if ($revisionKind === 'timestamp' && array_intersect($classifiedColumns, ['personal', 'retained']) !== []) {
+                    $this->fail('E3b', "{$qualifiedColumn} cannot be revision on a row that still classifies personal or retained columns; use an integer counter or classify the timestamp as other");
                 }
-
-                $this->fail('E3b', "{$qualifiedColumn} has type `{$columnType}`; revision columns must be integers, timestamps or fixed-width hash columns");
             }
         }
+    }
+
+    /**
+     * After {@see ErasureFixture::seed()}, revision values must match the
+     * anonymous shapes from the erasure standard, not only the SQL type name.
+     *
+     * @param  array<string, array<string, string>>  $classifiedTables
+     */
+    private function assertRevisionSeededValuesValid(?string $connectionName, array $classifiedTables): void
+    {
+        $schema = $connectionName === null
+            ? $this->schema()
+            : Schema::connection($connectionName);
+        $connection = $connectionName === null
+            ? $this->connection()
+            : DB::connection($connectionName);
+        $prefix = $connectionName === null ? '' : "{$connectionName}:";
+
+        foreach ($classifiedTables as $tableName => $classifiedColumns) {
+            foreach ($classifiedColumns as $columnName => $columnClass) {
+                if ($columnClass !== 'revision') {
+                    continue;
+                }
+
+                $qualifiedColumn = "{$prefix}{$tableName}.{$columnName}";
+                $revisionKind = $this->revisionColumnKind(
+                    $schema->getColumnType($tableName, $columnName),
+                    $columnName,
+                );
+
+                if ($revisionKind === null) {
+                    continue;
+                }
+
+                $values = $connection->table($tableName)->pluck($columnName);
+
+                foreach ($values as $value) {
+                    if ($value === null) {
+                        continue;
+                    }
+
+                    if ($revisionKind === 'integer' && (! is_numeric($value) || (int) $value < 0 || (string) (int) $value !== (string) $value)) {
+                        $this->fail('E3b', "{$qualifiedColumn} holds `{$value}`; revision counters must be non-negative integers");
+                    }
+
+                    if ($revisionKind === 'digest') {
+                        $stringValue = (string) $value;
+
+                        if (! preg_match('/^(?:sha256:)?[0-9a-f]{32}(?:[0-9a-f]{32})?$/i', $stringValue)) {
+                            $this->fail('E3b', "{$qualifiedColumn} holds `{$stringValue}`; revision digests must be a fixed-width hex hash");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * {@see \Qiick\Standards\Conformance\Support\ConformanceRunner} maps the
+     * same driver-specific names for integers; E3b must accept them too.
+     */
+    private function revisionColumnKind(string $columnType, string $columnName): ?string
+    {
+        $integerTypes = ['integer', 'bigint', 'smallint', 'tinyint', 'mediumint', 'int', 'int2', 'int4', 'int8'];
+        $timestampTypes = ['timestamp', 'datetime', 'datetime_immutable', 'timestamptz'];
+
+        if (in_array($columnType, $integerTypes, true)) {
+            return 'integer';
+        }
+
+        if (in_array($columnType, $timestampTypes, true)) {
+            return 'timestamp';
+        }
+
+        if ($columnType === 'string' && preg_match('/(?:^|_)(?:hash|digest)$/i', $columnName)) {
+            return 'digest';
+        }
+
+        return null;
     }
 
     /**

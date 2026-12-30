@@ -96,6 +96,24 @@ it('RED: E3b rejects a personal column name classified as revision', function ()
     );
 });
 
+it('GREEN: E3b accepts an unsignedInteger settings_revision counter', function (): void {
+    (new ErasureConformanceRunner(new DemoErasureFixture()))->run('E3b');
+})->skip(fn (): bool => ! in_array(DB::connection()->getDriverName(), ['mysql', 'pgsql'], true), 'integer type names differ per engine');
+
+it('RED: E3b rejects a negative revision counter seed', function (): void {
+    expectErasureCheckFails(
+        new ErasureConformanceRunner(new DemoErasureFixture(settingsRevisionSeed: -1)),
+        'E3b',
+    );
+});
+
+it('RED: E3b rejects a timestamp classified as revision on a personal row', function (): void {
+    expectErasureCheckFails(
+        new ErasureConformanceRunner(new DemoErasureFixture(columnClasses: ['demo_profiles.anonymised_at' => 'revision'])),
+        'E3b',
+    );
+});
+
 it('RED: E14 fails when an identifier is logged before the unsupported scope is refused', function (): void {
     DemoEraser::$isOrganisationScopeSupported = false;
     DemoEraser::$defect = 'log_identifier_on_unsupported_scope';

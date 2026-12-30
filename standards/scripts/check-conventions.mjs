@@ -21,7 +21,9 @@
  * its check; it must carry a reason, a decision and a review date that has not
  * passed, and it fails once the check would pass without it (stale).
  */
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findDateInputViolations } from './check-date-inputs.mjs';
@@ -2318,79 +2320,215 @@ function findMissingSections(root, relativePath, sections, template) {
 }
 
 /**
- * Each Dependabot version update block (package-ecosystem entry).
+ * @param {string} yamlLine `key: value` or `package-ecosystem: composer`
+ * @returns {string}
+ */
+function dependabotYamlScalar(yamlLine) {
+    const separator = yamlLine.indexOf(':');
+
+    if (separator === -1) {
+        return '';
+    }
+
+    return yamlLine
+        .slice(separator + 1)
+        .trim()
+        .replace(/^["']|["']$/g, '');
+}
+
+/**
+ * @param {string} directory
+ * @returns {string}
+ */
+function dependabotNormalizeDirectory(directory) {
+    const trimmed = directory.trim().replace(/^["']|["']$/g, '');
+
+    if (trimmed === '' || trimmed === '.') {
+        return '/';
+    }
+
+    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
+/**
+ * Splits the `updates:` sequence into raw YAML blocks (key order ignored).
+ * @param {string} dependabotText
+ * @returns {string[]}
+ */
+function splitDependabotUpdateBlocks(dependabotText) {
+    const lines = dependabotText.split('\n');
+    /** @type {string[][]} */
+    const blocks = [];
+    /** @type {string[] | null} */
+    let current = null;
+    let isInUpdates = false;
+
+    for (const line of lines) {
+        if (/^updates:\s*$/.test(line)) {
+            isInUpdates = true;
+
+            continue;
+        }
+
+        if (!isInUpdates) {
+            continue;
+        }
+
+        if (line.trim() !== '' && !/^\s/.test(line)) {
+            break;
+        }
+
+        if (/^  - /.test(line)) {
+            if (current !== null) {
+                blocks.push(current);
+            }
+
+            current = [line];
+
+            continue;
+        }
+
+        if (current !== null && /^\s{4,}\S/.test(line)) {
+            current.push(line);
+        }
+    }
+
+    if (current !== null) {
+        blocks.push(current);
+    }
+
+    return blocks.map((blockLines) => blockLines.join('\n'));
+}
+
+/**
+ * @param {string} blockText
+ * @returns {{ ecosystem: string, directories: string[], excludePaths: string[] }}
+ */
+function parseDependabotUpdateBlock(blockText) {
+    /** @type {{ ecosystem: string, directories: string[], excludePaths: string[] }} */
+    const parsed = {
+        ecosystem: '',
+        directories: [],
+        excludePaths: [],
+    };
+    let isInExcludePaths = false;
+    let isInDirectories = false;
+
+    for (const line of blockText.split('\n')) {
+        const trimmed = line.trim();
+
+        if (trimmed.startsWith('#')) {
+            continue;
+        }
+
+        const itemPayload = trimmed.replace(/^-\s+/, '');
+
+        if (itemPayload.startsWith('package-ecosystem:')) {
+            parsed.ecosystem = dependabotYamlScalar(itemPayload);
+            isInExcludePaths = false;
+            isInDirectories = false;
+
+            continue;
+        }
+
+        if (itemPayload.startsWith('directory:')) {
+            parsed.directories.push(
+                dependabotNormalizeDirectory(dependabotYamlScalar(itemPayload)),
+            );
+            isInExcludePaths = false;
+            isInDirectories = false;
+
+            continue;
+        }
+
+        if (trimmed === 'directories:') {
+            isInDirectories = true;
+            isInExcludePaths = false;
+
+            continue;
+        }
+
+        if (trimmed === 'exclude-paths:') {
+            isInExcludePaths = true;
+            isInDirectories = false;
+
+            continue;
+        }
+
+        if (isInDirectories && trimmed.startsWith('- ')) {
+            parsed.directories.push(
+                dependabotNormalizeDirectory(trimmed.slice(2)),
+            );
+
+            continue;
+        }
+
+        if (isInExcludePaths && trimmed.startsWith('- ')) {
+            parsed.excludePaths.push(
+                trimmed.slice(2).replace(/^["']|["']$/g, ''),
+            );
+
+            continue;
+        }
+
+        if (trimmed !== '') {
+            isInExcludePaths = false;
+            isInDirectories = false;
+        }
+    }
+
+    return parsed;
+}
+
+/**
+ * Each Dependabot version update block (every directory in a `directories` list
+ * becomes its own entry with the same exclude-paths).
  * @param {string} dependabotText
  * @returns {{ ecosystem: string, directory: string, excludePaths: string[] }[]}
  */
 export function parseDependabotUpdateEntries(dependabotText) {
     /** @type {{ ecosystem: string, directory: string, excludePaths: string[] }[]} */
     const entries = [];
-    /** @type {{ ecosystem: string, directory: string, excludePaths: string[] } | null} */
-    let current = null;
-    let isInExcludePaths = false;
 
-    for (const line of dependabotText.split('\n')) {
-        const ecosystemMatch = line.match(
-            /^\s+-\s+package-ecosystem:\s*["']?([^"'\s]+)["']?/,
-        );
+    for (const blockText of splitDependabotUpdateBlocks(dependabotText)) {
+        const block = parseDependabotUpdateBlock(blockText);
 
-        if (ecosystemMatch) {
-            if (current !== null) {
-                entries.push(current);
-            }
-
-            current = {
-                ecosystem: ecosystemMatch[1],
-                directory: '/',
-                excludePaths: [],
-            };
-            isInExcludePaths = false;
-
+        if (block.ecosystem === '') {
             continue;
         }
 
-        if (current === null) {
-            continue;
+        const directories =
+            block.directories.length > 0 ? block.directories : ['/'];
+
+        for (const directory of directories) {
+            entries.push({
+                ecosystem: block.ecosystem,
+                directory,
+                excludePaths: [...block.excludePaths],
+            });
         }
-
-        const directoryMatch = line.match(/^\s+directory:\s*(.+)$/);
-
-        if (directoryMatch) {
-            current.directory = directoryMatch[1]
-                .trim()
-                .replace(/^["']|["']$/g, '');
-            isInExcludePaths = false;
-
-            continue;
-        }
-
-        if (/^\s+exclude-paths:/.test(line)) {
-            isInExcludePaths = true;
-
-            continue;
-        }
-
-        if (isInExcludePaths && /^\s+-\s+/.test(line)) {
-            current.excludePaths.push(
-                line
-                    .replace(/^\s+-\s+/, '')
-                    .trim()
-                    .replace(/^["']|["']$/g, ''),
-            );
-
-            continue;
-        }
-
-        if (isInExcludePaths && line.trim() !== '' && !/^\s+-/.test(line)) {
-            isInExcludePaths = false;
-        }
-    }
-
-    if (current !== null) {
-        entries.push(current);
     }
 
     return entries;
+}
+
+/**
+ * True when a Dependabot update `directory` can reach files under the fixture root.
+ * @param {string} updateDirectory
+ * @param {string} fixtureGlob
+ */
+export function dependabotUpdateOverlapsFixture(updateDirectory, fixtureGlob) {
+    const fixtureRoot = fixtureGlob.replace(/\/\*\*$/, '');
+    const scopedDirectory =
+        updateDirectory === '/' || updateDirectory === ''
+            ? '.'
+            : updateDirectory.replace(/^\//, '').replace(/\/$/, '');
+    const relative = path.posix.relative(scopedDirectory, fixtureRoot);
+
+    return (
+        relative === '' ||
+        (!relative.startsWith('..') && !path.posix.isAbsolute(relative))
+    );
 }
 
 /**
@@ -2418,14 +2556,35 @@ export function dependabotExcludeGlobForFixtureRoot(
 }
 
 /**
+ * Whether committed `.gitignore` rules would ignore a tracked-path probe file.
+ * Uses `git check-ignore` so negations and order match Git, not substring tests.
  * @param {string} gitignoreText
- * @returns {string[]}
+ * @param {string} relativePath forward-slash path under the repo root
  */
-export function effectiveGitignoreLines(gitignoreText) {
-    return gitignoreText
-        .split('\n')
-        .map((line) => line.replace(/\s+#.*$/, '').trim())
-        .filter((line) => line !== '' && !line.startsWith('#'));
+export function gitignoreIgnoresCommittedPath(gitignoreText, relativePath) {
+    const repositoryRoot = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'qiick-gitignore-'),
+    );
+
+    try {
+        fs.writeFileSync(
+            path.join(repositoryRoot, '.gitignore'),
+            gitignoreText,
+        );
+        const probePath = path.join(repositoryRoot, ...relativePath.split('/'));
+        fs.mkdirSync(path.dirname(probePath), { recursive: true });
+        fs.writeFileSync(probePath, '');
+        spawnSync('git', ['init', '-q'], { cwd: repositoryRoot });
+        const ignored = spawnSync(
+            'git',
+            ['check-ignore', '-q', '--', relativePath],
+            { cwd: repositoryRoot },
+        );
+
+        return ignored.status === 0;
+    } finally {
+        fs.rmSync(repositoryRoot, { recursive: true, force: true });
+    }
 }
 
 /**
@@ -2519,17 +2678,22 @@ export function findSupplyChainViolations(repo) {
 
     errors.push(...validateSupplyChainFixturePaths(fixturePaths));
 
-    const gitignore =
-        readText(repo.root, '.gitignore') ??
-        readText(repo.root, '.git/info/exclude') ??
-        '';
-    const gitignoreLines = effectiveGitignoreLines(gitignore);
+    const gitignore = readText(repo.root, '.gitignore') ?? '';
 
     if (dependabot !== null) {
         const updateEntries = parseDependabotUpdateEntries(dependabot);
 
         for (const entry of updateEntries) {
             for (const fixturePath of fixturePaths) {
+                if (
+                    !dependabotUpdateOverlapsFixture(
+                        entry.directory,
+                        fixturePath,
+                    )
+                ) {
+                    continue;
+                }
+
                 const requiredExclude = dependabotExcludeGlobForFixtureRoot(
                     entry.directory,
                     fixturePath,
@@ -2555,11 +2719,9 @@ export function findSupplyChainViolations(repo) {
         const fixtureRoot = fixturePath.replace(/\/\*\*$/, '');
 
         for (const lockKind of lockKinds) {
-            const ignored = gitignoreLines.some(
-                (line) => line.includes(fixtureRoot) && line.includes(lockKind),
-            );
+            const probePath = `${fixtureRoot}/.qiick-supply-chain-probe/${lockKind}`;
 
-            if (!ignored) {
+            if (!gitignoreIgnoresCommittedPath(gitignore, probePath)) {
                 errors.push(
                     `.gitignore must ignore \`${lockKind}\` under \`${fixtureRoot}\` so Scorecard/OSV skips fixture locks (supply-chain standard).`,
                 );
