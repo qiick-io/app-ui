@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
+    dependabotExcludeGlobForFixtureRoot,
     findAiReadableDocsViolations,
     findConventionViolations,
     findCraClassificationViolations,
@@ -12,8 +13,10 @@ import {
     findErrorCodeViolations,
     findExpandContractViolations,
     generatedIndexNames,
+    parseDependabotUpdateEntries,
     parseRobotsGroups,
     readErrorCodeRegistry,
+    validateSupplyChainFixturePaths,
 } from '../standards/scripts/check-conventions.mjs';
 
 /**
@@ -2257,6 +2260,48 @@ test('F42 accepts rows without outer pipes and private advisory references', () 
     assert.doesNotMatch(errors, /F42 /);
 });
 
+test('supplyChainFixturePaths must be repo-relative directory globs', () => {
+    assert.match(
+        validateSupplyChainFixturePaths(['../tests/**']).join('\n'),
+        /without \.\. segments/,
+    );
+    assert.deepEqual(
+        validateSupplyChainFixturePaths(['tests/Fixtures/**']),
+        [],
+    );
+});
+
+test('dependabotExcludeGlobForFixtureRoot is relative to the update directory', () => {
+    assert.equal(
+        dependabotExcludeGlobForFixtureRoot('/', 'tests/Fixtures/**'),
+        'tests/Fixtures/**',
+    );
+    assert.equal(
+        dependabotExcludeGlobForFixtureRoot(
+            '/packages/sdk',
+            'tests/Fixtures/**',
+        ),
+        '../../tests/Fixtures/**',
+    );
+});
+
+test('parseDependabotUpdateEntries reads quoted ecosystems and exclude-paths', () => {
+    const entries = parseDependabotUpdateEntries(`version: 2
+updates:
+  - package-ecosystem: "composer"
+    directory: "/"
+    exclude-paths:
+      - "tests/Fixtures/**"
+  - package-ecosystem: docker
+    directory: /
+`);
+
+    assert.equal(entries.length, 2);
+    assert.deepEqual(entries[0].excludePaths, ['tests/Fixtures/**']);
+    assert.equal(entries[1].ecosystem, 'docker');
+    assert.deepEqual(entries[1].excludePaths, []);
+});
+
 test('F24 requires Dependabot exclude-paths and gitignore when supplyChainFixturePaths is set', () => {
     const dependabotWithExclusions =
         'version: 2\nupdates:\n  - package-ecosystem: composer\n    directory: /\n    exclude-paths:\n      - tests/Fixtures/**\n  - package-ecosystem: github-actions\n    directory: /\n    exclude-paths:\n      - tests/Fixtures/**\n';
@@ -2290,6 +2335,63 @@ test('F24 requires Dependabot exclude-paths and gitignore when supplyChainFixtur
 
     assert.ok(missingFixtureSetup.includes('fixture lock files'));
     assert.ok(missingFixtureSetup.includes('composer.lock'));
+});
+
+test('F24 fails when a second dependabot update entry omits fixture exclude-paths', () => {
+    const gitignoreWithFixtureLocks = [
+        '/tests/Fixtures/**/composer.lock',
+        '/tests/Fixtures/**/package-lock.json',
+        '/tests/Fixtures/**/pnpm-lock.yaml',
+        '/tests/Fixtures/**/yarn.lock',
+    ].join('\n');
+    const config = {
+        package: true,
+        conventions: { adopted: stagedIds },
+        supplyChainFixturePaths: ['tests/Fixtures/**'],
+    };
+
+    assert.match(
+        findConventionViolations(
+            makeRepo({
+                ...conformingPackage,
+                '.github/dependabot.yml': `version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    exclude-paths:
+      - tests/Fixtures/**
+  - package-ecosystem: composer
+    directory: /packages/sdk
+`,
+                '.gitignore': gitignoreWithFixtureLocks,
+            }),
+            config,
+        ).join('\n'),
+        /packages\/sdk.*exclude-paths/,
+    );
+});
+
+test('F24 ignores gitignore comments that only mention fixture lock paths', () => {
+    const dependabotWithExclusions =
+        'version: 2\nupdates:\n  - package-ecosystem: composer\n    directory: /\n    exclude-paths:\n      - tests/Fixtures/**\n  - package-ecosystem: github-actions\n    directory: /\n    exclude-paths:\n      - tests/Fixtures/**\n';
+    const config = {
+        package: true,
+        conventions: { adopted: stagedIds },
+        supplyChainFixturePaths: ['tests/Fixtures/**'],
+    };
+
+    assert.match(
+        findConventionViolations(
+            makeRepo({
+                ...conformingPackage,
+                '.github/dependabot.yml': dependabotWithExclusions,
+                '.gitignore':
+                    '# /tests/Fixtures/**/composer.lock is ignored in production only',
+            }),
+            config,
+        ).join('\n'),
+        /must ignore `composer\.lock`/,
+    );
 });
 
 test('F24 does not take an SBOM-only attestation for image provenance', () => {

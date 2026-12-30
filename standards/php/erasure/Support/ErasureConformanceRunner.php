@@ -258,7 +258,10 @@ final class ErasureConformanceRunner
         foreach ($this->fixture->additionalConnections() as $connectionName => $classifiedTables) {
             $connectionSchema = Schema::connection($connectionName);
             $this->assertTablesClassified("{$connectionName}:", $connectionSchema, $classifiedTables, $this->uniqueTableNames($connectionName));
+            $this->assertRevisionColumnsValid("{$connectionName}:", $connectionSchema, $classifiedTables);
         }
+
+        $this->assertRevisionColumnsValid('', $this->schema(), $this->fixture->tables());
 
         $this->assertNoSystemVersionedTables();
 
@@ -277,7 +280,15 @@ final class ErasureConformanceRunner
             $this->fail('E3b', 'seeded personal values sit in columns classified other: '.implode(', ', $misclassifiedColumns));
         }
 
-        $misclassifiedRevisionColumns = $this->seededColumns($person, array_keys($this->fixture->tables()), ['revision'], false, true);
+        $revisionMisclassificationTables = array_keys($this->fixture->tables());
+
+        foreach ($this->fixture->additionalConnections() as $connectionName => $classifiedTables) {
+            foreach (array_keys($classifiedTables) as $tableName) {
+                $revisionMisclassificationTables[] = "{$connectionName}:{$tableName}";
+            }
+        }
+
+        $misclassifiedRevisionColumns = $this->seededColumns($person, $revisionMisclassificationTables, ['revision'], false, true);
 
         if ($misclassifiedRevisionColumns !== []) {
             $this->fail('E3b', 'seeded personal values sit in columns classified revision: '.implode(', ', $misclassifiedRevisionColumns));
@@ -354,13 +365,13 @@ final class ErasureConformanceRunner
                 }
 
                 $this->fixture->seed($otherPerson, $organisationId);
-                $otherPersonRows = $this->snapshot([$otherPerson]);
+                $otherPersonRows = $this->snapshot([$otherPerson], true);
                 $this->fixture->seed($person, $organisationId);
                 $this->erase($person, $mode);
                 $failure = $isColleagueSharingNames
                     ? "a {$mode} run changed a colleague's data that shares only the person's username, display name or an unverified email"
                     : "a {$mode} run changed the other person's data";
-                $this->assertRowsSurvive('E6', $otherPersonRows, $this->snapshot([$otherPerson]), $failure);
+                $this->assertRowsSurvive('E6', $otherPersonRows, $this->snapshot([$otherPerson], true), $failure);
             }
         }
     }
@@ -582,11 +593,11 @@ final class ErasureConformanceRunner
             $person = $this->fixture->makePerson();
             $this->fixture->seed($person, (string) Str::uuid());
             $this->assertSeeded('E10', $person, $scopedTables);
-            $otherOrganisationRows = $this->snapshot([$person]);
+            $otherOrganisationRows = $this->snapshot([$person], true);
             $this->fixture->seed($person, $erasedOrganisationId);
-            $beforeErase = $this->snapshot([$person]);
+            $beforeErase = $this->snapshot([$person], true);
             $this->assertReport('E10', $this->erase($person, $mode, $erasedOrganisationId), $person, $mode, false);
-            $afterErase = $this->snapshot([$person]);
+            $afterErase = $this->snapshot([$person], true);
             $this->assertRowsSurvive('E10', $otherOrganisationRows, $afterErase, "a {$mode} run changed rows of another organisation");
 
             foreach (array_diff(array_keys($beforeErase), $scopedTables) as $outOfScopeStore) {
@@ -973,17 +984,17 @@ final class ErasureConformanceRunner
      * @param  list<ErasurePerson>  $people
      * @return array<string, list<string>>
      */
-    private function snapshot(array $people = []): array
+    private function snapshot(array $people = [], bool $isIgnoringRevisionColumns = false): array
     {
         $snapshot = [];
 
         foreach ($this->fixture->tables() as $tableName => $classifiedColumns) {
-            $snapshot[$tableName] = $this->tableRows($this->connection(), $tableName, $classifiedColumns);
+            $snapshot[$tableName] = $this->tableRows($this->connection(), $tableName, $classifiedColumns, $isIgnoringRevisionColumns);
         }
 
         foreach ($this->fixture->additionalConnections() as $connectionName => $classifiedTables) {
             foreach ($classifiedTables as $tableName => $classifiedColumns) {
-                $snapshot["{$connectionName}:{$tableName}"] = $this->tableRows(DB::connection($connectionName), $tableName, $classifiedColumns);
+                $snapshot["{$connectionName}:{$tableName}"] = $this->tableRows(DB::connection($connectionName), $tableName, $classifiedColumns, $isIgnoringRevisionColumns);
             }
         }
 
@@ -1013,17 +1024,17 @@ final class ErasureConformanceRunner
     }
 
     /**
+     * @param  array<string, string>  $classifiedColumns
      * @return list<string>
      */
-    /**
-     * @param  array<string, string>  $classifiedColumns
-     */
-    private function tableRows(Connection $connection, string $tableName, array $classifiedColumns): array
+    private function tableRows(Connection $connection, string $tableName, array $classifiedColumns, bool $isIgnoringRevisionColumns = false): array
     {
-        $revisionColumnNames = array_keys(array_filter(
-            $classifiedColumns,
-            fn (string $columnClass): bool => $columnClass === 'revision',
-        ));
+        $revisionColumnNames = $isIgnoringRevisionColumns
+            ? array_keys(array_filter(
+                $classifiedColumns,
+                fn (string $columnClass): bool => $columnClass === 'revision',
+            ))
+            : [];
 
         $rows = $connection->table($tableName)->get()
             ->map(function (object $row) use ($revisionColumnNames): string {
@@ -1117,11 +1128,7 @@ final class ErasureConformanceRunner
                     foreach ((array) $row as $columnName => $value) {
                         $qualifiedColumn = "{$prefix}{$tableName}.{$columnName}";
 
-                        if (
-                            ! is_scalar($value)
-                            || isset($cleartextColumns[$qualifiedColumn])
-                            || ($classifiedColumns[$columnName] ?? null) === 'revision'
-                        ) {
+                        if (! is_scalar($value) || isset($cleartextColumns[$qualifiedColumn])) {
                             continue;
                         }
 
@@ -1221,26 +1228,28 @@ final class ErasureConformanceRunner
     {
         $seededColumns = [];
 
-        foreach ($tableNames as $tableName) {
-            $columnNames = array_keys(array_filter(
-                $this->fixture->tables()[$tableName] ?? [],
-                fn (string $columnClass): bool => in_array($columnClass, $columnClasses, true),
-            ));
+        foreach ($this->classifiedStores($tableNames) as [$prefix, $connection, $classifiedTables]) {
+            foreach ($classifiedTables as $tableName => $classifiedColumns) {
+                $columnNames = array_keys(array_filter(
+                    $classifiedColumns,
+                    fn (string $columnClass): bool => in_array($columnClass, $columnClasses, true),
+                ));
 
-            if ($columnNames === []) {
-                continue;
-            }
+                if ($columnNames === []) {
+                    continue;
+                }
 
-            foreach ($this->connection()->table($tableName)->get($columnNames) as $row) {
-                foreach ($columnNames as $columnName) {
-                    $value = $row->{$columnName};
+                foreach ($connection->table($tableName)->get($columnNames) as $row) {
+                    foreach ($columnNames as $columnName) {
+                        $value = $row->{$columnName};
 
-                    if ($value === null) {
-                        continue;
-                    }
+                        if ($value === null) {
+                            continue;
+                        }
 
-                    if (($isUserIdCompared && (string) $value === $person->userId) || ($isSearchMarkersOnly ? $this->holdsStructuredValueOrSearchMarker((string) $value, $person) : $this->containsSeededValue([(string) $value], $person))) {
-                        $seededColumns[] = "{$tableName}.{$columnName}";
+                        if (($isUserIdCompared && (string) $value === $person->userId) || ($isSearchMarkersOnly ? $this->holdsStructuredValueOrSearchMarker((string) $value, $person) : $this->containsSeededValue([(string) $value], $person))) {
+                            $seededColumns[] = "{$prefix}{$tableName}.{$columnName}";
+                        }
                     }
                 }
             }
@@ -1399,6 +1408,41 @@ final class ErasureConformanceRunner
                 if (! in_array($columnClass, ['personal', 'retained', 'revision', 'other'], true)) {
                     $this->fail('E3b', "table {$prefix}{$tableName}: column {$columnName} has an unknown class");
                 }
+            }
+        }
+    }
+
+    /**
+     * Revision is stricter than {@see ErasureFixture::tables()}: the migrated
+     * type and column name must not hide personal or free-text fields.
+     *
+     * @param  array<string, array<string, string>>  $classifiedTables
+     */
+    private function assertRevisionColumnsValid(string $prefix, \Illuminate\Database\Schema\Builder $schema, array $classifiedTables): void
+    {
+        foreach ($classifiedTables as $tableName => $classifiedColumns) {
+            foreach ($classifiedColumns as $columnName => $columnClass) {
+                if ($columnClass !== 'revision') {
+                    continue;
+                }
+
+                $qualifiedColumn = "{$prefix}{$tableName}.{$columnName}";
+
+                if (preg_match('/(?:^|_)(?:email|username|name|phone|ip_address|user_id|password|token|note|display_name|national_id|dossier|label|owner_public_id)(?:$|_)/i', $columnName)) {
+                    $this->fail('E3b', "{$qualifiedColumn} cannot be revision; classify it personal or other");
+                }
+
+                $columnType = $schema->getColumnType($tableName, $columnName);
+
+                if (in_array($columnType, ['integer', 'bigint', 'smallint', 'timestamp', 'datetime', 'datetime_immutable'], true)) {
+                    continue;
+                }
+
+                if ($columnType === 'string' && preg_match('/(?:^|_)(?:hash|digest)$/i', $columnName)) {
+                    continue;
+                }
+
+                $this->fail('E3b', "{$qualifiedColumn} has type `{$columnType}`; revision columns must be integers, timestamps or fixed-width hash columns");
             }
         }
     }

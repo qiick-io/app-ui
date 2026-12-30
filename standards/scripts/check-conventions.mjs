@@ -2318,6 +2318,140 @@ function findMissingSections(root, relativePath, sections, template) {
 }
 
 /**
+ * Each Dependabot version update block (package-ecosystem entry).
+ * @param {string} dependabotText
+ * @returns {{ ecosystem: string, directory: string, excludePaths: string[] }[]}
+ */
+export function parseDependabotUpdateEntries(dependabotText) {
+    /** @type {{ ecosystem: string, directory: string, excludePaths: string[] }[]} */
+    const entries = [];
+    /** @type {{ ecosystem: string, directory: string, excludePaths: string[] } | null} */
+    let current = null;
+    let isInExcludePaths = false;
+
+    for (const line of dependabotText.split('\n')) {
+        const ecosystemMatch = line.match(
+            /^\s+-\s+package-ecosystem:\s*["']?([^"'\s]+)["']?/,
+        );
+
+        if (ecosystemMatch) {
+            if (current !== null) {
+                entries.push(current);
+            }
+
+            current = {
+                ecosystem: ecosystemMatch[1],
+                directory: '/',
+                excludePaths: [],
+            };
+            isInExcludePaths = false;
+
+            continue;
+        }
+
+        if (current === null) {
+            continue;
+        }
+
+        const directoryMatch = line.match(/^\s+directory:\s*(.+)$/);
+
+        if (directoryMatch) {
+            current.directory = directoryMatch[1]
+                .trim()
+                .replace(/^["']|["']$/g, '');
+            isInExcludePaths = false;
+
+            continue;
+        }
+
+        if (/^\s+exclude-paths:/.test(line)) {
+            isInExcludePaths = true;
+
+            continue;
+        }
+
+        if (isInExcludePaths && /^\s+-\s+/.test(line)) {
+            current.excludePaths.push(
+                line
+                    .replace(/^\s+-\s+/, '')
+                    .trim()
+                    .replace(/^["']|["']$/g, ''),
+            );
+
+            continue;
+        }
+
+        if (isInExcludePaths && line.trim() !== '' && !/^\s+-/.test(line)) {
+            isInExcludePaths = false;
+        }
+    }
+
+    if (current !== null) {
+        entries.push(current);
+    }
+
+    return entries;
+}
+
+/**
+ * Exclude glob for a fixture root, relative to a Dependabot update directory.
+ * @param {string} updateDirectory
+ * @param {string} fixtureGlob
+ */
+export function dependabotExcludeGlobForFixtureRoot(
+    updateDirectory,
+    fixtureGlob,
+) {
+    const fixtureRoot = fixtureGlob.replace(/\/\*\*$/, '');
+    const directory =
+        updateDirectory === '/' || updateDirectory === ''
+            ? '.'
+            : updateDirectory.replace(/^\//, '');
+
+    if (directory === '.') {
+        return fixtureGlob;
+    }
+
+    const relativeRoot = path.posix.relative(directory, fixtureRoot);
+
+    return relativeRoot === '' ? '**' : `${relativeRoot}/**`;
+}
+
+/**
+ * @param {string} gitignoreText
+ * @returns {string[]}
+ */
+export function effectiveGitignoreLines(gitignoreText) {
+    return gitignoreText
+        .split('\n')
+        .map((line) => line.replace(/\s+#.*$/, '').trim())
+        .filter((line) => line !== '' && !line.startsWith('#'));
+}
+
+/**
+ * @param {string[]} fixturePaths
+ * @returns {string[]}
+ */
+export function validateSupplyChainFixturePaths(fixturePaths) {
+    /** @type {string[]} */
+    const errors = [];
+
+    for (const fixturePath of fixturePaths) {
+        if (
+            fixturePath.includes('..') ||
+            !fixturePath.endsWith('/**') ||
+            fixturePath.startsWith('/')
+        ) {
+            errors.push(
+                `supplyChainFixturePaths: \`${fixturePath}\` must be a repo-relative directory glob ending in /** without .. segments.`,
+            );
+        }
+    }
+
+    return errors;
+}
+
+/**
  * F24: audits in CI, Dependabot for every ecosystem, lock files in products,
  * provenance for pushed images.
  * @param {RepoSnapshot} repo
@@ -2383,36 +2517,27 @@ export function findSupplyChainViolations(repo) {
         return errors;
     }
 
+    errors.push(...validateSupplyChainFixturePaths(fixturePaths));
+
     const gitignore =
         readText(repo.root, '.gitignore') ??
         readText(repo.root, '.git/info/exclude') ??
         '';
+    const gitignoreLines = effectiveGitignoreLines(gitignore);
 
     if (dependabot !== null) {
-        for (const ecosystem of ecosystems) {
-            const ecosystemNeedle = `package-ecosystem: ${ecosystem}`;
-            const ecosystemStart = dependabot.indexOf(ecosystemNeedle);
+        const updateEntries = parseDependabotUpdateEntries(dependabot);
 
-            if (ecosystemStart === -1) {
-                continue;
-            }
-
-            const nextEcosystem = dependabot.indexOf(
-                'package-ecosystem:',
-                ecosystemStart + ecosystemNeedle.length,
-            );
-            const ecosystemBlock =
-                nextEcosystem === -1
-                    ? dependabot.slice(ecosystemStart)
-                    : dependabot.slice(ecosystemStart, nextEcosystem);
-
+        for (const entry of updateEntries) {
             for (const fixturePath of fixturePaths) {
-                if (
-                    !ecosystemBlock.includes('exclude-paths')
-                    || !ecosystemBlock.includes(fixturePath)
-                ) {
+                const requiredExclude = dependabotExcludeGlobForFixtureRoot(
+                    entry.directory,
+                    fixturePath,
+                );
+
+                if (!entry.excludePaths.includes(requiredExclude)) {
                     errors.push(
-                        `.github/dependabot.yml: \`${ecosystem}\` must list \`exclude-paths\` for fixture lock files (\`${fixturePath}\`).`,
+                        `.github/dependabot.yml: \`${entry.ecosystem}\` at \`${entry.directory}\` must list \`exclude-paths\` entry \`${requiredExclude}\` for fixture lock files.`,
                     );
                 }
             }
@@ -2427,15 +2552,12 @@ export function findSupplyChainViolations(repo) {
     ];
 
     for (const fixturePath of fixturePaths) {
-        const fixtureRoot = fixturePath.replace(/\/\*\*$/, '').replace(/\*\*$/, '');
+        const fixtureRoot = fixturePath.replace(/\/\*\*$/, '');
 
         for (const lockKind of lockKinds) {
-            const ignored = gitignore
-                .split('\n')
-                .some(
-                    (line) =>
-                        line.includes(fixtureRoot) && line.includes(lockKind),
-                );
+            const ignored = gitignoreLines.some(
+                (line) => line.includes(fixtureRoot) && line.includes(lockKind),
+            );
 
             if (!ignored) {
                 errors.push(

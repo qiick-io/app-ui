@@ -33,7 +33,7 @@ final class DemoErasureFixture implements ErasureFixture
      *
      * @param  list<string>  $unclassifiedColumns  profile columns left out of tables()
      * @param  list<string>  $omittedTables  tables left out of tables()
-     * @param  array<string, 'personal'|'retained'|'other'>  $columnClasses  `table.column` => a class that overrides the honest one
+     * @param  array<string, 'personal'|'retained'|'revision'|'other'>  $columnClasses  `table.column` => a class that overrides the honest one
      * @param  list<string>  $skippedSeeds  what seed() leaves empty: `demo_profiles`, `demo_links`, `cache`, `disk`, `archive`, or the `national_id` column
      * @param  array<string, string>  $retainedCleartextColumns  `table.column` => kept reason
      * @param  bool  $isSecondCacheStoreSeeded  seed() also writes the person's key to the undeclared `second` store
@@ -92,6 +92,7 @@ final class DemoErasureFixture implements ErasureFixture
             $table->string('ip_address', 45)->nullable();
             $table->string('national_id', 32)->nullable();
             $table->string('note');
+            $table->unsignedInteger('settings_revision')->default(0);
             $table->timestamp('anonymised_at')->nullable();
         });
 
@@ -128,6 +129,7 @@ final class DemoErasureFixture implements ErasureFixture
             'ip_address' => 'personal',
             'national_id' => 'personal',
             'note' => 'other',
+            'settings_revision' => 'revision',
             'anonymised_at' => 'other',
         ];
 
@@ -172,6 +174,7 @@ final class DemoErasureFixture implements ErasureFixture
                     ? "Seeded for {$person->identifiers[1]} ({$person->identifiers[2]}), cc office.{$person->identifiers[0]} and o'{$person->identifiers[0]}"
                         .($this->isIpAddressIpv6 ? ", relayed by {$person->otherPersonalValues[0]}:9 and 1{$person->otherPersonalValues[0]}" : '')
                     : 'seeded profile',
+                'settings_revision' => 1,
             ]);
         }
 
