@@ -197,14 +197,14 @@ test('check rejects a single newline between the managed block and repository-ow
     const agents =
         read(root, 'AGENTS.md').replace(/\n?$/, '') +
         '\n\n## Repository rules\n\nLocal only.\n';
-    const escapedEnd = VISIBLE_BLOCK_END.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedEnd = VISIBLE_BLOCK_END.replaceAll(
+        /[.*+?^${}()|[\]\\]/g,
+        '\\$&',
+    );
 
     fs.writeFileSync(
         agentsPath,
-        agents.replace(
-            new RegExp(`(${escapedEnd})\\n\\n`),
-            '$1\n',
-        ),
+        agents.replace(new RegExp(`(${escapedEnd})\\n\\n`), '$1\n'),
     );
 
     assert.deepEqual(syncStandards(root, { isCheck: true }), [
