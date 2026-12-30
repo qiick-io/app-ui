@@ -104,7 +104,10 @@ The first drill is recorded before the first stable release; after it, at least 
 
 **Checked by.** F26 (_app_): `composer.json` requires `qiick/excubia-core`, `excubia.json` exists and has no `app.token`, the schedule runs `excubia:check` (or `excubia:push`), and `routes/health.php` (or the routes) serve `health/live` and `health/ready`.
 
-**Exceptions.** excubia-app is Excubia's own dashboard: it requires the package like any product, and its `app.url` may point at itself.
+**Exceptions.**
+
+- excubia-app is Excubia's own dashboard: it requires the package like any product, and its `app.url` may point at itself.
+- externa-core keeps `qiick/excubia-core` optional (`knowledge/decisions/2026-11-16-own-repo-installs-and-cloud-dogfood`): whether an installation runs Excubia self-checks is the operator's choice. Write `conventions.divergences.F26` with that decision link and a `review_by` date. `GET /health/live` and `GET /health/ready` stay required in every product (backend rules), including Externa without the package. When the package is installed, `excubia.json`, the daily `excubia:check` schedule and Excubia-backed checks apply like any other product. **Checker:** a listed `conventions.divergences.F26` suppresses the whole F26 conventions check for that repo (composer require, `excubia.json`, the `excubia:check` schedule and the `health/live` / `health/ready` routes F26 scans), not an individual sub-check.
 
 ## F30 Runbooks
 
