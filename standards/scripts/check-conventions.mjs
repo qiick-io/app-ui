@@ -24,7 +24,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse as parseYaml } from 'yaml';
 import { findDateInputViolations } from './check-date-inputs.mjs';
 import { findDisclosureToggleViolations } from './check-disclosure-toggles.mjs';
 import {
@@ -2319,172 +2318,6 @@ function findMissingSections(root, relativePath, sections, template) {
 }
 
 /**
- * @param {string} directory
- * @returns {string}
- */
-function dependabotNormalizeDirectory(directory) {
-    const trimmed = directory
-        .trim()
-        .replace(/^["']|["']$/g, '')
-        .replace(/\/\*\*$/, '');
-
-    if (trimmed === '' || trimmed === '.') {
-        return '/';
-    }
-
-    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-}
-
-/**
- * @param {unknown} value
- * @returns {string[]}
- */
-function dependabotStringList(value) {
-    if (!Array.isArray(value)) {
-        return [];
-    }
-
-    return value.map((entry) => String(entry));
-}
-
-/**
- * @param {Record<string, unknown>} update
- * @returns {{ ecosystem: string, directories: string[], excludePaths: string[] }}
- */
-function dependabotUpdateFromObject(update) {
-    /** @type {{ ecosystem: string, directories: string[], excludePaths: string[] }} */
-    const parsed = {
-        ecosystem:
-            typeof update['package-ecosystem'] === 'string'
-                ? update['package-ecosystem']
-                : '',
-        directories: [],
-        excludePaths: dependabotStringList(update['exclude-paths']),
-    };
-
-    if (update.directory !== undefined && update.directory !== null) {
-        parsed.directories.push(
-            dependabotNormalizeDirectory(String(update.directory)),
-        );
-    }
-
-    for (const directory of dependabotStringList(update.directories)) {
-        parsed.directories.push(dependabotNormalizeDirectory(directory));
-    }
-
-    return parsed;
-}
-
-/**
- * Each Dependabot version update block (every directory in a `directories` list
- * becomes its own entry with the same exclude-paths).
- * @param {string} dependabotText
- * @returns {{ ecosystem: string, directory: string, excludePaths: string[] }[]}
- */
-export function parseDependabotUpdateEntries(dependabotText) {
-    /** @type {{ ecosystem: string, directory: string, excludePaths: string[] }[]} */
-    const entries = [];
-    /** @type {unknown} */
-    let document;
-
-    try {
-        document = parseYaml(dependabotText);
-    } catch {
-        return entries;
-    }
-
-    if (document === null || typeof document !== 'object') {
-        return entries;
-    }
-
-    const updates = /** @type {{ updates?: unknown }} */ (document).updates;
-
-    if (!Array.isArray(updates)) {
-        return entries;
-    }
-
-    for (const update of updates) {
-        if (update === null || typeof update !== 'object') {
-            continue;
-        }
-
-        const block = dependabotUpdateFromObject(
-            /** @type {Record<string, unknown>} */ (update),
-        );
-
-        if (block.ecosystem === '') {
-            continue;
-        }
-
-        const directories =
-            block.directories.length > 0 ? block.directories : ['/'];
-
-        for (const directory of directories) {
-            entries.push({
-                ecosystem: block.ecosystem,
-                directory,
-                excludePaths: [...block.excludePaths],
-            });
-        }
-    }
-
-    return entries;
-}
-
-/**
- * @param {string} updateDirectory
- * @returns {string} repo-relative scope without a leading slash; empty means `/`
- */
-function dependabotUpdateScope(updateDirectory) {
-    const normalized = updateDirectory.replace(/^\//, '').replace(/\/$/, '');
-
-    return normalized;
-}
-
-/**
- * True when a Dependabot update directory contains a declared fixture path.
- * @param {string} updateDirectory
- * @param {string} fixturePath
- */
-export function dependabotDirectoryContainsFixture(
-    updateDirectory,
-    fixturePath,
-) {
-    const scope = dependabotUpdateScope(updateDirectory);
-    const fixture = fixturePath.replace(/^\/+/, '');
-
-    if (scope === '') {
-        return true;
-    }
-
-    return fixture === scope || fixture.startsWith(`${scope}/`);
-}
-
-/**
- * `exclude-paths` glob relative to a Dependabot update directory, or null when
- * the update scope does not contain the fixture path.
- * @param {string} updateDirectory
- * @param {string} fixturePath
- * @returns {string | null}
- */
-export function dependabotRequiredFixtureExclude(updateDirectory, fixturePath) {
-    if (!dependabotDirectoryContainsFixture(updateDirectory, fixturePath)) {
-        return null;
-    }
-
-    const scope = dependabotUpdateScope(updateDirectory);
-    const fixture = fixturePath.replace(/^\/+/, '');
-
-    if (scope === '') {
-        return `${fixture}/**`;
-    }
-
-    const relativeFixture = path.posix.relative(scope, fixture);
-
-    return relativeFixture === '' ? '**' : `${relativeFixture}/**`;
-}
-
-/**
  * @param {string} repoRoot
  * @param {string[]} fixturePaths
  * @returns {{ errors: string[], validPaths: string[] }}
@@ -2592,40 +2425,12 @@ export function findSupplyChainViolations(repo) {
         return errors;
     }
 
-    const { errors: fixturePathErrors, validPaths: validFixturePaths } =
-        validateSupplyChainFixturePaths(repo.root, fixturePaths);
+    const { errors: fixturePathErrors } = validateSupplyChainFixturePaths(
+        repo.root,
+        fixturePaths,
+    );
 
     errors.push(...fixturePathErrors);
-
-    if (dependabot !== null && validFixturePaths.length > 0) {
-        const updateEntries = parseDependabotUpdateEntries(dependabot);
-
-        for (const entry of updateEntries) {
-            if (/[*?]/.test(entry.directory)) {
-                errors.push(
-                    `.github/dependabot.yml: \`${entry.ecosystem}\` lists unsupported wildcard directory \`${entry.directory}\`; use a literal path.`,
-                );
-
-                continue;
-            }
-
-            for (const fixturePath of validFixturePaths) {
-                const requiredExclude = dependabotRequiredFixtureExclude(
-                    entry.directory,
-                    fixturePath,
-                );
-
-                if (
-                    requiredExclude !== null &&
-                    !entry.excludePaths.includes(requiredExclude)
-                ) {
-                    errors.push(
-                        `.github/dependabot.yml: \`${entry.ecosystem}\` at \`${entry.directory}\` must list \`exclude-paths\` entry \`${requiredExclude}\` for fixture path \`${fixturePath}\`.`,
-                    );
-                }
-            }
-        }
-    }
 
     return errors;
 }

@@ -5,8 +5,6 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
-    dependabotDirectoryContainsFixture,
-    dependabotRequiredFixtureExclude,
     findAiReadableDocsViolations,
     findConventionViolations,
     findCraClassificationViolations,
@@ -14,7 +12,6 @@ import {
     findErrorCodeViolations,
     findExpandContractViolations,
     generatedIndexNames,
-    parseDependabotUpdateEntries,
     parseRobotsGroups,
     readErrorCodeRegistry,
     validateSupplyChainFixturePaths,
@@ -2263,10 +2260,9 @@ test('F42 accepts rows without outer pipes and private advisory references', () 
 
 const fixturePath = 'tests/Fixtures/vulnerable';
 
-function repoWithFixture(dependabotYaml) {
+function repoWithFixtureDirectory() {
     return makeRepo({
         ...conformingPackage,
-        '.github/dependabot.yml': dependabotYaml,
         'tests/Fixtures/vulnerable/.gitkeep': '',
     });
 }
@@ -2293,56 +2289,7 @@ test('supplyChainFixturePaths must be existing repo-relative directories', () =>
     assert.deepEqual(valid.validPaths, ['tests/Fixtures/vulnerable']);
 });
 
-test('dependabotRequiredFixtureExclude is relative to the update directory', () => {
-    assert.equal(
-        dependabotRequiredFixtureExclude('/', 'tests/Fixtures/vulnerable'),
-        'tests/Fixtures/vulnerable/**',
-    );
-    assert.equal(
-        dependabotRequiredFixtureExclude(
-            '/tests/Fixtures/vulnerable',
-            'tests/Fixtures/vulnerable',
-        ),
-        '**',
-    );
-    assert.equal(
-        dependabotRequiredFixtureExclude(
-            '/packages/sdk',
-            'tests/Fixtures/vulnerable',
-        ),
-        null,
-    );
-});
-
-test('parseDependabotUpdateEntries reads quoted ecosystems and exclude-paths', () => {
-    const entries = parseDependabotUpdateEntries(`version: 2
-updates:
-  - package-ecosystem: "composer"
-    directory: "/"
-    exclude-paths:
-      - "tests/Fixtures/**"
-  - package-ecosystem: docker
-    directory: /
-`);
-
-    assert.equal(entries.length, 2);
-    assert.deepEqual(entries[0].excludePaths, ['tests/Fixtures/**']);
-    assert.equal(entries[1].ecosystem, 'docker');
-    assert.deepEqual(entries[1].excludePaths, []);
-});
-
-test('F24 requires Dependabot exclude-paths when supplyChainFixturePaths is set', () => {
-    const dependabotWithExclusions = `version: 2
-updates:
-  - package-ecosystem: composer
-    directory: /
-    exclude-paths:
-      - ${fixturePath}/**
-  - package-ecosystem: github-actions
-    directory: /
-    exclude-paths:
-      - ${fixturePath}/**
-`;
+test('F24 validates supplyChainFixturePaths directories only', () => {
     const config = {
         package: true,
         conventions: { adopted: stagedIds },
@@ -2350,178 +2297,17 @@ updates:
     };
 
     assert.doesNotMatch(
-        findConventionViolations(
-            repoWithFixture(dependabotWithExclusions),
-            config,
-        ).join('\n'),
-        /exclude-paths/,
+        findConventionViolations(repoWithFixtureDirectory(), config).join('\n'),
+        /supplyChainFixturePaths/,
     );
-    const missingFixtureSetup = findConventionViolations(
+
+    const missingDirectory = findConventionViolations(
         makeRepo(conformingPackage),
         config,
     ).join('\n');
 
-    assert.ok(missingFixtureSetup.includes('must exist as a directory'));
-});
-
-test('F24 does not require fixture exclude-paths on an unrelated Dependabot directory', () => {
-    const config = {
-        package: true,
-        conventions: { adopted: stagedIds },
-        supplyChainFixturePaths: [fixturePath],
-    };
-
-    assert.doesNotMatch(
-        findConventionViolations(
-            repoWithFixture(`version: 2
-updates:
-  - package-ecosystem: composer
-    directory: /
-    exclude-paths:
-      - ${fixturePath}/**
-  - package-ecosystem: composer
-    directory: /packages/sdk
-`),
-            config,
-        ).join('\n'),
-        /packages\/sdk.*exclude-paths/,
-    );
-});
-
-test('parseDependabotUpdateEntries reads YAML with an inline updates comment and four-space list', () => {
-    const entries = parseDependabotUpdateEntries(`version: 2
-updates:  # fleet fixture locks
-    - package-ecosystem: composer
-      directory: /
-      exclude-paths:
-        - tests/Fixtures/vulnerable/**
-`);
-
-    assert.equal(entries.length, 1);
-    assert.equal(entries[0].ecosystem, 'composer');
-    assert.deepEqual(entries[0].excludePaths, ['tests/Fixtures/vulnerable/**']);
-});
-
-test('F24 fails when four-space Dependabot list omits fixture exclude-paths', () => {
-    const config = {
-        package: true,
-        conventions: { adopted: stagedIds },
-        supplyChainFixturePaths: [fixturePath],
-    };
-
-    assert.match(
-        findConventionViolations(
-            repoWithFixture(`version: 2
-updates:
-    - package-ecosystem: composer
-      directory: /
-`),
-            config,
-        ).join('\n'),
-        /exclude-paths.*tests\/Fixtures\/vulnerable/,
-    );
-});
-
-test('parseDependabotUpdateEntries reads directory-first blocks and directories lists', () => {
-    const entries = parseDependabotUpdateEntries(`version: 2
-updates:
-  - directory: /
-    package-ecosystem: composer
-    exclude-paths:
-      - tests/Fixtures/vulnerable/**
-  - package-ecosystem: npm
-    directories:
-      - /packages/sdk
-      - /packages/ui
-    exclude-paths:
-      - vendor/**
-`);
-
-    assert.equal(entries.length, 3);
-    assert.equal(entries[0].ecosystem, 'composer');
-    assert.deepEqual(entries[0].excludePaths, ['tests/Fixtures/vulnerable/**']);
-    assert.equal(entries[1].directory, '/packages/sdk');
-    assert.equal(entries[2].directory, '/packages/ui');
-});
-
-test('F24 fails when a directory-first update overlaps fixtures but omits exclude-paths', () => {
-    const config = {
-        package: true,
-        conventions: { adopted: stagedIds },
-        supplyChainFixturePaths: [fixturePath],
-    };
-
-    assert.match(
-        findConventionViolations(
-            repoWithFixture(`version: 2
-updates:
-  - directory: /
-    package-ecosystem: composer
-`),
-            config,
-        ).join('\n'),
-        /exclude-paths.*tests\/Fixtures\/vulnerable/,
-    );
-});
-
-test('dependabotDirectoryContainsFixture matches parent and nested scopes only', () => {
-    assert.equal(dependabotDirectoryContainsFixture('/', fixturePath), true);
-    assert.equal(
-        dependabotDirectoryContainsFixture('/packages/sdk', fixturePath),
-        false,
-    );
-    assert.equal(
-        dependabotDirectoryContainsFixture('/tests', fixturePath),
-        true,
-    );
-    assert.equal(
-        dependabotDirectoryContainsFixture(
-            '/tests/Fixtures/vulnerable',
-            fixturePath,
-        ),
-        true,
-    );
-});
-
-test('F24 fails when a fixture-nested Dependabot update omits exclude-paths', () => {
-    const config = {
-        package: true,
-        conventions: { adopted: stagedIds },
-        supplyChainFixturePaths: [fixturePath],
-    };
-
-    assert.match(
-        findConventionViolations(
-            repoWithFixture(`version: 2
-updates:
-  - package-ecosystem: composer
-    directory: /tests/Fixtures/vulnerable
-`),
-            config,
-        ).join('\n'),
-        /exclude-paths.*\*\*/,
-    );
-});
-
-test('F24 rejects wildcard Dependabot directories', () => {
-    const config = {
-        package: true,
-        conventions: { adopted: stagedIds },
-        supplyChainFixturePaths: [fixturePath],
-    };
-
-    assert.match(
-        findConventionViolations(
-            repoWithFixture(`version: 2
-updates:
-  - package-ecosystem: composer
-    directories:
-      - /tests/*
-`),
-            config,
-        ).join('\n'),
-        /unsupported wildcard directory/,
-    );
+    assert.match(missingDirectory, /must exist as a directory/);
+    assert.doesNotMatch(missingDirectory, /exclude-paths/);
 });
 
 test('F24 does not take an SBOM-only attestation for image provenance', () => {

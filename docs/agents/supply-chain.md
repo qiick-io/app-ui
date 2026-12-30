@@ -48,7 +48,7 @@ jobs:
 
 **Why.** On 2026-11-25 `composer audit` ran in six of the eight packages and in one product (externa-core); `npm audit` only in externa-core, although every product ships a frontend; Dependabot was configured in eight of the nineteen repos; no workflow attested what it built. The products are what operators install, so the products are where an unaudited dependency reaches a server.
 
-**Checked by.** F24 in the conventions check: a PHP repo's workflows run `composer audit`, a repo with `package.json` runs `npm audit` (or `pnpm audit`), `.github/dependabot.yml` lists `github-actions` and the repo's package ecosystems, a product has `composer.lock`, and a workflow that pushes an image (`docker/build-push-action` with `push: true`) also runs `attest-build-provenance`. When `supplyChainFixturePaths` is set, F24 also checks every listed path exists as a directory, rejects `..` and wildcards, and requires the matching `exclude-paths` entry on each Dependabot update whose `directory` contains that path.
+**Checked by.** F24 in the conventions check: a PHP repo's workflows run `composer audit`, a repo with `package.json` runs `npm audit` (or `pnpm audit`), `.github/dependabot.yml` lists `github-actions` and the repo's package ecosystems, a product has `composer.lock`, and a workflow that pushes an image (`docker/build-push-action` with `push: true`) also runs `attest-build-provenance`. When `supplyChainFixturePaths` is set, F24 also checks every listed path exists as a directory and rejects `..` and wildcards. Dependabot `exclude-paths` and `.gitignore` for fixture locks stay maintainer duties in the sections below; the conventions check does not parse Dependabot or `.gitignore`.
 
 **Exceptions.** A repo without a release artefact (packages: Packagist builds from the tag) needs no attestation.
 
@@ -57,14 +57,14 @@ jobs:
 **Rule.** A test fixture may pin deliberately vulnerable packages so the suite proves detection or rejection. The fixture lock files stay in git for reproducible tests but must not pollute supply-chain automation aimed at production dependencies.
 
 1. **Declare paths.** List every fixture directory in `qiick-standards.json` → `supplyChainFixturePaths` (array of repo-relative directory paths without `..` or wildcards). Excubia-core might list `tests/Fixtures/vulnerable` and siblings; another repo names its own directories.
-2. **Dependabot version updates.** For each `updates` entry whose literal `directory` contains a declared path, set `exclude-paths` to the relative glob F24 expects (`<path>/**` from `/`, or `**` / `<child>/**` from a nested directory). Wildcard `directories` values are unsupported; use literal paths.
+2. **Dependabot version updates.** For each `updates` entry whose literal `directory` contains a declared path, set `exclude-paths` to the relative glob (`<path>/**` from `/`, or `**` / `<child>/**` from a nested directory). Use literal `directory` values; wildcard `directories` entries are awkward to reason about in review.
 3. **Scorecard / OSV.** Add `.gitignore` lines for the four lock kinds under those roots and force-add tracked copies; OSV Scanner skips ignored paths. Document in a short comment above the ignore block why it exists. F24 does not verify `.gitignore`; the maintainer checks it during review.
 4. **Dependency graph alerts.** Fixture lockfiles may still appear in GitHub's dependency graph and generate Dependabot alerts even when version-update scans and OSV skip them. Use repository **Dependabot alert** auto-triage rules filtered by **exact** manifest path (one rule per lock file or a narrow path GitHub accepts). Parent-directory filters do not apply to nested fixture locks.
 5. **New locks.** When a test adds another fixture lock file under a declared root, `git add -f` it and extend `.gitignore` / auto-triage if the path pattern does not already cover it.
 
 **Why.** Excubia-core's conformance fixtures ship real npm, pnpm, Yarn and Composer locks with known CVEs (#344). Without exclusions, Scorecard and Dependabot treated them as production debt and drowned real findings.
 
-**Checked by.** F24 when `supplyChainFixturePaths` is non-empty (see F24 above). The maintainer keeps auto-triage rules in GitHub settings; the standard names what to configure.
+**Checked by.** F24 validates `supplyChainFixturePaths` when the array is non-empty (see F24 above). Dependabot exclusions, `.gitignore`, and alert auto-triage are reviewed manually; the maintainer keeps auto-triage rules in GitHub settings and the standard names what to configure.
 
 **Exceptions.** A repo with no deliberately vulnerable fixture locks omits `supplyChainFixturePaths` and needs no fixture exclusions.
 
