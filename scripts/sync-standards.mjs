@@ -804,6 +804,22 @@ function hasInvalidManagedBlockDelimiters(text) {
 }
 
 /**
+ * @param {string} managedBlock
+ * @param {string} repositoryOwned Outside the managed block; never trimmed.
+ */
+function joinManagedBlock(managedBlock, repositoryOwned) {
+    if (repositoryOwned.length === 0 || /^\s*$/.test(repositoryOwned)) {
+        return `${managedBlock}\n`;
+    }
+
+    if (repositoryOwned.startsWith('\n')) {
+        return `${managedBlock}${repositoryOwned}`;
+    }
+
+    return `${managedBlock}\n\n${repositoryOwned}`;
+}
+
+/**
  * Inserts or replaces the managed block; strips every legacy or visible block first.
  * @param {string} existing
  * @param {string} managedBlock
@@ -817,13 +833,7 @@ function withBlock(existing, managedBlock) {
             remainder.slice(0, range.start) + remainder.slice(range.end);
     }
 
-    remainder = remainder.trim();
-
-    if (remainder === '') {
-        return `${managedBlock}\n`;
-    }
-
-    return `${managedBlock}\n\n${remainder}\n`;
+    return joinManagedBlock(managedBlock, remainder);
 }
 
 /**

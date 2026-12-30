@@ -167,6 +167,22 @@ test('repo text outside the block survives the sync', () => {
     assert.equal(read(root, 'AGENTS.md'), agents);
 });
 
+test('preserves repository-owned indentation outside the managed block', () => {
+    const repositoryOwned =
+        '## Repository rules\n\n    npm run lint\n\n> **Note.** Local only.\n';
+    const root = makeRepo({}, { 'AGENTS.md': repositoryOwned });
+
+    syncStandards(root, { isCheck: false });
+    const agents = read(root, 'AGENTS.md');
+    const afterManagedBlock = agents.split('> **qiick-standards:end.**')[1];
+
+    assert.equal(afterManagedBlock, `\n\n${repositoryOwned}`);
+    assert.deepEqual(syncStandards(root, { isCheck: true }), []);
+
+    syncStandards(root, { isCheck: false });
+    assert.equal(read(root, 'AGENTS.md'), agents);
+});
+
 test('the byte budget covers repo-owned text and warns before failing', () => {
     const root = makeRepo({});
 
