@@ -8,10 +8,7 @@ import {
     qiickRatchetedRuleIds,
     qiickRatchetedRules,
 } from '../standards/eslint/qiick-standards.eslint.js';
-import {
-    findBlockBegins,
-    syncStandards,
-} from './sync-standards.mjs';
+import { findBlockBegins, syncStandards } from './sync-standards.mjs';
 
 const LEGACY_BLOCK_BEGIN =
     '<!-- qiick-standards:begin. Generated from qiick-io/app-ui standards: do not edit inside this block, run the sync (see qiick-standards.json). -->';
