@@ -8,7 +8,7 @@
 
 Mount `RolesPage` from `@qiick/roles-page` in the authorized Access settings route. Use the official list filter bar and pass role rows, the paginator and policy-filtered row actions. The primary column is Name, system roles are identified by a badge, and Actions remain on the right. Use the [shared forms](forms.md) for role editing.
 
-Signaculum uses organisation membership and access views in place of instance-wide roles. Record this divergence with `requiredItems: ["roles-page"]` and `divergences: { "roles-page": "Signaculum manages access through organisation membership." }` in `qiick-standards.json`. Remove the divergence when the shared page is installed.
+Signaculum keeps Access → Roles and Access → Permissions as **read-only catalogues** (role rows with their permissions; permission rows with the roles that hold them) under settings. Assignment stays on organisation membership, Users and Groups — not on the shared editable `RolesPage` create/edit flow. Record this divergence with `requiredItems: ["roles-page"]` and `divergences: { "roles-page": "…" }` in `qiick-standards.json`. Remove the divergence when the shared editable page is installed.
 
 ## Package and names
 
