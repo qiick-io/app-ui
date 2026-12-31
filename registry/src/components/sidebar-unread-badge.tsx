@@ -51,7 +51,10 @@ export function SidebarUnreadBadge({
                 data-test={dataTest}
                 className={cn(sidebarMenuBadgeClassName, className)}
             >
-                <CountBadgeSkeleton variant="destructive" decorative={decorative} />
+                <CountBadgeSkeleton
+                    variant="destructive"
+                    decorative={decorative}
+                />
             </SidebarMenuBadge>
         );
     }

@@ -50,7 +50,7 @@ export function CountBadgeSkeleton({
                     99
                 </span>
                 <span
-                    className="absolute inset-0 rounded-full bg-muted motion-reduce:animate-none animate-pulse"
+                    className="absolute inset-0 animate-pulse rounded-full bg-muted motion-reduce:animate-none"
                     aria-hidden
                 />
             </span>
