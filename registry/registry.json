@@ -82,6 +82,20 @@
             ]
         },
         {
+            "name": "count-badge-skeleton",
+            "type": "registry:component",
+            "title": "Count badge skeleton",
+            "description": "Fixed-size placeholder pill for deferred authorisation counts while totals are still unknown.",
+            "dependencies": ["react-i18next"],
+            "registryDependencies": ["@qiick/badge", "@qiick/utils"],
+            "files": [
+                {
+                    "path": "src/components/count-badge-skeleton.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "theme",
             "type": "registry:item",
             "title": "Theme",
@@ -1918,6 +1932,7 @@
             "registryDependencies": [
                 "@qiick/badge",
                 "@qiick/button",
+                "@qiick/count-badge-skeleton",
                 "@qiick/empty",
                 "@qiick/external-link",
                 "@qiick/format",

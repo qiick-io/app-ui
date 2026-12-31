@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "count-badge-skeleton",
+  "title": "Count badge skeleton",
+  "description": "Fixed-size placeholder pill for deferred authorisation counts while totals are still unknown.",
+  "dependencies": [
+    "react-i18next"
+  ],
+  "registryDependencies": [
+    "@qiick/badge",
+    "@qiick/utils"
+  ],
+  "files": [
+    {
+      "path": "src/components/count-badge-skeleton.tsx",
+      "content": "import { useTranslation } from 'react-i18next';\nimport { Badge } from '@/components/ui/badge';\nimport { cn } from '@/lib/utils';\n\ntype CountBadgeSkeletonProps = {\n    variant?: 'secondary' | 'destructive';\n    className?: string;\n    'data-test'?: string;\n    /** When true, the parent already exposes status; hide this shell from assistive tech. */\n    decorative?: boolean;\n};\n\nconst countBadgeShellClassName: Record<\n    NonNullable<CountBadgeSkeletonProps['variant']>,\n    string\n> = {\n    secondary: 'min-w-5 rounded-full px-1.5 tabular-nums text-xs leading-none',\n    destructive:\n        'h-5 min-w-5 rounded-full px-1 text-xs leading-none font-semibold tabular-nums',\n};\n\n/**\n * Fixed-size count pill placeholder while a deferred total is still unknown.\n * Mirrors the registry count badges (two-digit min width) without showing a\n * misleading zero.\n */\nexport function CountBadgeSkeleton({\n    variant = 'secondary',\n    className,\n    'data-test': dataTest,\n    decorative = false,\n}: CountBadgeSkeletonProps) {\n    const { t } = useTranslation();\n\n    return (\n        <Badge\n            data-test={dataTest}\n            variant={variant}\n            className={cn(countBadgeShellClassName[variant], className)}\n            {...(decorative\n                ? { 'aria-hidden': true as const }\n                : {\n                      role: 'status' as const,\n                      'aria-busy': true as const,\n                      'aria-label': t('a11y.loading'),\n                  })}\n        >\n            <span className=\"relative inline-flex min-w-[2ch] justify-center\">\n                <span className=\"invisible select-none\" aria-hidden>\n                    99\n                </span>\n                <span\n                    className=\"absolute inset-0 animate-pulse rounded-full bg-muted motion-reduce:animate-none\"\n                    aria-hidden\n                />\n            </span>\n        </Badge>\n    );\n}\n\nexport { countBadgeShellClassName };\n",
+      "type": "registry:component"
+    }
+  ],
+  "type": "registry:component"
+}
