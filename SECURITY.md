@@ -11,7 +11,7 @@
 
 Please do not open a public issue. Use GitHub's private vulnerability reporting: **Report a vulnerability** on this repository's **Security** tab. We acknowledge a report within 72 hours and agree a disclosure date with you.
 
-A fix ships as a patch release with a `Security` entry in the CHANGELOG and a GitHub security advisory. A finding that spans several qiick repositories is coordinated in each one's advisory.
+For exploitable findings in public releases, we work in the advisory's temporary private fork from the authorized base and integrate into `develop` at the authorized disclosure step. A fix ships as a patch release with a `Security` entry in the CHANGELOG and a GitHub security advisory carrying a CVE ID. A finding that spans several qiick repositories is coordinated in each one's advisory.
 
 ## Websites
 

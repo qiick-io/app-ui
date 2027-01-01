@@ -17,3 +17,9 @@
 - Stock `config/logging.php`: `LOG_CHANNEL=stack`, `LOG_STACK=single` (bare metal) or `stderr` (Docker), `daily` with `LOG_DAILY_DAYS=14` when the operator wants rotation.
 - Log what an operator needs to act: failed jobs, failed external calls (status, host, duration), unexpected states. Context as an array (`Log::warning('…', ['project_id' => …])`), never interpolated.
 - Never log secrets, tokens, passwords, full request bodies or personal data beyond an id.
+
+### Database errors on personal-data paths
+
+Before stable 1.0, use class-and-code-only reporting on every database path that reads, writes or removes personal data, including account changes, import, jobs, CLI, export and erasure. Exclude exception messages, SQL, bindings, driver diagnostic arrays, traces and raw exception context from logs and exception monitoring.
+
+Use the product starter's [`PersonalDataDatabaseErrorService`](../standards/templates/product/app/Services/PersonalDataDatabaseErrorService.php). Register its `report` callback before generic Laravel or third-party exception reporters. It logs the class and code under a fixed message and stops normal reporting for database exceptions, including wrapped ones. Keep shared logger context free of personal data. For handled failures, route reporting through the same callback or call the helper where the exception is handled. Test both a caught failure and an uncaught failure with synthetic personal data in the SQL message or bindings, and verify that the log and configured reporters never receive those values.

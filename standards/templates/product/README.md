@@ -41,8 +41,11 @@
 
     ```php
     $exceptions->dontFlash(['setup_token']);
+    $exceptions->report((new \App\Services\PersonalDataDatabaseErrorService)->report(...));
     $exceptions->respond(new \App\Http\Responses\RenderProductErrorResponse);
     ```
+
+    Register the database reporting callback before raw exception reporters. Follow the [personal-data logging standard](../../../docs/logging-and-audit.md#database-errors-on-personal-data-paths) for caught failures, jobs and CLI.
 
 5. Add the Excubia schedule to `routes/console.php`. The supplied `excubia.json` uses Excubia's default check set for the app and scans runtime dependencies. Push, runtime capture and exception reporting are opt-in. Use a shared cache store when the same app runs on multiple servers.
 
@@ -62,15 +65,16 @@
 
 The installer prints an hour-long `<APP_URL>/setup#token=…` link after a successful install on an empty database. Open it to create the first verified super admin. The fragment travels in the setup form body. The database keeps a digest and expiry until the successful claim, then retains only the closed marker. `php artisan <command>:setup-link` replaces a pending link. Treat the URL like a password and keep it out of deployment logs. Public registration must stay disabled while first-owner setup is open.
 
-Before the first release, fill in `PermissionEnum` and product role defaults, package schema checks and release-specific upgrade steps. See the [roles standard](../../../docs/roles-and-permissions.md) and [upgrade cache helper](../../php/upgrade/README.md).
+Before the first release, fill in `PermissionEnum` and product role defaults, package schema checks and release-specific upgrade steps. See the [roles standard](../../../docs/roles-and-permissions.md) and [upgrade cache helper](../../php/upgrade/README.md). Record the operator steps in [docs/upgrade.md](docs/upgrade.md).
 
 ## Wire the React pages
 
 1. Install the registry items printed by the CLI and the local Geist fonts using `npm install @fontsource-variable/geist @fontsource-variable/geist-mono`. Use `resources/css/product.css` for the imports in `resources/css/app.css`. Append the selected brand file after the shared theme. Keep other product CSS and Vite source paths. Replace the kit's Instrument Sans integration when using Geist.
-2. Import `./i18n` in the React entry point and in your SSR entry point if enabled. A product with its own i18next setup merges `locales/qiick` and `locales/product` into its existing resources.
-3. Review `layouts/settings/product-layout.tsx` alongside the starter kit's `layouts/settings/layout.tsx`, then use the product layout at the latter path. Add the remaining Instance links to the manifest as those authorized screens are implemented. The starter shows Profile, Security and Appearance, which have routes in the kit.
-4. In the app entry point's Inertia layout selector, return `null` for `auth/setup` and `errors/error-page`. Those pages choose their layout. Use `progress: routeProgress` from `@/lib/route-progress` and wire the 419 `warning` flash to the shared [toast helper](../../../docs/notifications.md). Apply the same layout selection to SSR when enabled.
-5. In the starter kit's app sidebar, replace its `NavUser` call with the supplied `ProductNavUser`. In its optional header layout, replace `<UserMenuContent user={auth.user} />` with `<ProductUserMenuContent />`. Both come from `@/components/product-nav-user` and bind the shared registry menu to the product's routes. Pass the running release version as `VITE_APP_VERSION` when you build release assets. Use the [shell playground](../../../playground/src/screens/demo-shell.tsx) when adding product navigation.
+2. Install the [private Inertia history guard](../../../docs/inertia-session-history.md) in the browser entry point before initializing Inertia. Apply the server-side encryption, cache headers and key clearing on each session invalidation path.
+3. Import `./i18n` in the React entry point and in your SSR entry point if enabled. A product with its own i18next setup merges `locales/qiick` and `locales/product` into its existing resources.
+4. Review `layouts/settings/product-layout.tsx` alongside the starter kit's `layouts/settings/layout.tsx`, then use the product layout at the latter path. Add the remaining Instance links to the manifest as those authorized screens are implemented. The starter shows Profile, Security and Appearance, which have routes in the kit.
+5. In the app entry point's Inertia layout selector, return `null` for `auth/setup` and `errors/error-page`. Those pages choose their layout. Use `progress: routeProgress` from `@/lib/route-progress` and wire the 419 `warning` flash to the shared [toast helper](../../../docs/notifications.md). Apply the same layout selection to SSR when enabled.
+6. In the starter kit's app sidebar, replace its `NavUser` call with the supplied `ProductNavUser`. In its optional header layout, replace `<UserMenuContent user={auth.user} />` with `<ProductUserMenuContent />`. Both come from `@/components/product-nav-user` and bind the shared registry menu to the product's routes. Pass the running release version as `VITE_APP_VERSION` when you build release assets. Use the [shell playground](../../../playground/src/screens/demo-shell.tsx) when adding product navigation.
 
 Run `php artisan test --filter=ProductScaffoldTest`, build the frontend and check the setup, settings and error pages with the [accessibility gate](../../../docs/theme-tokens.md#contrast-gates).
 

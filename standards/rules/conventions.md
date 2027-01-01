@@ -216,11 +216,17 @@ Date-only fields (`2026-12-12`, RFC 3339 `full-date`), epoch claims in JWTs and 
 
 ## F14 Test fakes in `Testing`
 
-**Rule.** A package with interfaces products implement or call ships fakes for them in `src/Testing/` (namespace `Qiick\<Package>\Testing`): `Fake*` for recording fakes, `InMemory*` for stores, `Fixed*` for clocks and ids, plus assertion helpers. They are autoloaded with the package (not `autoload-dev`), so a product's tests use them without copying code; production code never resolves them.
+**Rule.** A package with interfaces products implement or call ships fakes for them in `src/Testing/` (namespace `Qiick\<Package>\Testing`): `Fake*` for recording fakes, `InMemory*` for stores, `Fixed*` for clocks and ids, plus assertion helpers. They are autoloaded with the package (not `autoload-dev`), so a product's tests use them without copying code. Every fake refuses construction or activation when `app()->isProduction()` is true. Put the guard before state changes or service registration, and cover direct construction as well as a factory or binding when the package exposes one. There is no environment override. Use the same guard at each entry point that can enable the fake:
+
+```php
+if (app()->isProduction()) {
+    throw new LogicException('Test fakes are unavailable in production.');
+}
+```
 
 **Why.** Every package with contracts already ships them this way (http-basics, api-keys, mcp-oauth, oidc, outbound); the rule fixes the place so a product test always looks in the same namespace.
 
-**Checked by.** _package_ F14: no `Fake*` / `InMemory*` class outside `src/Testing/`; a package with `src/Contracts/` has `src/Testing/`.
+**Checked by.** _Package_ F14 checks the namespace and test-fake directory. Package tests exercise refusal in the Laravel production environment and successful use during tests. Existing packages can adopt the runtime guard after 1.0.
 
 **Exceptions.** None.
 

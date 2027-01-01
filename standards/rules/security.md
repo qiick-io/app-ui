@@ -14,7 +14,7 @@ Which of these rules CI checks, and from when, is in the [data and operations ru
 
 ## F19 Security policy and private reporting
 
-**Rule.** Every repo has `SECURITY.md` at its root (or in `.github/`) with three sections: **Supported versions** (which versions get security fixes), **Reporting a vulnerability** (GitHub private vulnerability reporting on the repo's Security tab, never a public issue; acknowledgement within 72 hours) and what the repo treats as critical. "Private vulnerability reporting" is on in the repo's settings. A fix ships as a patch release with a `Security` entry in the CHANGELOG and a GitHub security advisory; a finding that spans packages is coordinated in each repo's advisory. A repo without one starts from `standards/templates/SECURITY.md`.
+**Rule.** Every repo has `SECURITY.md` at its root (or in `.github/`) with three sections: **Supported versions** (which versions get security fixes), **Reporting a vulnerability** (GitHub private vulnerability reporting on the repo's Security tab, never a public issue; acknowledgement within 72 hours) and what the repo treats as critical. "Private vulnerability reporting" is on in the repo's settings. A fix using the advisory channel ships as a patch release with a `Security` entry in the CHANGELOG and a GitHub security advisory; a finding that spans packages is coordinated in each repo's advisory. A repo without one starts from `standards/templates/SECURITY.md`.
 
 **Why.** On 2026-11-25, 16 of the 19 repos had a `SECURITY.md` and almost all of them told reporters to use private vulnerability reporting, but it was switched on in three (excubia-app, externa-core, excubia-core): a reporter who followed the policy found no button and had only a public issue left. app-ui, externa-bruno and two starters had no policy at all.
 
@@ -60,14 +60,22 @@ Record **Met** when evidence covers the entire requirement, **Partial** when evi
 
 **Checked by.** F34 (_app_) in standards drift checks for `docs/asvs.md`, complete and unique Level 1 and Level 2 IDs, a supported status and non-empty evidence in every row, and an issue reference in every Gap row. Use a GitHub issue URL or a local `#123` reference. Review verifies the issue prefix and whether the evidence and scope justify the status.
 
+## Security fix channel
+
+For a genuinely exploitable finding in publicly released software (medium or higher severity with a concrete attack), use a GitHub security advisory and its temporary private fork. Public betas count, including Excubia App, as do Externa and packages distributed through Packagist, including Excubia Core. Use a normal PR for low findings and hardening, for fixes in software that has no public release and runs only on maintainer-operated instances, and for a dependency bump where the upstream advisory and fixed release are public. Keep inherited flaws under embargo until the upstream fix and advisory can be disclosed, then use the [issue-free dependency PR rule](git.md).
+
+### Temporary private fork pull requests
+
+Branch from the exact base authorized in the advisory. Verify the push remote and PR base before pushing, and record the upstream base SHA in the private review. If the advisory's fork has a different base, agree on the target inside the advisory before updating a shared branch. Keep PR text, commits and review evidence inside the advisory perimeter. Use synthetic evidence, focused local checks and private review because GitHub's hosted integrations cannot access the fork. Open the public PR into `develop` at the authorized disclosure step. [GitHub temporary private forks](https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork)
+
 ## F41 CVE for every security advisory
 
-**Rule.** Every fix of a vulnerability follows this procedure, the qiick reading of ISO/IEC 29147 (disclosure) and ISO/IEC 30111 (handling):
+**Rule.** Every fix using the advisory channel follows this procedure, the qiick reading of ISO/IEC 29147 (disclosure) and ISO/IEC 30111 (handling):
 
 1. **Acknowledge** the private report within 72 hours (F19) and agree a disclosure date with the reporter.
 2. **Draft the advisory** on the repo's Security tab from the report: affected and patched versions, severity (CVSS 4.0), the CWE, credit to the reporter.
 3. **Request a CVE** on the draft advisory (**Request CVE**): GitHub is a CVE Numbering Authority for public repositories. The [CNA counting rules](https://www.cve.org/ResourcesSupport/AllResources/CNARules/) decide how many IDs: one per independently fixable vulnerability, so a flaw in a shared package that several products inherit gets one CVE, listed as affecting each product in the advisory (GitHub supports several affected packages and an existing CVE ID). Coordinate with the CNA that owns an affected upstream component, and use another CNA (MITRE as CNA of last resort) for a private repository, where GitHub cannot assign one. The advisory is not published until the ID is assigned.
-4. **Fix in the advisory's temporary private fork**, with a test that fails without the fix, then merge and release a patch on every supported line (F38) with a `Security` CHANGELOG entry naming the CVE.
+4. **Fix in the advisory's temporary private fork** from its authorized base, with a test that fails without the fix, then integrate at the authorized disclosure step and release a patch on every supported line (F38) with a `Security` CHANGELOG entry naming the CVE.
 5. **Publish the advisory** with the release, so the CVE, the GitHub Advisory Database and Dependabot alerts reach every operator; tell the reporter.
 6. **Write down** the timeline (report, acknowledgement, fix, release, publication) in the advisory's description, and a severe or actively exploited issue in the incident log (F30).
 

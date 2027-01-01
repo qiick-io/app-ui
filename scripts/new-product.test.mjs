@@ -69,8 +69,9 @@ test('the CLI accepts every brand preset published by the registry', (testContex
     }
 });
 
-test('scaffolds a starter-kit app into a synced qiick product pinned to one ref', () => {
+test('scaffolds a starter-kit app into a synced qiick product pinned to one ref', (testContext) => {
     const root = makeStarterKitApp();
+    testContext.after(() => fs.rmSync(root, { force: true, recursive: true }));
 
     scaffoldProduct({
         targetRoot: root,
@@ -99,6 +100,13 @@ test('scaffolds a starter-kit app into a synced qiick product pinned to one ref'
     assert.match(workflow, /php-quality\.yml@v1\.2\.3/);
     assert.match(workflow, /package: qiick\/acme/);
     assert.doesNotMatch(workflow, /@develop/);
+    for (const file of [
+        'docs/upgrade.md',
+        'app/Services/PersonalDataDatabaseErrorService.php',
+        'resources/js/lib/private-inertia-history.ts',
+    ]) {
+        assert.ok(fs.existsSync(path.join(root, file)), file);
+    }
     assert.match(
         fs.readFileSync(path.join(root, '.gitignore'), 'utf8'),
         /graphify-out/,

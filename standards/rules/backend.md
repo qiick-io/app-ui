@@ -40,7 +40,7 @@ Only when the spec asks for one: REST under `/api/v1`, `*Resource` responses, a 
 - The strict nonce CSP from `laravel-http-basics` needs a proxy that leaves scripts untouched: behind Cloudflare turn off Rocket Loader, Email Address Obfuscation, Zaraz / auto-injected analytics and Mirage, or pages render blank; verify after deploy that the login page's script tags keep `type="module"` and the nonce (Excubia incident, 2026-11-29). Details: https://github.com/qiick-io/app-ui/blob/develop/docs/security-headers.md
 - Rate limiters for login, 2FA, passkeys and sensitive actions; `DB::prohibitDestructiveCommands(app()->isProduction())`; secrets stored encrypted (`encrypted` cast), never logged.
 - Outbound URLs that users configure (OIDC issuers, webhooks) are SSRF-validated before the request.
-- Pages of a signed-in person send `Cache-Control: no-store`, Inertia responses included, so neither the browser nor a proxy keeps a copy.
+- Pages of a signed-in person send `Cache-Control: private, no-store`, including Inertia responses. Encrypt private Inertia history and rotate its key on every session invalidation path. Follow the [shared Inertia session history contract](https://github.com/qiick-io/app-ui/blob/develop/docs/inertia-session-history.md).
 - Sign-in forms do not reveal accounts. A password reset request gets the same answer for a known, an unknown and a recently used email, and the mail is sent after the response or from the queue. In SSO-only mode every refused password gets the same answer, and a product's own Fortify callback returns null inside the time box of a wrong password.
 
 ## Logging and audit
@@ -48,7 +48,8 @@ Only when the spec asks for one: REST under `/api/v1`, `*Resource` responses, a 
 - Every activity log event type has a label in every shipped locale, enforced by `ActivityEventLabelsTest` for the registry and by the runtime label guard across the Feature suite for events written by application and package code, including event names supplied through variables. Display a human-readable label for an unknown event and log the missing label.
 - Every domain model a user can change uses `app/Traits/LogsApplicationActivityTrait.php` (`spatie/laravel-activitylog`: all attributes, only dirty, never empty), excluding secrets (`password`, `two_factor_*`, `remember_token`, key hashes).
 - Log names: `default`, `auth`, `settings`, `ai`, plus one per domain area; `ip` and `user_agent` are added to every entry. The activity log is a page behind `can-show-activity-logs`.
-- Application logs go to the stock `config/logging.php` channels (`stack` → `single` / `daily`, `stderr` in Docker). No personal data or secrets in log messages.
+- Application logs go to the stock `config/logging.php` channels (`stack` → `single` / `daily`, `stderr` in Docker). Keep personal data and secrets out of log messages.
+- Before stable product 1.0, log only the exception class and code for database failures on every path touching personal data. Apply the same rule to handled and unhandled errors, including jobs and CLI. Use the [shared reporting helper](https://github.com/qiick-io/app-ui/blob/develop/docs/logging-and-audit.md#database-errors-on-personal-data-paths) and stop raw exception reporting to downstream loggers and monitoring.
 - CSV exports use the shared `CsvExportWriter` template and the rules in [csv-export.md](https://github.com/qiick-io/app-ui/blob/develop/docs/csv-export.md); one writer for every server-side export.
 
 ## Realtime

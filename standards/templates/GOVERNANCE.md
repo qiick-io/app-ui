@@ -39,6 +39,10 @@ From 2027-12-11, if a legal person qualifies as an open-source steward, Art. 24(
 
 Revisit this classification when anything becomes monetized in the EU, when paid EU distribution starts, or when a legal entity is created for the publisher.
 
+## OpenSSF Best Practices
+
+Record the dated target for earning the OpenSSF Best Practices badge after stable 1.0. Packages retain the March 2027 target.
+
 ## Changes to this document
 
 Changes go through a pull request approved by the maintainer.

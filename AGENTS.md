@@ -22,7 +22,7 @@ If an Instituta MCP server is configured, start every task with `instituta_conte
 ## Git, commits and pull requests
 
 - Use English for code, comments, docs, commits, issues and PRs. Use Conventional Commits for commits and PR titles.
-- One issue, one branch, one PR into `develop`. Branch from `develop` as `<type>/<issue>-<kebab-slug>`. Never commit to `develop` or `main` directly. Explain what changed and why, add `Closes #<issue>`, and set the assignee, labels, milestone and project at creation.
+- One issue, one branch, one PR into `develop`. Branch from `develop` as `<type>/<issue>-<kebab-slug>`. Never commit to `develop` or `main` directly. Explain what changed and why, add `Closes #<issue>`, and set the assignee, labels, milestone and project at creation. See the Git rules for security bumps.
 - For a user-visible change, add a fragment `changelog.d/<pr-or-branch-slug>.md` (see `changelog.d/README.md`). Never add entries to `CHANGELOG.md`.
 - Agents never merge PRs. Keep PRs current and wait for green required checks. Never bypass branch protection, use `--admin` or `--no-verify`, or force-push shared branches.
 - Verify the maintainer's GitHub login with `gh auth status` and use that account exclusively. Omit tool and AI attribution and `Co-authored-by` trailers.
@@ -33,7 +33,7 @@ If an Instituta MCP server is configured, start every task with `instituta_conte
 ## Security, data and operations
 
 - Report vulnerabilities privately as directed by `SECURITY.md`. Never commit secrets, keys, tokens, personal contact details or a real `.env`. Only `.env.example` belongs in git.
-- Before every migration, read the `.env` in use and verify the connection and your worktree's database. Preserve published migrations after the applicable freeze. Use expand / contract after stable so the previous release works.
+- Before every migration, verify the `.env` connection and the worktree database. Make new migrations restartable and preserve frozen and production migrations. Use expand / contract after stable so the previous release works.
 - Products keep deploy, incident, secrets and backup runbooks, record restore drills, and document personal data, retention, processors, export and erasure. Telemetry requires operator opt-in.
 - Preserve supply-chain audits, signed tags, build provenance and SBOMs. Keep health endpoints and daily Excubia checks in products. Self-host browser dependencies and document every allowed third-party browser origin.
 

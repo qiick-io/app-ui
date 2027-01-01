@@ -100,13 +100,14 @@ function makeEmptyFixtureRepo({ isPackage = false } = {}) {
 /**
  * Run migrations-frozen.sh in a fixture repo.
  * @param {string} root
- * @param {{ scriptPath?: string }} [options]
+ * @param {{ scriptPath?: string, baseRef?: string }} [options]
  */
 function runFrozenCheck(root, options = {}) {
-    const result = spawnSync('bash', [options.scriptPath ?? scriptPath], {
-        cwd: root,
-        encoding: 'utf8',
-    });
+    const result = spawnSync(
+        'bash',
+        [options.scriptPath ?? scriptPath, options.baseRef ?? ''],
+        { cwd: root, encoding: 'utf8' },
+    );
 
     return {
         status: result.status ?? 1,
@@ -118,7 +119,7 @@ function runFrozenCheck(root, options = {}) {
 const createUsers = '2024_01_01_000000_create_users_table.php';
 const addTenancy = '2024_06_01_000000_add_tenancy_to_users_table.php';
 
-test('(a) only beta tags + edited migration -> pass (and ignores .frozen)', () => {
+test('pre-stable product migrations stay editable without a production baseline', () => {
     const fixture = makeEmptyFixtureRepo();
 
     fixture.writeMigration(createUsers, 'users-v1');
@@ -127,21 +128,48 @@ test('(a) only beta tags + edited migration -> pass (and ignores .frozen)', () =
     fixture.tag('v1.0.0-rc.1');
     fixture.pushOriginMain();
 
-    const blob = fixture.blobOf(createUsers);
-    fs.writeFileSync(
-        path.join(fixture.migrationsDirectory, '.frozen'),
-        `${blob}  database/migrations/${createUsers}\n`,
-    );
-
     fixture.writeMigration(createUsers, 'users-edited-during-beta');
 
     const result = runFrozenCheck(fixture.root);
 
     assert.equal(result.status, 0);
-    assert.match(
-        result.stdout,
-        /No stable release yet: migrations are editable \(decision 2026-11-20\)/,
+    assert.match(result.stdout, /No migration freeze tag yet/);
+});
+
+test('a pre-stable production baseline rejects edits, rewrites and deletion', (testContext) => {
+    const fixture = makeEmptyFixtureRepo();
+    testContext.after(() =>
+        fs.rmSync(fixture.root, { recursive: true, force: true }),
     );
+    fixture.writeMigration(createUsers, 'ran in production');
+    const baseline = path.join(fixture.migrationsDirectory, '.frozen');
+    fs.writeFileSync(
+        baseline,
+        `${fixture.blobOf(createUsers)}  database/migrations/${createUsers}\n`,
+    );
+    fixture.commit('production baseline');
+    const baseRef = fixture.revParse('HEAD');
+
+    fixture.writeMigration(addTenancy, 'new migration');
+    assert.equal(runFrozenCheck(fixture.root, { baseRef }).status, 0);
+
+    fixture.writeMigration(createUsers, 'same schema but new retry guard');
+    const edited = runFrozenCheck(fixture.root, { baseRef });
+    assert.equal(edited.status, 1);
+    assert.match(edited.stderr, /is frozen .* was modified/);
+
+    fs.writeFileSync(
+        baseline,
+        `${fixture.blobOf(createUsers)}  database/migrations/${createUsers}\n`,
+    );
+    const rewritten = runFrozenCheck(fixture.root, { baseRef });
+    assert.equal(rewritten.status, 1);
+    assert.match(rewritten.stderr, /dropped or changed the line/);
+
+    fs.unlinkSync(baseline);
+    const deleted = runFrozenCheck(fixture.root, { baseRef });
+    assert.equal(deleted.status, 1);
+    assert.match(deleted.stderr, /\.frozen was deleted/);
 });
 
 test('package beta-only migrations stay editable', () => {

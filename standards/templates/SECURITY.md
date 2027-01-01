@@ -20,7 +20,9 @@ Please do not open a public issue. Use GitHub's private vulnerability reporting:
 
 ## Security updates
 
-A fix ships free of charge as a separate security release: a patch on every supported line, never bundled with new features, with a `Security` entry in the CHANGELOG. Every fix is published in a GitHub security advisory with a CVE ID, requested from GitHub before the advisory is published, so the GitHub Advisory Database, Dependabot and `composer audit` / `npm audit` tell operators. Watch this repository's releases and security advisories to hear of a fix the day it ships. A finding that spans several qiick repositories is coordinated in each one's advisory; the CVE counting rules decide the IDs (one per vulnerability, so a flaw in a shared package keeps one CVE that lists every affected package).
+For exploitable findings in public releases, including public betas, we work in the advisory's temporary private fork from the base authorized in the advisory. The fix is integrated into `develop` at the authorized disclosure step. Low findings and hardening use the normal pull request workflow. Public dependency advisories with an upstream fix use the dependency security pull request workflow in `CONTRIBUTING.md`.
+
+A fix using the advisory channel ships free of charge as a separate security release: a patch on every supported line, never bundled with new features, with a `Security` entry in the CHANGELOG. Every such fix is published in a GitHub security advisory with a CVE ID, requested from GitHub before the advisory is published, so the GitHub Advisory Database, Dependabot and `composer audit` / `npm audit` tell operators. Watch this repository's releases and security advisories to hear of a fix the day it ships. A finding that spans several qiick repositories is coordinated in each one's advisory; the CVE counting rules decide the IDs (one per vulnerability, so a flaw in a shared package keeps one CVE that lists every affected package).
 
 Every release attaches a CycloneDX SBOM and a source archive with build provenance, verifiable with `gh attestation verify`.
 

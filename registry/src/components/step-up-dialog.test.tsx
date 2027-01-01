@@ -1,4 +1,5 @@
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -11,7 +12,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import en from '../../locales/en.json';
-import { StepUpDialog } from './step-up-dialog';
+import { StepUpDialog, StepUpForm } from './step-up-dialog';
 
 vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: {} }) }));
 
@@ -131,6 +132,48 @@ beforeAll(async () => {
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+});
+
+it('discards credentials and an in-flight proof when the reviewed action list changes', async () => {
+    const pending = Promise.withResolvers<typeof confirmation>();
+    const transport: Transport = {
+        methods: vi.fn(async () => ['password'] as const),
+        begin: vi.fn(async () => ({ attempt: 'old-attempt' })),
+        verify: vi.fn(() => pending.promise),
+        followProvider: vi.fn(),
+        problem: () => 'invalid',
+    };
+    const onConfirmed = vi.fn();
+    const onCancel = vi.fn();
+    const { rerender } = render(
+        <StepUpForm
+            reviewKey="old-review"
+            transport={transport}
+            onCancel={onCancel}
+            onConfirmed={onConfirmed}
+        />,
+    );
+    const password = await screen.findByLabelText(en.stepUp.password);
+    fireEvent.change(password, { target: { value: 'test-password' } });
+    fireEvent.click(screen.getByRole('button', { name: en.stepUp.continue }));
+    await waitFor(() => expect(transport.verify).toHaveBeenCalledOnce());
+    const verification = vi.mocked(transport.verify).mock.calls[0];
+
+    rerender(
+        <StepUpForm
+            reviewKey="new-review"
+            transport={transport}
+            onCancel={onCancel}
+            onConfirmed={onConfirmed}
+        />,
+    );
+    expect(verification?.[2].aborted).toBe(true);
+    expect(await screen.findByLabelText(en.stepUp.password)).toHaveProperty(
+        'value',
+        '',
+    );
+    await act(() => pending.resolve(confirmation));
+    expect(onConfirmed).not.toHaveBeenCalled();
 });
 
 it('offers only server methods and sends the exact typed name with the selected attempt', async () => {
