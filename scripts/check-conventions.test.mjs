@@ -269,6 +269,46 @@ return Record::all();
     );
 });
 
+test('F64 follows common filter callbacks without losing the outer query bound', () => {
+    const root = makeRepo({
+        'app/Services/Mcp/ListRecordsService.php': String.raw`<?php
+use App\Models\Record;
+
+Record::where('active', true)
+    ->orWhere('public', true)
+    ->get();
+Record::query()
+    ->whereHas('owner', fn ($query) => $query->where('name', trim(strtolower($ownerName))))
+    ->get();
+Record::query()
+    ->when($status, fn ($query) => $query->where('status', trim($status)))
+    ->get();
+Record::query()
+    ->whereHas('owner', fn ($query) => $query->where('name', trim(strtolower($ownerName))))
+    ->when($status, fn ($query) => $query->where('status', trim($status)))
+    ->limit(50)
+    ->get();
+`,
+    });
+    const warnings = [];
+    findConventionViolations(
+        root,
+        { app: true },
+        { today: '2027-01-01', warnings },
+    );
+
+    assert.deepEqual(
+        warnings
+            .filter((warning) => warning.includes('conventions F64'))
+            .map((warning) => warning.split(' reads ')[0]),
+        [
+            'conventions F64 (bounded collection reads): app/Services/Mcp/ListRecordsService.php:4',
+            'conventions F64 (bounded collection reads): app/Services/Mcp/ListRecordsService.php:7',
+            'conventions F64 (bounded collection reads): app/Services/Mcp/ListRecordsService.php:10',
+        ],
+    );
+});
+
 test('F48 rejects native date and time inputs in TSX, JavaScript and Blade', () => {
     const errors = productUiErrors({
         'resources/js/pages/form.tsx': `// Native fields live in the fixture below.

@@ -23,15 +23,27 @@ How the five layers look in a qiick app. Each topic has a pattern page with its 
 
 ## Bound growing collection reads
 
-Paginate or bound every query whose results can grow with user data, including nested relationships. Apply authorization and filters before the bound. Cap page and batch sizes on the server. Use progressive requests or a capped payload that shows “showing N of M” when the caller receives a subset. Exports stream from bounded chunks and jobs process bounded chunks without collecting the entire result in memory. The only exception is a provable small hard maximum, documented next to the query as `// collection-max: <N> <what enforces the maximum>`.
+Paginate or bound every query whose results can grow with user data, including nested relationships. Apply authorization and filters before the bound. Cap page and batch sizes on the server. Use progressive requests or a capped payload that shows “showing N of M” when the caller receives a subset. If the exact total is expensive at 1 million rows, use a capped or estimated total and label it, for example “Showing 50 of 1,000+”. Exports stream from bounded chunks and jobs process bounded chunks without collecting the entire result in memory. The only exception is a provable small hard maximum, documented next to the query as `// collection-max: <N> <what enforces the maximum>`.
 
-For keyset pagination, use a stable, indexed order with a unique, non-null final key. This example uses a fixed page size and an index on `(organisation_id, id)`. Apply the query in the read service with the authorized organisation ID.
+For keyset pagination, use a stable, indexed order with a unique, non-null final key. Laravel cursors encode the ordering values, so use values allowed in the public contract. This example orders by the time-ordered public UUID with an index on `(organisation_id, public_id)`. Apply the query in the read service with the authorized organisation ID. For MCP, the server wraps the continuation in its own opaque cursor.
 
 ```php
-$recordPage = Record::query()
-    ->where('organisation_id', $organisationId)
-    ->orderBy('id')
+$visibleRecords = Record::query()->where('organisation_id', $organisationId);
+
+$recordPage = (clone $visibleRecords)
+    ->orderBy('public_id')
     ->cursorPaginate(self::PAGE_SIZE);
+```
+
+When a view using this query needs a capped total, count a limited subquery over the same filtered rows. Read one extra match to distinguish an exact count at the cap from a lower bound. With `TOTAL_COUNT_CAP` set to 1,000, the outer count reads at most 1,001 matches.
+
+```php
+$countedRecords = (clone $visibleRecords)
+    ->select('public_id')
+    ->limit(self::TOTAL_COUNT_CAP + 1);
+$matchingCount = DB::query()->fromSub($countedRecords, 'counted_records')->count();
+$total = min($matchingCount, self::TOTAL_COUNT_CAP);
+$totalIsCapped = $matchingCount > self::TOTAL_COUNT_CAP;
 ```
 
 In a job, process one chunk at a time using a stable key. The action must be safe to repeat on retry. For a job that can exceed the worker's time limit, checkpoint the last completed key and continue in another job.

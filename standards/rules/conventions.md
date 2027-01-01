@@ -36,7 +36,7 @@ With a `conventions` object in `qiick-standards.json`, `app-ui-drift / standards
 
 `standards/scripts/check-conventions.mjs` runs from the standards drift check (`sync-standards.mjs --check`). F48, F49, F50, F51, F52 and F63 run in products (F51, F52 and F63 as warnings until adopted). F64 also runs in PHP products and packages without a `conventions` object. The checks read source text. The repo's tests and the fleet conformance suite prove behaviour. Run with `--all` to see what a repo would have to fix before it adopts the other checks.
 
-F64 checks direct calls to model `::all()` and common query chains ending in `get()` in PHP controllers, MCP tools and jobs. It recognizes models imported from a `Models` namespace and fully qualified model names, and accepts an adjacent `collection-max` comment with the numeric maximum and its justification. Review service queries, relationships, exports and other indirect or custom queries against the full rule. Findings warn until the repository lists F64 in `conventions.adopted` or until 2027-03-01, when they become errors.
+F64 checks direct calls to model `::all()` and common query chains ending in `get()` in PHP controllers, jobs and code under MCP directories, including MCP services. It recognizes models imported from a `Models` namespace and fully qualified model names, and accepts an adjacent `collection-max` comment with the numeric maximum and its justification. Review service queries, relationships, exports and other indirect or custom queries against the full rule. Findings warn until the repository lists F64 in `conventions.adopted` or until 2027-03-01, when they become errors.
 
 ```json
 {

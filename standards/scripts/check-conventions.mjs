@@ -1064,6 +1064,52 @@ const MODEL_IMPORT =
     /\buse\s+[\w\\]+\\Models\\(?:\w+\\)*(?<name>\w+)(?:\s+as\s+(?<alias>\w+))?\s*;/g;
 const QUALIFIED_MODEL = /\\Models\\(?:\w+\\)*\w+$/;
 const COLLECTION_MAX = /^\s*\/\/\s*collection-max:\s*[1-9]\d*\s+\S/;
+const MODEL_QUERY_METHODS = new Set([
+    'query',
+    'where',
+    'orWhere',
+    'whereIn',
+    'whereNotIn',
+    'whereNull',
+    'whereNotNull',
+    'whereBetween',
+    'whereHas',
+    'when',
+    'select',
+    'addSelect',
+    'with',
+    'orderBy',
+    'orderByDesc',
+    'latest',
+    'oldest',
+    'distinct',
+]);
+
+/**
+ * Follow known builder calls at the outer level. A filter callback may have
+ * its own query chain, so skip the callback before inspecting the next call.
+ * @param {string} code
+ * @param {string} method
+ * @param {number} openingIndex
+ */
+function unboundedModelReadMethod(code, method, openingIndex) {
+    const chainedCall = /\s*->\s*(\w+)\s*\(/y;
+
+    while (MODEL_QUERY_METHODS.has(method)) {
+        const argumentsText = balancedArguments(code, openingIndex);
+        chainedCall.lastIndex = openingIndex + argumentsText.length + 2;
+        const nextCall = chainedCall.exec(code);
+
+        if (!nextCall) {
+            return null;
+        }
+
+        method = nextCall[1];
+        openingIndex = chainedCall.lastIndex - 1;
+    }
+
+    return method === 'all' || method === 'get' ? method : null;
+}
 
 /**
  * Report direct reads through conventional model names and common unbounded
@@ -1071,20 +1117,7 @@ const COLLECTION_MAX = /^\s*\/\/\s*collection-max:\s*[1-9]\d*\s+\S/;
  * @param {RepoSnapshot} repo
  */
 function findUnboundedModelReads(repo) {
-    const queryMethod =
-        '(?:query|where|whereIn|whereNotIn|whereNull|whereNotNull|whereBetween|select|addSelect|with|orderBy|orderByDesc|latest|oldest|distinct)';
-    const argumentsPattern = String.raw`\s*\((?:[^()]|\([^()]*\))*\)`;
-    const queryCall = queryMethod + argumentsPattern;
-    const modelRead = new RegExp(
-        '(?<model>\\\\?[\\w\\\\]+)\\s*::\\s*' +
-            '(?:' +
-            queryCall +
-            '(?:\\s*->\\s*' +
-            queryCall +
-            ')*\\s*->\\s*)?' +
-            '(?<method>all|get)\\s*\\(',
-        'g',
-    );
+    const modelCall = /(?<model>\\?[\w\\]+)\s*::\s*(?<method>\w+)\s*\(/g;
 
     return repo.sourceFiles
         .filter((file) => /[/\\](?:Controllers|Mcp|Jobs)[/\\]/i.test(file.path))
@@ -1104,7 +1137,7 @@ function findUnboundedModelReads(repo) {
             );
             const findings = [];
 
-            for (const { index, groups } of code.matchAll(modelRead)) {
+            for (const { 0: call, index, groups } of code.matchAll(modelCall)) {
                 if (
                     !modelNames.has(groups.model) &&
                     !QUALIFIED_MODEL.test(groups.model)
@@ -1112,11 +1145,21 @@ function findUnboundedModelReads(repo) {
                     continue;
                 }
 
+                const method = unboundedModelReadMethod(
+                    code,
+                    groups.method,
+                    index + call.length - 1,
+                );
+
+                if (!method) {
+                    continue;
+                }
+
                 const line = code.slice(0, index).split('\n').length;
 
                 if (!COLLECTION_MAX.test(sourceLines[line - 2] ?? '')) {
                     findings.push(
-                        `${file.path}:${line} reads ${groups.model} using ${groups.method}() without a query bound. Page, cap or chunk the read.`,
+                        `${file.path}:${line} reads ${groups.model} using ${method}() without a query bound. Page, cap or chunk the read.`,
                     );
                 }
             }
