@@ -17,6 +17,15 @@ import {
     validateSupplyChainFixturePaths,
 } from '../standards/scripts/check-conventions.mjs';
 
+const temporaryRoots = new Set();
+
+test.afterEach(() => {
+    for (const root of temporaryRoots) {
+        fs.rmSync(root, { force: true, recursive: true });
+        temporaryRoots.delete(root);
+    }
+});
+
 /**
  * A temporary repo: composer.json named after the package plus the given files.
  * @param {Record<string, string>} files - relative path => content
@@ -24,6 +33,7 @@ import {
  */
 function makeRepo(files, composerName = 'qiick/laravel-demo') {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'qiick-conventions-'));
+    temporaryRoots.add(root);
 
     fs.writeFileSync(
         path.join(root, 'composer.json'),

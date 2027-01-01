@@ -19,6 +19,15 @@ const VISIBLE_BLOCK_BEGIN =
     '> **qiick-standards:begin.** Generated from qiick-io/app-ui standards. Do not edit inside this block; run the sync (see `qiick-standards.json`).';
 const VISIBLE_BLOCK_END = '> **qiick-standards:end.**';
 
+const temporaryRoots = new Set();
+
+test.afterEach(() => {
+    for (const root of temporaryRoots) {
+        fs.rmSync(root, { force: true, recursive: true });
+        temporaryRoots.delete(root);
+    }
+});
+
 /**
  * A throwaway repo with a qiick-standards.json and the given files.
  * @param {Record<string, unknown>} config
@@ -26,6 +35,7 @@ const VISIBLE_BLOCK_END = '> **qiick-standards:end.**';
  */
 function makeRepo(config, files = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'qiick-standards-'));
+    temporaryRoots.add(root);
 
     fs.writeFileSync(
         path.join(root, 'qiick-standards.json'),
@@ -98,6 +108,16 @@ jobs:
     steps:
       - run: gh issue create --title "Nightly CI failed"
 `;
+
+test('removes nested repo fixtures after the test that owns them', async (testContext) => {
+    let root;
+    await testContext.test('creates a repo fixture', () => {
+        root = makeRepo({}, { 'docs/agents/example.md': 'example' });
+        assert.ok(fs.existsSync(path.join(root, 'docs/agents/example.md')));
+    });
+
+    assert.equal(fs.existsSync(root), false);
+});
 
 test('a synced repo passes the check', () => {
     const root = makeRepo({ uiPreset: 'Blue', php: true, eslint: true });
