@@ -11,7 +11,9 @@
 
 ## Where each rule is
 
-With a `conventions` object in `qiick-standards.json`, the standards drift check runs the static checks of F19, F20, F22–F24, F26, F29, F30, F34, F36–F38, F40–F42 and F57; the checks of the rules marked _required before the first stable release_ fail once the CHANGELOG has one, and `--all` lists them before that. **F36–F45 and F57 are staged:** their findings are warnings until the repo lists the id in `conventions.adopted` (`"adopted": ["F36", "F41"]`), and errors for every repo from 2027-03-01, so a standards pin bump never fails on a convention it did not set out to adopt; `migrations-frozen / migrations-frozen` checks F21; `scripts/check-repo-settings.mjs` in app-ui checks that private vulnerability reporting is on and that every published advisory has a CVE ID (F41). An exception is a `conventions.divergences` entry like any other convention.
+With a `conventions` object in `qiick-standards.json`, the standards drift check runs the static checks of F19, F20, F22–F24, F26, F29, F30, F34, F36–F38, F40–F43 and F57. PHP products and packages also receive F43 and F57 findings without that object. F22 checks the age of the restore drill once the CHANGELOG has a stable release. The checks for F37, F38 and F40 apply once the CHANGELOG has a stable release, and `--all` lists their findings before that. **F36–F45 and F57 are staged:** findings warn until the repo lists the rule ID in `conventions.adopted` (`"adopted": ["F36", "F41"]`) or until 2027-03-01, when they become errors. An exception is a `conventions.divergences` entry like any other convention.
+
+`migrations-frozen / migrations-frozen` checks F21. The app-ui script `scripts/check-repo-settings.mjs` checks that private vulnerability reporting is on and every published advisory has a CVE ID (F41).
 
 | Rule                                                                                                                                             | Page                                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
@@ -58,7 +60,7 @@ F25, F27, F28, F35 and F39 are in the conventions rules, F43–F46 in the reposi
 
 ## F21 Expand / contract schema changes
 
-**Rule.** Once migrations freeze, schema changes use new migrations (the migration contract in the code rules). After the first stable release, a release runs its migrations while the previous release's code may still serve requests (rolling deploys, queue workers that finish their jobs, a rollback), so no migration may break that code:
+**Rule.** Schema changes to production use new, restartable migrations. Preserve every file already run in production and record it in the explicit freeze baseline, including during beta. In `database/migrations/.frozen` record one line per migration as `<git-blob>  <repo-relative-path>`, using the blob from the deployed revision. Keep the baseline append-only. See the [migration contract](code.md#contracts-never-break-them). After the first stable release, a release runs its migrations while the previous release's code may still serve requests (rolling deploys, queue workers that finish their jobs, a rollback), so no migration may break that code:
 
 1. **Expand** (release N): add the new column or table, nullable or with a default; write both the old and the new place; backfill in chunks (a queued job or a `<app>:` command, not one `UPDATE` in the migration).
 2. **Switch** (release N or N+1): read only the new place; stop writing the old one.

@@ -12,7 +12,7 @@ Every qiick repo is configured the same way, so a check name, a label or a merge
     - read the `.env` in use before every `migrate` (which connection, which database), and only ever migrate the database of your own worktree;
     - run `gh` as the maintainer's account (`gh auth status` shows it active) and never as a second account logged in on the machine;
     - no `Co-authored-by` or other attribution trailers (see the git rules).
-- **F43 Governance and OpenSSF Best Practices:** every public repo has `GOVERNANCE.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) and `CONTRIBUTING.md` from `standards/templates/`, and holds the [OpenSSF Best Practices](https://www.bestpractices.dev) **passing** badge in its README (silver is the next goal); the badge level is checked in review.
+- **F43 Governance and OpenSSF Best Practices:** every public repo has `GOVERNANCE.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) and `CONTRIBUTING.md` from `standards/templates/` before stable 1.0 and records a dated target after 1.0 for the [OpenSSF Best Practices](https://www.bestpractices.dev) passing badge.
 - **F44 REUSE / SPDX licensing:** every repo has a `REUSE.toml` that gives every file a copyright and an SPDX licence (a file's own header wins), annotates every copied upstream file with its own licence, keeps its licence texts in `LICENSES/`, and passes `reuse lint` in CI through the reusable `reuse.yml`.
 - **F45 Reviews and docs:** review comments follow [Conventional Comments](https://conventionalcomments.org) (`praise:`, `nitpick:`, `suggestion:`, `issue:`, `todo:`, `question:`, `thought:`, `chore:`, `note:`, with `(blocking)` or `(non-blocking)`); the `docs/` index (`docs/README.md`) is organised by [Diátaxis](https://diataxis.fr) into **Tutorials**, **How-to guides**, **Reference** and **Explanation**; the `security` commit type is accepted by `pr-title / commitlint`; README and install docs keep only versions that carry meaning (see below).
 
@@ -67,13 +67,15 @@ Every qiick repo is configured the same way, so a check name, a label or a merge
 
 ## F43 Governance and OpenSSF Best Practices
 
-**Rule.** Every public repo has, at its root (or in `.github/`):
+**Rule.** Before stable 1.0, every public repo has these files at its root or in `.github/`:
 
 - `GOVERNANCE.md` (`standards/templates/GOVERNANCE.md`): who decides (the maintainer), how a decision is made and recorded, how someone becomes a maintainer, the CRA classification and Art. 14 reporting owner (F57; support period and updates remain F38) and what happens if the maintainer is unavailable.
 - `CODE_OF_CONDUCT.md`: the [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) text (`standards/templates/CODE_OF_CONDUCT.md`, CC BY 4.0), with the fleet's reporting contact.
 - `CONTRIBUTING.md` (`standards/templates/CONTRIBUTING.md`): issue first, the branch and commit rules, the repo's quality gate, how to report a vulnerability (never an issue) and that contributions are licensed under the repo's licence.
 
-The maintainer registers the repo at [bestpractices.dev](https://www.bestpractices.dev), answers the passing criteria with links to the evidence the standards already produce (F19 policy, F24 audits, F32 scanning, F36 provenance, the tests), and puts the badge in the README:
+Record the current CRA basis in `GOVERNANCE.md`: a natural person publishes the releases, with no EU monetization. The maintainer owns any required reporting and revisits the classification if EU monetization starts or the publisher becomes a legal entity. See [F57](compliance.md#f57-cra-classification-and-art-14-reporting).
+
+Record a dated follow-up after 1.0 for the passing OpenSSF badge. Packages retain the March 2027 target. The maintainer registers the repo at [bestpractices.dev](https://www.bestpractices.dev), answers the passing criteria with links to the evidence the standards already produce (F19 policy, F24 audits, F32 scanning, F36 provenance, the tests), and puts the badge in the README:
 
 ```markdown
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/<id>/badge)](https://www.bestpractices.dev/projects/<id>)
@@ -81,7 +83,7 @@ The maintainer registers the repo at [bestpractices.dev](https://www.bestpractic
 
 **Why.** On 2026-11-29 `CONTRIBUTING.md` was in 11 of 13 repos, `CODE_OF_CONDUCT.md` in 4 and `GOVERNANCE.md` in none, and no repo held the Best Practices badge (11 showed the Scorecard badge, F32, which measures settings, not practices). The badge is the self-assessment customers and package indexes recognise, and most of its passing criteria are things the fleet already does but had never written down in one place.
 
-**Checked by.** F43 in the conventions check: the three files exist and `CODE_OF_CONDUCT.md` names Contributor Covenant version 2.1. The badge is review evidence: a link cannot tell a passing project from one in progress, so the reviewer opens the project page.
+**Checked by.** The conventions check verifies the three files and Contributor Covenant version 2.1 (F43) and the CRA fields (F57). PHP products and packages receive these findings even without a `conventions` object. Each rule warns until it is listed in `conventions.adopted` or until 2027-03-01, including in repositories that already shipped stable. Adopt both rules when preparing the first stable 1.0 release. The reviewer verifies the badge on the linked project page.
 
 **Exceptions.** A private repository (foruli-core, the marketing sites) needs no badge and no code of conduct; it diverges F43.
 

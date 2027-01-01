@@ -36,6 +36,8 @@ import { useReturnFocus } from '@/hooks/use-return-focus';
 
 type StepUpFormProps = {
     transport: StepUpTransport;
+    /** Opaque server reference that changes with the reviewed flow or action list. */
+    reviewKey?: string;
     typedName?: string;
     expired?: boolean;
     /** Account security (or recovery) URL when no eligible method is available. */
@@ -55,7 +57,12 @@ type StepUpDialogProps = StepUpFormProps & {
 };
 
 /** Render inside the existing surface when a drawer or dialog owns the draft. */
-export function StepUpForm({
+export function StepUpForm({ reviewKey, ...props }: StepUpFormProps) {
+    return <StepUpFormContent key={reviewKey} {...props} />;
+}
+
+/** Bind credential fields and in-flight verification to one reviewed context. */
+function StepUpFormContent({
     transport,
     typedName,
     expired = false,
@@ -65,7 +72,7 @@ export function StepUpForm({
     blockedHelp,
     onCancel,
     onConfirmed,
-}: StepUpFormProps) {
+}: Omit<StepUpFormProps, 'reviewKey'>) {
     const { t } = useTranslation();
     const fieldId = useId();
     const passwordId = `${fieldId}-password`;

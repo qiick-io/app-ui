@@ -2,9 +2,9 @@
 #
 # Packages freeze their published migrations at the first RC or stable tag,
 # whichever comes first. Products freeze at their first stable tag. Beta
-# tags never freeze migrations. Once stable, the main branch and optional
-# database/migrations/.frozen baseline are protected too, and new migrations
-# follow expand / contract (F21).
+# tags never freeze migrations. The explicit .frozen baseline protects
+# production migrations at any version. Once stable, the main branch is
+# protected too and new migrations follow expand / contract (F21).
 
 # Usage: scripts/migrations-frozen.sh [base-ref]   (from the repository root, with the tags and
 #        origin/main fetched; base-ref is the PR's base branch, e.g. origin/develop)
@@ -62,8 +62,7 @@ if [ -f qiick-standards.json ] && node -e 'process.exit(require("./qiick-standar
 fi
 
 if [ -z "$STABLE_TAG" ] && [ -z "$FIRST_RC_TAG" ]; then
-    printf 'No stable release yet: migrations are editable (decision 2026-11-20)\n'
-    exit 0
+    printf 'No migration freeze tag yet: only explicitly frozen migrations are protected.\n'
 fi
 
 if [ -n "$FIRST_RC_TAG" ]; then
@@ -96,29 +95,32 @@ if [ -n "$STABLE_TAG" ]; then
         node "$(dirname "${BASH_SOURCE[0]}")/check-expand-contract.mjs" "$STABLE_TAG" "${new_migrations[@]}" || errors=$((errors + 1))
     fi
 
+fi
+
+if [ -f "$BASELINE" ]; then
     printf '==> Freeze baseline %s\n' "$BASELINE"
 
-    [ -f "$BASELINE" ] || printf 'No %s: only main and the latest stable tag are compared.\n' "$BASELINE"
+    while read -r blob path || [ -n "$blob" ]; do
+        case "$blob" in '' | '#'*) continue ;; esac
 
-    if [ -f "$BASELINE" ]; then
-        while read -r blob path; do
-            case "$blob" in '' | '#'*) continue ;; esac
+        now="$(current_blob "$path")"
 
-            now="$(current_blob "$path")"
-
-            if [ -z "$now" ]; then
-                fail "$path is frozen ($BASELINE) and was deleted or renamed: add a new migration instead"
-            elif [ "$now" != "$blob" ]; then
-                fail "$path is frozen ($BASELINE) and was modified: add a new migration instead"
-            fi
-        done < "$BASELINE"
-
-        # The baseline only grows: every line of the base branch's copy is still there.
-        if [ -n "$BASE_REF" ] && git cat-file -e "$BASE_REF:$BASELINE" 2>/dev/null; then
-            while IFS= read -r line; do
-                grep -qxF -- "$line" "$BASELINE" || fail "$BASELINE dropped or changed the line: $line"
-            done < <(git show "$BASE_REF:$BASELINE" | grep -v '^#' | grep -v '^$')
+        if [ -z "$now" ]; then
+            fail "$path is frozen ($BASELINE) and was deleted or renamed: add a new migration instead"
+        elif [ "$now" != "$blob" ]; then
+            fail "$path is frozen ($BASELINE) and was modified: add a new migration instead"
         fi
+    done < "$BASELINE"
+fi
+
+# Preserve every entry from the base branch, including when a PR deletes the baseline.
+if [ -n "$BASE_REF" ] && git cat-file -e "$BASE_REF:$BASELINE" 2>/dev/null; then
+    if [ ! -f "$BASELINE" ]; then
+        fail "$BASELINE was deleted: keep the production migration baseline"
+    else
+        while IFS= read -r line; do
+            grep -qxF -- "$line" "$BASELINE" || fail "$BASELINE dropped or changed the line: $line"
+        done < <(git show "$BASE_REF:$BASELINE" | grep -v '^#' | grep -v '^$')
     fi
 fi
 

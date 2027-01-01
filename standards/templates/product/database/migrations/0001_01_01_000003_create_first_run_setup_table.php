@@ -11,14 +11,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('first_run_setup', function (Blueprint $table): void {
-            $table->unsignedTinyInteger('id')->primary();
-            $table->string('token_hash', 64)->nullable();
-            $table->unsignedBigInteger('expires_at')->default(0);
-            $table->boolean('is_claimed')->default(false);
-        });
+        if (! Schema::hasTable('first_run_setup')) {
+            Schema::create('first_run_setup', function (Blueprint $table): void {
+                $table->unsignedTinyInteger('id')->primary();
+                $table->string('token_hash', 64)->nullable();
+                $table->unsignedBigInteger('expires_at')->default(0);
+                $table->boolean('is_claimed')->default(false);
+            });
+        }
 
-        DB::table('first_run_setup')->insert(['id' => 1]);
+        // The DDL can commit before the singleton row is created. A retry preserves an existing claim.
+        DB::table('first_run_setup')->upsert([['id' => 1]], ['id'], ['id']);
     }
 
     public function down(): void

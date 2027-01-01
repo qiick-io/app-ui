@@ -85,6 +85,8 @@ Which of these rules CI checks, and from when, is in the [data and operations ru
 - **Relying party:** sends `id_token_hint`, `client_id`, `post_logout_redirect_uri` and `state`; checks `state` on return. Validates the logout token (§2.6), rejects replays (`jti`), and keeps revocations durable (fleet policy may be stricter than the minimum).
 - **Front-channel logout** ([Front-Channel Logout 1.0 §§2–4](https://openid.net/specs/openid-connect-frontchannel-1_0.html)) remains optional behind an explicit config flag; iframe origins follow F47 when used.
 
+Relying parties that serve private Inertia pages also apply the [session history contract](https://github.com/qiick-io/app-ui/blob/develop/docs/inertia-session-history.md) when a front-channel or back-channel logout invalidates a session.
+
 **Why.** Session termination across the fleet's SSO products has to mean the same thing on every relying party. The 2026-12-10 audit treated these specs as the logout baseline next to RFC 9700 and RFC 8725.
 
 **Checked by.** Signaculum and `laravel-oidc` tests (F12); review of discovery documents and logout routes. No fleet-wide static conventions check yet.

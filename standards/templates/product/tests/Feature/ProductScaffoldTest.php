@@ -6,12 +6,16 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\SetupLinkService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
+use PDOException;
+use RuntimeException;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -63,6 +67,20 @@ final class ProductScaffoldTest extends TestCase
         $this->assertNull($setup->issue());
     }
 
+    public function test_setup_migration_can_resume_after_its_table_was_created(): void
+    {
+        $setupRows = DB::table('first_run_setup');
+        $setupRows->delete();
+        $migration = require database_path('migrations/0001_01_01_000003_create_first_run_setup_table.php');
+
+        $migration->up();
+        $this->assertDatabaseHas('first_run_setup', ['id' => 1, 'is_claimed' => false]);
+
+        $setupRows->where('id', 1)->update(['is_claimed' => true]);
+        $migration->up();
+        $this->assertDatabaseHas('first_run_setup', ['id' => 1, 'is_claimed' => true]);
+    }
+
     public function test_only_configured_proxies_can_forward_client_metadata(): void
     {
         Route::get('/proxy-test', fn (Request $request) => [
@@ -112,5 +130,23 @@ final class ProductScaffoldTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->component('errors/error-page')->where('isSignedIn', true));
 
         $this->getJson('/api/v1/missing')->assertNotFound()->assertJsonStructure(['message']);
+    }
+
+    public function test_caught_and_uncaught_database_errors_use_safe_reporting(): void
+    {
+        $databaseError = new QueryException(
+            'sqlite',
+            'select * from users where email = ?',
+            ['owner@example.test'],
+            new PDOException('synthetic database failure', 23000),
+        );
+        Log::shouldReceive('error')->twice()->with('Database operation failed.', [
+            'exception_class' => QueryException::class,
+            'exception_code' => 23000,
+        ]);
+
+        report(new RuntimeException('Account lookup failed', previous: $databaseError));
+        Route::get('/api/database-error-for-test', static fn (): never => throw $databaseError);
+        $this->getJson('/api/database-error-for-test')->assertInternalServerError();
     }
 }

@@ -311,7 +311,10 @@ try {
     edit(
         'bootstrap/app.php',
         '        $exceptions->shouldRenderJsonWhen(',
-        "        $exceptions->dontFlash(['setup_token']);\n        $exceptions->respond(new \\App\\Http\\Responses\\RenderProductErrorResponse);\n\n        $exceptions->shouldRenderJsonWhen(",
+        "        $exceptions->dontFlash(['setup_token']);\n" +
+            '        $exceptions->report((new \\App\\Services\\PersonalDataDatabaseErrorService)->report(...));\n' +
+            '        $exceptions->respond(new \\App\\Http\\Responses\\RenderProductErrorResponse);\n\n' +
+            '        $exceptions->shouldRenderJsonWhen(',
     );
     fs.appendFileSync(
         path.join(app, 'routes/console.php'),
@@ -340,7 +343,15 @@ try {
     edit(
         'resources/js/app.tsx',
         'import { createInertiaApp }',
-        "import './i18n';\nimport { routeProgress } from '@/lib/route-progress';\nimport { createInertiaApp }",
+        "import './i18n';\n" +
+            "import { installPrivateInertiaHistoryGuard } from '@/lib/private-inertia-history';\n" +
+            "import { routeProgress } from '@/lib/route-progress';\n" +
+            'import { createInertiaApp, router }',
+    );
+    edit(
+        'resources/js/app.tsx',
+        'createInertiaApp({',
+        'installPrivateInertiaHistoryGuard(() => router.clearHistory());\n\ncreateInertiaApp({',
     );
     edit(
         'resources/js/app.tsx',

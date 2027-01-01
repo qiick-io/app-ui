@@ -1875,8 +1875,14 @@ test('F36 reads the exact caller job, its trigger and its effective permissions'
     );
 });
 
+const preStablePackageChangelog =
+    '# Changelog\n\n## [Unreleased]\n\n## [0.9.0] - 2026-11-24\n\n[0.9.0]: https://github.com/qiick-io/laravel-demo/compare/v0.8.0...v0.9.0\n';
+
 test('the staged conventions warn until adopted or until 2027-03-01', () => {
-    const withoutGovernance = { ...conformingPackage };
+    const withoutGovernance = {
+        ...conformingPackage,
+        'CHANGELOG.md': preStablePackageChangelog,
+    };
 
     delete withoutGovernance['GOVERNANCE.md'];
     const root = makeRepo(withoutGovernance);
@@ -1957,6 +1963,52 @@ Revisit on monetisation or formation of a company.
         ),
         [],
     );
+});
+
+test('governance and CRA are staged for an already-stable app or package', () => {
+    const root = makeRepo({
+        'CHANGELOG.md': '## [1.5.23]\n\n## [1.0.0]',
+        'CONTRIBUTING.md': conformingPackage['CONTRIBUTING.md'],
+        'CODE_OF_CONDUCT.md': conformingPackage['CODE_OF_CONDUCT.md'],
+    });
+    const governanceIds = (messages) =>
+        messages.flatMap((message) => {
+            const match = /^conventions (F43|F57) /.exec(message);
+
+            return match ? [match[1]] : [];
+        });
+    const today = '2027-01-01';
+
+    for (const config of [{ app: true }, { package: true }]) {
+        const warnings = [];
+        assert.deepEqual(
+            governanceIds(
+                findConventionViolations(root, config, { today, warnings }),
+            ),
+            [],
+        );
+        assert.deepEqual(governanceIds(warnings), ['F43', 'F57']);
+
+        const adoptionWarnings = [];
+        assert.deepEqual(
+            governanceIds(
+                findConventionViolations(
+                    root,
+                    { ...config, conventions: { adopted: ['F43'] } },
+                    { today, warnings: adoptionWarnings },
+                ),
+            ),
+            ['F43'],
+        );
+        assert.deepEqual(governanceIds(adoptionWarnings), ['F57']);
+
+        assert.deepEqual(
+            governanceIds(
+                findConventionViolations(root, config, { today: '2027-03-01' }),
+            ),
+            ['F43', 'F57'],
+        );
+    }
 });
 
 test('F57 rejects placeholders, commented headings and incomplete sections', () => {
@@ -2086,6 +2138,7 @@ test('F57 requires a populated reporting owner within the visible regulatory sec
 test('F57 is staged: warns until adopted or 2027-03-01', () => {
     const root = makeRepo({
         ...conformingPackage,
+        'CHANGELOG.md': preStablePackageChangelog,
         'GOVERNANCE.md': '# Governance\n',
     });
     /** @type {string[]} */
@@ -2126,6 +2179,7 @@ test('F57 with F43 allows a private repository without GOVERNANCE.md', () => {
     };
     const root = makeRepo({
         ...conformingPackage,
+        'CHANGELOG.md': preStablePackageChangelog,
     });
 
     fs.rmSync(path.join(root, 'GOVERNANCE.md'));

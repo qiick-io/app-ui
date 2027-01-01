@@ -13,7 +13,11 @@ Thanks for helping. This repository follows the qiick standards (`AGENTS.md`); t
 
 ## Security issues
 
-Never open a public issue for a vulnerability. Follow `SECURITY.md` (GitHub private vulnerability reporting).
+Report a vulnerability privately through the process in `SECURITY.md`.
+
+For a dependency security bump whose advisory and fix are public, branch from `develop` as `security/deps-<package>` and open an issue-free PR titled `security(deps): …`. Link the advisory in the PR description.
+
+After a fix merges into a non-default branch, the maintainer closes any issue it resolved that GitHub left open and links the merged PR.
 
 ## Conduct
 

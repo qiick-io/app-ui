@@ -56,13 +56,13 @@ const PRODUCT_UI_CONVENTION_IDS = new Set([
     'F52',
     'F63',
 ]);
+const PHP_GOVERNANCE_CONVENTION_IDS = new Set(['F43', 'F57']);
 
 /**
  * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12, F55 on
  * 2026-12-13, F57 on 2026-12-15, F63 on 2026-12-25) that a repo adopts one by one: until it lists
  * an id in `conventions.adopted`, or until the date below, their findings are
- * warnings, so a standards pin bump never fails on a convention the bump did
- * not set out to adopt.
+ * warnings.
  */
 const STAGED_CONVENTION_IDS = new Set([
     'F36',
@@ -3245,8 +3245,8 @@ export function findDivergenceErrors(divergences, today) {
 }
 
 /**
- * Product UI rules always run in products. The other rules require a
- * `conventions` object.
+ * Product UI rules always run in products. Governance rules also run in PHP
+ * products and packages. The other rules require a `conventions` object.
  * @param {string} targetRoot
  * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown>, site?: boolean, adopted?: string[] } }} config
  * @param {{ today?: string, checks?: ConventionCheck[] }} [options]
@@ -3265,7 +3265,7 @@ export function findConventionViolations(
     const hasConventions =
         typeof config.conventions === 'object' && config.conventions !== null;
 
-    if (!hasConventions && config.app !== true) {
+    if (!hasConventions && config.app !== true && config.package !== true) {
         return [];
     }
 
@@ -3301,7 +3301,9 @@ export function findConventionViolations(
     for (const check of checks) {
         if (
             !check.appliesTo.includes(repo.kind) ||
-            (!hasConventions && !PRODUCT_UI_CONVENTION_IDS.has(check.id))
+            (!hasConventions &&
+                !PRODUCT_UI_CONVENTION_IDS.has(check.id) &&
+                !PHP_GOVERNANCE_CONVENTION_IDS.has(check.id))
         ) {
             continue;
         }

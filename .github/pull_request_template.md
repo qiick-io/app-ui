@@ -15,6 +15,10 @@ Closes #
 - [ ] Playground checked in light and dark mode; screenshots attached for UI changes
 - [ ] User-visible change: fragment added in `changelog.d/` (never edit `CHANGELOG.md`)
 
+## Tracking
+
+Link the issue with `Closes #<issue>` when applicable. Public dependency security bumps use `security/deps-<package>`, a `security(deps): …` title and a link to the public advisory.
+
 ## Test plan
 
 _How you verified._
