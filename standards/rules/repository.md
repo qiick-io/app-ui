@@ -83,7 +83,7 @@ Record a dated follow-up after 1.0 for the passing OpenSSF badge. Packages retai
 
 **Why.** On 2026-11-29 `CONTRIBUTING.md` was in 11 of 13 repos, `CODE_OF_CONDUCT.md` in 4 and `GOVERNANCE.md` in none, and no repo held the Best Practices badge (11 showed the Scorecard badge, F32, which measures settings, not practices). The badge is the self-assessment customers and package indexes recognise, and most of its passing criteria are things the fleet already does but had never written down in one place.
 
-**Checked by.** The conventions check verifies the three files and Contributor Covenant version 2.1 (F43) and the CRA fields (F57). Findings start as warnings and become errors on adoption, at stable 1.0 or at the existing staged enforcement date, whichever comes first. The stable gate also runs in PHP products and packages without an explicit `conventions` setting. The badge is review evidence: a link cannot tell a passing project from one in progress, so the reviewer opens the project page.
+**Checked by.** The conventions check verifies the three files and Contributor Covenant version 2.1 (F43) and the CRA fields (F57). PHP products and packages receive these findings even without a `conventions` object. Each rule warns until it is listed in `conventions.adopted` or until 2027-03-01, including in repositories that already shipped stable. Adopt both rules when preparing the first stable 1.0 release. The reviewer verifies the badge on the linked project page.
 
 **Exceptions.** A private repository (foruli-core, the marketing sites) needs no badge and no code of conduct; it diverges F43.
 

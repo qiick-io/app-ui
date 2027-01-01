@@ -56,12 +56,13 @@ const PRODUCT_UI_CONVENTION_IDS = new Set([
     'F52',
     'F63',
 ]);
+const PHP_GOVERNANCE_CONVENTION_IDS = new Set(['F43', 'F57']);
 
 /**
  * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12, F55 on
  * 2026-12-13, F57 on 2026-12-15, F63 on 2026-12-25) that a repo adopts one by one: until it lists
  * an id in `conventions.adopted`, or until the date below, their findings are
- * warnings. Governance and CRA documentation are also required for stable 1.0.
+ * warnings.
  */
 const STAGED_CONVENTION_IDS = new Set([
     'F36',
@@ -3244,8 +3245,8 @@ export function findDivergenceErrors(divergences, today) {
 }
 
 /**
- * Product UI rules always run in products. Stable 1.0 also requires governance
- * and CRA documentation. The other rules require a `conventions` object.
+ * Product UI rules always run in products. Governance rules also run in PHP
+ * products and packages. The other rules require a `conventions` object.
  * @param {string} targetRoot
  * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown>, site?: boolean, adopted?: string[] } }} config
  * @param {{ today?: string, checks?: ConventionCheck[] }} [options]
@@ -3264,13 +3265,7 @@ export function findConventionViolations(
     const hasConventions =
         typeof config.conventions === 'object' && config.conventions !== null;
 
-    const hasStableMajor =
-        (config.app === true || config.package === true) &&
-        releasedVersions(readText(targetRoot, 'CHANGELOG.md') ?? '').some(
-            (version) => /^[1-9]\d*\.\d+\.\d+$/.test(version),
-        );
-
-    if (!hasConventions && config.app !== true && !hasStableMajor) {
+    if (!hasConventions && config.app !== true && config.package !== true) {
         return [];
     }
 
@@ -3285,14 +3280,10 @@ export function findConventionViolations(
             : [],
     };
     const adoptedIds = new Set(config.conventions?.adopted ?? []);
-    const isGovernanceReleaseGate = (id) =>
-        hasStableMajor && (id === 'F43' || id === 'F57');
     const isStagedOnly = (id) =>
         STAGED_CONVENTION_IDS.has(id) &&
         !isAlignmentReport &&
         !adoptedIds.has(id) &&
-        !(id === 'F57' && adoptedIds.has('F43')) &&
-        !isGovernanceReleaseGate(id) &&
         today < STAGED_CONVENTIONS_ENFORCED_FROM;
     /** @type {string[]} */
     const errors = findDivergenceErrors(divergences, today).map(
@@ -3312,7 +3303,7 @@ export function findConventionViolations(
             !check.appliesTo.includes(repo.kind) ||
             (!hasConventions &&
                 !PRODUCT_UI_CONVENTION_IDS.has(check.id) &&
-                !isGovernanceReleaseGate(check.id))
+                !PHP_GOVERNANCE_CONVENTION_IDS.has(check.id))
         ) {
             continue;
         }

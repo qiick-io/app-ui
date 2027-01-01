@@ -1965,51 +1965,50 @@ Revisit on monetisation or formation of a company.
     );
 });
 
-test('stable 1.0 and early F43 adoption enforce governance and CRA together', () => {
-    const withoutGovernance = { ...conformingPackage };
-    delete withoutGovernance['GOVERNANCE.md'];
-    const prerelease = makeRepo({
-        ...withoutGovernance,
-        'CHANGELOG.md': '## [1.0.0-rc.1]\n\n## [0.9.0]',
+test('governance and CRA are staged for an already-stable app or package', () => {
+    const root = makeRepo({
+        'CHANGELOG.md': '## [1.5.23]\n\n## [1.0.0]',
+        'CONTRIBUTING.md': conformingPackage['CONTRIBUTING.md'],
+        'CODE_OF_CONDUCT.md': conformingPackage['CODE_OF_CONDUCT.md'],
     });
-    const stable = makeRepo({
-        ...withoutGovernance,
-        'CHANGELOG.md': '## [1.0.0]\n\n## [0.9.0]',
-    });
-    const config = { package: true, conventions: {} };
-    const governanceErrors = (messages) =>
-        messages.filter((message) => /\bF(?:43|57)\b/.test(message));
-    const warnings = [];
+    const governanceIds = (messages) =>
+        messages.flatMap((message) => {
+            const match = /^conventions (F43|F57) /.exec(message);
+
+            return match ? [match[1]] : [];
+        });
     const today = '2027-01-01';
 
-    assert.deepEqual(
-        governanceErrors(
-            findConventionViolations(prerelease, config, { today, warnings }),
-        ),
-        [],
-    );
-    assert.equal(governanceErrors(warnings).length, 2);
-    assert.equal(
-        governanceErrors(findConventionViolations(stable, config, { today }))
-            .length,
-        2,
-    );
-    assert.equal(
-        governanceErrors(
-            findConventionViolations(stable, { package: true }, { today }),
-        ).length,
-        2,
-    );
-    assert.equal(
-        governanceErrors(
-            findConventionViolations(
-                prerelease,
-                { ...config, conventions: { adopted: ['F43'] } },
-                { today },
+    for (const config of [{ app: true }, { package: true }]) {
+        const warnings = [];
+        assert.deepEqual(
+            governanceIds(
+                findConventionViolations(root, config, { today, warnings }),
             ),
-        ).length,
-        2,
-    );
+            [],
+        );
+        assert.deepEqual(governanceIds(warnings), ['F43', 'F57']);
+
+        const adoptionWarnings = [];
+        assert.deepEqual(
+            governanceIds(
+                findConventionViolations(
+                    root,
+                    { ...config, conventions: { adopted: ['F43'] } },
+                    { today, warnings: adoptionWarnings },
+                ),
+            ),
+            ['F43'],
+        );
+        assert.deepEqual(governanceIds(adoptionWarnings), ['F57']);
+
+        assert.deepEqual(
+            governanceIds(
+                findConventionViolations(root, config, { today: '2027-03-01' }),
+            ),
+            ['F43', 'F57'],
+        );
+    }
 });
 
 test('F57 rejects placeholders, commented headings and incomplete sections', () => {

@@ -111,6 +111,16 @@ test('scaffolds a starter-kit app into a synced qiick product pinned to one ref'
         fs.readFileSync(path.join(root, '.gitignore'), 'utf8'),
         /graphify-out/,
     );
+    for (const file of [
+        'GOVERNANCE.md',
+        'CONTRIBUTING.md',
+        'CODE_OF_CONDUCT.md',
+    ]) {
+        fs.copyFileSync(
+            new URL(`../standards/templates/${file}`, import.meta.url),
+            path.join(root, file),
+        );
+    }
     assert.deepEqual(syncStandards(root, { isCheck: true }), []);
 });
 

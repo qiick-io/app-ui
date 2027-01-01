@@ -19,6 +19,16 @@ const VISIBLE_BLOCK_BEGIN =
     '> **qiick-standards:begin.** Generated from qiick-io/app-ui standards. Do not edit inside this block; run the sync (see `qiick-standards.json`).';
 const VISIBLE_BLOCK_END = '> **qiick-standards:end.**';
 
+const governanceFiles = Object.fromEntries(
+    ['GOVERNANCE.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md'].map((file) => [
+        file,
+        fs.readFileSync(
+            new URL(`../standards/templates/${file}`, import.meta.url),
+            'utf8',
+        ),
+    ]),
+);
+
 const temporaryRoots = new Set();
 
 test.afterEach(() => {
@@ -45,6 +55,10 @@ function makeRepo(config, files = {}) {
     // Every product must ignore the local graph; default fixtures pass that check.
     if (!Object.hasOwn(files, '.gitignore')) {
         files = { '.gitignore': '/graphify-out/\n', ...files };
+    }
+
+    if (config.app === true || config.package === true) {
+        files = { ...governanceFiles, ...files };
     }
 
     for (const [file, content] of Object.entries(files)) {
