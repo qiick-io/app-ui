@@ -35,6 +35,12 @@ Before writing framework or library code, or copying a component from an upstrea
 
 The Pest architecture test (`tests/Arch/NamingArchitectureTest.php`) enforces the suffixes, readonly DTOs, `declare(strict_types=1)`, no debugging helpers, no `env()` outside `config/`, no `DB` facade in controllers, and at most five public methods per controller (existing debt ratcheted in `naming-architecture.php`).
 
+## Bound growing collection reads
+
+F64 applies to every collection that can grow with user data, including nested collections. Keep the read and its consumer working with 3 items or 1 million. UI pages, REST, GraphQL and MCP use bounded pages, capped payloads with “showing N of M”, or progressive loading in bounded batches. Label capped or estimated totals when an exact count is expensive. Jobs and exports read in bounded chunks and process or stream each chunk before fetching the next.
+
+Apply the bound at the query. The only exception is a provable small hard maximum. Document its value and what enforces it in code next to the query. See the [backend examples](https://github.com/qiick-io/app-ui/blob/develop/standards/rules/backend.md#bound-growing-collection-reads).
+
 ## Formatting
 
 - Curly braces on every `if`, `else`, `for`, `foreach`, `while`, `do`. No single-line braceless control statements.

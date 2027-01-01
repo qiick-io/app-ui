@@ -17,6 +17,12 @@ Only when the spec asks for a public API; the Inertia UI never calls it.
 
 Public list endpoints use Laravel pagination meta. Query params: `page`, `per_page` (cap `config('api.max_per_page')`, 100), `sort` (`field` or `-field` for desc), `search`. Extra filters are flat snake_case query keys matching the resource attributes (no `filter[...]` nesting unless OpenAPI declares it). Same names as the admin list where the resource is shared.
 
+## Bounds for collection responses
+
+Every REST list, GraphQL collection and MCP list tool that can grow with user data must apply a server-side page size or payload cap, including nested lists. The only exception is a provable small hard maximum documented in code next to the query. Apply filters and access checks before paging. For an explicitly capped subset, return its size and a matching total so the caller can show “showing N of M”. If an exact count is expensive at 1 million rows, cap or estimate the total and say how it should be interpreted. For example, return `total: 1000` with `total_is_capped: true` so the caller can display “Showing 50 of 1,000+”. Document capped or estimated totals in the API contract and preserve the meaning of fields in existing responses.
+
+Document each REST endpoint's pagination method and maximum page size in OpenAPI. Keep the established Laravel `data`, `links` and `meta` envelope and pagination links. Use the existing offset contract where published and Laravel cursor pagination where warranted by the size of the list. Laravel cursors encode the sort values, so use public fields such as the public UUID. In GraphQL, give each growing connection a maximum page size and return continuation metadata. MCP list cursors are opaque strings. Clients send them back unchanged, and the server owns their encoding.
+
 ## Idempotency
 
 Require `Idempotency-Key` on create (and other retryable) endpoints. Same key + body replays the original response; same key + different body → `idempotency_payload_mismatch`; bucket per credential. Use `qiick/laravel-http-basics`, not a home-grown store.

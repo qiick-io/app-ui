@@ -187,6 +187,128 @@ function productUiErrors(files, config = { app: true }) {
     }).filter((error) => /\bF(?:48|49|50)\b/.test(error));
 }
 
+test('F64 flags direct unbounded Eloquent reads and stages its findings', () => {
+    const root = makeRepo({
+        'app/Http/Controllers/RecordController.php': String.raw`<?php
+use App\Models\Record;
+use App\Models\Settings\Option as Setting;
+use Illuminate\Support\Facades\Config;
+
+Record::all();
+Setting::query()
+    ->where('organisation_id', activeOrganisationId())
+    ->get();
+Record::where('active', true)->get()->take(10);
+Record::query()->limit(10)->get();
+Record::query()->take(10)->get();
+Record::query()->orderBy('id')->cursorPaginate(10);
+Config::get('app.name');
+$records->all();
+// Record::all() is unbounded.
+$example = 'Record::all()';
+// collection-max: 8 enforced by a unique slot constrained to 1 through 8.
+Setting::all();
+// collection-max: 8
+Setting::all();
+`,
+        'app/Mcp/Tools/ListRecordsTool.php': String.raw`<?php
+return \App\Models\Record::get();
+`,
+        'app/Jobs/RefreshRecordsJob.php': String.raw`<?php
+use App\Models\Record;
+Record::query()->chunkById(100, $process);
+Record::query()->orderBy('id')->get();
+`,
+        'app/Services/RecordService.php': String.raw`<?php
+use App\Models\Record;
+return Record::all();
+`,
+    });
+    const warnings = [];
+    const findings = (messages) =>
+        messages.filter((message) => message.includes('conventions F64'));
+    const beforeEnforcement = { today: '2027-02-28' };
+    const app = { app: true };
+
+    assert.deepEqual(
+        findings(
+            findConventionViolations(root, app, {
+                ...beforeEnforcement,
+                warnings,
+            }),
+        ),
+        [],
+    );
+    assert.deepEqual(
+        findings(warnings).map((warning) => warning.split(' reads ')[0]),
+        [
+            'conventions F64 (bounded collection reads): app/Http/Controllers/RecordController.php:6',
+            'conventions F64 (bounded collection reads): app/Http/Controllers/RecordController.php:7',
+            'conventions F64 (bounded collection reads): app/Http/Controllers/RecordController.php:10',
+            'conventions F64 (bounded collection reads): app/Http/Controllers/RecordController.php:21',
+            'conventions F64 (bounded collection reads): app/Jobs/RefreshRecordsJob.php:4',
+            'conventions F64 (bounded collection reads): app/Mcp/Tools/ListRecordsTool.php:2',
+        ],
+    );
+    assert.deepEqual(
+        findings(findConventionViolations(root, app, { today: '2027-03-01' })),
+        findings(warnings),
+    );
+    assert.deepEqual(
+        findings(
+            findConventionViolations(
+                root,
+                {
+                    ...app,
+                    conventions: { adopted: ['F64'] },
+                },
+                beforeEnforcement,
+            ),
+        ),
+        findings(warnings),
+    );
+});
+
+test('F64 follows common filter callbacks without losing the outer query bound', () => {
+    const root = makeRepo({
+        'app/Services/Mcp/ListRecordsService.php': String.raw`<?php
+use App\Models\Record;
+
+Record::where('active', true)
+    ->orWhere('public', true)
+    ->get();
+Record::query()
+    ->whereHas('owner', fn ($query) => $query->where('name', trim(strtolower($ownerName))))
+    ->get();
+Record::query()
+    ->when($status, fn ($query) => $query->where('status', trim($status)))
+    ->get();
+Record::query()
+    ->whereHas('owner', fn ($query) => $query->where('name', trim(strtolower($ownerName))))
+    ->when($status, fn ($query) => $query->where('status', trim($status)))
+    ->limit(50)
+    ->get();
+`,
+    });
+    const warnings = [];
+    findConventionViolations(
+        root,
+        { app: true },
+        { today: '2027-01-01', warnings },
+    );
+
+    assert.deepEqual(
+        warnings
+            .filter((warning) => warning.includes('conventions F64'))
+            .map((warning) => warning.split(' reads ')[0]),
+        [
+            'conventions F64 (bounded collection reads): app/Services/Mcp/ListRecordsService.php:4',
+            'conventions F64 (bounded collection reads): app/Services/Mcp/ListRecordsService.php:7',
+            'conventions F64 (bounded collection reads): app/Services/Mcp/ListRecordsService.php:10',
+        ],
+    );
+});
+
 test('F48 rejects native date and time inputs in TSX, JavaScript and Blade', () => {
     const errors = productUiErrors({
         'resources/js/pages/form.tsx': `// Native fields live in the fixture below.
@@ -201,11 +323,13 @@ test('F48 rejects native date and time inputs in TSX, JavaScript and Blade', () 
     });
 
     assert.equal(errors.length, 6);
+
     for (const type of ['date', 'datetime-local', 'week', 'time', 'month']) {
         assert.ok(
             errors.some((error) => error.includes(`native type="${type}"`)),
         );
     }
+
     assert.ok(
         errors.some((error) => error.includes('resources/js/pages/form.tsx:2')),
     );
