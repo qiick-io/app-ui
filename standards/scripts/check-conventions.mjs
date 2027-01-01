@@ -46,7 +46,7 @@ const standardsRoot = path.join(
 export const CONVENTION_IDS = Array.from(
     { length: 46 },
     (_unused, index) => `F${index + 1}`,
-).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55', 'F57', 'F63'); // F47 uses the browser origin allowlist; F53–F54 and F56, F58–F62 are documented elsewhere.
+).concat('F48', 'F49', 'F50', 'F51', 'F52', 'F55', 'F57', 'F63', 'F64'); // F47 uses the browser origin allowlist; F53–F54 and F56, F58–F62 are documented elsewhere.
 
 const PRODUCT_UI_CONVENTION_IDS = new Set([
     'F48',
@@ -56,11 +56,12 @@ const PRODUCT_UI_CONVENTION_IDS = new Set([
     'F52',
     'F63',
 ]);
-const PHP_GOVERNANCE_CONVENTION_IDS = new Set(['F43', 'F57']);
+const DEFAULT_PHP_CONVENTION_IDS = new Set(['F43', 'F57', 'F64']);
 
 /**
  * Conventions added on 2026-11-29 (F51 on 2026-12-08, F52 on 2026-12-12, F55 on
- * 2026-12-13, F57 on 2026-12-15, F63 on 2026-12-25) that a repo adopts one by one: until it lists
+ * 2026-12-13, F57 on 2026-12-15, F63 on 2026-12-25, F64 on
+ * 2027-01-01) that a repo adopts one by one: until it lists
  * an id in `conventions.adopted`, or until the date below, their findings are
  * warnings.
  */
@@ -80,6 +81,7 @@ const STAGED_CONVENTION_IDS = new Set([
     'F55',
     'F57',
     'F63',
+    'F64',
 ]);
 const STAGED_CONVENTIONS_ENFORCED_FROM = '2027-03-01';
 
@@ -1050,7 +1052,78 @@ export const CONVENTION_CHECKS = [
                 isPublicSite: repo.isPublicSite === true,
             }),
     },
+    {
+        id: 'F64',
+        title: 'bounded collection reads',
+        appliesTo: ['app', 'package'],
+        run: findUnboundedModelReads,
+    },
 ];
+
+const MODEL_IMPORT =
+    /\buse\s+[\w\\]+\\Models\\(?:\w+\\)*(?<name>\w+)(?:\s+as\s+(?<alias>\w+))?\s*;/g;
+const QUALIFIED_MODEL = /\\Models\\(?:\w+\\)*\w+$/;
+const COLLECTION_MAX = /^\s*\/\/\s*collection-max:\s*[1-9]\d*\s+\S/;
+
+/**
+ * Report direct reads through conventional model names and common unbounded
+ * builder methods. Custom scopes and indirect builders need review at the query.
+ * @param {RepoSnapshot} repo
+ */
+function findUnboundedModelReads(repo) {
+    const queryMethod =
+        '(?:query|where|whereIn|whereNotIn|whereNull|whereNotNull|whereBetween|select|addSelect|with|orderBy|orderByDesc|latest|oldest|distinct)';
+    const argumentsPattern = String.raw`\s*\((?:[^()]|\([^()]*\))*\)`;
+    const queryCall = queryMethod + argumentsPattern;
+    const modelRead = new RegExp(
+        '(?<model>\\\\?[\\w\\\\]+)\\s*::\\s*' +
+            '(?:' +
+            queryCall +
+            '(?:\\s*->\\s*' +
+            queryCall +
+            ')*\\s*->\\s*)?' +
+            '(?<method>all|get)\\s*\\(',
+        'g',
+    );
+
+    return repo.sourceFiles
+        .filter((file) => /[/\\](?:Controllers|Mcp|Jobs)[/\\]/i.test(file.path))
+        .flatMap((file) => {
+            const source = readText(repo.root, file.path);
+            const sourceLines = source.split('\n');
+            // Mask quoted strings and comments while preserving line positions.
+            const code = source.replace(
+                /\/\*[\s\S]*?\*\/|\/\/[^\n]*|#(?!\[)[^\n]*|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"/g,
+                (literal) => literal.replace(/[^\n]/g, ' '),
+            );
+            const modelNames = new Set(
+                Array.from(
+                    code.matchAll(MODEL_IMPORT),
+                    ({ groups }) => groups.alias ?? groups.name,
+                ),
+            );
+            const findings = [];
+
+            for (const { index, groups } of code.matchAll(modelRead)) {
+                if (
+                    !modelNames.has(groups.model) &&
+                    !QUALIFIED_MODEL.test(groups.model)
+                ) {
+                    continue;
+                }
+
+                const line = code.slice(0, index).split('\n').length;
+
+                if (!COLLECTION_MAX.test(sourceLines[line - 2] ?? '')) {
+                    findings.push(
+                        `${file.path}:${line} reads ${groups.model} using ${groups.method}() without a query bound. Page, cap or chunk the read.`,
+                    );
+                }
+            }
+
+            return findings;
+        });
+}
 
 const UI_TAG =
     /<(?<name>[a-z][\w.:-]*)(?=[\s/>])(?<attributes>(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^"'{}<>])*)>/gi;
@@ -3245,7 +3318,7 @@ export function findDivergenceErrors(divergences, today) {
 }
 
 /**
- * Product UI rules always run in products. Governance rules also run in PHP
+ * Product UI rules always run in products. Selected rules also run in PHP
  * products and packages. The other rules require a `conventions` object.
  * @param {string} targetRoot
  * @param {{ package?: boolean, app?: boolean, uiPreset?: string, conventions?: { divergences?: Record<string, unknown>, site?: boolean, adopted?: string[] } }} config
@@ -3303,7 +3376,7 @@ export function findConventionViolations(
             !check.appliesTo.includes(repo.kind) ||
             (!hasConventions &&
                 !PRODUCT_UI_CONVENTION_IDS.has(check.id) &&
-                !PHP_GOVERNANCE_CONVENTION_IDS.has(check.id))
+                !DEFAULT_PHP_CONVENTION_IDS.has(check.id))
         ) {
             continue;
         }

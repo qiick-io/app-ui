@@ -21,6 +21,33 @@ How the five layers look in a qiick app. Each topic has a pattern page with its 
 - A controller method receives the request, builds a `*Data` DTO from `validated()`, calls one `*Action` (write) or `*Service` (read), and returns an Inertia page, a redirect with a flash message, or a `*Resource`. Index pages paginate on the server (`?page`, `?per_page`, `?sort`, `?search`).
 - Wayfinder generates the frontend route helpers (`@/routes/...`, `@/actions/App/Http/Controllers/...`): never hard-code a URL in TypeScript.
 
+## Bound growing collection reads
+
+Paginate or bound every query whose results can grow with user data, including nested relationships. Apply authorization and filters before the bound. Cap page and batch sizes on the server. Use progressive requests or a capped payload that shows “showing N of M” when the caller receives a subset. Exports stream from bounded chunks and jobs process bounded chunks without collecting the entire result in memory. The only exception is a provable small hard maximum, documented next to the query as `// collection-max: <N> <what enforces the maximum>`.
+
+For keyset pagination, use a stable, indexed order with a unique, non-null final key. This example uses a fixed page size and an index on `(organisation_id, id)`. Apply the query in the read service with the authorized organisation ID.
+
+```php
+$recordPage = Record::query()
+    ->where('organisation_id', $organisationId)
+    ->orderBy('id')
+    ->cursorPaginate(self::PAGE_SIZE);
+```
+
+In a job, process one chunk at a time using a stable key. The action must be safe to repeat on retry. For a job that can exceed the worker's time limit, checkpoint the last completed key and continue in another job.
+
+```php
+Record::query()
+    ->where('organisation_id', $organisationId)
+    ->chunkById(self::BATCH_SIZE, function (Collection $records) use ($refreshRecordAction): void {
+        foreach ($records as $record) {
+            $refreshRecordAction->execute($record);
+        }
+    });
+```
+
+[Laravel cursor pagination](https://laravel.com/docs/13.x/pagination#cursor-pagination) · [Laravel Eloquent chunking](https://laravel.com/docs/13.x/eloquent#chunking-results)
+
 ## Permissions and policies
 
 - Permissions are a string-backed `app/Enums/PermissionEnum.php` (`CanShowUsers = 'can-show-users'`, `can-<verb>-<resource>`), roles a `RoleEnum` (`super-admin`, `admin`, …), stored with `spatie/laravel-permission`.

@@ -14,7 +14,7 @@ If an Instituta MCP server is configured, start every task with `instituta_conte
 - Non-trivial logic leaves one small test. A known shortcut gets a comment: `shortcut: <limit>, <when to upgrade>`.
 - Keep output short: read only needed file parts, run proportionate tests and report results in a few lines. Do not paste whole files or logs.
 - Use full names and role suffixes (`Action`, `Service`, `Data`). Interfaces end in `Contract`. Only Eloquent models use bare nouns. Spell `organisation`. Prefix booleans with `is`, `has`, `can` or `should`. Preserve framework names and wire contracts.
-- Keep controllers thin. Use actions for writes, services for reads and orchestration, policies for authorization, readonly DTOs between layers, and one domain across entry points.
+- Keep controllers thin. Use actions for writes, services for reads and orchestration, policies for authorization, readonly DTOs between layers, and one domain across entry points. Bound growing collection reads.
 - Use braces and strict types in PHP. Replace magic numbers with named constants. Write docblocks that explain why. Never cite private docs in code comments. Apply the frontend limits of 600 lines per file and 300 per function.
 
 ## Git, commits and pull requests
