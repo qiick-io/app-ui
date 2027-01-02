@@ -156,7 +156,7 @@ final class ProductScaffoldTest extends TestCase
         Route::middleware('web')->post('/expired-for-test', fn () => abort(419));
 
         $this->post('/expired-for-test', [], ['Referer' => 'https://attacker.example/phish'])
-            ->assertSeeOther()->assertRedirectToRoute('login')->assertSessionHas('warning');
+            ->assertStatus(303)->assertRedirectToRoute('login')->assertSessionHas('warning');
     }
 
     public function test_caught_and_uncaught_database_errors_use_safe_reporting(): void
