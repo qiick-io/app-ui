@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia;
 use PDOException;
 use RuntimeException;
@@ -138,25 +139,91 @@ final class ProductScaffoldTest extends TestCase
         config(['app.debug' => false]);
         $this->withoutVite()->actingAs(User::factory()->create());
         Route::middleware('web')->get('/throttled-for-test', fn () => abort(429, headers: ['Retry-After' => '30']));
-        Route::middleware('web')->post('/failing-for-test', fn () => throw new RuntimeException('boom'));
-        // The headers Inertia's client sends, with the current asset version so a GET is not sent to reload.
-        $inertia = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html, application/xhtml+xml',
-            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(Request::create('/'))];
+        Route::middleware('web')->get('/gone-for-test', fn () => abort(410));
+        Route::middleware('web')->match(['GET', 'POST'], '/failing-for-test', fn () => throw new RuntimeException('Private detail.'));
+        Route::middleware('web')->get('/get-only-for-test', fn () => 'ok');
+        Route::middleware('web')->get('/moved-for-test', fn () => abort(409, headers: ['X-Inertia-Location' => '/elsewhere']));
+        $inertia = $this->inertiaHeaders();
 
-        $this->withSession(['_flash' => ['old' => ['success'], 'new' => []], 'success' => 'Key created'])
-            ->get('/throttled-for-test', $inertia)->assertTooManyRequests()->assertHeader('Retry-After', '30')
-            ->assertJsonPath('component', 'errors/error-page')->assertJsonPath('props.status', 503)
-            ->assertJsonPath('props.isRetryable', true)->assertSessionHas('success', 'Key created');
+        $this->get('/throttled-for-test', $inertia)->assertTooManyRequests()->assertHeader('Retry-After', '30')
+            ->assertJsonPath('component', 'errors/error-page')->assertJsonPath('props.status', 503);
+        $this->get('/gone-for-test', $inertia)->assertStatus(410)->assertJsonPath('props.status', 404);
+        $this->post('/get-only-for-test', [], $inertia)->assertStatus(405)->assertHeader('Allow')
+            ->assertJsonPath('component', 'errors/error-page');
+        // A page visit may retry; a form post keeps the recovery link only, with its status.
+        $this->get('/failing-for-test', $inertia)->assertInternalServerError()
+            ->assertJsonPath('props.status', 500)->assertJsonPath('props.isRetryable', true)->assertDontSee('Private detail.');
         $this->post('/failing-for-test', [], $inertia)->assertInternalServerError()
-            ->assertJsonPath('props.status', 500)->assertJsonPath('props.isRetryable', false);
+            ->assertJsonPath('component', 'errors/error-page')->assertJsonPath('props.isRetryable', false);
+        // Inertia follows an exception-carried location itself.
+        $this->get('/moved-for-test', $inertia)->assertStatus(409)->assertHeader('X-Inertia-Location', '/elsewhere')
+            ->assertHeaderMissing('X-Inertia');
     }
 
-    public function test_an_expired_session_never_goes_back_to_another_site(): void
+    public function test_an_error_page_never_carries_or_uses_up_session_flash(): void
+    {
+        config(['app.debug' => false]);
+        $this->withoutVite()->actingAs(User::factory()->create());
+        Route::middleware('web')->post('/issue-key-for-test', function () {
+            Inertia::flash(['plain_text_api_key' => 'private_key_value']);
+
+            return redirect('/keys-for-test');
+        });
+        Route::middleware('web')->get('/keys-for-test', fn () => abort(403));
+        Route::middleware('web')->get('/broken-keys-for-test', function (): never {
+            // A shared prop that fails while the page renders, as when the database is down.
+            Inertia::share('broken', fn () => throw new RuntimeException('database down'));
+            abort(503);
+        });
+        Route::middleware('web')->get('/recovered-for-test', fn () => Inertia::render('errors/error-page', ['status' => 404, 'isSignedIn' => true]));
+        Route::middleware('web')->post('/invalid-form-for-test', fn () => back()->withErrors(['name' => 'Enter a name.']));
+        $inertia = $this->inertiaHeaders();
+
+        $this->post('/issue-key-for-test', [], $inertia)->assertRedirect('/keys-for-test');
+        foreach (['/keys-for-test', '/broken-keys-for-test'] as $url) {
+            $this->get($url, $inertia)->assertJsonPath('component', 'errors/error-page')
+                ->assertJsonMissingPath('flash.plain_text_api_key')->assertDontSee('private_key_value');
+        }
+        // Shown once, on the page it was meant for.
+        $this->get('/recovered-for-test', $inertia)->assertJsonPath('flash.plain_text_api_key', 'private_key_value');
+        $this->get('/recovered-for-test', $inertia)->assertJsonMissingPath('flash.plain_text_api_key');
+
+        // Validation errors reach the error page once and are not renewed by it.
+        $this->from('/keys-for-test')->post('/invalid-form-for-test', [], $inertia)->assertRedirect('/keys-for-test');
+        $this->get('/keys-for-test', $inertia)->assertForbidden()->assertJsonPath('props.errors.name', 'Enter a name.');
+        $this->get('/recovered-for-test', $inertia)->assertJsonPath('props.errors', fn (mixed $errors): bool => empty($errors));
+    }
+
+    public function test_an_expired_session_goes_back_on_this_site_with_a_toast(): void
     {
         Route::middleware('web')->post('/expired-for-test', fn () => abort(419));
+        $inertia = $this->inertiaHeaders();
+        $dashboard = route('dashboard');
+        $host = (string) parse_url($dashboard, PHP_URL_HOST);
 
-        $this->post('/expired-for-test', [], ['Referer' => 'https://attacker.example/phish'])
-            ->assertStatus(303)->assertRedirectToRoute('login')->assertSessionHas('warning');
+        foreach ([
+            'https://attacker.example/phish' => null,
+            str_replace('://'.$host, '://'.$host.':8080', $dashboard) => null,
+            route('login') => null,
+            // A guest goes straight to sign-in and comes back after it.
+            $dashboard => $dashboard,
+        ] as $referer => $intended) {
+            session()->forget('url.intended');
+            $this->post('/expired-for-test', [], [...$inertia, 'Referer' => $referer])
+                ->assertStatus(303)->assertRedirectToRoute('login');
+            $this->assertSame($intended, session('url.intended'));
+        }
+        $this->withoutVite()->get(route('login'), $inertia)->assertJsonPath('flash.toast.type', 'warning');
+
+        $this->actingAs(User::factory()->create())->post('/expired-for-test', [], [...$inertia, 'Referer' => $dashboard])
+            ->assertStatus(303)->assertRedirect($dashboard);
+    }
+
+    /** @return array<string, string> The headers Inertia's client sends, with the current asset version. */
+    private function inertiaHeaders(): array
+    {
+        return ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html, application/xhtml+xml',
+            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(Request::create('/'))];
     }
 
     public function test_caught_and_uncaught_database_errors_use_safe_reporting(): void
