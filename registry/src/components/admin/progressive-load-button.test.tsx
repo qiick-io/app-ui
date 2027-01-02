@@ -68,3 +68,51 @@ it('keeps the count and time in the loaded button and refreshes on click', () =>
 
     expect(onLoad).toHaveBeenCalledOnce();
 });
+
+it('announces count updates and completion in a persistent polite region', () => {
+    const props = { onLoad: vi.fn(), onStop: vi.fn(), total: 1000 };
+    const { rerender } = render(
+        <ProgressiveLoadButton state="idle" {...props} />,
+    );
+    const region = screen.getByRole('status');
+
+    expect(region.getAttribute('aria-live')).toBe('polite');
+    expect(region.closest('button')).toBeNull();
+    expect(region.textContent).toBe('');
+
+    rerender(<ProgressiveLoadButton state="loading" loaded={200} {...props} />);
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region.textContent).toBe('Loading 200 of 1,000');
+
+    rerender(<ProgressiveLoadButton state="loading" loaded={400} {...props} />);
+    expect(region.textContent).toBe('Loading 400 of 1,000');
+
+    rerender(<ProgressiveLoadButton state="loaded" loaded={1000} {...props} />);
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region.textContent).toBe('Loaded 1,000');
+});
+
+it('keeps keyboard focus on the same native button from Stop to Refresh', () => {
+    const onLoad = vi.fn();
+    const onStop = vi.fn();
+    const props = { onLoad, onStop, total: 1000 };
+    const { rerender } = render(
+        <ProgressiveLoadButton state="loading" loaded={200} {...props} />,
+    );
+    const button = screen.getByRole('button');
+
+    expect(button.tagName).toBe('BUTTON');
+    button.focus();
+    // Enter and Space on a focused native button dispatch its click.
+    (document.activeElement as HTMLButtonElement).click();
+    expect(onStop).toHaveBeenCalledOnce();
+
+    rerender(<ProgressiveLoadButton state="loaded" loaded={200} {...props} />);
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-label')).toBe(
+        'Loaded 200 of 1,000. Refresh',
+    );
+
+    (document.activeElement as HTMLButtonElement).click();
+    expect(onLoad).toHaveBeenCalledOnce();
+});

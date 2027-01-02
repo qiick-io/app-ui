@@ -25,7 +25,7 @@ export type ProgressiveLoadButtonProps = {
 /**
  * Page header action for progressively loaded content (graph nodes, batched lists). The button
  * itself carries the status, so the page needs no "Showing N of M" or "Loaded at" lines and no
- * progress bar over the content: Load → "Loading N of M" (click to stop) → "Loaded N · time"
+ * progress bar over the content, and announces its status in a polite live region: Load → "Loading N of M" (click to stop) → "Loaded N · time"
  * (click to refresh).
  */
 export function ProgressiveLoadButton({
@@ -45,69 +45,81 @@ export function ProgressiveLoadButton({
     };
     const isPartial = total !== null && loaded < total;
 
-    if (state === 'loading') {
-        const label = t(
-            total === null
-                ? 'progressiveLoad.loading'
-                : 'progressiveLoad.loadingOfTotal',
-            counts,
-        );
+    const view = (() => {
+        if (state === 'loading') {
+            const label = t(
+                total === null
+                    ? 'progressiveLoad.loading'
+                    : 'progressiveLoad.loadingOfTotal',
+                counts,
+            );
 
-        return (
-            <Button
-                type="button"
-                variant={variant}
-                className={className}
-                aria-busy
-                aria-label={`${label}. ${t('progressiveLoad.stop')}`}
-                title={t('progressiveLoad.stop')}
-                onClick={onStop}
-            >
-                <LoaderCircle
-                    className="animate-spin motion-reduce:animate-none"
-                    aria-hidden
-                />
-                <span className="tabular-nums">{label}</span>
-            </Button>
-        );
-    }
+            return {
+                label,
+                action: t('progressiveLoad.stop'),
+                icon: (
+                    <LoaderCircle
+                        className="animate-spin motion-reduce:animate-none"
+                        aria-hidden
+                    />
+                ),
+                onClick: onStop,
+            };
+        }
 
-    if (state === 'loaded') {
-        const count = t(
-            isPartial
-                ? 'progressiveLoad.loadedOfTotal'
-                : 'progressiveLoad.loaded',
-            counts,
-        );
-        const time = loadedAt
-            ? formatDateTime(loadedAt, { timeStyle: 'short' })
-            : '';
-        const label = time ? `${count} · ${time}` : count;
+        if (state === 'loaded') {
+            const count = t(
+                isPartial
+                    ? 'progressiveLoad.loadedOfTotal'
+                    : 'progressiveLoad.loaded',
+                counts,
+            );
+            const time = loadedAt
+                ? formatDateTime(loadedAt, { timeStyle: 'short' })
+                : '';
 
-        return (
-            <Button
-                type="button"
-                variant={variant}
-                className={className}
-                aria-label={`${label}. ${t('progressiveLoad.refresh')}`}
-                title={t('progressiveLoad.refresh')}
-                onClick={onLoad}
-            >
-                <RefreshCw aria-hidden />
-                <span className="tabular-nums">{label}</span>
-            </Button>
-        );
-    }
+            return {
+                label: time ? `${count} · ${time}` : count,
+                action: t('progressiveLoad.refresh'),
+                icon: <RefreshCw aria-hidden />,
+                onClick: onLoad,
+            };
+        }
+
+        return {
+            label: t('progressiveLoad.load'),
+            action: null,
+            icon: <Download aria-hidden />,
+            onClick: onLoad,
+        };
+    })();
 
     return (
-        <Button
-            type="button"
-            variant={variant}
-            className={className}
-            onClick={onLoad}
-        >
-            <Download aria-hidden />
-            {t('progressiveLoad.load')}
-        </Button>
+        <>
+            <Button
+                type="button"
+                variant={variant}
+                className={className}
+                aria-busy={state === 'loading' || undefined}
+                aria-label={
+                    view.action ? `${view.label}. ${view.action}` : undefined
+                }
+                title={view.action ?? undefined}
+                onClick={view.onClick}
+            >
+                {view.icon}
+                <span className="tabular-nums">{view.label}</span>
+            </Button>
+            {/* Persistent polite region outside the busy button, so progress and completion reach
+                screen readers while focus is elsewhere. */}
+            <span
+                className="sr-only"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+            >
+                {state === 'idle' ? '' : view.label}
+            </span>
+        </>
     );
 }
