@@ -206,6 +206,15 @@
         "retrying": "Trying again…",
         "retry": "Retry"
     },
+    "progressiveLoad": {
+        "load": "Load",
+        "loading": "Loading {{loaded}}",
+        "loadingOfTotal": "Loading {{loaded}} of {{total}}",
+        "loaded": "Loaded {{loaded}}",
+        "loadedOfTotal": "Loaded {{loaded}} of {{total}}",
+        "stop": "Stop loading",
+        "refresh": "Refresh"
+    },
     "upload": {
         "queue": "Upload queue",
         "progress": "Upload progress for {{name}}",

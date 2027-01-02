@@ -798,6 +798,20 @@
             ]
         },
         {
+            "name": "progressive-load-button",
+            "type": "registry:component",
+            "title": "Progressive load button",
+            "description": "Page header action for progressively loaded content: Load, Loading N of M (click to stop), Loaded N with the time (click to refresh). Status lives in the button, not in extra lines or an overlay.",
+            "dependencies": ["lucide-react", "react-i18next"],
+            "registryDependencies": ["@qiick/button", "@qiick/format"],
+            "files": [
+                {
+                    "path": "src/components/admin/progressive-load-button.tsx",
+                    "type": "registry:component"
+                }
+            ]
+        },
+        {
             "name": "segmented-icon-item",
             "type": "registry:component",
             "title": "Segmented icon item",
