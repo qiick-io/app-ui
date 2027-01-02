@@ -213,6 +213,15 @@
         "retrying": "Nuovo tentativo…",
         "retry": "Riprova"
     },
+    "progressiveLoad": {
+        "load": "Carica",
+        "loading": "Caricamento {{loaded}}",
+        "loadingOfTotal": "Caricamento {{loaded}} di {{total}}",
+        "loaded": "Caricati {{loaded}}",
+        "loadedOfTotal": "Caricati {{loaded}} di {{total}}",
+        "stop": "Interrompi caricamento",
+        "refresh": "Aggiorna"
+    },
     "upload": {
         "queue": "Coda di caricamento",
         "progress": "Avanzamento del caricamento di {{name}}",
