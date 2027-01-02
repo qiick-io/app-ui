@@ -344,14 +344,31 @@ try {
         'resources/js/app.tsx',
         'import { createInertiaApp }',
         "import './i18n';\n" +
+            "import i18next from 'i18next';\n" +
+            "import { installNonInertiaErrorToast } from '@/lib/non-inertia-error';\n" +
             "import { installPrivateInertiaHistoryGuard } from '@/lib/private-inertia-history';\n" +
+            "import { toast } from '@/lib/toast';\n" +
             "import { routeProgress } from '@/lib/route-progress';\n" +
             'import { createInertiaApp, router }',
     );
     edit(
         'resources/js/app.tsx',
         'createInertiaApp({',
-        'installPrivateInertiaHistoryGuard(() => router.clearHistory());\n\ncreateInertiaApp({',
+        'installPrivateInertiaHistoryGuard(() => router.clearHistory());\n\n' +
+            'if (!import.meta.env.DEV) {\n' +
+            '    installNonInertiaErrorToast(router, () =>\n' +
+            "        toast.error(i18next.t('errors.unexpectedResponse'), {\n" +
+            "            action: { label: i18next.t('errors.tryAgain'), onClick: () => window.location.reload() },\n" +
+            '        }),\n' +
+            '    );\n' +
+            '}\n\n' +
+            '// The Inertia `toast` flash, such as the expired-session warning on the sign-in page.\n' +
+            "router.on('flash', (event) => {\n" +
+            "    const flashToast = event.detail.flash.toast as { type: 'success' | 'info' | 'warning' | 'error'; message: string } | undefined;\n" +
+            '    if (flashToast) {\n' +
+            '        toast[flashToast.type](flashToast.message);\n' +
+            '    }\n' +
+            '});\n\ncreateInertiaApp({',
     );
     edit(
         'resources/js/app.tsx',

@@ -104,6 +104,7 @@ test('scaffolds a starter-kit app into a synced qiick product pinned to one ref'
         'docs/upgrade.md',
         'app/Services/PersonalDataDatabaseErrorService.php',
         'resources/js/lib/private-inertia-history.ts',
+        'resources/js/lib/non-inertia-error.ts',
     ]) {
         assert.ok(fs.existsSync(path.join(root, file)), file);
     }
