@@ -22,3 +22,5 @@ Packages use `composer require` and `composer update`. Ship a concise Laravel Bo
 For a repeatable task, ship a focused skill at `resources/boost/skills/<skill-name>/SKILL.md`. Its YAML frontmatter includes `name` (matching the folder) and `description`. Link the assets from the package README. Adopters with Boost can run `php artisan boost:install` and select the package when prompted. Boost discovers these assets in direct Composer dependencies. [Laravel Boost package guidelines and skills](https://laravel.com/docs/13.x/boost#third-party-package-ai-guidelines)
 
 Include `resources/boost` in the Composer dist archive and keep it outside `.gitattributes` export exclusions. During package PR review, run `git archive --format=tar HEAD | tar -tf -` at the proposed head. Confirm that the archive lists every file reported by `git ls-files resources/boost`, including the guideline and any skills. The assets require no new runtime dependency.
+
+Keep `README.md`, `CHANGELOG.md`, `UPGRADING.md`, `SECURITY.md` and `LICENSE` in the dist archive as well, so adopters can read them in `vendor/`; export-ignore tests, CI, `changelog.d` and contributor or agent files.
