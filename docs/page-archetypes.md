@@ -8,7 +8,7 @@ Building blocks: [page.md](page.md) (`AppLayout` `headerActions`, `PageLayout` `
 
 These apply to every archetype (maintainer decision of 2 January 2027).
 
-1. **Page actions in the header.** Page-level actions go in the page header actions (`headerActions`). Secondary actions sit to the left of the one primary action, which is last on the right. Never put a page action on a row of its own in the body. A crowded header follows Externa's item form: icon actions first, then the primary (a split button when it has alternatives).
+1. **Page actions in the header.** Page-level actions go in the page header actions (`headerActions`). Secondary actions sit to the left of the one primary action, which is last on the right, and use `outline`. Never put a page action on a row of its own in the body. A crowded header follows Externa's item form: icon actions first, then the primary (a split button when it has alternatives).
 2. **Progress never overlays other content.** No progress bar, spinner or banner positioned over content it does not belong to, such as a graph canvas or its legend. Progress lives in the control that started the work or takes its own space without moving the content. An in-place veil on the region being refreshed (`LoadingPreviewRegion`) is allowed.
 3. **Status inside its action.** Totals, pagination progress and “loaded at” that describe an action live inside that action's button, never as extra lines. `@qiick/progressive-load-button`: Load → “Loading N of M” (click to stop) → “Loaded N · time” (click to refresh).
 4. **Progressive content animates in.** Items that arrive in batches, such as graph nodes, appear with a short fade or scale. Under reduced motion (`prefers-reduced-motion` or `html.reduce-motion`) they appear at once.
@@ -48,7 +48,7 @@ Also in every archetype: the scope switcher (organisation, client, project) sits
 | Dashboard                       | Externa `dashboard.tsx`                                                        | Usually none; a refresh or period action in the header                                                  | Header         | `description` as scope and range (“excubia-app, last 30 days”); numbers in KPI tiles        | In each card, keeping its height                                  | Setup or sync cards with their own primary button in the body                                                       |
 | Split pane (chat, files)        | Externa `chat/index.tsx`, `admin/files/index.tsx`                              | Header: new chat or upload menu                                                                         | Header         | Filter bar; selection toolbar replaces it while items are selected                          | Inside the pane or list column                                    | A fixed floating progress panel over the content (upload progress belongs to the upload control or the queue panel) |
 
-[question] Secondary header buttons: [page.md](page.md#header-actions) asks for ghost icon buttons, while the Externa reference pages use outline icon and text buttons left of the primary. Until the maintainer decides, keep each product's existing style and do not churn it.
+Secondary header actions use `outline` (text buttons, or `HeaderIconButton variant="outline"` for icon-only ones), as on the Externa reference pages. `ghost` stays for inline and toolbar actions inside the content ([page.md](page.md#header-actions)).
 
 ## Pages that do not follow their archetype yet
 
