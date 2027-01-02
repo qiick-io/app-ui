@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use App\Services\SetupLinkService;
 use Illuminate\Database\QueryException;
@@ -130,6 +131,32 @@ final class ProductScaffoldTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->component('errors/error-page')->where('isSignedIn', true));
 
         $this->getJson('/api/v1/missing')->assertNotFound()->assertJsonStructure(['message']);
+    }
+
+    public function test_inertia_requests_get_the_error_page_for_every_error_status(): void
+    {
+        config(['app.debug' => false]);
+        $this->withoutVite()->actingAs(User::factory()->create());
+        Route::middleware('web')->get('/throttled-for-test', fn () => abort(429, headers: ['Retry-After' => '30']));
+        Route::middleware('web')->post('/failing-for-test', fn () => throw new RuntimeException('boom'));
+        // The headers Inertia's client sends, with the current asset version so a GET is not sent to reload.
+        $inertia = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html, application/xhtml+xml',
+            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(Request::create('/'))];
+
+        $this->withSession(['_flash' => ['old' => ['success'], 'new' => []], 'success' => 'Key created'])
+            ->get('/throttled-for-test', $inertia)->assertTooManyRequests()->assertHeader('Retry-After', '30')
+            ->assertJsonPath('component', 'errors/error-page')->assertJsonPath('props.status', 503)
+            ->assertJsonPath('props.isRetryable', true)->assertSessionHas('success', 'Key created');
+        $this->post('/failing-for-test', [], $inertia)->assertInternalServerError()
+            ->assertJsonPath('props.status', 500)->assertJsonPath('props.isRetryable', false);
+    }
+
+    public function test_an_expired_session_never_goes_back_to_another_site(): void
+    {
+        Route::middleware('web')->post('/expired-for-test', fn () => abort(419));
+
+        $this->post('/expired-for-test', [], ['Referer' => 'https://attacker.example/phish'])
+            ->assertSeeOther()->assertRedirectToRoute('login')->assertSessionHas('warning');
     }
 
     public function test_caught_and_uncaught_database_errors_use_safe_reporting(): void
